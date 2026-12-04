@@ -28,10 +28,10 @@ function mergeOverrideWithGlobal(
 export async function getSecSnapshotForUser(
   db: KanonDb,
   ticker: string,
-  userId?: string,
+  userId: string,
 ): Promise<SecSnapshot | null> {
   const normalized = ticker.trim().toUpperCase();
-  if (!userId) return getSecSnapshot(db, normalized);
+  if (!userId.trim()) return getSecSnapshot(db, normalized);
   const [globalSnap, overrideRows] = await Promise.all([
     getSecSnapshot(db, normalized),
     db

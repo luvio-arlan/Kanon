@@ -15,6 +15,7 @@ import { checkWaveGuards } from "./wave-guards.mjs";
 import { checkWaveGuardsRs } from "./wave-guards-rs.mjs";
 import { checkWaveGuardsU } from "./wave-guards-u.mjs";
 import { checkWaveGuardsV } from "./wave-guards-v.mjs";
+import { checkUserScopedSecSnapshot } from "./wave-guards-w.mjs";
 
 const ROOT = process.cwd();
 const SCAN_DIRS = ["apps", "packages"];
@@ -297,6 +298,7 @@ function checkAstRules(relPath, content, errors) {
   walk(sf, 0);
   checkExtendedAstGuards(relPath, sf, isTestFile, errors);
   checkGardenAstRules(relPath, sf, isTestFile, errors);
+  checkUserScopedSecSnapshot(relPath, sf, errors);
 }
 
 function checkFunctionLength(relPath, sf, node, errors) {

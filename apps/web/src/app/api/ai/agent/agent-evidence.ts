@@ -1,7 +1,6 @@
 import { type ByokCredentials, buildMarketBenchmarks, fetchMarketQuote } from "@kanon/ai";
 import { computeGuidanceCredibility, type ThesisDetail } from "@kanon/core";
 import {
-  getSecSnapshot,
   getSecSnapshotForUser,
   type KanonDb,
   listCachedSecFilingDocsByTicker,
@@ -55,7 +54,7 @@ export async function loadAgentEvidence(params: AgentStreamParams) {
     secSnapshot: dbBundle.secSnapshot,
     loadCachedPeers: async (peerTickers) => {
       const snaps = await params.withDb((tx) =>
-        Promise.all(peerTickers.map((pt) => getSecSnapshot(tx, pt))),
+        Promise.all(peerTickers.map((pt) => getSecSnapshotForUser(tx, pt, params.userId))),
       );
       const map = new Map<string, NonNullable<(typeof snaps)[number]>>();
       for (const s of snaps) if (s) map.set(s.ticker.toUpperCase(), s);

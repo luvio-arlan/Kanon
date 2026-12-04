@@ -6,7 +6,7 @@ import {
 } from "@kanon/ai";
 import { AgentAskRequestSchema, type ThesisDetail } from "@kanon/core";
 import {
-  getSecSnapshot,
+  getSecSnapshotForUser,
   getThesisById,
   type KanonDb,
   listCachedSecFilingDocsByTicker,
@@ -60,7 +60,7 @@ async function loadAskContextInTx(
   if (!thesis) return null;
   const hasTerms = params.tsQuery.trim().length > 0;
   const [secSnapshot, cachedFilings, researchNotes, ftsRows, byok] = await Promise.all([
-    getSecSnapshot(tx, thesis.ticker),
+    getSecSnapshotForUser(tx, thesis.ticker, params.userId),
     listCachedSecFilingDocsByTicker(tx, thesis.ticker, 3),
     listResearchNotes(tx, thesis.id, 12),
     hasTerms

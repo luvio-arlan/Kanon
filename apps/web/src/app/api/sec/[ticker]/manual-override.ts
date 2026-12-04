@@ -1,5 +1,7 @@
 import { formatCompactMoney } from "@kanon/ai";
 import {
+  manualGrossProfit,
+  type SecAnnualFinancial,
   type SecFinancialFact,
   SecSnapshotSchema,
   type UpsertManualSecSnapshotSchema,
@@ -7,30 +9,29 @@ import {
 import { getSecSnapshot, type KanonDb, upsertUserSecOverride } from "@kanon/core/db";
 
 export function buildManualFacts(
-  annuals: readonly {
-    fiscalYear: string;
-    revenue: number | null;
-    grossProfit: number | null;
-    freeCashFlow: number | null;
-    netIncome: number | null;
-  }[],
+  annuals: readonly SecAnnualFinancial[],
   reportingCurrency: string,
 ): SecFinancialFact[] {
   const latest = annuals[annuals.length - 1];
   if (!latest) return [];
+  const values = latest.nativeValues ?? latest;
+  const currency = latest.nativeValues ? reportingCurrency : "USD";
+  const grossProfit = latest.nativeValues
+    ? manualGrossProfit(values.revenue, latest.grossMarginPct)
+    : latest.grossProfit;
   const specs: Array<[number | null, string, string, string]> = [
-    [latest.revenue, "Revenue", "年度营业收入", "manual:Revenue"],
-    [latest.grossProfit, "GrossProfit", "年度毛利润", "manual:GrossProfit"],
-    latest.freeCashFlow !== null
-      ? [latest.freeCashFlow, "FreeCashFlow", "年度自由现金流", "manual:FCF"]
-      : [latest.netIncome, "NetIncome", "年度净利润", "manual:NetIncome"],
+    [values.revenue ?? null, "Revenue", "年度营业收入", "manual:Revenue"],
+    [grossProfit, "GrossProfit", "年度毛利润", "manual:GrossProfit"],
+    values.freeCashFlow != null
+      ? [values.freeCashFlow, "FreeCashFlow", "年度自由现金流", "manual:FCF"]
+      : [values.netIncome ?? null, "NetIncome", "年度净利润", "manual:NetIncome"],
   ];
   return specs
     .filter((s): s is [number, string, string, string] => s[0] !== null)
     .map(([val, metric, label, sourceTag]) => ({
       metric,
       label,
-      valueFormatted: formatCompactMoney(val, reportingCurrency),
+      valueFormatted: formatCompactMoney(val, currency),
       period: latest.fiscalYear,
       sourceTag,
     }));

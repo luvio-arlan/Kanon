@@ -3,7 +3,6 @@ import { TickerSymbolSchema, todayIsoUtc } from "@kanon/core";
 import {
   computeRealHistoricalValuationBand,
   getFactsAsOf,
-  getSecSnapshot,
   getSecSnapshotForUser,
   getSecurityByTicker,
   getThesisByTicker,
@@ -51,6 +50,7 @@ async function loadHistoricalBandInputs(db: KanonDb, securityId: string | undefi
 }
 
 async function computeBenchmarksForLoaded(params: {
+  userId: string;
   withDb: <T>(fn: (tx: KanonDb) => Promise<T>) => Promise<T>;
   ticker: string;
   currentPrice: number;
@@ -77,7 +77,7 @@ async function computeBenchmarksForLoaded(params: {
     historicalValuationBand,
     loadCachedPeers: async (peerTickers) => {
       const snaps = await params.withDb((tx) =>
-        Promise.all(peerTickers.map((pt) => getSecSnapshot(tx, pt))),
+        Promise.all(peerTickers.map((pt) => getSecSnapshotForUser(tx, pt, params.userId))),
       );
       const map = new Map<string, NonNullable<(typeof snaps)[number]>>();
       for (const s of snaps) if (s) map.set(s.ticker.toUpperCase(), s);
@@ -125,6 +125,7 @@ export async function GET(request: Request) {
     );
   }
   const benchmarks = await computeBenchmarksForLoaded({
+    userId: auth.user.id,
     withDb: auth.withDb,
     ticker,
     currentPrice,

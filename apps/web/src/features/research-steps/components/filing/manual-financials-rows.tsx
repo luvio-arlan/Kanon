@@ -6,13 +6,14 @@ import { IconChevronDown, IconTrash } from "@tabler/icons-react";
 import { CURRENCIES, type ManualRowDraft } from "./manual-financials-helpers";
 
 const NUM_COLS: ReadonlyArray<{
-  key: Exclude<keyof ManualRowDraft, "id" | "fiscalYear" | "eps">;
+  key: Exclude<keyof ManualRowDraft, "id" | "fiscalYear" | "eps" | "needsLegacyReview">;
   step: number;
 }> = [
   { key: "revenueB", step: 0.1 },
   { key: "grossMarginPct", step: 0.5 },
   { key: "netIncomeB", step: 0.1 },
   { key: "fcfB", step: 0.1 },
+  { key: "dilutedSharesM", step: 1 },
 ];
 
 function CurrencyPicker({
@@ -80,6 +81,9 @@ export function CurrencyControlsRow(p: {
   );
 }
 
+const ROW_GRID_CLASS =
+  "grid grid-cols-[minmax(0,1fr)_repeat(6,minmax(0,1fr))_20px] items-center gap-2";
+
 function ManualAnnualRowEditor({
   row,
   canDelete,
@@ -92,11 +96,11 @@ function ManualAnnualRowEditor({
   onDelete: () => void;
 }) {
   return (
-    <div className="grid grid-cols-12 items-center gap-2">
+    <div className={ROW_GRID_CLASS}>
       <Input
         value={row.fiscalYear}
         onChange={(e) => onPatch({ fiscalYear: e.target.value })}
-        className="col-span-2 h-8 font-mono text-xs"
+        className="min-w-0 h-8 px-1 font-mono text-xs"
       />
       {NUM_COLS.map((c) => (
         <Input
@@ -105,28 +109,28 @@ function ManualAnnualRowEditor({
           step={c.step}
           value={row[c.key]}
           onChange={(e) => onPatch({ [c.key]: e.target.value })}
-          className="col-span-2 h-8 font-mono text-xs"
+          className="min-w-0 h-8 px-1 font-mono text-xs"
         />
       ))}
-      <div className="col-span-2 flex items-center gap-1">
-        <Input
-          type="number"
-          step={0.1}
-          value={row.eps}
-          onChange={(e) => onPatch({ eps: e.target.value })}
-          className="h-8 font-mono text-xs"
-        />
-        {canDelete ? (
-          <button
-            type="button"
-            aria-label={`删除 ${row.fiscalYear || "当前"} 财年记录`}
-            onClick={onDelete}
-            className="cursor-pointer text-ink-muted hover:text-status-fail"
-          >
-            <IconTrash size={13} stroke={1.5} />
-          </button>
-        ) : null}
-      </div>
+      <Input
+        type="number"
+        step={0.1}
+        value={row.eps}
+        onChange={(e) => onPatch({ eps: e.target.value })}
+        className="min-w-0 h-8 px-1 font-mono text-xs"
+      />
+      {canDelete ? (
+        <button
+          type="button"
+          aria-label={`删除 ${row.fiscalYear || "当前"} 财年记录`}
+          onClick={onDelete}
+          className="flex justify-center cursor-pointer text-ink-muted hover:text-status-fail"
+        >
+          <IconTrash size={13} stroke={1.5} />
+        </button>
+      ) : (
+        <span aria-hidden="true" />
+      )}
     </div>
   );
 }
@@ -138,13 +142,15 @@ export function ManualRowsSection(p: {
 }) {
   return (
     <div className="space-y-2.5">
-      <div className="grid grid-cols-12 gap-2 text-xs text-ink-muted">
-        <span className="col-span-2">财年</span>
-        <span className="col-span-2">营收(十亿)</span>
-        <span className="col-span-2">毛利%</span>
-        <span className="col-span-2">净利(十亿)</span>
-        <span className="col-span-2">FCF(十亿)</span>
-        <span className="col-span-2">EPS</span>
+      <div className={`${ROW_GRID_CLASS} text-xs text-ink-muted`}>
+        <span>财年</span>
+        <span>营收(十亿)</span>
+        <span>毛利%</span>
+        <span>净利(十亿)</span>
+        <span>FCF(十亿)</span>
+        <span>股本(M)</span>
+        <span>EPS</span>
+        <span aria-hidden="true" />
       </div>
       {p.rows.map((row) => (
         <ManualAnnualRowEditor

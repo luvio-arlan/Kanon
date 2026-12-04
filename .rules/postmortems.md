@@ -359,3 +359,7 @@
   4. **白名单认领与观测隔离**：`claimDueJobs({ onlyKinds })` 只认领能执行的作业；失败先落库、遥测另起事务并吞错（**G39**）；health 暴露 `freshness.staleTickers` / `superseded48h`（**G38**），让被 supersede 掩盖的饥饿可证伪；`/api/market/bootstrap` 包裹上游异常确保 `X-Request-Id` 恒存在。
   5. **单一来源、全量 40/40 表 RLS 与自校验代码库地图**：`loadPortfolioAnalyticsContext` + `toReplayTxInput` 供性能 / 风险 / 归因共用（**G33**），风险权重按 ECB 交叉汇率计价并移入 `math/risk`；汇率贡献用 Carino 链接与 TWR 精确可加；Stage 6b 全量收口（`0041` + `0043`）通过 `kanon_org_role` / `kanon_audit_chain_tail` / `kanon_create_organization` / `kanon_accept_invitation` / `kanon_ticker_restricted` 定义者函数实现 40/40 表零待定覆盖（**G40**）；托管 AI 按用户日额度限流（`0042` `key_source`，**G41**）；`pnpm map:update` 自动生成 `docs/CODEBASE_MAP.md` 并由 **G42** 在 `pnpm check` 逐字节防漂移。
 - **Why / Gate**: Mechanically enforced by **G32–G34, G39, G41–G42** (`scripts/wave-guards-v.mjs` + `scripts/wave-guards-v.test.mjs`) and Vitest suites **G35** (`ledger-currency.test.ts`), **G36** (`press-guidance.test.ts`, real SEC fixtures), **G37** (`guidance-candidates.test.ts`), **G38** (`queue-freshness.test.ts`), **G40** (`stage6b-rls.test.ts`, enforced RLS), plus 40/40-table RLS parity in `repository.test.ts`.
+
+### Wave W0-A · 手录财报原币与用户快照（#001）
+
+- 已折算年报曾被当成原币再次编辑，四个研究或同业入口绕过了个人覆盖。手录现在持久化原币，旧版非 USD 行须重新核对；G43 在用户研究 API 拦截全局快照调用。浏览器往返与双租户 API 契约分别校验金额和证据来源。

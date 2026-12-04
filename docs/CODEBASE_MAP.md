@@ -112,7 +112,7 @@ Total: **57** Drizzle `pgTable` tables (**40** RLS-protected), **43** expand-onl
 | `forensics` | `packages/core/src/math/forensics/` | `altman`, `beneish`, `dupont`, `index`, `piotroski` |
 | `guidance` | `packages/core/src/math/guidance/` | `credibility`, `guidance-outcome`, `index`, `period-binding` |
 | `institutional` | `packages/core/src/math/institutional/` | `catalyst-radar`, `cognitive-calibration`, `index`, `peer-comps`, `portfolio-calibration`, `weekly-digest` |
-| `models` | `packages/core/src/math/models/` | `ev-owner-fcf`, `factor-clusters`, `hypothesis-evaluator`, `index`, `kpi-expression-parser`, `kpi-templates`, `operating-model`, `roic-helpers`, `sotp-model`, `tsr-decomposition`, `valuation-validation` |
+| `models` | `packages/core/src/math/models/` | `ev-owner-fcf`, `factor-clusters`, `hypothesis-evaluator`, `index`, `kpi-expression-parser`, `kpi-templates`, `manual-financials`, `operating-model`, `roic-helpers`, `sotp-model`, `tsr-decomposition`, `valuation-validation` |
 | `performance` | `packages/core/src/math/performance/` | `benchmark-tr`, `dividend-audit`, `drawdown`, `fx-attribution`, `fx-contribution`, `index`, `ledger-cash`, `ledger-replay`, `nav-helpers`, `nav-series`, `split-basis`, `twr` |
 | `risk` | `packages/core/src/math/risk/` | `aligned-returns`, `constrained-kelly`, `correlation-clusters`, `covariance`, `index`, `jacobi-eigen`, `ledger-weights`, `risk-contrib`, `risk-decomposition` |
 | `segments` | `packages/core/src/math/segments/` | `index`, `reconcile-segments`, `sotp-import` |
@@ -169,8 +169,10 @@ Total: **57** Drizzle `pgTable` tables (**40** RLS-protected), **43** expand-onl
 | `scripts/generate-codebase-map.mjs` | G42 — Deterministic generator for `docs/CODEBASE_MAP.md` (`pnpm map:update`) |
 | `scripts/verify-api-contracts-hardened.mjs` | Hardened API contract assertions (G20 health, auth, MCP scopes, ledger, telemetry) |
 | `scripts/verify-api-contracts.mjs` | 50-route isolated API + SSR + Fail-Closed RLS (`KANON_RLS_ENFORCE_LOCAL=1`) verifier |
+| `scripts/verify-manual-financials.mjs` | Verification / utility script |
 | `scripts/verify-ui-truncation.mjs` | Playwright DOM truncation & overflow verifier across desktop viewports and themes |
 | `scripts/wave-guards-rs.mjs` | G6+, G9–G19 — Single DB gateway, 3-phase LLM routes, immutable events, unadjusted close, E2E waits |
 | `scripts/wave-guards-u.mjs` | G21–G30 — Zero fabricated fallbacks, split basis, chunk retention, entry-export prod callers |
 | `scripts/wave-guards-v.mjs` | G32–G34, G39, G41–G42 — Prod health watch, single-source replay, telemetry isolation, hosted-AI quota, map parity |
+| `scripts/wave-guards-w.mjs` | G43 — User-scoped SEC snapshot reads in research APIs |
 | `scripts/wave-guards.mjs` | G1–G8 — Client fetch/fallback bans, AST capability-to-method RBAC (G7+) |

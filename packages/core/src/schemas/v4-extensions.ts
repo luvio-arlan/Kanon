@@ -33,7 +33,17 @@ export const ValuationDriverInputsSchema = z.object({
 });
 export type ValuationDriverInputs = z.infer<typeof ValuationDriverInputsSchema>;
 
+const nativeValue = z.number().finite().nullable().optional();
+export const ManualNativeAnnualValuesSchema = z.object({
+  revenue: nativeValue,
+  netIncome: nativeValue,
+  freeCashFlow: nativeValue,
+  dilutedEps: nativeValue,
+  dilutedShares: nativeValue,
+});
+
 export const SecAnnualFinancialSchema = z.object({
+  nativeValues: ManualNativeAnnualValuesSchema.optional(),
   fiscalYear: z.string().min(1),
   periodEndDate: z.string().optional(),
   revenue: z.number().nullable(),
@@ -201,6 +211,7 @@ export const SecSnapshotSchema = z.object({
 export type SecSnapshot = z.infer<typeof SecSnapshotSchema>;
 
 export const UpsertManualSecSnapshotSchema = z.object({
+  valueBasis: z.enum(["native", "usd"]).default("usd"),
   entityName: z.string().trim().min(1).max(80),
   reportingCurrency: ReportingCurrencySchema.default("USD"),
   fxToUsd: z.number().finite().positive().max(100).default(1),

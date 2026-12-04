@@ -5,6 +5,7 @@ export {
 } from "./hypothesis-evaluator";
 export * from "./kpi-expression-parser";
 export * from "./kpi-templates";
+export * from "./manual-financials";
 export {
   calculateLinkedOperatingModel,
   deriveDefaultLinkedDrivers,

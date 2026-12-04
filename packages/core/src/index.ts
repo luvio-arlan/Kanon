@@ -165,6 +165,7 @@ export {
   HypothesisVerdictItemSchema,
   type InboundCrossCheck,
   InboundCrossCheckSchema,
+  ManualNativeAnnualValuesSchema,
   normalizeCanonicalTicker,
   type PeerRole,
   PeerRoleSchema,

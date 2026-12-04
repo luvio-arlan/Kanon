@@ -1,4 +1,8 @@
-import { type ReportingCurrency, roundTo, type SecAnnualFinancial } from "@kanon/core";
+import {
+  extractManualNativeRow,
+  type ReportingCurrency,
+  type SecAnnualFinancial,
+} from "@kanon/core";
 
 export const CURRENCY_FX: Record<ReportingCurrency, number> = {
   USD: 1,
@@ -24,17 +28,30 @@ export interface ManualRowDraft {
   netIncomeB: string;
   fcfB: string;
   eps: string;
+  dilutedSharesM: string;
+  needsLegacyReview?: boolean;
 }
 
-export function toManualRowDraft(row: SecAnnualFinancial, idx: number): ManualRowDraft {
+function display(value: number | null | undefined, unit = 1) {
+  return value == null ? "" : String(value / unit);
+}
+
+export function toManualRowDraft(
+  row: SecAnnualFinancial,
+  idx: number,
+  reportingCurrency: string,
+): ManualRowDraft {
+  const { values, status } = extractManualNativeRow(row, reportingCurrency);
   return {
     id: `row-${row.fiscalYear}-${idx}`,
     fiscalYear: row.fiscalYear,
-    revenueB: row.revenue ? String(roundTo(row.revenue / 1e9, 2)) : "",
-    grossMarginPct: row.grossMarginPct !== null ? String(row.grossMarginPct) : "",
-    netIncomeB: row.netIncome ? String(roundTo(row.netIncome / 1e9, 2)) : "",
-    fcfB: row.freeCashFlow ? String(roundTo(row.freeCashFlow / 1e9, 2)) : "",
-    eps: row.dilutedEps !== null ? String(roundTo(row.dilutedEps, 2)) : "",
+    needsLegacyReview: status === "legacy_converted_review_required",
+    revenueB: display(values?.revenue, 1e9),
+    netIncomeB: display(values?.netIncome, 1e9),
+    grossMarginPct: values ? display(row.grossMarginPct) : "",
+    fcfB: display(values?.freeCashFlow, 1e9),
+    eps: display(values?.dilutedEps),
+    dilutedSharesM: values ? display(values.dilutedShares ?? row.dilutedShares, 1e6) : "",
   };
 }
 
@@ -47,6 +64,7 @@ export function createEmptyManualRow(): ManualRowDraft {
     netIncomeB: "",
     fcfB: "",
     eps: "",
+    dilutedSharesM: "",
   };
 }
 
@@ -60,32 +78,46 @@ export function createDefaultManualRows(): ManualRowDraft[] {
     netIncomeB: "",
     fcfB: "",
     eps: "",
+    dilutedSharesM: "",
   }));
 }
 
-export function parseManualRowToAnnual(
-  row: ManualRowDraft,
-  fx: number,
-  adrRatio: number,
-): SecAnnualFinancial | null {
-  const revB = Number(row.revenueB);
-  if (!row.fiscalYear.trim() || !Number.isFinite(revB) || revB <= 0) return null;
-  const rev = revB * 1e9 * fx;
-  const gm = Number(row.grossMarginPct);
-  const gmValid = Number.isFinite(gm) && gm >= 0 && gm <= 100 ? gm : null;
-  const niB = Number(row.netIncomeB);
-  const fcfB = Number(row.fcfB);
-  const epsRaw = Number(row.eps);
-  const fcf = Number.isFinite(fcfB) ? fcfB * 1e9 * fx : null;
+export function parseOptionalFiniteNumber(raw: string): number | null {
+  const value = Number(raw);
+  return raw.trim() && Number.isFinite(value) ? value : null;
+}
+
+function parseScaled(raw: string, scale: number) {
+  const value = parseOptionalFiniteNumber(raw);
+  return value === null || !Number.isFinite(value * scale) ? null : value * scale;
+}
+
+export function parseManualRowToNativeAnnual(row: ManualRowDraft): SecAnnualFinancial | null {
+  const revenue = parseScaled(row.revenueB, 1e9);
+  const netIncome = parseScaled(row.netIncomeB, 1e9);
+  const freeCashFlow = parseScaled(row.fcfB, 1e9);
+  const dilutedEps = parseOptionalFiniteNumber(row.eps);
+  const margin = parseOptionalFiniteNumber(row.grossMarginPct);
+  const grossMarginPct = margin !== null && margin >= 0 && margin <= 100 ? margin : null;
+  const shares = parseScaled(row.dilutedSharesM, 1e6);
+  const dilutedShares = shares !== null && shares > 0 ? shares : null;
+  if (
+    !row.fiscalYear.trim() ||
+    [revenue, netIncome, freeCashFlow, dilutedEps, grossMarginPct, dilutedShares].every(
+      (v) => v === null,
+    )
+  )
+    return null;
   return {
     fiscalYear: row.fiscalYear.trim(),
-    revenue: rev,
-    grossProfit: gmValid !== null ? rev * (gmValid / 100) : null,
-    grossMarginPct: gmValid,
-    netIncome: Number.isFinite(niB) ? niB * 1e9 * fx : null,
-    operatingCashFlow: fcf,
-    capex: fcf !== null ? 0 : null,
-    freeCashFlow: fcf,
-    dilutedEps: Number.isFinite(epsRaw) && epsRaw > 0 ? roundTo(epsRaw * fx * adrRatio, 2) : null,
+    revenue,
+    grossMarginPct,
+    netIncome,
+    freeCashFlow,
+    dilutedEps,
+    dilutedShares,
+    grossProfit: null,
+    operatingCashFlow: null,
+    capex: null,
   };
 }

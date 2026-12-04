@@ -86,6 +86,7 @@ async function verifySecAndMarketHardening(ctx, createdId, nvdaId, cookieA, cook
     cookieA,
   );
   assert.equal(putManualSec.status, 200);
+  assert.equal(putManualSec.data.snapshot.facts[0].valueFormatted, "$12.0B");
   const secA = await fetchJson("/api/sec/CUSTOM", {}, cookieA);
   assert.equal(secA.status, 200);
   assert.equal(secA.data.snapshot?.entityName, "Custom Isolated Holdings");

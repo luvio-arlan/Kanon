@@ -1,5 +1,9 @@
 import { fetchSecEdgarWithPitFacts, registerSecGlobalSlotAcquirer } from "@kanon/ai";
-import { TickerSymbolSchema, UpsertManualSecSnapshotSchema } from "@kanon/core";
+import {
+  normalizeManualAnnualsForStorage,
+  TickerSymbolSchema,
+  UpsertManualSecSnapshotSchema,
+} from "@kanon/core";
 import {
   detectFactRestatements,
   getSecSnapshotForUser,
@@ -170,6 +174,8 @@ export async function PUT(request: Request, context: RouteContext) {
   if (originErr) return originErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const rateErr = await checkPersistentRateLimit(request, SEC_SYNC_RATE_POLICY, startedAt);
+  if (rateErr) return rateErr;
   const parsedTicker = TickerSymbolSchema.safeParse((await context.params).ticker);
   if (!parsedTicker.success) return jsonError("无效的证券代码。", 400, startedAt, "INVALID_TICKER");
   const body = await readJsonBody(request, startedAt);
@@ -183,9 +189,7 @@ export async function PUT(request: Request, context: RouteContext) {
       "INVALID",
     );
   }
-  const sortedAnnuals = [...parsed.data.annuals].sort((a, b) =>
-    a.fiscalYear.localeCompare(b.fiscalYear),
-  );
+  const sortedAnnuals = normalizeManualAnnualsForStorage(parsed.data);
   const manualFacts = buildManualFacts(sortedAnnuals, parsed.data.reportingCurrency);
   const saved = await auth.withDb((tx) =>
     saveManualSecOverride(

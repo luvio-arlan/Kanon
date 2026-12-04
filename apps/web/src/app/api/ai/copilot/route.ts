@@ -1,5 +1,10 @@
 import { CopilotRequestSchema, runThesisCopilot } from "@kanon/ai";
-import { getSecSnapshot, getThesisById, recordAiUsage, upsertCopilotOutput } from "@kanon/core/db";
+import {
+  getSecSnapshotForUser,
+  getThesisById,
+  recordAiUsage,
+  upsertCopilotOutput,
+} from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
 import {
   buildAiUsageEntry,
@@ -20,7 +25,7 @@ async function executeAndSaveCopilot(params: {
   action: "earnings_digest" | "red_team" | "investment_memo";
   sourceText?: string;
   thesis: NonNullable<Awaited<ReturnType<typeof getThesisById>>>;
-  secSnapshot: Awaited<ReturnType<typeof getSecSnapshot>>;
+  secSnapshot: Awaited<ReturnType<typeof getSecSnapshotForUser>>;
   byok: Awaited<ReturnType<typeof resolveEffectiveByok>>;
 }) {
   const result = await runThesisCopilot({
@@ -60,7 +65,7 @@ async function loadCopilotInputsInTx(
   const thesis = await getThesisById(tx, thesisId, userId);
   if (!thesis) return null;
   const [secSnapshot, byok] = await Promise.all([
-    getSecSnapshot(tx, thesis.ticker),
+    getSecSnapshotForUser(tx, thesis.ticker, userId),
     resolveEffectiveByok(tx, userId, request),
   ]);
   return { thesis, secSnapshot, byok };

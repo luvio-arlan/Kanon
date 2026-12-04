@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { verifyHardenedEndpoints } from "./verify-api-contracts-hardened.mjs";
+import { PRIVATE_FISCAL_YEAR, verifyPrivateManualFacts } from "./verify-manual-financials.mjs";
 
 const ROOT = process.cwd();
 const API_DIR = path.join(ROOT, "apps/web/src/app/api");
@@ -362,7 +363,8 @@ async function verifyCoreCrudAndDiscipline(cookieA, cookieB) {
   return { createdId: id, nvdaId };
 }
 
-async function verifyAiExportImportAndMcp(createdId, nvdaId, cookieA) {
+async function verifyAiExportImportAndMcp(createdId, nvdaId, cookieA, cookieB) {
+  await verifyPrivateManualFacts({ fetchJson, nvdaId, cookieA, cookieB });
   const copilot = await fetchJson(
     "/api/ai/copilot",
     { method: "POST", body: JSON.stringify({ action: "red_team", thesisId: nvdaId }) },
@@ -394,6 +396,9 @@ async function verifyAiExportImportAndMcp(createdId, nvdaId, cookieA) {
   assert.ok(readyLine?.runId && readyLine.briefing.traces.length >= 6);
   assert.ok(typeof readyLine.briefing.bearRebuttal === "string");
 
+  assert.ok(
+    readyLine.briefing.traces.some((trace) => trace.citation?.includes(PRIVATE_FISCAL_YEAR)),
+  );
   const propIds = readyLine.briefing.proposals.slice(0, 2).map((p) => p.id);
   const applied = await fetchJson(
     "/api/ai/agent/apply",
@@ -420,7 +425,7 @@ async function verifyAiExportImportAndMcp(createdId, nvdaId, cookieA) {
   );
   assert.equal(askIc.status, 200);
   assert.ok(askIc.data.answer.length > 10);
-  assert.ok(askIc.data.citations.length >= 1);
+  assert.ok(askIc.data.citations.includes(`SEC ${PRIVATE_FISCAL_YEAR} 财务法证`));
 
   const csv = await fetch(`${BASE}/api/export/portfolio`, { headers: { Cookie: cookieA } });
   assert.equal(csv.status, 200);
@@ -764,7 +769,7 @@ async function main() {
     const canvasRes = await fetch(`${BASE}/thesis/${nvdaId}`, { headers: { Cookie: cookieA } });
     assert.equal(canvasRes.status, 200);
     await verifyHardenedEndpoints({ BASE, fetchJson }, createdId, nvdaId, cookieA, cookieB);
-    await verifyAiExportImportAndMcp(createdId, nvdaId, cookieA);
+    await verifyAiExportImportAndMcp(createdId, nvdaId, cookieA, cookieB);
     process.stdout.write(
       `KANON API & SSR Contract Verification passed (${discovered.length} routes inventoried & verified).\n`,
     );
