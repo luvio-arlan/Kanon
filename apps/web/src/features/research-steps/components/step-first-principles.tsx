@@ -18,6 +18,7 @@ import { clearStoredDraft, readStoredDraft, writeStoredDraft } from "@/shared/li
 import { buildClippedCrossCheck } from "../lib/cross-check-helpers";
 import { AddCrossCheckForm, CrossCheckItemCard, nextAlignment } from "./cross-check-editor";
 import { ManualFinancialsSheet } from "./filing/manual-financials-sheet";
+import { DocumentIntakeSection } from "./intake/document-intake-section";
 import { ResearchNotesLibrary } from "./library/research-notes-library";
 import { SecAnnualsTable } from "./sec-annuals-table";
 import { EarningsDigestPanel, InboundCrossChecksPanel, SecFactsPanel } from "./sec-facts-panel";
@@ -163,6 +164,7 @@ function StepThreeEvidenceBody({
         onRunDigest={props.onRunDigest}
         onOpenClipper={() => s.setClipperOpen(true)}
       />
+      <DocumentIntakeSection thesisId={props.thesis.id} />
       {props.digest ? <EarningsDigestPanel digest={props.digest} /> : null}
       <InboundCrossChecksPanel items={props.inboundCrossChecks ?? []} />
     </>

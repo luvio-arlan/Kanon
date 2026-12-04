@@ -1,7 +1,7 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import type { RedlineChange, RedlineSection, RedlineStats } from "../../../contracts/intel";
 import type { KanonDb } from "../../bootstrap";
-import { type FilingRedlineDbStatus, filingRedlinesTable } from "../../schema";
+import { type FilingRedlineDbStatus, filingRedlinesTable, filingsTable } from "../../schema";
 
 export interface StoredFilingRedline {
   currentAccession: string;
@@ -36,7 +36,30 @@ export async function getFilingRedline(
       ),
     )
     .limit(1);
-  if (!row) return null;
+  return row ? mapRedlineRow(row) : null;
+}
+
+export async function getLatestFilingRedline(
+  db: KanonDb,
+  securityId: string,
+): Promise<StoredFilingRedline | null> {
+  const [row] = await db
+    .select({ redline: filingRedlinesTable })
+    .from(filingRedlinesTable)
+    .innerJoin(filingsTable, eq(filingRedlinesTable.currentAccession, filingsTable.accession))
+    .where(
+      and(
+        eq(filingsTable.securityId, securityId),
+        eq(filingRedlinesTable.status, "ready"),
+        eq(filingRedlinesTable.algoVersion, "redline/2"),
+      ),
+    )
+    .orderBy(desc(filingsTable.filedAt), desc(filingRedlinesTable.computedAt))
+    .limit(1);
+  return row ? mapRedlineRow(row.redline) : null;
+}
+
+function mapRedlineRow(row: typeof filingRedlinesTable.$inferSelect): StoredFilingRedline {
   const stats =
     "added" in row.statsJson && typeof row.statsJson.added === "number"
       ? (row.statsJson as RedlineStats)

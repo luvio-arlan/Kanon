@@ -1,4 +1,5 @@
 import type { ResearchNote, SecFilingReaderResponse, ThesisDetail } from "@kanon/core";
+import { INTAKE_LOCAL_ONLY_MARKER } from "@kanon/core";
 import { expandLexiconTerms } from "../retrieval/fin-lexicon";
 import { countBuySideSignals } from "../sec/filing-text-parser";
 import type { ResearchToolOutput } from "./types";
@@ -59,6 +60,7 @@ function appendFilingChunks(
 }
 
 function appendNoteChunks(note: ResearchNote, chunks: Array<{ text: string; citation: string }>) {
+  if (note.content.includes(INTAKE_LOCAL_ONLY_MARKER)) return;
   const label = `${note.periodLabel} · ${note.title}`;
   for (const line of note.content.split(/\n+/).map((l) => l.trim())) {
     if (line.length >= 20) chunks.push({ text: line, citation: label });

@@ -1,13 +1,25 @@
-import { type ByokCredentials, buildMarketBenchmarks, fetchMarketQuote } from "@kanon/ai";
+import {
+  type ByokCredentials,
+  buildMarketBenchmarks,
+  fetchMarketQuote,
+  planBilingualQuery,
+} from "@kanon/ai";
 import { computeGuidanceCredibility, type ThesisDetail } from "@kanon/core";
 import {
+  detectFactRestatements,
+  getLatestFilingRedline,
+  getLatestSegmentReport,
   getSecSnapshotForUser,
+  getSecurityByTicker,
   type KanonDb,
   listCachedSecFilingDocsByTicker,
+  listForecasts,
   listGuidanceCommitments,
+  listPitFactHistory,
   listQuarterlyReviews,
   listResearchNotes,
   listThesisRevisions,
+  searchFilingChunksFts,
 } from "@kanon/core/db";
 import { parseMarketHeaders } from "../../_lib/market-headers";
 
@@ -22,21 +34,76 @@ export interface AgentStreamParams {
   byok: ByokCredentials | undefined;
 }
 
+async function loadSecurityIntel(tx: KanonDb, ticker: string) {
+  const security = await getSecurityByTicker(tx, ticker);
+  if (!security)
+    return { latestRedline: null, latestSegmentReport: null, pitRestatements: [], pitFactCount: 0 };
+  const securityId = security.id;
+  const [latestRedline, latestSegmentReport, history, changes] = await Promise.all([
+    getLatestFilingRedline(tx, securityId),
+    getLatestSegmentReport(tx, securityId),
+    listPitFactHistory(tx, { securityId, concept: "revenue", duration: "annual" }),
+    Promise.all(
+      ["revenue", "net_income", "diluted_eps"].map((concept) =>
+        detectFactRestatements(tx, { securityId, concept }),
+      ),
+    ),
+  ]);
+  return {
+    latestRedline,
+    latestSegmentReport,
+    pitFactCount: history.length,
+    pitRestatements: changes.flat().filter((r) => r.kind === "restatement"),
+  };
+}
+
+async function loadExtendedEvidence(tx: KanonDb, { thesis, userId }: AgentStreamParams) {
+  const { tsQuery } = planBilingualQuery(
+    [
+      thesis.convictionSummary,
+      thesis.businessFilter.keyDebate,
+      ...thesis.hypotheses.slice(0, 3).map((h) => `${h.title} ${h.metricLabel}`),
+    ].join(" "),
+  );
+  const [intel, rows, ftsChunks] = await Promise.all([
+    loadSecurityIntel(tx, thesis.ticker),
+    listForecasts(tx, userId, thesis.id),
+    tsQuery.trim() ? searchFilingChunksFts(tx, { ticker: thesis.ticker, tsQuery, limit: 12 }) : [],
+  ]);
+  const forecasts = rows.map((r) => ({
+    question: r.question,
+    probabilities: r.probabilitiesJson,
+    resolveBy: r.resolveBy,
+    resolvedOutcomeIndex: r.outcomeJson?.outcomeIndex ?? null,
+    resolvedAt: r.resolvedAt?.toISOString() ?? null,
+  }));
+  return { ...intel, forecasts, ftsChunks };
+}
+
 /** Loads DB evidence + live quote + peer benchmarks for one autonomous IC agent run. */
 export async function loadAgentEvidence(params: AgentStreamParams) {
   const marketCreds = parseMarketHeaders(params.request);
   const [dbBundle, quoteRes] = await Promise.all([
     params.withDb(async (tx) => {
-      const [secSnapshot, reviews, revisions, cachedFilings, researchNotes, guidanceItems] =
-        await Promise.all([
-          getSecSnapshotForUser(tx, params.thesis.ticker, params.userId),
-          listQuarterlyReviews(tx, params.thesis.id),
-          listThesisRevisions(tx, params.thesis.id),
-          listCachedSecFilingDocsByTicker(tx, params.thesis.ticker, 3),
-          listResearchNotes(tx, params.thesis.id, 12),
-          listGuidanceCommitments(tx, params.thesis.id),
-        ]);
+      const [
+        secSnapshot,
+        reviews,
+        revisions,
+        cachedFilings,
+        researchNotes,
+        guidanceItems,
+        extended,
+      ] = await Promise.all([
+        getSecSnapshotForUser(tx, params.thesis.ticker, params.userId),
+        listQuarterlyReviews(tx, params.thesis.id),
+        listThesisRevisions(tx, params.thesis.id),
+        listCachedSecFilingDocsByTicker(tx, params.thesis.ticker, 3),
+        listResearchNotes(tx, params.thesis.id, 12),
+        listGuidanceCommitments(tx, params.thesis.id),
+        loadExtendedEvidence(tx, params),
+      ]);
       return {
+        ...extended,
         secSnapshot,
         reviews,
         revisions,
