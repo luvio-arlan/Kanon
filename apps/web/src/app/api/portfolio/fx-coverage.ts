@@ -58,6 +58,8 @@ export async function loadAnalyticsContextWithFx(
   if (ctx.kind !== "ready" || !ctx.firstTradeDate || ctx.currencies.every((c) => c === "USD")) {
     return ctx;
   }
-  const outcome = await ensureFxCoverage(ctx.currencies, ctx.firstTradeDate, route);
+  const history = params.minHistoryFromDate;
+  const fromDate = history && history < ctx.firstTradeDate ? history : ctx.firstTradeDate;
+  const outcome = await ensureFxCoverage(ctx.currencies, fromDate, route);
   return outcome === "fetched" ? load() : ctx;
 }

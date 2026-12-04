@@ -99,6 +99,11 @@ export const SecQuarterlyFinancialSchema = z.object({
 export type SecQuarterlyFinancial = z.infer<typeof SecQuarterlyFinancialSchema>;
 
 export const RevisionSnapshotSchema = z.object({
+  bearProb: z.number().finite().min(0).max(1).optional(),
+  baseProb: z.number().finite().min(0).max(1).optional(),
+  bullProb: z.number().finite().min(0).max(1).optional(),
+  preMortem: z.string().optional(),
+  variantPerception: z.string().optional(),
   currentPrice: z.number(),
   bearTarget: z.number(),
   baseTarget: z.number(),

@@ -1,14 +1,12 @@
 import {
-  buildAlignedDailyReturns,
   CORRELATED_CLUSTER_CAP_PCT,
-  clusterCorrelations,
+  type CurrencyCode,
   computeLedgerPortfolioWeights,
-  decomposePortfolioRisk,
-  estimateShrunkCovariance,
+  computeMultiCurrencyRiskSplit,
   PortfolioRiskResponseSchema,
   todayIsoUtc,
+  unavailableRiskBlock,
 } from "@kanon/core";
-import type { LoadedMarketData } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
 import { jsonOk } from "../../_lib/http";
 import { loadAnalyticsContextWithFx } from "../fx-coverage";
@@ -20,86 +18,21 @@ const RISK_HISTORY_CALENDAR_DAYS = 400;
 function buildUnavailableRiskResponse(params: {
   accountId: string | null;
   cashWeightPct: number | null;
-  holdings: ReadonlyArray<{ ticker: string; weightPct: number }>;
-  missingTickers: string[];
+  baseCurrency: CurrencyCode | null;
   fxMissingTickers?: string[];
-  status?: "currency_unconfirmed";
+  status: "currency_unconfirmed" | "empty" | "insufficient_history";
+  reason: string;
 }) {
-  const isEmpty = params.holdings.length === 0;
+  const localSecurityRisk = unavailableRiskBlock([], null, params.reason);
+  const baseCurrencyRisk = { ...localSecurityRisk, currency: params.baseCurrency };
   return PortfolioRiskResponseSchema.parse({
-    accountId: params.accountId,
-    status: params.status ?? (isEmpty ? "empty" : "insufficient_history"),
-    basis: isEmpty ? "empty" : "insufficient_history",
-    cashWeightPct: params.cashWeightPct,
-    windowDays: 0,
-    annualizedVolPct: null,
-    portfolioBeta: null,
-    diversificationRatio: null,
-    effectiveNumHoldings: null,
-    effectiveNumBets: null,
-    shrinkageIntensity: null,
+    ...localSecurityRisk,
+    ...params,
+    basis: params.status === "empty" ? "empty" : "insufficient_history",
+    localSecurityRisk,
+    baseCurrencyRisk,
+    missingTickers: [],
     clusterCapPct: CORRELATED_CLUSTER_CAP_PCT,
-    contributions: params.holdings.map((h) => ({
-      ticker: h.ticker,
-      weightPct: h.weightPct,
-      standaloneVolPct: null,
-      mcrPct: null,
-      pcrPct: null,
-      betaVsSpy: null,
-    })),
-    clusters: [],
-    missingTickers: params.missingTickers,
-    fxMissingTickers: params.fxMissingTickers ?? [],
-  });
-}
-
-function computeDailyCovRiskPayload(params: {
-  accountId: string;
-  cashWeightPct: number;
-  holdings: ReadonlyArray<{ ticker: string; weightPct: number }>;
-  market: LoadedMarketData;
-}) {
-  const aligned = buildAlignedDailyReturns({
-    tickers: params.holdings.map((h) => h.ticker),
-    barsByTicker: params.market.barsByTicker,
-    dividendsByTicker: params.market.dividendsByTicker,
-    spyBars: params.market.spyBars,
-    spyDividends: params.market.spyDividends,
-    minDays: 60,
-    maxDays: 252,
-  });
-  const cov =
-    aligned.includedTickers.length > 0 && aligned.dates.length >= 60
-      ? estimateShrunkCovariance(aligned.returnSeries)
-      : null;
-  if (!cov) {
-    return buildUnavailableRiskResponse({ ...params, missingTickers: aligned.missingTickers });
-  }
-  const weightByTicker = new Map(params.holdings.map((h) => [h.ticker, h.weightPct]));
-  const weightsPct = aligned.includedTickers.map((t) => weightByTicker.get(t) ?? 0);
-  const decomp = decomposePortfolioRisk({
-    tickers: aligned.includedTickers,
-    weights: weightsPct.map((w) => w / 100),
-    covariance: cov.covariance,
-    assetReturns: aligned.returnSeries,
-    spyReturns: aligned.spyReturns,
-  });
-  const clusters = clusterCorrelations({
-    tickers: aligned.includedTickers,
-    weightsPct,
-    correlation: cov.correlation,
-  });
-  return PortfolioRiskResponseSchema.parse({
-    accountId: params.accountId,
-    status: "ready",
-    basis: "ledger_daily_cov",
-    cashWeightPct: params.cashWeightPct,
-    windowDays: aligned.dates.length,
-    ...decomp,
-    shrinkageIntensity: cov.shrinkageIntensity,
-    clusterCapPct: CORRELATED_CLUSTER_CAP_PCT,
-    clusters,
-    missingTickers: aligned.missingTickers,
   });
 }
 
@@ -111,16 +44,18 @@ function riskHistoryFromDate(asOf: string): string {
 
 type RiskContext = Awaited<ReturnType<typeof loadAnalyticsContextWithFx>>;
 
+function emptyRisk(ctx: RiskContext) {
+  return buildUnavailableRiskResponse({
+    accountId: ctx.kind === "no_account" ? null : ctx.accountId,
+    cashWeightPct: ctx.kind === "ready" ? 100 : null,
+    baseCurrency: ctx.kind === "ready" ? ctx.baseCurrency : null,
+    status: ctx.kind === "currency_unconfirmed" ? "currency_unconfirmed" : "empty",
+    reason: ctx.kind === "currency_unconfirmed" ? "Account currency unconfirmed" : "No holdings",
+  });
+}
+
 function buildRiskPayload(ctx: RiskContext, asOfDate: string) {
-  if (ctx.kind !== "ready" || ctx.transactions.length === 0) {
-    return buildUnavailableRiskResponse({
-      accountId: ctx.kind === "no_account" ? null : ctx.accountId,
-      cashWeightPct: ctx.kind === "no_account" ? null : 100,
-      holdings: [],
-      missingTickers: [],
-      ...(ctx.kind === "currency_unconfirmed" ? { status: "currency_unconfirmed" as const } : {}),
-    });
-  }
+  if (ctx.kind !== "ready" || ctx.transactions.length === 0) return emptyRisk(ctx);
   const weights = computeLedgerPortfolioWeights({
     transactions: ctx.transactions,
     splitsByTicker: ctx.market.splitsByTicker,
@@ -133,17 +68,20 @@ function buildRiskPayload(ctx: RiskContext, asOfDate: string) {
     return buildUnavailableRiskResponse({
       accountId: ctx.accountId,
       cashWeightPct: weights.fxMissingTickers.length > 0 ? null : weights.cashWeightPct,
-      holdings: [],
-      missingTickers: [],
+      baseCurrency: ctx.baseCurrency,
+      status: weights.fxMissingTickers.length ? "insufficient_history" : "empty",
+      reason: weights.fxMissingTickers.length ? "Missing FX rates for NAV weights" : "No holdings",
       fxMissingTickers: weights.fxMissingTickers,
     });
   }
-  return computeDailyCovRiskPayload({
-    accountId: ctx.accountId,
-    cashWeightPct: weights.cashWeightPct,
+  const risk = computeMultiCurrencyRiskSplit({
+    ...ctx.market,
     holdings: weights.holdings,
-    market: ctx.market,
+    cashWeightPct: weights.cashWeightPct,
+    baseCurrency: ctx.baseCurrency,
+    fxRatesByCurrency: ctx.fxRatesByCurrency,
   });
+  return PortfolioRiskResponseSchema.parse({ ...risk, accountId: ctx.accountId });
 }
 
 export async function GET(request: Request) {

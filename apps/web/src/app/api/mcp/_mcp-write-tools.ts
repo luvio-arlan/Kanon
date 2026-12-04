@@ -4,6 +4,7 @@ import {
   CreateQuarterlyReviewSchema,
   type CrossCheck,
   CrossCheckSchema,
+  SubmitVersionedProposalArgsSchema,
   type ThesisCatalyst,
   ThesisCatalystSchema,
 } from "@kanon/core";
@@ -13,8 +14,16 @@ import {
   type KanonDb,
   updateThesisStep,
 } from "@kanon/core/db";
+import { z } from "zod";
+import { handleSubmitVersionedProposal } from "./_mcp-v3-tools";
 
 export const MCP_WRITE_TOOL_DEFINITIONS = [
+  {
+    name: "submit_versioned_proposal",
+    description:
+      "Submit a pending proposal against the current thesis snapshot. Requires read_write PAT scope.",
+    inputSchema: z.toJSONSchema(SubmitVersionedProposalArgsSchema, { io: "input" }),
+  },
   {
     name: "append_cross_check_note",
     description:
@@ -223,6 +232,7 @@ export async function executeMcpWriteToolCall(
     };
   }
   if (name === "append_cross_check_note") return runAppendCrossCheck(db, userId, args);
+  if (name === "submit_versioned_proposal") return handleSubmitVersionedProposal(db, userId, args);
   if (name === "add_catalyst_event") return runAddCatalyst(db, userId, args);
   if (name === "draft_quarterly_review") return runDraftReview(db, userId, args);
   return { isError: true, payload: { error: `Unknown MCP write tool: ${name}` } };

@@ -139,6 +139,8 @@ export const transactionsTable = pgTable(
     fees: doublePrecision("fees").notNull().default(0),
     realizedPnl: doublePrecision("realized_pnl"),
     externalRef: text("external_ref"),
+    importBatchId: text("import_batch_id"),
+    enteredAt: timestamp("entered_at", { withTimezone: true }),
     tradeDate: text("trade_date").notNull(),
     tradeCurrency: text("trade_currency"),
     fxToBase: doublePrecision("fx_to_base"),
@@ -150,6 +152,9 @@ export const transactionsTable = pgTable(
   },
   (table) => [
     index("idx_transactions_account_date").on(table.accountId, table.tradeDate),
+    index("idx_transactions_account_batch")
+      .on(table.accountId, table.importBatchId)
+      .where(sql`${table.importBatchId} IS NOT NULL`),
     uniqueIndex("idx_transactions_account_external_ref")
       .on(table.accountId, table.externalRef)
       .where(sql`${table.externalRef} IS NOT NULL`),

@@ -24,6 +24,7 @@ const REQUIRED_PROD_ENGINES = new Set([
   "computeGuidanceCredibility",
   "verifyGuidanceQuoteAnchor",
   "buildPortfolioPerformanceSeries",
+  "computeMultiCurrencyRiskSplit",
   "estimateShrunkCovariance",
   "decomposePortfolioRisk",
   "clusterCorrelations",
@@ -303,10 +304,16 @@ function checkG3ReachabilityAst(root, errors) {
     if (full.endsWith(`${path.sep}index.ts`)) continue;
     collectEngineCallsInFile(parseTs(full, fs.readFileSync(full, "utf8")), calledOrUsed);
   }
+  // The portfolio route now reaches the covariance engines through the shared risk split.
+  if (calledOrUsed.has("computeMultiCurrencyRiskSplit")) {
+    const split = path.join(root, "packages/core/src/math/risk/fx-risk-split.ts");
+    if (fs.existsSync(split))
+      collectEngineCallsInFile(parseTs(split, fs.readFileSync(split, "utf8")), calledOrUsed);
+  }
   for (const sym of REQUIRED_PROD_ENGINES) {
     if (!calledOrUsed.has(sym)) {
       errors.push(
-        `packages/core:1 [G3-production-engine-reachability] Core engine "${sym}" has zero real runtime CallExpression callers in apps/web/src or packages/ai/src.`,
+        `packages/core:1 [G3-production-engine-reachability] Core engine "${sym}" has no runtime caller reachable from the web or AI application.`,
       );
     }
   }

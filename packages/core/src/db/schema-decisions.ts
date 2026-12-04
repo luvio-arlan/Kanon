@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, jsonb, pgPolicy, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, index, jsonb, pgPolicy, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import type { HypothesisStatus } from "../schemas/thesis";
 
 export type HypothesisEventSource = "step_edit" | "quarterly_review" | "agent_apply" | "import";
@@ -31,6 +31,8 @@ export const decisionSnapshotsTable = pgTable(
     ticker: text("ticker").notNull(),
     tradeDate: text("trade_date").notNull(),
     snapshotHash: text("snapshot_hash").notNull(),
+    decisionFrozenAt: timestamp("decision_frozen_at", { withTimezone: true }),
+    isBackfilled: boolean("is_backfilled"),
     payloadJson: jsonb("payload_json").$type<DecisionSnapshotPayload>().notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },

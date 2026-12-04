@@ -52,15 +52,17 @@ function buildAttributionReport(
   loaded: Extract<Awaited<ReturnType<typeof loadAttributionData>>, { kind: "ready" }>,
 ) {
   const snapshotsByTxId = new Map(
-    loaded.snapshots.map((s) => [
-      s.transactionId,
-      {
-        transactionId: s.transactionId,
-        thesisId: s.thesisId,
-        snapshotHash: s.snapshotHash,
-        hypothesisIds: s.payloadJson.hypotheses.map((h) => h.id),
-      },
-    ]),
+    loaded.snapshots
+      .filter((s) => s.isBackfilled !== true)
+      .map((s) => [
+        s.transactionId,
+        {
+          transactionId: s.transactionId,
+          thesisId: s.thesisId,
+          snapshotHash: s.snapshotHash,
+          hypothesisIds: s.payloadJson.hypotheses.map((h) => h.id),
+        },
+      ]),
   );
   const asOfDate = todayIsoUtc();
   const episodes = buildDecisionEpisodes({

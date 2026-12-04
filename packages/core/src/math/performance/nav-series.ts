@@ -10,7 +10,6 @@ import {
   type DailyFxRatePoint,
   type DailyPositionMark,
 } from "./fx-attribution";
-import { linkFxContributionCarino } from "./fx-contribution";
 import { type ReplayTxInput, type SplitActionInput, sortReplayTxs } from "./ledger-replay";
 import {
   applyDayTxs,
@@ -23,6 +22,7 @@ import {
   snapshotShares,
 } from "./nav-helpers";
 import { detectSplitRebaseCliffs, normalizeTransactionsToSplitBasis } from "./split-basis";
+import { linkFxContributionCarino } from "./twr";
 
 export interface PerformanceSeriesInput {
   accountId: string;

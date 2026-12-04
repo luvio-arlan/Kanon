@@ -52,6 +52,8 @@ export {
   upsertSecSnapshot,
 } from "./repositories/discipline-mutations";
 export * from "./repositories/enterprise/ic-and-compliance-store";
+export { buildServerThesisSnapshot } from "./repositories/enterprise/ic-snapshot-hash";
+export { submitVersionedMcpProposal } from "./repositories/enterprise/mcp-proposals-store";
 export * from "./repositories/enterprise/organizations-and-rls-store";
 export * from "./repositories/intel/guidance-candidates-store";
 export * from "./repositories/intel/guidance-resolver";
@@ -93,7 +95,7 @@ export {
   listQuarterlyReviewsByThesisIds,
   saveAgentRun,
 } from "./repositories/review-and-agent-store";
-export { listThesisRevisions, recordThesisRevision } from "./repositories/revision-queries";
+export * from "./repositories/revision-queries";
 export {
   getCachedSecFilingDoc,
   listCachedSecFilingDocsByTicker,
@@ -150,6 +152,7 @@ export {
 export { getThesisById, listTheses } from "./repositories/thesis-queries";
 export {
   detectFactRestatements,
+  getFactsAsOf,
   listPitFactHistory,
   type UpsertFinancialFactInput,
   upsertFinancialFacts,
@@ -199,6 +202,8 @@ export {
 } from "./repositories/warehouse/securities-and-fx-store";
 export * from "./repositories/warehouse/watchlist-enqueue";
 export * from "./repositories/workflows/alert-evaluator-store";
+export { notifyLinkedDownstreamTheses } from "./repositories/workflows/downstream-signal-store";
+export * from "./repositories/workflows/ibkr-import-store";
 export * from "./repositories/workflows/inbox-and-forecasts-store";
 export { confirmLegacyAccountCurrency } from "./repositories/workflows/ledger-legacy-confirm";
 export * from "./repositories/workflows/portfolio-ledger-store";

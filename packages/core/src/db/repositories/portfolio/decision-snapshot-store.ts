@@ -18,6 +18,7 @@ export async function lockDecisionSnapshotForBuy(
     thesisId: string;
     ticker: string;
     tradeDate: string;
+    decisionFrozenAt: Date;
   },
 ): Promise<{ id: string; snapshotHash: string } | null> {
   const thesis = await getThesisById(tx, params.thesisId, params.userId);
@@ -46,6 +47,8 @@ export async function lockDecisionSnapshotForBuy(
     thesisId: thesis.id,
     ticker: params.ticker.trim().toUpperCase(),
     tradeDate: params.tradeDate,
+    decisionFrozenAt: params.decisionFrozenAt,
+    isBackfilled: false,
     snapshotHash,
     payloadJson: payload,
   });

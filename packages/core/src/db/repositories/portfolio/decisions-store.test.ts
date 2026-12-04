@@ -6,6 +6,8 @@ import { listTheses, updateThesisStep } from "../../index";
 import { corporateActionsTable, securitiesTable } from "../../schema";
 import {
   createPortfolioAccount,
+  listPortfolioPositions,
+  listPortfolioTransactions,
   recordPortfolioTransaction,
 } from "../workflows/portfolio-ledger-store";
 import { listDecisionSnapshotsByUser } from "./decision-snapshot-store";
@@ -46,6 +48,16 @@ describe("S0/S3 Database Immutability Triggers, Snapshot Locking & Hypothesis Ev
     expect(nvda).toBeDefined();
     if (!nvda) return;
 
+    const today = new Date().toISOString().slice(0, 10);
+    const liveBuy = {
+      thesisId: nvda.id,
+      ticker: "NVDA",
+      action: "buy" as const,
+      quantity: 10,
+      price: 130,
+      tradeDate: today,
+      noLeverageConfirmed: true,
+    };
     const foreignAcct = await createPortfolioAccount(db, {
       userId: "user-outsider-s3",
       name: "外部账户",
@@ -57,80 +69,43 @@ describe("S0/S3 Database Immutability Triggers, Snapshot Locking & Hypothesis Ev
       recordPortfolioTransaction(db, {
         userId: "user-outsider-s3",
         accountId: foreignAcct.id,
-        thesisId: nvda.id,
-        ticker: "NVDA",
-        action: "buy",
-        quantity: 5,
-        price: 130,
-        tradeDate: "2026-01-10",
-        noLeverageConfirmed: true,
+        ...liveBuy,
       }),
     ).rejects.toMatchObject({ code: "THESIS_NOT_FOUND", status: 404 });
 
     const acct = await createPortfolioAccount(db, {
       userId: DEFAULT_WORKSPACE_USER_ID,
       name: "S3 归因账户",
-      initialCash: 0,
-      noLeverageConfirmed: true,
     });
-    const today = new Date().toISOString().slice(0, 10);
+    const common = { ...liveBuy, userId: DEFAULT_WORKSPACE_USER_ID, accountId: acct.id };
     await recordPortfolioTransaction(db, {
-      userId: DEFAULT_WORKSPACE_USER_ID,
-      accountId: acct.id,
+      ...common,
+      thesisId: null,
       ticker: "CASH",
       action: "deposit",
-      quantity: 50_000,
+      quantity: 50000,
       price: 1,
-      tradeDate: today,
-      noLeverageConfirmed: true,
     });
 
     // Wrong ticker vs thesisId must be rejected (Q5-13)
     await expect(
-      recordPortfolioTransaction(db, {
-        userId: DEFAULT_WORKSPACE_USER_ID,
-        accountId: acct.id,
-        thesisId: nvda.id,
-        ticker: "AAPL",
-        action: "buy",
-        quantity: 5,
-        price: 200,
-        tradeDate: today,
-        noLeverageConfirmed: true,
-      }),
+      recordPortfolioTransaction(db, { ...common, ticker: "AAPL" }),
     ).rejects.toMatchObject({ code: "THESIS_TICKER_MISMATCH" });
 
     // Backdated buy before the dated deposit must trigger CASH_PATH_NEGATIVE (S0)
     await expect(
-      recordPortfolioTransaction(db, {
-        userId: DEFAULT_WORKSPACE_USER_ID,
-        accountId: acct.id,
-        thesisId: nvda.id,
-        ticker: "NVDA",
-        action: "buy",
-        quantity: 10,
-        price: 100,
-        tradeDate: "2020-01-01",
-        noLeverageConfirmed: true,
-      }),
+      recordPortfolioTransaction(db, { ...common, tradeDate: "2020-01-01" }),
     ).rejects.toMatchObject({ code: "CASH_PATH_NEGATIVE" });
 
     // Valid buy locks immutable decision snapshot
-    const buy = await recordPortfolioTransaction(db, {
-      userId: DEFAULT_WORKSPACE_USER_ID,
-      accountId: acct.id,
-      thesisId: nvda.id,
-      ticker: "NVDA",
-      action: "buy",
-      quantity: 10,
-      price: 130,
-      tradeDate: today,
-      noLeverageConfirmed: true,
-    });
+    const buy = await recordPortfolioTransaction(db, common);
     expect(buy.snapshotHash).toMatch(/^[a-f0-9]{16}$/);
 
     const snaps = await listDecisionSnapshotsByUser(db, DEFAULT_WORKSPACE_USER_ID);
-    expect(snaps.some((s) => s.transactionId === buy.transactionId)).toBe(true);
+    expect(snaps.find((s) => s.transactionId === buy.transactionId)).toMatchObject({
+      decisionFrozenAt: expect.any(Date),
+      isBackfilled: false,
+    });
 
     // Immutability trigger blocks UPDATE and DELETE on decision_snapshots
     await expectDbTriggerRejection(
@@ -143,6 +118,60 @@ describe("S0/S3 Database Immutability Triggers, Snapshot Locking & Hypothesis Ev
       db.execute(sql`DELETE FROM decision_snapshots WHERE transaction_id = ${buy.transactionId}`),
       /immutable/i,
     );
+  });
+
+  it("replays historical and batch buys without freezing a present-day decision", async () => {
+    const [thesis] = await listTheses(db);
+    if (!thesis) throw new Error("Expected seeded thesis");
+    const userId = DEFAULT_WORKSPACE_USER_ID;
+    const account = await createPortfolioAccount(db, { userId, name: "Backfill" });
+    const enteredAt = new Date("2025-02-10T23:59:59Z");
+    const common = { accountId: account.id, userId, noLeverageConfirmed: true, enteredAt };
+    await recordPortfolioTransaction(db, {
+      ...common,
+      ticker: "CASH",
+      action: "deposit",
+      quantity: 100,
+      price: 1,
+      tradeDate: "2025-01-30",
+    });
+    const buy = {
+      ...common,
+      thesisId: thesis.id,
+      ticker: thesis.ticker,
+      action: "buy" as const,
+      quantity: 1,
+      price: 10,
+    };
+    const historical = await recordPortfolioTransaction(db, { ...buy, tradeDate: "2025-02-02" });
+    const batch = await recordPortfolioTransaction(db, {
+      ...buy,
+      tradeDate: "2025-02-10",
+      importBatchId: "batch",
+    });
+    expect(historical).toMatchObject({ backfilled: true, snapshotHash: null, cashBalance: 90 });
+    expect(batch).toMatchObject({ backfilled: true, snapshotHash: null, cashBalance: 80 });
+    const [position] = await listPortfolioPositions(db, account.id);
+    expect(position).toMatchObject({ shares: 2, totalCost: 20 });
+    expect(batch.cashBalance + (position?.totalCost ?? 0)).toBe(100);
+    const rows = await listPortfolioTransactions(db, account.id);
+    expect(rows.find((r) => r.id === historical.transactionId)).toMatchObject({
+      enteredAt,
+      importBatchId: null,
+    });
+    expect(rows.find((r) => r.id === batch.transactionId)).toMatchObject({
+      enteredAt,
+      importBatchId: "batch",
+    });
+    const snapshots = await listDecisionSnapshotsByUser(db, userId);
+    expect(snapshots.filter((s) => s.accountId === account.id)).toHaveLength(0);
+    const live = await recordPortfolioTransaction(db, { ...buy, tradeDate: "2025-02-03" });
+    expect(live.backfilled).toBe(false);
+    expect(
+      (await listDecisionSnapshotsByUser(db, userId)).find(
+        (s) => s.transactionId === live.transactionId,
+      ),
+    ).toMatchObject({ decisionFrozenAt: enteredAt, isBackfilled: false });
   });
 
   it("replays corporate_actions 10:1 split on post-split sell and logs append-only hypothesis_status_events", async () => {

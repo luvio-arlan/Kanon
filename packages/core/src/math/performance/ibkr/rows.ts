@@ -1,0 +1,98 @@
+export type Fields = Record<string, string>;
+const sections: Record<string, string> = {
+  Trade: "TRNT",
+  CashTransaction: "CTRN",
+  OpenPosition: "POST",
+  CashReportCurrency: "CRPT",
+};
+const entities: Record<string, string> = { amp: "&", lt: "<", gt: ">", apos: "'", quot: '"' };
+const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+function decode(value: string) {
+  return value.replace(/&([^;]*);/g, (_, name: string) => {
+    const entity = entities[name];
+    if (Object.hasOwn(entities, name) && entity !== undefined) return entity;
+    if (/^#x[\da-f]+$/i.test(name)) return String.fromCodePoint(Number.parseInt(name.slice(2), 16));
+    if (/^#\d+$/.test(name)) return String.fromCodePoint(Number(name.slice(1)));
+    throw new Error("Invalid XML entity");
+  });
+}
+function attributes(raw: string) {
+  const fields: Fields = Object.create(null);
+  const attr = /\s+([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/gy;
+  let pos = 0;
+  while (pos < raw.trimEnd().length) {
+    const m = attr.exec(raw);
+    if (!m?.[1]) throw new Error("Invalid XML attribute");
+    fields[key(m[1])] = decode(m[2] ?? m[3] ?? "");
+    pos = attr.lastIndex;
+  }
+  return fields;
+}
+function* tokensOf(raw: string) {
+  const tokens =
+    /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<(\/?)([\w:.-]+)((?:[^<>"']|"[^"]*"|'[^']*')*?)(\/?)>/gy;
+  let pos = 0;
+  while (pos < raw.length) {
+    tokens.lastIndex = pos;
+    const m = tokens.exec(raw);
+    if (!m) throw new Error("Invalid Flex XML");
+    pos = tokens.lastIndex;
+    while (pos < raw.length && /\s/.test(raw.charAt(pos))) pos++;
+    yield m;
+  }
+}
+function readTag(m: RegExpExecArray, state: { stack: string[]; roots: number }) {
+  const name = m[2];
+  if (!name) return null;
+  if (m[1]) {
+    if (state.stack.pop() !== name) throw new Error("Unbalanced Flex XML");
+    return null;
+  }
+  if (!state.stack.length && ++state.roots > 1) throw new Error("Multiple XML roots");
+  if (!m[4]) state.stack.push(name);
+  const section = sections[name];
+  return section ? { section, fields: attributes(m[3] ?? "") } : null;
+}
+export function* xmlRows(raw: string) {
+  const state = { stack: [] as string[], roots: 0 };
+  for (const m of tokensOf(raw)) {
+    const row = readTag(m, state);
+    if (row) yield row;
+  }
+  if (state.stack.length) throw new Error("Incomplete Flex XML");
+}
+function* csvRecords(raw: string) {
+  const cell = /(?:"((?:[^"]|"")*)"|([^",\r\n]*))(,|\r\n|\r|\n|$)/gy;
+  let row: string[] = [];
+  while (cell.lastIndex < raw.length) {
+    const m = cell.exec(raw);
+    if (!m) throw new Error("Invalid CSV quoting");
+    row.push((m[1]?.replaceAll('""', '"') ?? m[2] ?? "").trim());
+    if (m[3] !== ",") {
+      yield row;
+      row = [];
+    }
+  }
+  if (row.length) yield [...row, ""];
+}
+export function* csvRows(raw: string) {
+  const headers = new Map<string, string[]>();
+  for (const row of csvRecords(raw)) {
+    const [kind, section = ""] = row;
+    if (kind === "HEADER") {
+      headers.set(section, row.slice(2).map(key));
+      continue;
+    }
+    if (kind !== "DATA" && !headers.size) {
+      headers.set("", row.map(key));
+      continue;
+    }
+    const scoped = kind === "DATA";
+    const sectionKey = scoped ? section : "";
+    const header = headers.get(sectionKey);
+    if (!header) continue;
+    const values = scoped ? row.slice(2) : row;
+    const fields = Object.fromEntries(header.map((h, i) => [h, values[i] ?? ""]));
+    yield { section: sectionKey, fields };
+  }
+}

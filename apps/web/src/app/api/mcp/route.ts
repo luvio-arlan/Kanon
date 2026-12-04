@@ -43,7 +43,7 @@ export async function GET(request: Request) {
   return jsonOk(
     {
       name: "kanon-research-os",
-      version: "2.0.0",
+      version: "3.0.0",
       protocolVersion: MCP_PROTOCOL_VERSION,
       transport: "streamable-http",
       authMethod: auth.authMethod,
@@ -122,7 +122,7 @@ async function dispatchRpcMethod(params: {
       {
         protocolVersion: MCP_PROTOCOL_VERSION,
         capabilities: { tools: { listChanged: false }, resources: { listChanged: false } },
-        serverInfo: { name: "kanon-research-os", version: "2.0.0" },
+        serverInfo: { name: "kanon-research-os", version: "3.0.0" },
       },
       startedAt,
     );

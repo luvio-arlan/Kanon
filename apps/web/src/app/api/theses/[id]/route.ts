@@ -4,6 +4,7 @@ import {
   getSecSnapshotForUser,
   getThesisById,
   listThesisRevisions,
+  notifyLinkedDownstreamTheses,
   updateThesisStepChecked,
 } from "@kanon/core/db";
 import { NextResponse } from "next/server";
@@ -101,6 +102,16 @@ export async function PATCH(request: Request, context: RouteContext) {
         auth.user.id,
         extractExpectedUpdatedAt(body.data),
       );
+      if (
+        result.kind === "ok" &&
+        (parsed.data.step === "valuation" || parsed.data.step === "hypotheses")
+      ) {
+        await notifyLinkedDownstreamTheses(tx, {
+          sourceThesisId: id,
+          actorUserId: auth.user.id,
+          summary: result.revisions[0]?.summary ?? parsed.data.step,
+        });
+      }
       return buildStepUpdateResponse(result, startedAt);
     });
   } catch (err) {

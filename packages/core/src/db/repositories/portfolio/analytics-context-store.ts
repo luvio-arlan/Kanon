@@ -100,7 +100,7 @@ export async function loadPortfolioAnalyticsContext(
       tickers,
       historyFrom ? shiftIsoDays(historyFrom, -10) : undefined,
     ),
-    loadFxRatesHistory(tx, currencies, historyFrom),
+    loadFxRatesHistory(tx, currencies, historyFrom ? shiftIsoDays(historyFrom, -10) : undefined),
   ]);
   return {
     kind: "ready",

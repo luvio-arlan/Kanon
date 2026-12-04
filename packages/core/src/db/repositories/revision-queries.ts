@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray, lte } from "drizzle-orm";
 import { calculateResearchReadiness } from "../../math/research-readiness";
 import type {
   RevisionSnapshot,
@@ -25,6 +25,11 @@ function buildRevisionSnapshot(thesis: ThesisDetail, readinessScore: number): Re
     bearTarget: thesis.valuation.bear.targetPrice,
     baseTarget: thesis.valuation.base.targetPrice,
     bullTarget: thesis.valuation.bull.targetPrice,
+    bearProb: thesis.valuation.bear.probability,
+    baseProb: thesis.valuation.base.probability,
+    bullProb: thesis.valuation.bull.probability,
+    preMortem: thesis.businessFilter.preMortem,
+    variantPerception: thesis.businessFilter.variantPerception,
     baseEps: thesis.valuation.base.eps,
     basePe: thesis.valuation.base.peMultiple,
     riskRewardRatio: thesis.valuation.riskRewardRatio,
@@ -143,7 +148,11 @@ export async function listThesisRevisions(
     .orderBy(desc(thesisRevisionsTable.createdAt))
     .limit(limit);
 
-  return rows.map((row) => ({
+  return rows.map(mapRevision);
+}
+
+function mapRevision(row: typeof thesisRevisionsTable.$inferSelect): ThesisRevision {
+  return {
     id: row.id,
     thesisId: row.thesisId,
     step: row.step,
@@ -154,5 +163,34 @@ export async function listThesisRevisions(
     readinessScore: row.readinessScore,
     snapshot: row.snapshotJson ?? null,
     createdAt: row.createdAt.toISOString(),
-  }));
+  };
+}
+
+export async function getThesisRevisionAsOf(db: KanonDb, thesisId: string, asOfDate: string) {
+  const table = thesisRevisionsTable;
+  const [row] = await db
+    .select()
+    .from(table)
+    .where(
+      and(
+        eq(table.thesisId, thesisId),
+        lte(table.createdAt, new Date(`${asOfDate}T23:59:59.999Z`)),
+      ),
+    )
+    .orderBy(desc(table.createdAt), desc(table.id))
+    .limit(1);
+  return row ? mapRevision(row) : null;
+}
+
+export async function getThesisRevisionsByIds(
+  db: KanonDb,
+  thesisId: string,
+  ids: readonly string[],
+) {
+  const table = thesisRevisionsTable;
+  const rows = await db
+    .select()
+    .from(table)
+    .where(and(eq(table.thesisId, thesisId), inArray(table.id, [...ids])));
+  return rows.map(mapRevision);
 }

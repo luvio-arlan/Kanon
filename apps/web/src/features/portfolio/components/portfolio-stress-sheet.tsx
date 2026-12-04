@@ -1,10 +1,12 @@
 "use client";
 
 import { calculatePortfolioStress, type ThesisDetail } from "@kanon/core";
-import { Button, Sheet } from "@kanon/ui";
+import { Button, SegmentedTabs, Sheet } from "@kanon/ui";
 import { IconAlertTriangle, IconShieldCheck } from "@tabler/icons-react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { IbkrImportPanel } from "./ibkr/ibkr-import-panel";
 import { SizingLadderRow, StressKpiStrip, StressScenarioRow } from "./portfolio-stress-sections";
+import { RebalancePreviewPanel } from "./risk/rebalance-preview-panel";
 import { RiskDecompositionSection } from "./risk/risk-decomposition-section";
 
 export interface PortfolioStressSheetProps {
@@ -13,6 +15,14 @@ export interface PortfolioStressSheetProps {
   onOpenChange: (open: boolean) => void;
   onInspectThesis: (thesis: ThesisDetail) => void;
 }
+
+type PortfolioSheetTab = "stress" | "rebalance" | "ibkr";
+
+const PORTFOLIO_SHEET_TABS = [
+  { id: "stress", label: "风险与压力" },
+  { id: "rebalance", label: "调仓预演" },
+  { id: "ibkr", label: "IBKR 导入" },
+] as const;
 
 function StressSheetFooter({
   hasBearAlert,
@@ -89,6 +99,7 @@ export function PortfolioStressSheet({
   onOpenChange,
   onInspectThesis,
 }: PortfolioStressSheetProps) {
+  const [tab, setTab] = useState<PortfolioSheetTab>("stress");
   const report = useMemo(() => calculatePortfolioStress(theses), [theses]);
   const thesisById = useMemo(() => new Map(theses.map((t) => [t.id, t])), [theses]);
 
@@ -112,7 +123,21 @@ export function PortfolioStressSheet({
         />
       }
     >
-      <StressSheetBody open={open} report={report} onInspectId={handleInspect} />
+      <div className="space-y-5">
+        <SegmentedTabs
+          layoutId="portfolio-stress-sheet-tabs"
+          value={tab}
+          onChange={setTab}
+          items={PORTFOLIO_SHEET_TABS}
+        />
+        {tab === "stress" ? (
+          <StressSheetBody open={open} report={report} onInspectId={handleInspect} />
+        ) : null}
+        {tab === "rebalance" ? (
+          <RebalancePreviewPanel open={open && tab === "rebalance"} theses={theses} />
+        ) : null}
+        {tab === "ibkr" ? <IbkrImportPanel open={open && tab === "ibkr"} /> : null}
+      </div>
     </Sheet>
   );
 }
