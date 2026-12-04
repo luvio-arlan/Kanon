@@ -42,8 +42,8 @@
 1. **Step 1 商业质量评估与买方脚手架**：四维商业质量评估 + 市场一致预期 / 核心预期差（Variant Perception）/ 18 个月核心分歧 / 逆向压力推演（Downside Scenario）+ 一键跳转「先看财务事实 → / 先看隐含预期 →」适应非线性的真实研究流。
 2. **Step 2 弹性 3–5 条核心可证伪假设（活体 KPI 校验）**：支持增删、排序、绑定**机读 KPI 证伪规则**（按最新 SEC 财务事实自动计算实绩并一键同步强化/削弱状态），以及「反向质询（Counter-Thesis）」一键生成证伪路径并带入 Step 5 离场条件。
 3. **Step 3 全球财务法证、多季研究资料库与双向产业链互证**：
-   - 14 项法证年度财报解析（支持 10-K 与多币种外企 20-F 自动 FX 折算 + ADR 比例对齐、Q4 单季现金流 `FY - 9M` 反推、Form 4 XML 内部人买卖及 10b5-1 计划识别、ROIC/ROIIC/Rule of 40/Sloan 应计项/Owner FCF/净现金），并支持**全球非美股手动 5Y 财报录入**（`PUT /api/sec/[ticker]`，按租户隔离写入 `user_sec_overrides`）。
-   - **持久研究资料库（Research Notes Library）**：按财报电话会 / 渠道调研 / 行业纪要 / 竞品备忘持续沉淀多季度研究笔记（`GET/POST/PATCH/DELETE /api/theses/[id]/notes`），并直接纳入 BM25 原文检索语料。
+   - 14 项法证年度财报解析（支持 10-K 与多币种外企 20-F 自动 FX 折算 + ADR 比例对齐、Q4 单季现金流 `FY - 9M` 反推、Form 4 XML 内部人买卖及 10b5-1 计划识别、ROIC/ROIIC/Rule of 40/Sloan 应计项/Owner FCF/净现金），并支持**全球非美股手动 5Y 财报录入**（`PUT /api/sec/[ticker]`，完整保留原币种精确回填与稀释股本/ADR 换算，按租户隔离写入 `user_sec_overrides`，全链路由 G43 强制租户读取）。
+   - **持久研究资料库与指引账本（Research Notes & Guidance Ledger）**：按财报电话会 / 渠道调研 / 行业纪要 / 竞品备忘持续沉淀多季度研究笔记（`GET/POST/PATCH/DELETE /api/theses/[id]/notes`），并直接纳入 BM25 原文检索语料；指引账本支持行内「补齐口径」（含币种/单位与期间）与「录入实际值」（带原文锚点）。
    - **一阶原文精读器（Source Clipper，6 MB 预算 + 去目录噪声）**：支持按「资本开支 / 毛利定价 / 订单库存 / 现金流回购」分类筛选并高亮买方信号词，划词一键摘录至 Step 3 产业链互证或 Step 5 离场条件。
    - **双向产业链互证联动**：支持关联库内其他标的档案，并在被关联标的画布中自动聚合「来自库内关联标的的双向互证」。
 4. **Step 4 四视角估值、联动经营模型与同业基准工作台**：
@@ -59,8 +59,8 @@
 
 ### 3.3 自主调工具多角色投委会 Agent（跨语言检索 + SSE 持久化 + 人机共审 Diff）
 
-- 结合 9 项确定性底稿工具 + Vercel AI SDK **自主多步 Tool-Calling 循环（最多 4 步）**，Agent 可按需自主调用 `search_primary_filings`（支持中英金融同义词扩展与 `¶N` 段落坐标，同时检索 10-K/10-Q 与研究资料库）、`inspect_financial_history`、`audit_guidance_credibility` 与 `check_peers_and_consensus`，将完整研究档案与自主取证上下文送入四角色投委会辩论及 **Ask IC 多轮追问**（`POST /api/ai/agent/ask`）。
-- 审计结果持久化存储于 PostgreSQL（`agent_runs`），通过事务级 `POST /api/ai/agent/apply` 支持单条或一键批量人机共审原子回写 Step 1 / Step 2 / Step 3 / Step 5（含数值溯源校核与 `expectedUpdatedAt` OCC 并发冲突保护）。
+- 结合 9 项确定性底稿工具 + Vercel AI SDK **自主多步 Tool-Calling 循环（最多 4 步）**，Agent 可按需自主调用 `search_primary_filings`（支持中英金融同义词扩展与 `¶N` 段落坐标，同时检索 10-K/10-Q 与研究资料库）、`inspect_financial_history`、`audit_guidance_credibility` 与 `check_peers_and_consensus`，将完整研究档案与自主取证上下文送入四角色投委会辩论及 **Ask IC 多轮追问**（`POST /api/ai/agent/ask`，支持未核验数值静默预警且严禁模型摘要自证数字；服务端密钥库支持 OpenAI 兼容网关与 Fail-Closed URL 校验，全阶段精准计量 Token 用量）。
+- 审计结果持久化存储于 PostgreSQL（`agent_runs`，展示诚实的**材料完整度**而非虚拟概率分），通过事务级 `POST /api/ai/agent/apply` 支持单条或一键批量人机共审原子回写 Step 1 / Step 2 / Step 3 / Step 5（含数值溯源校核与 `expectedUpdatedAt` OCC 并发冲突保护）；团队 IC 审批快照覆盖情景概率与估值驱动参数，支持提交人撤回重提。
 
 ## 4. 视觉设计系统与唯一组件库契约
 
@@ -72,7 +72,7 @@
 - **Monorepo**：`Turborepo + pnpm`（`apps/web` + `packages/ui` + `packages/core` + `packages/ai`）
 - **数据层**：PostgreSQL（支持外部 `DATABASE_URL` 或本地持久化 PGlite）+ Drizzle ORM + 严格 Expand-Only 版本化迁移 + 动态反射 1:1 DDL 校验。
 - **全自动机械门禁（零豁免、零回退）**：
-  - `pnpm check`：`Biome` + `tsc --noEmit` + `dependency-cruiser` + AST 规模/安全/数据完整性/审美守卫 **G1–G42**（`<= 250` 行/文件、`<= 50` 行/函数、嵌套 `<= 3`、单目录 `<= 12` 文件、逐 Handler AST CSRF 门禁、递归 Expand-Only 迁移检查、公开样本零 DB 访问、入口零无调用导出、零未校验 JSON 强转、零静默空 `catch`、零客户端 `@kanon/ai` 运行时导入、自动代码库索引零漂移校验）+ `knip` 死代码清零。
+  - `pnpm check`：`Biome` + `tsc --noEmit` + `dependency-cruiser` + AST 规模/安全/数据完整性/审美守卫 **G1–G46**（`<= 250` 行/文件、`<= 50` 行/函数、嵌套 `<= 3`、单目录 `<= 12` 文件、逐 Handler AST CSRF 门禁、递归 Expand-Only 迁移检查、公开样本零 DB 访问、入口零无调用导出、零未校验 JSON 强转、零静默空 `catch`、零客户端 `@kanon/ai`（含子路径）运行时导入、自动代码库索引零漂移校验、租户隔离财务读取 G43、零 `price/22` 捏造 EPS G44、在线评测与 Agent 计量 G45、原始证据边界/IC 完整快照/MCP 安全默认 G46）+ `knip` 死代码清零。
   - `pnpm test`：Vitest 金融数学 Golden 测试、多币种账本/FX 归因/8-K 新闻稿指引候选测试、1:1 动态 DDL 与 40/40 表 RLS 反射校验、零杠杆铁律与 AI/DB 契约测试。
   - `pnpm test:api`：动态盘点全部 50 个 API 路由并在隔离数据库实例（`KANON_RLS_ENFORCE_LOCAL=1`）中端到端校验 HTTP 契约、CSRF、`X-Request-Id`、OCC、MCP 作用域、不可篡改预测账本、零杠杆多币种 FIFO 账本、客户端错误遥测、IC 审批与 SSR 渲染（含 `/sample/nvda` 免登录公开样本与 `/thesis/[id]/present` 全屏只读演示）。
   - `pnpm eval`：离线确定性 AI 回归套件（混合 RRF 检索、PGlite GIN FTS 真实召回、逐句数值溯源校验、提示词注入隔离与 10-K 红线差异）。`pnpm eval:live` 额外以四道 Golden 题调用投委会问答，逐题校验答案、模型与 Token；缺少密钥、本地回退或零用量均失败。

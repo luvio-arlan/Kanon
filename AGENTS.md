@@ -36,7 +36,7 @@ packages/
 | Shared Zod API / AI / Analytics / Intel contracts                          | `packages/core/src/contracts/` · `packages/core/src/schemas/`                                                                              |
 | SEC EDGAR XBRL / 8-K press guidance / FTS / IC Agent / Market quotes       | `packages/ai/src/{sec,guidance,retrieval,agent,copilot,market}/`                                                                           |
 | Design tokens, HeroUI v3 wrappers & charts                                 | `packages/ui/src/{styles/tokens.css,components,charts,lib/motion.ts}`                                                                      |
-| Mechanical quality guards (G1–G42) & API contract verifier                 | `scripts/{check-design-and-limits,garden-guards,api-security-guards,wave-guards*,verify-api-contracts}.mjs`                                |
+| Mechanical quality guards (G1–G46) & API contract verifier                 | `scripts/{check-design-and-limits,garden-guards,api-security-guards,wave-guards*,verify-api-contracts}.mjs`                                |
 | Production deploy, Neon `kanon_app` RLS role & break-glass SQL             | `deploy/{README.md,rls-provision-app-role.sql,rls-verify.sql,rls-break-glass.sql}`                                                         |
 
 ## 3. Single Source of Truth & Operational Conventions
@@ -50,13 +50,14 @@ packages/
 ## 4. Verification Gates & Auto-Delivery Protocol (Single Source of Truth)
 
 ```bash
-pnpm check        # Biome + tsc + depcruise + AST/Garden/Docs guards (G1–G42) + knip (zero-skip, zero-ratchet)
+pnpm check        # Biome + tsc + depcruise + AST/Garden/Docs guards (G1–G46) + knip (zero-skip, zero-ratchet)
 pnpm map:update   # Regenerate docs/CODEBASE_MAP.md (byte-for-byte verified by G42 in pnpm check)
 pnpm test         # Vitest: financial math goldens, dynamic DDL/RLS parity, zero-leverage & AI/API contracts
 pnpm eval         # 28-case adversarial Golden Eval (bilingual FTS + strict claim grounding + refusal)
+pnpm eval:live    # Real-model live Golden IC eval (fails fast without API key or on fallback/zero usage; G45)
 pnpm build        # Full Turborepo production build
 pnpm test:api     # Isolated 50-route API + SSR + Auth/MCP/CSRF/RLS contract verification
-pnpm test:e2e     # 10-chapter Playwright Golden Path under KANON_RLS_ENFORCE_LOCAL=1 fail-closed RLS
+pnpm test:e2e     # 11-spec Playwright Golden Path under KANON_RLS_ENFORCE_LOCAL=1 fail-closed RLS
 pnpm dev          # Local Next.js dev server (persistent PGlite when DATABASE_URL unset)
 pnpm db:migrate   # Run expand-only migrations via direct DATABASE_URL_MIGRATE (transactional lock; supports --seed)
 pnpm db:push      # Push Drizzle schema to an empty external PostgreSQL only (production uses expand-only KANON_MIGRATIONS)
