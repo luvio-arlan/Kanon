@@ -3,7 +3,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DEFAULT_WORKSPACE_USER_ID } from "../../../contracts/auth-contracts";
 import { formatLocaleCurrency, translateKanon } from "../../../contracts/i18n";
 import { createMemoryKanonDb, type KanonDb } from "../../client";
-import { auditLogTable, thesesTable, usersTable } from "../../schema";
+import {
+  auditLogTable,
+  crossChecksTable,
+  thesesTable,
+  usersTable,
+  valuationScenariosTable,
+} from "../../schema";
 import { assertThesisAccess } from "../thesis/thesis-lookups";
 import { getThesisById, listTheses } from "../thesis-queries";
 import {
@@ -81,6 +87,18 @@ describe("Enterprise Teams, Capability RBAC, IC Approval, Restricted List & Appe
     // Bind thesis-nvda to org so server derives orgId authoritatively
     await db.update(thesesTable).set({ orgId: org.id }).where(eq(thesesTable.id, "thesis-nvda"));
 
+    const withdraw = (approvalId: string) =>
+      decideIcApproval(db, {
+        thesisId: "thesis-nvda",
+        approvalId,
+        decidedBy: "user-analyst",
+        decision: "archived",
+      });
+    const first = await submitIcApproval(db, {
+      thesisId: "thesis-nvda",
+      submittedBy: "user-analyst",
+    });
+    expect((await withdraw(first.id)).state).toBe("archived");
     const submitted = await submitIcApproval(db, {
       thesisId: "thesis-nvda",
       submittedBy: "user-analyst",
@@ -116,6 +134,7 @@ describe("Enterprise Teams, Capability RBAC, IC Approval, Restricted List & Appe
       decision: "approved",
       decisionNote: "赔率与法证核验通过，批准进入核心池。",
     });
+    await expect(withdraw(approved.id)).rejects.toMatchObject({ code: "FORBIDDEN" });
     expect(approved.state).toBe("approved");
     expect((await listIcApprovals(db, "thesis-nvda"))[0]?.state).toBe("approved");
 
@@ -143,6 +162,7 @@ describe("Enterprise Teams, Capability RBAC, IC Approval, Restricted List & Appe
       }),
     ).rejects.toThrow(/不可自批/);
 
+    await expect(withdraw(pmSub.id)).rejects.toMatchObject({ code: "FORBIDDEN" });
     await addThesisComment(db, {
       thesisId: "thesis-nvda",
       userId: "user-pm",
@@ -184,6 +204,35 @@ describe("Enterprise Teams, Capability RBAC, IC Approval, Restricted List & Appe
     expect(translateKanon("zh-CN", "discipline.zeroLeverage")).toBe("严守零杠杆铁律");
     expect(formatLocaleCurrency(1234.5, "en-US", "USD")).toContain("$1,234.50");
   });
+
+  it.each(["bearProb", "baseProb", "bullProb", "driverInputs", "statement"] as const)(
+    "rejects an approval after %s changes",
+    async (field) => {
+      const thesisId = "thesis-mu";
+      const submitted = await submitIcApproval(db, {
+        thesisId,
+        submittedBy: DEFAULT_WORKSPACE_USER_ID,
+      });
+      if (field === "statement")
+        await db
+          .update(crossChecksTable)
+          .set({ statement: "New evidence after submission" })
+          .where(eq(crossChecksTable.thesisId, thesisId));
+      else {
+        const change =
+          field === "driverInputs" ? { driverInputs: { cashB: 12.3 } } : { [field]: 0.123 };
+        await db
+          .update(valuationScenariosTable)
+          .set(change)
+          .where(eq(valuationScenariosTable.thesisId, thesisId));
+      }
+      const input = { thesisId, approvalId: submitted.id, decidedBy: DEFAULT_WORKSPACE_USER_ID };
+      await expect(decideIcApproval(db, { ...input, decision: "approved" })).rejects.toMatchObject({
+        code: "STALE_SNAPSHOT",
+      });
+      await decideIcApproval(db, { ...input, decision: "archived" });
+    },
+  );
 
   it("Wave M: shares org-assigned theses with org members, blocks outsiders, and sets RLS tenant context", async () => {
     const team = await withTenantContext(db, "user-owner", (tx) =>

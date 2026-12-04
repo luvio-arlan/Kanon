@@ -74,7 +74,7 @@ function formatReviewAndAgentMd(extras?: ThesisExportExtras): string[] {
   }
   if (latestRun) {
     lines.push(
-      `- **投委会综合裁决（置信度 ${latestRun.briefing.convictionScore}）**：${latestRun.briefing.verdict}`,
+      `- **投委会综合裁决（材料完整度 ${latestRun.briefing.convictionScore}%）**：${latestRun.briefing.verdict}`,
     );
   }
   return lines;

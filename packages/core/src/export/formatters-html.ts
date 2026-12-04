@@ -91,7 +91,7 @@ function buildReviewSectionHtml(extras?: ThesisExportExtras): string | null {
       ? `<li><strong>${escapeHtml(latestReview.quarterLabel)} 季度复盘：</strong>${escapeHtml(latestReview.summary)}</li>`
       : "",
     latestRun
-      ? `<li><strong>投委会裁决（置信度 ${latestRun.briefing.convictionScore}）：</strong>${escapeHtml(latestRun.briefing.verdict)}</li>`
+      ? `<li><strong>投委会裁决（材料完整度 ${latestRun.briefing.convictionScore}%）：</strong>${escapeHtml(latestRun.briefing.verdict)}</li>`
       : "",
   ]
     .filter(Boolean)

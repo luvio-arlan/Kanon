@@ -164,7 +164,22 @@ export const AgentAskRequestSchema = z.object({
 });
 export type AgentAskRequest = z.infer<typeof AgentAskRequestSchema>;
 
+const VerifiedClaimResultSchema = z.object({
+  text: z.string(),
+  citations: z.array(z.string()),
+  status: z.enum(["verified", "unverified"]),
+  issues: z.array(z.string()),
+});
+const GroundingVerificationReportSchema = z.object({
+  totalClaims: z.number().int().min(0),
+  verifiedClaims: z.number().int().min(0),
+  unverifiedClaims: z.number().int().min(0),
+  groundingRatePct: z.number().min(0).max(100).nullable(),
+  results: z.array(VerifiedClaimResultSchema),
+});
+
 export const AgentAskResponseSchema = z.object({
+  groundingReport: GroundingVerificationReportSchema.optional(),
   answer: z.string().min(8),
   citations: z.array(z.string()).max(6),
   engine: CopilotEngineModeSchema,

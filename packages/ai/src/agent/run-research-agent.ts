@@ -158,7 +158,7 @@ function finalizeBriefing(params: {
     bearCritique: params.outcome.synth.bearCritique,
     bearRebuttal: params.outcome.synth.bearRebuttal,
     accountingCheck: params.outcome.synth.accountingCheck,
-    convictionScore: computeConvictionScore(ctx.thesis, ctx.secSnapshot),
+    convictionScore: computeConvictionScore(ctx.thesis),
     traces: params.traces,
     proposals: finalProposals,
   });
@@ -197,7 +197,7 @@ async function* resolveSynthesisOutcome(
       }),
     abortSignal,
   );
-  return { ...synthRes, rawEvidence: `${inv.rawEvidence}\n${inv.investigationSummary}` };
+  return { ...synthRes, rawEvidence: inv.rawEvidence };
 }
 
 export async function* streamResearchAgent(params: {

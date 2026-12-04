@@ -39,9 +39,16 @@ function AskQuickChips({
 }
 
 function AskAnswerBox({ answer }: { answer: AgentAskResponse }) {
+  const report = answer.groundingReport;
+  const firstIssue = report?.results.find((r) => r.status === "unverified")?.issues[0];
   return (
     <div className="space-y-2 border-t border-hairline pt-3">
       <p className="whitespace-pre-line text-sm leading-[1.7] text-ink-primary">{answer.answer}</p>
+      {report && report.unverifiedClaims > 0 ? (
+        <p className="truncate text-xs text-status-warn" title={firstIssue}>
+          含 {report.unverifiedClaims} 处未通过原文数值核验{firstIssue ? `：${firstIssue}` : ""}
+        </p>
+      ) : null}
       {answer.citations.length > 0 ? (
         <div className="flex flex-wrap gap-1.5 font-mono text-xs text-ink-muted">
           {answer.citations.map((c) => (

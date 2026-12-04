@@ -1,8 +1,16 @@
 "use client";
 
-import type { GuidanceCommitment, GuidanceMetric } from "@kanon/core";
+import type {
+  GuidanceCommitment,
+  GuidanceMetric,
+  GuidancePatchRequest,
+  GuidancePostRequest,
+} from "@kanon/core";
 import { Badge, Button } from "@kanon/ui";
 import { IconCheck, IconX } from "@tabler/icons-react";
+
+import { useState } from "react";
+import { GuidanceDraftPatchForm, GuidanceManualActualForm } from "./guidance-inline-forms";
 
 const METRIC_LABELS: Record<GuidanceMetric, string> = {
   revenue: "营收",
@@ -54,7 +62,13 @@ function DraftActionButtons(p: {
         </Button>
       ) : null}
       {p.onWithdraw ? (
-        <Button variant="ghost" size="xs" disabled={p.busy} onClick={() => p.onWithdraw?.(p.item)}>
+        <Button
+          variant="ghost"
+          size="xs"
+          aria-label="忽略草稿"
+          disabled={p.busy}
+          onClick={() => p.onWithdraw?.(p.item)}
+        >
           <IconX size={12} stroke={1.5} />
         </Button>
       ) : null}
@@ -62,17 +76,42 @@ function DraftActionButtons(p: {
   );
 }
 
-export function GuidanceEntryRow({
-  item,
-  busy,
-  onConfirm,
-  onWithdraw,
-}: {
+interface RowProps {
   item: GuidanceCommitment;
   busy: boolean;
   onConfirm?: (item: GuidanceCommitment) => void;
   onWithdraw?: (item: GuidanceCommitment) => void;
-}) {
+  onPatch?: (req: GuidancePatchRequest) => Promise<boolean>;
+  onRecordActual?: (req: Extract<GuidancePostRequest, { op: "record_actual" }>) => Promise<boolean>;
+}
+
+function RowActions(p: RowProps & { isDraft: boolean }) {
+  const [editing, setEditing] = useState(false);
+  const shared = { item: p.item, busy: p.busy, onCancel: () => setEditing(false) };
+  if (p.isDraft && p.onPatch)
+    return editing ? (
+      <GuidanceDraftPatchForm {...shared} onSave={p.onPatch} />
+    ) : (
+      <>
+        <Button variant="ghost" size="xs" disabled={p.busy} onClick={() => setEditing(true)}>
+          补齐口径
+        </Button>
+        <DraftActionButtons {...p} />
+      </>
+    );
+  if (p.item.status === "confirmed" && p.item.actualValue === null && p.onRecordActual)
+    return editing ? (
+      <GuidanceManualActualForm {...shared} onSave={p.onRecordActual} />
+    ) : (
+      <Button variant="outline" size="xs" disabled={p.busy} onClick={() => setEditing(true)}>
+        录入实际值
+      </Button>
+    );
+  return null;
+}
+
+export function GuidanceEntryRow(props: RowProps) {
+  const { item } = props;
   const isDraft = item.status === "draft_ai" || item.status === "draft_legacy";
   const periodText =
     item.targetFiscalYear && item.targetFiscalPeriod
@@ -101,9 +140,7 @@ export function GuidanceEntryRow({
         </div>
         <p className="line-clamp-2 text-xs text-ink-muted">“{item.quote}”</p>
       </div>
-      {isDraft ? (
-        <DraftActionButtons item={item} busy={busy} onConfirm={onConfirm} onWithdraw={onWithdraw} />
-      ) : null}
+      <RowActions key={`${item.status}:${item.updatedAt}`} {...props} isDraft={isDraft} />
     </div>
   );
 }

@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import ts from "typescript";
-import { checkFabricatedPe22, checkG45, checkUserScopedSecSnapshot } from "./wave-guards-w.mjs";
+import {
+  checkFabricatedPe22,
+  checkG45,
+  checkG46,
+  checkUserScopedSecSnapshot,
+} from "./wave-guards-w.mjs";
 
 const runner =
   'spawn(["src/retrieval/live-ic.test.ts"], {env:{KANON_EVAL_MODE: offline ? "offline" : "live"}})';
@@ -55,4 +60,39 @@ for (const [path, code, violations] of [
   const errors = [];
   checkUserScopedSecSnapshot(path, ts.createSourceFile(path, code, ts.ScriptTarget.Latest), errors);
   assert.equal(errors.length, violations, `${path}: ${code}`);
+}
+
+const fields = ["bearProb", "baseProb", "bullProb", "driverInputs"];
+const select = (names) =>
+  `db.select({${names.map((name) => `${name}:valuationScenariosTable.${name}`).join(",")}}).from(valuationScenariosTable)`;
+const resolve = (raw) => `function* resolveSynthesisOutcome(){return {rawEvidence:${raw}};}`;
+const mcp = (expr) => `CreateQuarterlyReviewSchema.safeParse({applyStatusUpdates:${expr}})`;
+for (const [rawSrc, names, mcpSrc, count] of [
+  [
+    resolve("inv.rawEvidence"),
+    fields,
+    mcp("args.applyStatusUpdates === undefined ? false : args.applyStatusUpdates"),
+    0,
+  ],
+  [resolve("inv.rawEvidence + inv.investigationSummary"), fields, mcp("false"), 1],
+  ["function* renamed(){return {rawEvidence:inv.rawEvidence};}", fields, mcp("false"), 1],
+  ...fields.map((missing) => [
+    resolve("inv.rawEvidence"),
+    fields.filter((name) => name !== missing),
+    mcp("false"),
+    1,
+  ]),
+  ...[
+    mcp("arg ?? true"),
+    mcp("arg || true"),
+    mcp("valid ? arg : true"),
+    mcp("arg === undefined ? true : arg"),
+    mcp("arg !== false"),
+    mcp("true"),
+    "CreateQuarterlyReviewSchema.safeParse({summary:'omitted'})",
+  ].map((expr) => [resolve("inv.rawEvidence"), fields, expr, 1]),
+]) {
+  const errors = [];
+  checkG46(rawSrc, select(names), mcpSrc, errors);
+  assert.equal(errors.length, count, `${rawSrc}, ${names}, ${mcpSrc}`);
 }

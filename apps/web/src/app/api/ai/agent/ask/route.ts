@@ -2,9 +2,10 @@ import {
   askResearchIc,
   hybridSearchChunks,
   planBilingualQuery,
+  searchFilingExcerpts,
   verifyGroundedClaims,
 } from "@kanon/ai";
-import { AgentAskRequestSchema, type ThesisDetail } from "@kanon/core";
+import { AgentAskRequestSchema, analyzeSecForensics, type ThesisDetail } from "@kanon/core";
 import {
   getSecSnapshotForUser,
   getThesisById,
@@ -36,13 +37,17 @@ function verifyAskResult(
   evidenceTexts: ReadonlyMap<string, string>,
 ) {
   const chunkMap = new Map<string, string>();
+  const claimCitations: string[] = [];
   for (let i = 0; i < citations.length; i += 1) {
     const cit = citations[i];
     if (!cit) continue;
-    chunkMap.set(`cit-${i}`, evidenceTexts.get(cit) ?? cit);
+    const key = `cit-${i}`;
+    claimCitations.push(key);
+    const verifiedText = evidenceTexts.get(cit);
+    if (verifiedText !== undefined) chunkMap.set(key, verifiedText);
   }
   return verifyGroundedClaims({
-    claims: [{ text: answer, citations: [...chunkMap.keys()] }],
+    claims: [{ text: answer, citations: claimCitations }],
     knownConceptFacts: [
       { concept: "price", value: thesis.currentPrice, kind: "scalar" },
       { concept: "target_price", value: thesis.valuation.bear.targetPrice, kind: "scalar" },
@@ -51,6 +56,42 @@ function verifyAskResult(
     ],
     chunkMap,
   });
+}
+
+function buildVerifiedAskEvidence(
+  loaded: NonNullable<Awaited<ReturnType<typeof loadAskContextInTx>>>,
+  topChunks: NonNullable<Awaited<ReturnType<typeof loadAskContextInTx>>>["warehouseChunks"],
+  question: string,
+  sourceText?: string,
+) {
+  const map = new Map<string, string>(
+    topChunks.map((c) => [`${c.accession} · ${c.sectionCode} · ¶${c.paraIndex + 1}`, c.text]),
+  );
+  for (const hit of searchFilingExcerpts({
+    query: `${question} ${loaded.thesis.ticker} ${loaded.thesis.businessFilter.keyDebate}`,
+    filings: loaded.cachedFilings,
+    researchNotes: loaded.researchNotes,
+    sourceText,
+    limit: 4,
+  })) {
+    map.set(hit.citation, hit.text);
+  }
+  const t = loaded.thesis;
+  map.set(
+    `${t.ticker} 三情景估值与 Reverse-DCF`,
+    `${t.companyName} (${t.ticker}) 当前价 $${t.currentPrice} 悲观 $${t.valuation.bear.targetPrice} 中性 $${t.valuation.base.targetPrice} 乐观 $${t.valuation.bull.targetPrice}`,
+  );
+  const forensics = analyzeSecForensics(
+    loaded.secSnapshot?.annuals ?? [],
+    loaded.secSnapshot?.quarterlies ?? [],
+  );
+  if (forensics) {
+    map.set(
+      `SEC ${forensics.latestFiscalYear} 财务法证`,
+      `SEC 法证评分 ${forensics.forensicScore}/100 ROIC ${forensics.roicPct ?? ""}% SBC/OCF ${forensics.sbcPctOfOcf ?? ""}%`,
+    );
+  }
+  return map;
 }
 
 async function loadAskContextInTx(
@@ -113,15 +154,15 @@ async function runAskAndMeter(params: {
     sourceText: params.sourceText,
     byok: params.loaded.byok,
   });
-  const evidenceTexts = new Map(
-    topChunks.map((c) => [`${c.accession} · ${c.sectionCode} · ¶${c.paraIndex + 1}`, c.text]),
-  );
-  const groundingReport = verifyAskResult(
-    params.loaded.thesis,
-    result.answer,
-    result.citations,
-    evidenceTexts,
-  );
+  const groundingReport =
+    result.engine === "vercel-ai-sdk"
+      ? verifyAskResult(
+          params.loaded.thesis,
+          result.answer,
+          result.citations,
+          buildVerifiedAskEvidence(params.loaded, topChunks, params.question, params.sourceText),
+        )
+      : undefined;
   const usageEntry = await buildAiUsageEntry({
     userId: params.userId,
     thesisId: params.loaded.thesis.id,
@@ -131,7 +172,7 @@ async function runAskAndMeter(params: {
     usage: result.usage,
   });
   await params.withDb((tx) => recordAiUsage(tx, usageEntry)).catch(() => undefined);
-  return { ...result, groundingReport };
+  return groundingReport ? { ...result, groundingReport } : result;
 }
 
 async function resolveAskLoaded(

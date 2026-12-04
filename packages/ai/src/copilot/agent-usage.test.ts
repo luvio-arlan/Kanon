@@ -1,3 +1,4 @@
+import { calculateResearchReadiness } from "@kanon/core";
 import { getThesisById } from "@kanon/core/db";
 import { createMemoryKanonDb } from "@kanon/core/testing";
 import { MockLanguageModelV3 } from "ai/test";
@@ -5,7 +6,7 @@ import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { streamResearchAgent } from "../agent/run-research-agent";
 import * as copilot from "./run-copilot";
 
-function mockModel(valid: boolean) {
+function mockModel(valid: boolean, currentPrice: number) {
   const usage = {
     inputTokens: { total: 17, noCache: 17, cacheRead: 0, cacheWrite: 0 },
     outputTokens: { total: 3, text: 3, reasoning: 0 },
@@ -19,11 +20,33 @@ function mockModel(valid: boolean) {
         bearCritique: text,
         bearRebuttal: text,
         accountingCheck: text,
-        customProposals: [],
+        customProposals: [
+          {
+            id: "invented",
+            target: "key_debate",
+            title: text,
+            content: "Revenue reached $888.8B",
+            rationale: text,
+            citation: "Investigation summary",
+          },
+          {
+            id: "grounded",
+            target: "pre_mortem",
+            title: text,
+            content: `Current price is $${currentPrice} per share`,
+            rationale: text,
+            citation: "Thesis dossier",
+          },
+        ],
       }
     : {};
   return new MockLanguageModelV3({
-    doGenerate: { content: [{ type: "text", text }], usage, finishReason, warnings: [] },
+    doGenerate: {
+      content: [{ type: "text", text: "Revenue reached $888.8B" }],
+      usage,
+      finishReason,
+      warnings: [],
+    },
     doStream: {
       stream: new ReadableStream({
         start(controller) {
@@ -53,13 +76,19 @@ it.each([true, false])(
   async (valid) => {
     const thesis = await getThesisById(memory.db, "thesis-mu");
     if (!thesis) throw new Error("Missing test thesis");
-    const model = mockModel(valid);
+    const model = mockModel(valid, thesis.currentPrice);
     const resolve = vi.spyOn(copilot, "resolveByokModel").mockReturnValue(model);
     const onUsage = vi.fn();
     try {
       let engine: string | undefined;
       for await (const event of streamResearchAgent({ thesis, secSnapshot: null, onUsage })) {
-        if (event.type === "briefing_ready") engine = event.briefing.engine;
+        if (event.type === "briefing_ready") {
+          engine = event.briefing.engine;
+          expect(event.briefing.convictionScore).toBe(calculateResearchReadiness(thesis).scorePct);
+          const ids = event.briefing.proposals.map((p) => p.id);
+          expect(ids).not.toContain("llm-invented");
+          if (valid) expect(ids).toContain("llm-grounded");
+        }
       }
       expect(engine).toBe(valid ? "vercel-ai-sdk" : "grounded-local");
       expect(onUsage).toHaveBeenNthCalledWith(1, { promptTokens: 17, completionTokens: 3 });

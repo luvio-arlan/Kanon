@@ -70,12 +70,14 @@ function IcRejectForm({
 
 function IcDecisionControls({
   approvalId,
+  isPersonal,
   busy,
   onDecide,
 }: {
   approvalId: string;
+  isPersonal: boolean;
   busy: boolean;
-  onDecide: (id: string, decision: "approved" | "rejected", note?: string) => void;
+  onDecide: (id: string, decision: "approved" | "rejected" | "archived", note?: string) => void;
 }) {
   const [rejecting, setRejecting] = useState(false);
   if (rejecting) {
@@ -92,6 +94,14 @@ function IcDecisionControls({
   }
   return (
     <div className="flex items-center gap-2">
+      <Button
+        variant="ghost"
+        size="sm"
+        disabled={busy}
+        onClick={() => onDecide(approvalId, "archived", isPersonal ? "撤回重提" : "归档撤回")}
+      >
+        <span>{isPersonal ? "撤回" : "撤回/归档"}</span>
+      </Button>
       <Button variant="ghost" size="sm" disabled={busy} onClick={() => setRejecting(true)}>
         <IconX size={14} stroke={1.5} />
         <span>驳回</span>
@@ -118,7 +128,7 @@ export function IcApprovalBar({
   latest?: IcApprovalRow;
   busy: boolean;
   onSubmit: () => void;
-  onDecide: (id: string, decision: "approved" | "rejected", note?: string) => void;
+  onDecide: (id: string, decision: "approved" | "rejected" | "archived", note?: string) => void;
 }) {
   const isPersonal = !latest?.orgId;
   const badge = resolveIcBadge(latest, isPersonal);
@@ -140,7 +150,12 @@ export function IcApprovalBar({
       </div>
       <div className="flex items-center gap-2">
         {latest?.state === "in_review" ? (
-          <IcDecisionControls approvalId={latest.id} busy={busy} onDecide={onDecide} />
+          <IcDecisionControls
+            approvalId={latest.id}
+            isPersonal={isPersonal}
+            busy={busy}
+            onDecide={onDecide}
+          />
         ) : (
           <Button variant="outline" size="sm" loading={busy} onClick={onSubmit}>
             <span>提交审批</span>

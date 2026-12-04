@@ -40,9 +40,10 @@ function VerdictMonolith({ briefing }: { briefing: AgentBriefing }) {
       <div className="flex items-center justify-between gap-4">
         <span className="text-xs font-medium text-ink-muted">投委会裁决</span>
         <div className="inline-flex items-center gap-2.5">
+          <span className="text-xs text-ink-muted">材料完整度</span>
           <span className="font-mono text-2xl font-light tracking-[-0.04em] text-ink-primary tabular-nums">
             {briefing.convictionScore}
-            <span className="ml-0.5 text-xs font-normal text-ink-muted">/100</span>
+            <span className="ml-0.5 text-xs font-normal text-ink-muted">%</span>
           </span>
           <ReadinessRing scorePct={briefing.convictionScore} size={28} strokeWidth={2.2} />
         </div>

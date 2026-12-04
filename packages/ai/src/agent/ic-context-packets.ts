@@ -1,7 +1,5 @@
 import {
   analyzeSecForensics,
-  analyzeSecQuality,
-  calculateImpliedExpectations,
   calculateResearchReadiness,
   evaluateHypothesisKpi,
   type GuidanceCredibility,
@@ -160,26 +158,8 @@ export function buildFullDossierContext(
   ].join("\n");
 }
 
-export function computeConvictionScore(
-  thesis: ThesisDetail,
-  secSnapshot: SecSnapshot | null,
-): number {
-  const readiness = calculateResearchReadiness(thesis);
-  const exp = calculateImpliedExpectations({ summary: thesis.valuation });
-  const quality = analyzeSecQuality(secSnapshot?.annuals ?? []);
-  const forensics = analyzeSecForensics(secSnapshot?.annuals ?? [], secSnapshot?.quarterlies ?? []);
-  let score = Math.round(readiness.scorePct * 0.42);
-  if (thesis.valuation.convictionZone === "attractive") score += 24;
-  else if (thesis.valuation.convictionZone === "balanced") score += 15;
-  else score += 6;
-  if (exp.isBelowHurdle15) score += 12;
-  if (quality?.qualityGrade === "compounder") score += 12;
-  else if (quality) score += 7;
-  if (thesis.businessFilter.variantPerception.trim().length >= 10) score += 6;
-  if (forensics && forensics.redFlags.length > 0) {
-    score -= Math.min(12, forensics.redFlags.length * 4);
-  }
-  return Math.min(98, Math.max(18, score));
+export function computeConvictionScore(thesis: ThesisDetail): number {
+  return calculateResearchReadiness(thesis).scorePct;
 }
 
 export function buildLocalSynthesis(

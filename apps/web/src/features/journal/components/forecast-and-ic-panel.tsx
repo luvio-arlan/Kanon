@@ -83,10 +83,10 @@ function useForecastsAndIcState(thesisId: string, ticker: string) {
     resolve: (id: string, idx: number) =>
       run(() => apiResolveForecast(thesisId, id, idx), "已结算预测"),
     submitIc: () => run(() => apiSubmitIcApproval(thesisId), `已提交 ${ticker} 审阅`),
-    decideIc: (id: string, decision: "approved" | "rejected", note?: string) =>
+    decideIc: (id: string, decision: "approved" | "rejected" | "archived", note?: string) =>
       run(
         () => apiDecideIcApproval(thesisId, id, decision, note),
-        decision === "approved" ? "已批准" : "已驳回",
+        { approved: "已批准", archived: "已撤回", rejected: "已驳回" }[decision],
       ),
   };
 }

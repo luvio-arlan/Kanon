@@ -31,7 +31,7 @@ export function AgentHistoryBar({
                 : "border-hairline bg-surface text-ink-muted hover:border-strong hover:text-ink-primary",
             )}
           >
-            {idx === 0 ? "最新" : dateLabel} · {run.briefing.convictionScore}分
+            {idx === 0 ? "最新" : dateLabel} · 完整度 {run.briefing.convictionScore}%
           </button>
         );
       })}

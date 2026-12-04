@@ -16,23 +16,22 @@ export {
   normalizeCanonicalTicker,
 } from "./audit-and-restricted-store";
 
-export class IcApprovalError extends Error {
-  readonly code: "NOT_FOUND" | "FORBIDDEN" | "INVALID_STATE" | "STALE_SNAPSHOT";
-  readonly status: number;
+type IcApprovalErrorCode = "NOT_FOUND" | "FORBIDDEN" | "INVALID_STATE" | "STALE_SNAPSHOT";
+const IC_ERR_STATUS: Record<IcApprovalErrorCode, number> = {
+  NOT_FOUND: 404,
+  FORBIDDEN: 403,
+  INVALID_STATE: 409,
+  STALE_SNAPSHOT: 409,
+};
 
-  constructor(
-    code: "NOT_FOUND" | "FORBIDDEN" | "INVALID_STATE" | "STALE_SNAPSHOT",
-    message: string,
-  ) {
+export class IcApprovalError extends Error {
+  readonly code: IcApprovalErrorCode;
+  readonly status: number;
+  constructor(code: IcApprovalErrorCode, message: string) {
     super(message);
     this.name = "IcApprovalError";
     this.code = code;
-    this.status =
-      code === "NOT_FOUND"
-        ? 404
-        : code === "INVALID_STATE" || code === "STALE_SNAPSHOT"
-          ? 409
-          : 403;
+    this.status = IC_ERR_STATUS[code];
   }
 }
 
@@ -103,6 +102,27 @@ function assertIcStateTransition(
   }
 }
 
+function assertOrgRoleForDecision(
+  role: Awaited<ReturnType<typeof getOrgMemberRole>>,
+  row: typeof icApprovalsTable.$inferSelect,
+  decidedBy: string,
+  decision: "approved" | "rejected" | "archived",
+) {
+  const withdraw =
+    decision === "archived" && row.state === "in_review" && row.submittedBy === decidedBy;
+  if (!hasOrgCapability(role, withdraw ? "ic.submit" : "ic.decide")) {
+    throw new IcApprovalError(
+      "FORBIDDEN",
+      decision === "archived"
+        ? "权限不足：仅提交人本人、投资经理 (PM) 或管理员可撤回或归档该审批记录。"
+        : "权限不足：仅投资经理 (PM) 或管理员可表决投委会备忘录。",
+    );
+  }
+  if (row.submittedBy === decidedBy && decision !== "archived") {
+    throw new IcApprovalError("FORBIDDEN", "组织审批须遵循制衡原则，提交人不可自批。");
+  }
+}
+
 async function assertOrgDecisionPolicy(
   tx: KanonDb,
   row: typeof icApprovalsTable.$inferSelect,
@@ -115,8 +135,8 @@ async function assertOrgDecisionPolicy(
     .where(eq(thesesTable.id, row.thesisId))
     .limit(1);
   if (!thesis) throw new IcApprovalError("NOT_FOUND", "标的研究不存在。");
-  const liveOrgId = thesis.orgId ?? null;
-  if ((row.orgId ?? null) !== liveOrgId) {
+  const liveOrgId = thesis.orgId;
+  if (row.orgId !== liveOrgId) {
     throw new IcApprovalError("INVALID_STATE", "归属已变更，原审批快照已失效，请重新提交。");
   }
   if (!liveOrgId) {
@@ -125,16 +145,12 @@ async function assertOrgDecisionPolicy(
     }
     return { selfAttested: true, orgId: null };
   }
-  const role = await getOrgMemberRole(tx, liveOrgId, decidedBy);
-  if (!hasOrgCapability(role, "ic.decide")) {
-    throw new IcApprovalError(
-      "FORBIDDEN",
-      "权限不足：仅投资经理 (PM) 或管理员可表决投委会备忘录。",
-    );
-  }
-  if (row.submittedBy === decidedBy && decision !== "archived") {
-    throw new IcApprovalError("FORBIDDEN", "组织审批须遵循制衡原则，提交人不可自批。");
-  }
+  assertOrgRoleForDecision(
+    await getOrgMemberRole(tx, liveOrgId, decidedBy),
+    row,
+    decidedBy,
+    decision,
+  );
   return { selfAttested: false, orgId: liveOrgId };
 }
 
@@ -142,18 +158,19 @@ async function assertOrgDecisionPolicy(
  * Transitions an IC approval with thesis binding, live org consistency, snapshot freshness check,
  * org capability RBAC (`ic.decide`), maker-checker enforcement, and atomic audit logging.
  */
+type IcDecision = "approved" | "rejected" | "archived";
+interface DecideIcInput {
+  thesisId: string;
+  approvalId: string;
+  decidedBy: string;
+  decision: IcDecision;
+  decisionNote?: string;
+}
+
 async function persistIcDecisionInTx(
   tx: KanonDb,
   row: typeof icApprovalsTable.$inferSelect,
-  input: {
-    thesisId: string;
-    approvalId: string;
-    decidedBy: string;
-    decision: "approved" | "rejected" | "archived";
-    decisionNote?: string;
-    selfAttested: boolean;
-    orgId: string | null;
-  },
+  input: DecideIcInput & { selfAttested: boolean; orgId: string | null },
 ) {
   const updated = await tx
     .update(icApprovalsTable)
@@ -190,16 +207,7 @@ async function persistIcDecisionInTx(
   });
 }
 
-export async function decideIcApproval(
-  db: KanonDb,
-  input: {
-    thesisId: string;
-    approvalId: string;
-    decidedBy: string;
-    decision: "approved" | "rejected" | "archived";
-    decisionNote?: string;
-  },
-) {
+export async function decideIcApproval(db: KanonDb, input: DecideIcInput) {
   return runInTransaction(db, async (tx) => {
     const [row] = await tx
       .select()

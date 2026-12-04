@@ -209,18 +209,28 @@ export const GuidancePostRequestSchema = z.discriminatedUnion("op", [
 ]);
 export type GuidancePostRequest = z.infer<typeof GuidancePostRequestSchema>;
 
-export const GuidancePatchRequestSchema = z.object({
-  id: z.string().min(1),
-  metric: GuidanceMetricSchema.optional(),
-  customLabel: z.string().trim().max(60).nullable().optional(),
-  basis: GuidanceBasisSchema.optional(),
-  unit: GuidanceUnitSchema.optional(),
-  targetFiscalYear: z.number().int().min(1990).max(2100).optional(),
-  targetFiscalPeriod: GuidanceFiscalPeriodSchema.optional(),
-  low: z.number().finite().nullable().optional(),
-  high: z.number().finite().nullable().optional(),
-  quote: z.string().trim().min(12).max(600).optional(),
-});
+export const GuidancePatchRequestSchema = z
+  .object({
+    id: z.string().min(1),
+    metric: GuidanceMetricSchema.optional(),
+    customLabel: z.string().trim().max(60).nullable().optional(),
+    basis: GuidanceBasisSchema.optional(),
+    unit: GuidanceUnitSchema.optional(),
+    targetFiscalYear: z.number().int().min(1990).max(2100).optional(),
+    targetFiscalPeriod: GuidanceFiscalPeriodSchema.optional(),
+    low: z.number().finite().nullable().optional(),
+    high: z.number().finite().nullable().optional(),
+    quote: z.string().trim().min(12).max(600).optional(),
+  })
+  .refine(
+    (v) =>
+      v.low === undefined ||
+      v.low === null ||
+      v.high === undefined ||
+      v.high === null ||
+      v.low <= v.high,
+    { path: ["high"], message: "下限不得高于上限。" },
+  );
 export type GuidancePatchRequest = z.infer<typeof GuidancePatchRequestSchema>;
 
 export const GuidanceLedgerResponseSchema = z.object({

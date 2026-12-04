@@ -4,13 +4,15 @@ import type {
   GuidanceCandidate,
   GuidanceCommitment,
   GuidanceCredibility,
+  GuidancePatchRequest,
+  GuidancePostRequest,
   ResearchNote,
 } from "@kanon/core";
 import { Badge, Button } from "@kanon/ui";
 import { IconSparkles } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { apiListGuidance, apiPostGuidance } from "../../lib/guidance-api";
+import { apiListGuidance, apiPatchGuidance, apiPostGuidance } from "../../lib/guidance-api";
 import { GuidanceEntryRow } from "./guidance-entry-row";
 
 const STYLE_LABELS: Record<NonNullable<GuidanceCredibility["style"]>, string> = {
@@ -55,6 +57,7 @@ function PendingDraftsSection(p: {
   drafts: readonly GuidanceCommitment[];
   open: boolean;
   busy: boolean;
+  onPatch: (body: GuidancePatchRequest) => Promise<boolean>;
   onToggle: () => void;
   onConfirm: (item: GuidanceCommitment) => void;
   onWithdraw: (item: GuidanceCommitment) => void;
@@ -77,6 +80,7 @@ function PendingDraftsSection(p: {
               key={item.id}
               item={item}
               busy={p.busy}
+              onPatch={p.onPatch}
               onConfirm={p.onConfirm}
               onWithdraw={p.onWithdraw}
             />
@@ -89,6 +93,7 @@ function PendingDraftsSection(p: {
 
 function ConfirmedGuidanceSection(p: {
   loading: boolean;
+  onRecordActual: (body: Extract<GuidancePostRequest, { op: "record_actual" }>) => Promise<boolean>;
   confirmed: readonly GuidanceCommitment[];
   busy: boolean;
 }) {
@@ -103,7 +108,12 @@ function ConfirmedGuidanceSection(p: {
   return (
     <div className="divide-y divide-hairline">
       {p.confirmed.map((item) => (
-        <GuidanceEntryRow key={item.id} item={item} busy={p.busy} />
+        <GuidanceEntryRow
+          key={item.id}
+          item={item}
+          busy={p.busy}
+          onRecordActual={p.onRecordActual}
+        />
       ))}
     </div>
   );
@@ -156,27 +166,30 @@ function useGuidanceLedger(thesisId: string) {
     return () => ctrl.abort();
   }, [thesisId]);
 
-  async function runOp(req: Parameters<typeof apiPostGuidance>[1], successMsg: string) {
+  async function runOp(req: GuidancePatchRequest | GuidancePostRequest, successMsg: string) {
     setBusy(true);
-    const res = await apiPostGuidance(thesisId, req);
+    const res =
+      "op" in req ? await apiPostGuidance(thesisId, req) : await apiPatchGuidance(thesisId, req);
     setBusy(false);
-    if (!res.ok) return void toast.error(res.error);
+    if (!res.ok) {
+      toast.error(res.error);
+      return false;
+    }
     setItems(res.data.items);
     setCandidates(res.data.candidates ?? []);
     setCredibility(res.data.credibility);
     toast.success(successMsg);
+    return true;
   }
 
   return { items, candidates, credibility, loading, busy, runOp };
 }
 
-export function GuidanceLedgerList({
-  thesisId,
-  selectedNote,
-}: {
+interface LedgerProps {
   thesisId: string;
   selectedNote: ResearchNote | null;
-}) {
+}
+export function GuidanceLedgerList({ thesisId, selectedNote }: LedgerProps) {
   const { items, candidates, credibility, loading, busy, runOp } = useGuidanceLedger(thesisId);
   const [draftsOpen, setDraftsOpen] = useState(true);
   const drafts = items.filter((i) => i.status === "draft_ai" || i.status === "draft_legacy");
@@ -205,6 +218,7 @@ export function GuidanceLedgerList({
         drafts={drafts}
         open={draftsOpen}
         busy={busy}
+        onPatch={(body) => runOp(body, "已保存")}
         onToggle={() => setDraftsOpen((v) => !v)}
         onConfirm={(it) =>
           void runOp(
@@ -214,7 +228,12 @@ export function GuidanceLedgerList({
         }
         onWithdraw={(it) => void runOp({ op: "withdraw", id: it.id }, "已忽略草稿")}
       />
-      <ConfirmedGuidanceSection loading={loading} confirmed={confirmed} busy={busy} />
+      <ConfirmedGuidanceSection
+        loading={loading}
+        confirmed={confirmed}
+        busy={busy}
+        onRecordActual={(body) => runOp(body, "已录入实际值")}
+      />
     </div>
   );
 }

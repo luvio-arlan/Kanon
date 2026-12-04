@@ -4,6 +4,96 @@ import ts from "typescript";
 const SEC_SNAPSHOT_SCOPE_RE = /^apps\/web\/src\/app\/api\/(ai|theses|market|mcp|export|sec)\//;
 const GLOBAL_SEC_ALLOWLIST = new Set(["apps/web/src/app/api/sec/[ticker]/manual-override.ts"]);
 
+function isProperty(node, name) {
+  return ts.isPropertyAssignment(node) && node.name.text === name;
+}
+
+function completeValuationSelect(node) {
+  if (!ts.isCallExpression(node) || calledTargetName(node.expression) !== "from") return false;
+  if (node.arguments[0]?.getText() !== "valuationScenariosTable") return false;
+  const select = node.expression.expression;
+  if (!select || !ts.isCallExpression(select) || calledTargetName(select.expression) !== "select")
+    return false;
+  const fields = select.arguments[0];
+  if (!fields || !ts.isObjectLiteralExpression(fields)) return false;
+  return ["bearProb", "baseProb", "bullProb", "driverInputs"].every((name) =>
+    fields.properties.some(
+      (p) => isProperty(p, name) && p.initializer.getText() === `valuationScenariosTable.${name}`,
+    ),
+  );
+}
+
+function defaultsTrue(expr) {
+  const value = ts.skipOuterExpressions(expr);
+  if (value.kind === ts.SyntaxKind.TrueKeyword) return true;
+  if (ts.isConditionalExpression(value)) {
+    return defaultsTrue(value.whenFalse) || defaultsTrue(value.whenTrue);
+  }
+  if (!ts.isBinaryExpression(value)) return false;
+  const op = value.operatorToken.kind;
+  if (op === ts.SyntaxKind.QuestionQuestionToken || op === ts.SyntaxKind.BarBarToken) {
+    return defaultsTrue(value.right);
+  }
+  const isNotEq =
+    op === ts.SyntaxKind.ExclamationEqualsEqualsToken ||
+    op === ts.SyntaxKind.ExclamationEqualsToken;
+  return isNotEq && ts.skipOuterExpressions(value.right).kind === ts.SyntaxKind.FalseKeyword;
+}
+
+function hasUnsafeMcpApply(mcpAst) {
+  const safeParse = contains(
+    mcpAst,
+    (n) =>
+      ts.isCallExpression(n) &&
+      calledTargetName(n.expression) === "safeParse" &&
+      n.arguments[0] &&
+      ts.isObjectLiteralExpression(n.arguments[0]) &&
+      n.arguments[0].properties.some(
+        (p) =>
+          (isProperty(p, "applyStatusUpdates") && !defaultsTrue(p.initializer)) ||
+          (ts.isShorthandPropertyAssignment(p) && p.name.text === "applyStatusUpdates"),
+      ),
+  );
+  const badProp = contains(
+    mcpAst,
+    (p) => isProperty(p, "applyStatusUpdates") && defaultsTrue(p.initializer),
+  );
+  return !safeParse || badProp;
+}
+
+export function checkG46(runAgentSrc, snapshotHashSrc, mcpWriteSrc, errors) {
+  const parse = (src) => ts.createSourceFile("source.ts", src, ts.ScriptTarget.Latest, true);
+  const resolver = parse(runAgentSrc).statements.find(
+    (s) => ts.isFunctionDeclaration(s) && s.name?.text === "resolveSynthesisOutcome",
+  );
+  if (
+    !resolver ||
+    contains(
+      resolver,
+      (p) =>
+        isProperty(p, "rawEvidence") &&
+        contains(p.initializer, (n) => ts.isIdentifier(n) && n.text === "investigationSummary"),
+    )
+  )
+    errors.push("G46: resolveSynthesisOutcome must keep investigation prose out of rawEvidence.");
+  if (!contains(parse(snapshotHashSrc), completeValuationSelect))
+    errors.push(
+      "G46: include scenario probabilities and driverInputs in the valuation snapshot select.",
+    );
+  if (hasUnsafeMcpApply(parse(mcpWriteSrc)))
+    errors.push("G46: MCP draft review must require explicit opt-in for status updates.");
+}
+
+export function checkW0cIntegrityGuards(errors) {
+  const read = (path) => fs.readFileSync(path, "utf8");
+  checkG46(
+    read("packages/ai/src/agent/run-research-agent.ts"),
+    read("packages/core/src/db/repositories/enterprise/ic-snapshot-hash.ts"),
+    read("apps/web/src/app/api/mcp/_mcp-write-tools.ts"),
+    errors,
+  );
+}
+
 function contains(node, predicate) {
   return (
     predicate(node) ||

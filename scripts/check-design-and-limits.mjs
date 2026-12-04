@@ -19,6 +19,7 @@ import {
   checkFabricatedPe22,
   checkLiveEvalAndUsage,
   checkUserScopedSecSnapshot,
+  checkW0cIntegrityGuards,
 } from "./wave-guards-w.mjs";
 
 const ROOT = process.cwd();
@@ -366,6 +367,7 @@ function main() {
   checkWaveGuardsU(ROOT, errors);
   checkWaveGuardsV(ROOT, errors);
   checkLiveEvalAndUsage(errors);
+  checkW0cIntegrityGuards(errors);
   for (const filePath of files) {
     const relPath = path.relative(ROOT, filePath).split(path.sep).join("/");
     const content = fs.readFileSync(filePath, "utf8");

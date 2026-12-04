@@ -84,7 +84,7 @@ export async function apiSubmitIcApproval(
 export async function apiDecideIcApproval(
   thesisId: string,
   approvalId: string,
-  decision: "approved" | "rejected",
+  decision: "approved" | "rejected" | "archived",
   decisionNote?: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const res = await kanonFetch(`/api/theses/${thesisId}/ic`, IcApprovalMutationResponseSchema, {

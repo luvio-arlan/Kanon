@@ -218,7 +218,7 @@ const SCRIPT_ROLES = {
   "scripts/wave-guards-v.mjs":
     "G32–G34, G39, G41–G42 — Prod health watch, single-source replay, telemetry isolation, hosted-AI quota, map parity",
   "scripts/wave-guards-w.mjs":
-    "G43–G45 — User-scoped SEC snapshot reads, no price/22 EPS fallback, live eval & Agent usage metering",
+    "G43–G46 — User-scoped SEC snapshot reads, no price/22 EPS fallback, live eval & Agent usage metering",
 };
 
 function collectGuards(root) {

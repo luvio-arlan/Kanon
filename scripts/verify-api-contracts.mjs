@@ -363,6 +363,46 @@ async function verifyCoreCrudAndDiscipline(cookieA, cookieB) {
   return { createdId: id, nvdaId };
 }
 
+async function verifyMcpReview(thesisId, cookie, pat) {
+  const thesis = async () => (await fetchJson(`/api/theses/${thesisId}`, {}, cookie)).data.thesis;
+  const [hyp] = (await thesis()).hypotheses;
+  const verdict = hyp.status === "warning" ? "strengthened" : "weakened";
+  for (const apply of [false, true]) {
+    const args = {
+      ticker: "NVDA",
+      quarterLabel: "FY26 Q1",
+      summary: "Quarterly evidence review",
+      hypothesisVerdicts: [
+        {
+          hypothesisId: hyp.id,
+          title: hyp.title,
+          verdict,
+          evidence: "Updated quarterly filing evidence",
+        },
+      ],
+      ...(apply ? { applyStatusUpdates: true } : {}),
+    };
+    const response = await fetchJson("/api/mcp", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${pat}` },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 304,
+        method: "tools/call",
+        params: { name: "draft_quarterly_review", arguments: args },
+      }),
+    });
+    assert.equal(response.data.result.isError, false);
+    const { reviewId } = JSON.parse(response.data.result.content[0].text);
+    const reviews = await fetchJson(`/api/theses/${thesisId}/reviews`, {}, cookie);
+    assert.ok(reviews.data.reviews.some((r) => r.id === reviewId));
+    assert.equal(
+      (await thesis()).hypotheses.find((h) => h.id === hyp.id).status,
+      apply ? (verdict === "strengthened" ? "validated" : "warning") : hyp.status,
+    );
+  }
+}
+
 async function verifyAiExportImportAndMcp(createdId, nvdaId, cookieA, cookieB) {
   await verifyPrivateManualFacts({ fetchJson, nvdaId, cookieA, cookieB });
   const copilot = await fetchJson(
@@ -618,6 +658,7 @@ async function verifyAiExportImportAndMcp(createdId, nvdaId, cookieA, cookieB) {
   assert.equal(mcpWriteOk.status, 200);
   assert.equal(mcpWriteOk.data.result.isError, false);
 
+  await verifyMcpReview(nvdaId, cookieA, rwPat);
   const rwRevoke = await fetchJson(
     `/api/auth/tokens?id=${encodeURIComponent(rwPatRes.data.token.id)}`,
     { method: "DELETE" },

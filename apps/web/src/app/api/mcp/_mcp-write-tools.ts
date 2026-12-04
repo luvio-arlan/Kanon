@@ -79,7 +79,7 @@ export const MCP_WRITE_TOOL_DEFINITIONS = [
   {
     name: "draft_quarterly_review",
     description:
-      "Record a structured quarterly thesis review and optional hypothesis verdicts (Step 5). Requires read_write PAT scope.",
+      "Record a structured quarterly thesis review and optional hypothesis verdicts (Step 5). Draft only by default; live hypothesis statuses are unchanged. Requires read_write PAT scope.",
     inputSchema: {
       type: "object",
       properties: {
@@ -99,7 +99,11 @@ export const MCP_WRITE_TOOL_DEFINITIONS = [
             required: ["hypothesisId", "title", "verdict", "evidence"],
           },
         },
-        applyStatusUpdates: { type: "boolean" },
+        applyStatusUpdates: {
+          type: "boolean",
+          description:
+            "Defaults to false; pass true explicitly to apply hypothesis status updates.",
+        },
       },
       required: ["ticker", "quarterLabel", "summary", "hypothesisVerdicts"],
       additionalProperties: false,
@@ -189,14 +193,20 @@ async function runDraftReview(db: KanonDb, userId: string, args: Record<string, 
     quarterLabel: args.quarterLabel,
     summary: args.summary,
     hypothesisVerdicts: args.hypothesisVerdicts,
-    applyStatusUpdates:
-      typeof args.applyStatusUpdates === "boolean" ? args.applyStatusUpdates : true,
+    applyStatusUpdates: args.applyStatusUpdates === undefined ? false : args.applyStatusUpdates,
   });
   if (!parsed.success)
     return { isError: true, payload: { error: parsed.error.issues[0]?.message } };
   const created = await createQuarterlyReview(db, resolved.thesis.id, parsed.data, userId);
   if (!created) return { isError: true, payload: { error: "写入季度复盘失败。" } };
-  return { payload: { ok: true, reviewId: created.review.id, ticker: resolved.thesis.ticker } };
+  return {
+    payload: {
+      ok: true,
+      reviewId: created.review.id,
+      ticker: resolved.thesis.ticker,
+      appliedStatusUpdates: parsed.data.applyStatusUpdates,
+    },
+  };
 }
 
 export async function executeMcpWriteToolCall(

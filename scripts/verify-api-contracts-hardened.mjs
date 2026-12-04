@@ -378,6 +378,22 @@ async function verifyCronWorkflowsAndOrgs(ctx, createdId, nvdaId, cookieA) {
   );
   assert.equal(badAlertRule.status, 400);
 
+  const icPath = `/api/theses/${nvdaId}/ic`;
+  const first = await fetchJson(
+    icPath,
+    { method: "POST", body: JSON.stringify({ op: "submit" }) },
+    cookieA,
+  );
+  assert.equal(first.status, 201);
+  const withdrawn = await fetchJson(
+    icPath,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ approvalId: first.data.approval.id, decision: "archived" }),
+    },
+    cookieA,
+  );
+  assert.equal(withdrawn.status, 200);
   const icSubmit = await fetchJson(
     `/api/theses/${nvdaId}/ic`,
     { method: "POST", body: JSON.stringify({ op: "submit" }) },

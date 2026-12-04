@@ -29,6 +29,8 @@ async function loadThesisEvidenceParts(db: KanonDb, thesisId: string) {
         title: hypothesesTable.title,
         status: hypothesesTable.status,
         threshold: hypothesesTable.threshold,
+        metricLabel: hypothesesTable.metricLabel,
+        note: hypothesesTable.note,
       })
       .from(hypothesesTable)
       .where(eq(hypothesesTable.thesisId, thesisId)),
@@ -47,6 +49,8 @@ async function loadThesisEvidenceParts(db: KanonDb, thesisId: string) {
         id: crossChecksTable.id,
         peerCompany: crossChecksTable.peerCompany,
         topic: crossChecksTable.topic,
+        sourceAnchor: crossChecksTable.sourceAnchor,
+        statement: crossChecksTable.statement,
         alignment: crossChecksTable.alignment,
         takeaway: crossChecksTable.takeaway,
       })
@@ -60,6 +64,19 @@ async function loadThesisEvidenceParts(db: KanonDb, thesisId: string) {
   };
 }
 
+function canonicalizeJson(value: unknown): unknown {
+  if (value instanceof Date) return value.toISOString();
+  if (Array.isArray(value)) return value.map(canonicalizeJson);
+  if (value === null || typeof value !== "object") return value;
+  const record = value as Record<string, unknown>;
+  return Object.fromEntries(
+    Object.keys(record)
+      .filter((key) => record[key] !== undefined)
+      .sort()
+      .map((key) => [key, canonicalizeJson(record[key])]),
+  );
+}
+
 async function loadThesisValuationParts(db: KanonDb, thesisId: string) {
   const [[val], [latestModel], [latestDisc]] = await Promise.all([
     db
@@ -71,6 +88,10 @@ async function loadThesisValuationParts(db: KanonDb, thesisId: string) {
         bullEps: valuationScenariosTable.bullEps,
         bullPe: valuationScenariosTable.bullPe,
         modelMode: valuationScenariosTable.modelMode,
+        bearProb: valuationScenariosTable.bearProb,
+        baseProb: valuationScenariosTable.baseProb,
+        bullProb: valuationScenariosTable.bullProb,
+        driverInputs: valuationScenariosTable.driverInputs,
       })
       .from(valuationScenariosTable)
       .where(eq(valuationScenariosTable.thesisId, thesisId))
@@ -89,7 +110,7 @@ async function loadThesisValuationParts(db: KanonDb, thesisId: string) {
       .limit(1),
   ]);
   return {
-    valuation: val ?? null,
+    valuation: canonicalizeJson(val ?? null),
     latestModelVersionId: latestModel?.id ?? null,
     latestExitRule: latestDisc?.exitRule ?? null,
   };
@@ -124,21 +145,24 @@ export async function buildServerThesisSnapshot(
     .limit(1);
   if (!thesis) return null;
   const parts = await loadThesisSnapshotComponents(db, thesisId);
-  const canonical = JSON.stringify({
-    thesis: {
-      id: thesis.id,
-      orgId: thesis.orgId ?? null,
-      ticker: thesis.ticker,
-      horizonYears: thesis.horizonYears,
-      convictionSummary: thesis.convictionSummary,
-      status: thesis.status,
-      portfolioRole: thesis.portfolioRole,
-      targetMaxWeightPct: thesis.targetMaxWeightPct,
-      preMortem: thesis.businessFilter.preMortem ?? "",
-      variantPerception: thesis.businessFilter.variantPerception ?? "",
-    },
-    ...parts,
-  });
+  const canonical = JSON.stringify(
+    canonicalizeJson({
+      thesis: {
+        id: thesis.id,
+        orgId: thesis.orgId ?? null,
+        ticker: thesis.ticker,
+        horizonYears: thesis.horizonYears,
+        convictionSummary: thesis.convictionSummary,
+        status: thesis.status,
+        portfolioRole: thesis.portfolioRole,
+        targetMaxWeightPct: thesis.targetMaxWeightPct,
+        keyDebate: thesis.businessFilter.keyDebate ?? "",
+        preMortem: thesis.businessFilter.preMortem ?? "",
+        variantPerception: thesis.businessFilter.variantPerception ?? "",
+      },
+      ...parts,
+    }),
+  );
   return {
     orgId: thesis.orgId ?? null,
     snapshotHash: crypto.createHash("sha256").update(canonical).digest("hex"),

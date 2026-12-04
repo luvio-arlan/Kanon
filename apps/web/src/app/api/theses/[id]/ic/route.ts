@@ -98,7 +98,10 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
   }
   try {
     return await auth.withDb(async (tx) => {
-      const guard = await requireThesisAccess(tx, id, auth.user.id, "decide", startedAt);
+      const guard =
+        parsed.data.decision === "archived"
+          ? await requireThesisAccess(tx, id, auth.user.id, "write", startedAt)
+          : await requireThesisAccess(tx, id, auth.user.id, "decide", startedAt);
       if (!guard.ok) return guard.response;
       const result = await decideIcApproval(tx, {
         thesisId: id,
