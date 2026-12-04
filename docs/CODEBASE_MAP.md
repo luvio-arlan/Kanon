@@ -108,7 +108,7 @@ Total: **57** Drizzle `pgTable` tables (**40** RLS-protected), **43** expand-onl
 | `(root)` | `packages/core/src/math/` | `hurdle-ladder`, `implied-expectations`, `portfolio-analytics`, `portfolio-stress`, `research-readiness`, `sec-analytics`, `sec-forensics`, `sec-forensics-metrics`, `sensitivity-matrix`, `valuation-advanced`, `valuation-scenarios` |
 | `attribution` | `packages/core/src/math/attribution/` | `beta-pit`, `decision-matrix`, `episodes`, `index`, `pit-judgment` |
 | `calibration` | `packages/core/src/math/calibration/` | `forecast-scoring`, `index`, `performance-attribution` |
-| `dcf` | `packages/core/src/math/dcf/` | `equity-bridge`, `fcff-dcf`, `index`, `reverse-dcf-cap`, `sec-model-base`, `wacc` |
+| `dcf` | `packages/core/src/math/dcf/` | `equity-bridge`, `fcff-dcf`, `index`, `live-model-engine`, `live-model-sector`, `reverse-dcf-cap`, `sec-model-base`, `wacc` |
 | `forensics` | `packages/core/src/math/forensics/` | `altman`, `beneish`, `dupont`, `index`, `piotroski` |
 | `guidance` | `packages/core/src/math/guidance/` | `credibility`, `guidance-outcome`, `index`, `period-binding` |
 | `institutional` | `packages/core/src/math/institutional/` | `catalyst-radar`, `cognitive-calibration`, `index`, `peer-comps`, `portfolio-calibration`, `weekly-digest` |
@@ -126,12 +126,13 @@ Total: **57** Drizzle `pgTable` tables (**40** RLS-protected), **43** expand-onl
 | `(root)` | `packages/core/src/contracts/` | `account-contracts`, `ai-contracts`, `api-contracts`, `auth-contracts`, `financial-concepts`, `i18n`, `market-contracts`, `portfolio-contracts`, `provenance`, `sec-filing-contracts`, `workflow-contracts`, `workflow-response-contracts` |
 | `analytics` | `packages/core/src/contracts/analytics/` | `attribution-contracts`, `index`, `ledger-contracts`, `performance-contracts`, `risk-contracts` |
 | `intel` | `packages/core/src/contracts/intel/` | `guidance-contracts`, `index`, `primitives`, `redline-contracts`, `segment-contracts` |
+| `model` | `packages/core/src/contracts/model/` | `model-contracts` |
 | `ops` | `packages/core/src/contracts/ops/` | `health-contracts`, `index` |
 
 | Sibling Domain | Path | Modules |
 | :--- | :--- | :--- |
 | `schemas` | `packages/core/src/schemas/` | `research`, `thesis`, `v4-extensions`, `v5-institutional`, `v7-research-os` |
-| `export` | `packages/core/src/export/` | `formatters-html`, `formatters-sections`, `formatters` |
+| `export` | `packages/core/src/export/` | `formatters-html`, `formatters-sections`, `formatters`, `xlsx/xlsx-model-workbook`, `xlsx/xlsx-sheet-assumptions`, `xlsx/xlsx-sheet-projection`, `xlsx/xlsx-sheet-scenarios`, `xlsx/xlsx-xml`, `xlsx/xlsx-zip` |
 | `security` | `packages/core/src/security/` | `secret-envelope`, `totp` |
 
 ## 10. AI, SEC EDGAR, Retrieval & Market Engines (`packages/ai/src/`)
@@ -168,6 +169,7 @@ Total: **57** Drizzle `pgTable` tables (**40** RLS-protected), **43** expand-onl
 | `scripts/garden-guards.mjs` | Directory density (<=12), expand-only migrations, AGENTS parity, optical/editorial CSS hygiene |
 | `scripts/generate-codebase-map.mjs` | G42 — Deterministic generator for `docs/CODEBASE_MAP.md` (`pnpm map:update`) |
 | `scripts/verify-api-contracts-hardened.mjs` | Hardened API contract assertions (G20 health, auth, MCP scopes, ledger, telemetry) |
+| `scripts/verify-api-contracts-live-model.mjs` | Verification / utility script |
 | `scripts/verify-api-contracts.mjs` | 50-route isolated API + SSR + Fail-Closed RLS (`KANON_RLS_ENFORCE_LOCAL=1`) verifier |
 | `scripts/verify-manual-financials.mjs` | Verification / utility script |
 | `scripts/verify-ui-truncation.mjs` | Playwright DOM truncation & overflow verifier across desktop viewports and themes |

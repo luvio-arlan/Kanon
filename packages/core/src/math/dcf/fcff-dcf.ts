@@ -34,6 +34,7 @@ export interface FcffProjectionYear {
   revenueGrowthPct: number;
   ebitMarginPct: number;
   revenueB: number;
+  ebitB: number;
   nopatB: number;
   reinvestmentB: number;
   fcffB: number;
@@ -73,30 +74,27 @@ function projectExplicitFcffSchedule(
 
   for (let y = 1; y <= totalYears; y += 1) {
     const isFade = y > highYears;
-    const fadeProgress = isFade && fadeYears > 0 ? (y - highYears) / fadeYears : 0;
-    const growthPct = isFade
-      ? input.initialRevenueGrowthPct +
-        (input.terminalGrowthPct - input.initialRevenueGrowthPct) * fadeProgress
-      : input.initialRevenueGrowthPct;
+    const growthPct = explicitGrowth(input, isFade, (y - highYears) / Math.max(1, fadeYears));
     const marginPct =
       input.initialEbitMarginPct +
       (input.terminalEbitMarginPct - input.initialEbitMarginPct) * (y / totalYears);
 
     const prevRev = rev;
     rev = prevRev * (1 + growthPct / 100);
-    const nopat = rev * (marginPct / 100) * (1 - taxRate);
+    const ebit = rev * (marginPct / 100);
+    const nopat = ebit * (1 - taxRate);
     const reinvestment = Math.max(0, (rev - prevRev) / salesToCap);
     const fcff = nopat - reinvestment;
     const df = 1 / (1 + wacc) ** (y - midOffset);
     const pv = fcff * df;
     pvSum += pv;
-
     schedule.push({
       year: y,
       stage: isFade ? "fade" : "high_growth",
       revenueGrowthPct: roundTo(growthPct, 2),
       ebitMarginPct: roundTo(marginPct, 2),
       revenueB: roundTo(rev, 3),
+      ebitB: roundTo(ebit, 3),
       nopatB: roundTo(nopat, 3),
       reinvestmentB: roundTo(reinvestment, 3),
       fcffB: roundTo(fcff, 3),
@@ -105,6 +103,13 @@ function projectExplicitFcffSchedule(
     });
   }
   return { schedule, pvExplicitFcffB: pvSum, lastRevB: rev };
+}
+
+function explicitGrowth(input: MultiStageFcffInput, isFade: boolean, progress: number) {
+  return isFade
+    ? input.initialRevenueGrowthPct +
+        (input.terminalGrowthPct - input.initialRevenueGrowthPct) * progress
+    : input.initialRevenueGrowthPct;
 }
 
 /**

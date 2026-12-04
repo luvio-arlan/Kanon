@@ -1,130 +1,223 @@
 "use client";
 
-import type { SecAnnualFinancial } from "@kanon/core";
+import type { LiveModelReadyResult } from "@kanon/core";
 import { Button, formatMoney, Input } from "@kanon/ui";
-import { IconBookmark, IconHistory } from "@tabler/icons-react";
-import type { SavedModelVersion } from "../../lib/model-versions-api";
-import { type CoreModelInputs, useInstitutionalModels } from "../../lib/use-institutional-models";
+import { IconBookmark } from "@tabler/icons-react";
+import { useState } from "react";
+import { toast } from "sonner";
 import {
-  type ImplicitAssumptions,
-  ImplicitAssumptionsBar,
-  UnifiedValuationBand,
-} from "./valuation-band-strip";
+  type InstitutionalModelsPanelProps,
+  useInstitutionalModels,
+} from "../../lib/use-institutional-models";
+import { LiveModelVersionsCard } from "../live-model-versions-card";
+import { ImplicitAssumptionsBar, UnifiedValuationBand } from "./valuation-band-strip";
 
-export interface InstitutionalModelsPanelProps {
-  thesisId: string;
-  ticker: string;
-  currentPrice: number;
-  horizonYears: number;
-  secAnnuals: readonly SecAnnualFinancial[];
+type Model = ReturnType<typeof useInstitutionalModels>;
+
+const CORE_FIELDS = [
+  ["waccPct", "WACC (%)", 0.5],
+  ["initialRevenueGrowthPct", "高增速 CAGR (%)", 1],
+  ["initialEbitMarginPct", "EBIT 利润率 (%)", 1],
+  ["salesToCapitalRatio", "营收/资本效率", 0.2],
+] as const;
+
+const INVALID_RANGE_MSG = "输入超出合理范围或 WACC 须高于永续增长率 0.5% 以上";
+
+function BufferedNumInput({
+  id,
+  label,
+  step,
+  value,
+  onCommit,
+}: {
+  id: string;
+  label: string;
+  step: number;
+  value: number;
+  onCommit: (next: number) => boolean;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [raw, setRaw] = useState(String(value));
+  const [rejected, setRejected] = useState(false);
+  const displayed = editing ? raw : String(value);
+  return (
+    <label htmlFor={id} className="block space-y-1 text-xs text-ink-secondary">
+      <span>{label}</span>
+      <Input
+        id={id}
+        type="number"
+        step={step}
+        aria-invalid={rejected || undefined}
+        value={displayed}
+        onFocus={() => {
+          setRaw(String(value));
+          setRejected(false);
+          setEditing(true);
+        }}
+        onBlur={() => {
+          if (rejected) toast.error(INVALID_RANGE_MSG);
+          setRejected(false);
+          setEditing(false);
+        }}
+        onChange={(e) => {
+          const text = e.target.value;
+          setRaw(text);
+          const parsed = Number(text);
+          if (text.trim() === "" || !Number.isFinite(parsed)) return setRejected(false);
+          setRejected(!onCommit(parsed));
+        }}
+        className="font-mono tabular-nums"
+      />
+    </label>
+  );
 }
 
-function ModelInputsGrid({
-  vals,
-  onChange,
-}: {
-  vals: CoreModelInputs;
-  onChange: (field: keyof CoreModelInputs, raw: string) => void;
-}) {
-  const fields: ReadonlyArray<{ id: keyof CoreModelInputs; label: string; step: string }> = [
-    { id: "wacc", label: "WACC (%)", step: "0.5" },
-    { id: "growth", label: "高增速 CAGR (%)", step: "1" },
-    { id: "margin", label: "稳态 EBIT (%)", step: "1" },
-    { id: "stc", label: "营收/资本效率", step: "0.2" },
-  ];
+function ProvenanceFields({ m }: { m: Model }) {
+  const meta = m.drivers.assumptionMeta.model ?? { owner: "", note: "", updatedAt: "" };
+  const updateMeta = (field: "owner" | "note", value: string) =>
+    m.edit({
+      assumptionMeta: {
+        ...m.drivers.assumptionMeta,
+        model: { ...meta, [field]: value, updatedAt: new Date().toISOString() },
+      },
+    });
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      {fields.map((f) => (
-        <div key={f.id} className="space-y-1 text-xs text-ink-secondary">
-          <div>{f.label}</div>
-          <Input
-            aria-label={f.label}
-            type="number"
-            step={f.step}
-            value={String(vals[f.id])}
-            onChange={(e) => onChange(f.id, e.target.value)}
-          />
-        </div>
-      ))}
+    <div className="grid grid-cols-1 items-end gap-3 text-xs text-ink-secondary sm:grid-cols-[160px_1fr_auto]">
+      <label htmlFor="live-owner" className="block space-y-1">
+        <span>负责人</span>
+        <Input
+          id="live-owner"
+          maxLength={60}
+          placeholder="如：研究组"
+          value={meta.owner}
+          onChange={(e) => updateMeta("owner", e.target.value)}
+        />
+      </label>
+      <label htmlFor="live-note" className="block space-y-1">
+        <span>假设备注</span>
+        <Input
+          id="live-note"
+          maxLength={300}
+          placeholder="记录关键驱动依据"
+          value={meta.note}
+          onChange={(e) => updateMeta("note", e.target.value)}
+        />
+      </label>
+      <span className="pb-2 font-mono text-ink-muted tabular-nums">
+        基准价日期 · {m.drivers.priceAsOf}
+      </span>
     </div>
   );
 }
 
-function ModelVersionsList({ versions }: { versions: readonly SavedModelVersion[] }) {
-  if (versions.length === 0) return null;
+function ModelFields({ m }: { m: Model }) {
   return (
-    <section className="space-y-2.5 rounded-card border border-hairline bg-surface p-5">
-      <div className="flex items-center gap-2 text-xs font-semibold text-ink-primary">
-        <IconHistory size={14} stroke={1.5} />
-        <span>已归档模型快照 ({versions.length})</span>
-      </div>
-      <div className="divide-y divide-hairline text-xs">
-        {versions.slice(0, 5).map((v) => (
-          <div key={v.id} className="flex items-center justify-between py-2">
-            <span className="font-medium text-ink-primary">
-              v{v.versionNum} · {v.label}
-            </span>
-            <span className="font-mono text-ink-secondary tabular-nums">
-              DCF{" "}
-              {formatMoney(Number(v.outputs.fairValuePerShare ?? 0), "USD", {
-                maximumFractionDigits: 1,
-              })}{" "}
-              · {v.createdAt.slice(0, 10)}
-            </span>
-          </div>
+    <>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {CORE_FIELDS.map(([field, label, step]) => (
+          <BufferedNumInput
+            key={field}
+            id={field}
+            label={label}
+            step={step}
+            value={m.drivers[field]}
+            onCommit={(next) => m.edit({ [field]: next }, true)}
+          />
         ))}
       </div>
-    </section>
+      <ProvenanceFields m={m} />
+      <ImplicitAssumptionsBar
+        vals={m.drivers}
+        onChange={(field, next) => m.edit({ [field]: next }, true)}
+      />
+    </>
+  );
+}
+
+function ModelResults({
+  live,
+  band,
+}: {
+  live: LiveModelReadyResult;
+  band: NonNullable<Model["band"]>;
+}) {
+  const targets = [
+    ["悲观", live.scenarios.bear.fairValuePerShare, false],
+    ["乐观", live.scenarios.bull.fairValuePerShare, false],
+    ["概率加权目标", live.weightedTargetPrice, true],
+  ] as const;
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-hairline pt-3 text-xs tabular-nums">
+        {targets.map(([label, value, highlight]) => (
+          <span key={label} className={highlight ? "text-ink-primary" : "text-ink-secondary"}>
+            {label}{" "}
+            <strong
+              className={highlight ? "font-mono text-accent-coral" : "font-mono text-ink-primary"}
+            >
+              {formatMoney(value, live.currency, { maximumFractionDigits: 1 })}
+            </strong>
+          </span>
+        ))}
+      </div>
+      <UnifiedValuationBand
+        currency={live.currency}
+        dcfFairValue={live.baseDcf.fairValuePerShare}
+        currentPrice={live.currentPrice}
+        mcP10={band.mc.p10}
+        mcP50={band.mc.p50}
+        mcP90={band.mc.p90}
+        probAboveCurrent={band.mc.probExceedCurrentPricePct}
+        impliedCapYears={band.cap.impliedCapYears}
+        terminalSharePct={live.baseDcf.terminalValueSharePct}
+        valueDestroyingGrowth={live.baseDcf.valueDestroyingGrowth}
+      />
+    </>
   );
 }
 
 export function InstitutionalModelsPanel(props: InstitutionalModelsPanelProps) {
   const m = useInstitutionalModels(props);
-  const updateCore = (field: keyof CoreModelInputs, raw: string) => {
-    const parsed = raw.trim() === "" ? 0 : Number(raw);
-    if (Number.isFinite(parsed)) m.setVals((prev) => ({ ...prev, [field]: parsed }));
-  };
-  const updateImplicit = (field: keyof ImplicitAssumptions, raw: string) => {
-    const parsed = raw.trim() === "" ? 0 : Number(raw);
-    if (Number.isFinite(parsed)) m.setImplicit((prev) => ({ ...prev, [field]: parsed }));
-  };
-
-  if (!m.base || !m.out) {
+  if (m.liveModel.status === "template_inapplicable") {
+    return (
+      <section className="rounded-card border border-hairline bg-surface p-5 text-xs text-ink-secondary">
+        请切换至同业估值，或结合 P/B-ROE、内含价值、FFO/AFFO 框架评估本标的。
+      </section>
+    );
+  }
+  if (m.liveModel.status !== "ready") {
     return (
       <section className="rounded-card border border-hairline bg-surface p-5 text-xs text-ink-muted">
-        {m.base
-          ? "缺少现金或有息负债基数，暂不计算每股 DCF 现值"
-          : "暂无 SEC 营收与稀释股本基数，请先在 Step 3 同步财报后启用现金流折现模型。"}
+        {m.liveModel.reason}
       </section>
     );
   }
   return (
     <div className="space-y-5">
       <section className="space-y-4 rounded-card border border-hairline bg-surface p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <header className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-sm font-semibold text-ink-primary">
-            三阶段 FCFF DCF & 现值分布（基期 {m.base.fiscalYear}）
+            三阶段 FCFF DCF（基期 {m.liveModel.base.fiscalYear} · {m.liveModel.currency}）
           </h2>
-          <Button variant="outline" size="sm" loading={m.saving} onClick={() => void m.snapshot()}>
-            <IconBookmark size={14} stroke={1.5} />
-            <span>保存快照</span>
-          </Button>
-        </div>
-        <ModelInputsGrid vals={m.vals} onChange={updateCore} />
-        <ImplicitAssumptionsBar vals={m.implicit} onChange={updateImplicit} />
-        <UnifiedValuationBand
-          dcfFairValue={m.out.dcf.fairValuePerShare}
-          mcP10={m.out.mc.p10}
-          mcP50={m.out.mc.p50}
-          mcP90={m.out.mc.p90}
-          currentPrice={props.currentPrice}
-          probAboveCurrent={m.out.mc.probExceedCurrentPricePct}
-          impliedCapYears={m.out.cap.impliedCapYears}
-          terminalSharePct={m.out.dcf.terminalValueSharePct}
-          valueDestroyingGrowth={m.out.dcf.valueDestroyingGrowth}
-        />
+          <div className="flex flex-wrap items-center gap-3">
+            {m.hasUnsavedDraft ? (
+              <span className="text-xs text-ink-muted">草稿未归档（导出前请先保存快照）</span>
+            ) : null}
+            <Button
+              variant="outline"
+              size="sm"
+              loading={m.saving}
+              onClick={() => void m.snapshot()}
+            >
+              <IconBookmark size={14} stroke={1.5} />
+              <span>保存快照</span>
+            </Button>
+          </div>
+        </header>
+        <ModelFields m={m} />
+        {m.band ? <ModelResults live={m.liveModel} band={m.band} /> : null}
       </section>
-      <ModelVersionsList versions={m.versions} />
+      <LiveModelVersionsCard {...m} currency={props.currency} />
     </div>
   );
 }

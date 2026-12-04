@@ -5,6 +5,7 @@ export {
   type OptionTranche,
 } from "./equity-bridge";
 export * from "./fcff-dcf";
+export * from "./live-model-engine";
 export {
   type MauboussinCapInput,
   type MauboussinCapResult,

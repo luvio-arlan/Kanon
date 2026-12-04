@@ -129,12 +129,23 @@ export const ModelVersionsListResponseSchema = z.object({
       label: z.string(),
       createdAt: z.string(),
       outputs: z.record(z.string(), z.unknown()),
+      modelKind: z.string().optional(),
+      inputs: z.record(z.string(), z.unknown()).optional(),
+      notes: z.string().optional(),
     }),
   ),
 });
 
 export const ModelVersionSaveResponseSchema = z.object({
-  version: z.object({ id: z.string(), versionNum: z.number() }),
+  version: z.object({
+    id: z.string(),
+    versionNum: z.number(),
+    label: z.string().optional(),
+    modelKind: z.string().optional(),
+    inputs: z.record(z.string(), z.unknown()).optional(),
+    outputs: z.record(z.string(), z.unknown()).optional(),
+    createdAt: z.string().optional(),
+  }),
 });
 
 export const OrgsLoadResponseSchema = z.object({

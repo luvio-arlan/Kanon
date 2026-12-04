@@ -165,6 +165,7 @@ export {
 } from "./repositories/warehouse/filings-store";
 export * from "./repositories/warehouse/jobs-and-peers-store";
 export {
+  getModelVersionById,
   listModelVersions,
   type ModelVersionDiffItem,
   type ModelVersionRecord,

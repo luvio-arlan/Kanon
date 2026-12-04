@@ -1,4 +1,8 @@
-import { ModelVersionSaveResponseSchema, ModelVersionsListResponseSchema } from "@kanon/core";
+import {
+  type LiveModelDriverInputs,
+  ModelVersionSaveResponseSchema,
+  ModelVersionsListResponseSchema,
+} from "@kanon/core";
 import { kanonFetch } from "@/shared/lib/kanon-fetch";
 
 export interface SavedModelVersion {
@@ -7,6 +11,9 @@ export interface SavedModelVersion {
   label: string;
   createdAt: string;
   outputs: Record<string, unknown>;
+  modelKind?: string;
+  inputs?: Record<string, unknown>;
+  notes?: string;
 }
 
 export async function apiListModelVersions(thesisId: string): Promise<SavedModelVersion[]> {
@@ -22,14 +29,18 @@ export async function apiSaveModelVersion(
   payload: {
     label: string;
     modelKind: string;
-    inputs: Record<string, unknown>;
-    outputs: Record<string, unknown>;
+    liveInputs?: LiveModelDriverInputs;
+    inputs?: Record<string, unknown>;
+    outputs?: Record<string, unknown>;
+    notes?: string;
   },
-): Promise<boolean> {
+): Promise<{ ok: true; version: SavedModelVersion } | { ok: false; error: string }> {
   const res = await kanonFetch(
     `/api/theses/${thesisId}/model-versions`,
-    ModelVersionSaveResponseSchema,
+    ModelVersionSaveResponseSchema.extend({
+      version: ModelVersionsListResponseSchema.shape.versions.element,
+    }),
     { method: "POST", body: payload },
   );
-  return res.ok;
+  return res.ok ? { ok: true, version: res.data.version } : res;
 }

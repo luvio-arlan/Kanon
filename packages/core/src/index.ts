@@ -35,6 +35,7 @@ export type {
 export type { KanonLocale, KanonMessageKey } from "./contracts/i18n";
 export * from "./contracts/intel";
 export * from "./contracts/market-contracts";
+export * from "./contracts/model/model-contracts";
 export * from "./contracts/ops";
 export * from "./contracts/portfolio-contracts";
 export type { Provenance, ProvenancedMetric } from "./contracts/provenance";
@@ -53,6 +54,7 @@ export {
   formatThesisMarkdown,
   type ThesisExportExtras,
 } from "./export/formatters";
+export { buildLiveModelXlsx } from "./export/xlsx/xlsx-model-workbook";
 export * from "./math/attribution";
 export * from "./math/calibration";
 export * from "./math/dcf";

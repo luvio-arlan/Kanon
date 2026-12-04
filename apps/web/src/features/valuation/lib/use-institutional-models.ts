@@ -1,100 +1,54 @@
 import {
-  calculateMultiStageFcffDcf,
   calculateWacc,
+  computeLiveModel,
+  deriveDefaultLiveDrivers,
   extractHonestSecBase,
-  runValuationMonteCarlo,
+  type LiveModelDriverInputs,
+  LiveModelDriverInputsSchema,
   type SecAnnualFinancial,
-  solveMauboussinImpliedCap,
 } from "@kanon/core";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { formatMoney } from "@kanon/ui";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import type { ImplicitAssumptions } from "../components/drivers/valuation-band-strip";
+import {
+  computeValuationBandMetrics,
+  extractLiveInputsFromVersion,
+  type LiveModelLocalDraft,
+  readLiveModelDraft,
+  writeLiveModelDraft,
+} from "./live-model-draft";
 import {
   apiListModelVersions,
   apiSaveModelVersion,
   type SavedModelVersion,
 } from "./model-versions-api";
 
-export interface CoreModelInputs {
-  wacc: number;
-  growth: number;
-  margin: number;
-  stc: number;
+export interface InstitutionalModelsPanelProps {
+  thesisId: string;
+  ticker: string;
+  sectorTag: string;
+  currency: string;
+  currentPrice: number;
+  horizonYears: number;
+  secAnnuals: readonly SecAnnualFinancial[];
+  priceAsOf: string;
+  onFlushValuationDraft?: () => Promise<void>;
 }
 
-type SecModelBase = Extract<
-  ReturnType<typeof extractHonestSecBase>,
-  { balanceSheetComplete: true }
->;
+const CORE_SCENARIO_KEYS = new Set([
+  "waccPct",
+  "initialRevenueGrowthPct",
+  "terminalGrowthPct",
+  "initialEbitMarginPct",
+  "terminalEbitMarginPct",
+]);
 
-function runDcfForBase(
-  vals: CoreModelInputs,
-  implicit: ImplicitAssumptions,
-  base: SecModelBase,
-  price: number,
-  safeWacc: number,
-) {
-  return calculateMultiStageFcffDcf({
-    baseRevenueB: base.revB,
-    highGrowthYears: 5,
-    fadeYears: 5,
-    initialRevenueGrowthPct: vals.growth,
-    terminalGrowthPct: implicit.terminalGrowthPct,
-    initialEbitMarginPct: vals.margin,
-    terminalEbitMarginPct: vals.margin,
-    effectiveTaxRatePct: implicit.taxRatePct,
-    salesToCapitalRatio: Math.max(0.4, vals.stc),
-    terminalRonicPct: implicit.terminalRonicPct,
-    waccPct: safeWacc,
-    cashAndStInvestmentsB: base.cashB,
-    totalDebtB: base.debtB,
-    basicSharesM: base.sharesM,
-    assumedSharePrice: price,
-  });
-}
-
-function computeModels(
-  vals: CoreModelInputs,
-  implicit: ImplicitAssumptions,
-  base: SecModelBase,
-  price: number,
-  years: number,
-) {
-  const safeWacc = Math.max(implicit.terminalGrowthPct + 0.6, Math.min(25, vals.wacc));
-  const dcf = runDcfForBase(vals, implicit, base, price, safeWacc);
-  const baseNopat = Math.max(
-    0.05,
-    (base.revB * (vals.margin / 100) * (1 - implicit.taxRatePct / 100) * 1000) / base.sharesM,
-  );
-  const cap = solveMauboussinImpliedCap({
-    currentValue: price,
-    baseNopat,
-    growthRatePct: Math.max(0.5, vals.growth),
-    ronicPct: implicit.capRonicPct,
-    waccPct: safeWacc,
-  });
-  const mc = runValuationMonteCarlo({
-    seed: 20261126,
-    iterations: 2000,
-    currentPrice: price,
-    baseRevenueB: base.revB,
-    dilutedSharesM: base.sharesM,
-    netCashB: base.cashB - base.debtB,
-    horizonYears: Math.max(3, years),
-    taxRatePct: implicit.taxRatePct,
-    discountRatePct: safeWacc,
-    revenueCagrPct: { mean: vals.growth, stdDev: 4.5, min: -10, max: 45 },
-    operatingMarginPct: { mean: vals.margin, stdDev: 3.5, min: 5, max: 60 },
-    exitMultiple: { mean: implicit.exitMultiple, stdDev: 4, min: 8, max: 35 },
-  });
-  return { dcf, cap, mc, waccApplied: safeWacc };
-}
-
-function resolveDefaultWacc(base: SecModelBase | null, currentPrice: number): number {
-  if (!base) return 9;
+function resolveDefaultWacc(annuals: readonly SecAnnualFinancial[], currentPrice: number): number {
+  const base = extractHonestSecBase(annuals);
+  if (!base?.balanceSheetComplete || !Number.isFinite(currentPrice) || currentPrice <= 0) return 9;
   return calculateWacc({
     riskFreeRatePct: 4.25,
-    equityRiskPremiumPct: 5.0,
+    equityRiskPremiumPct: 5,
     beta: 1.05,
     preTaxCostOfDebtPct: 5.5,
     marginalTaxRatePct: 21,
@@ -104,68 +58,162 @@ function resolveDefaultWacc(base: SecModelBase | null, currentPrice: number): nu
   }).waccPct;
 }
 
-const DEFAULT_IMPLICIT: ImplicitAssumptions = {
-  terminalGrowthPct: 3.0,
-  taxRatePct: 21,
-  terminalRonicPct: 16,
-  capRonicPct: 22,
-  exitMultiple: 18,
-};
+const detached = { activeVersionId: null, activeVersionNum: null, reopenedServerFairValue: null };
 
-interface HookParams {
-  thesisId: string;
-  ticker: string;
-  currentPrice: number;
-  horizonYears: number;
-  secAnnuals: readonly SecAnnualFinancial[];
+function useModelArchive(thesisId: string) {
+  const [draft, setDraft] = useState<LiveModelLocalDraft | null>(null);
+  const [versions, setVersions] = useState<SavedModelVersion[]>([]);
+  const revision = useRef(0);
+  const listRevision = useRef(0);
+  useEffect(() => {
+    let current = true;
+    setDraft(readLiveModelDraft(thesisId));
+    const initial = listRevision.current;
+    void apiListModelVersions(thesisId).then((rows) => {
+      if (current && initial === listRevision.current) setVersions(rows);
+    });
+    return () => {
+      current = false;
+      revision.current++;
+    };
+  }, [thesisId]);
+  function persist(next: LiveModelLocalDraft) {
+    revision.current++;
+    setDraft(next);
+    try {
+      writeLiveModelDraft(thesisId, next);
+    } catch (err) {
+      void err;
+      toast.error("本地草稿未保存");
+    }
+  }
+  function reopenVersion(version: SavedModelVersion) {
+    const drivers = extractLiveInputsFromVersion(version);
+    if (!drivers) return;
+    const fv = version.outputs.fairValuePerShare;
+    persist({
+      drivers,
+      hasUnsavedDraft: false,
+      activeVersionId: version.id,
+      activeVersionNum: version.versionNum,
+      reopenedServerFairValue: typeof fv === "number" ? fv : null,
+    });
+  }
+  return { draft, versions, setVersions, revision, listRevision, persist, reopenVersion };
 }
 
-export function useInstitutionalModels(p: HookParams) {
-  const base = useMemo(() => extractHonestSecBase(p.secAnnuals), [p.secAnnuals]);
-  const [vals, setVals] = useState<CoreModelInputs>(() => ({
-    wacc: resolveDefaultWacc(base?.balanceSheetComplete ? base : null, p.currentPrice),
-    growth: 12,
-    margin: 25,
-    stc: 2,
-  }));
-  const [implicit, setImplicit] = useState<ImplicitAssumptions>(DEFAULT_IMPLICIT);
+function useSnapshot(
+  p: InstitutionalModelsPanelProps,
+  archive: ReturnType<typeof useModelArchive>,
+  drivers: LiveModelDriverInputs,
+) {
   const [saving, setSaving] = useState(false);
-  const [versions, setVersions] = useState<SavedModelVersion[]>([]);
-  const reload = useCallback(
-    () => void apiListModelVersions(p.thesisId).then(setVersions),
-    [p.thesisId],
-  );
-  useEffect(() => reload(), [reload]);
-
-  const out = useMemo(
-    () =>
-      base?.balanceSheetComplete
-        ? computeModels(vals, implicit, base, p.currentPrice, p.horizonYears)
-        : null,
-    [vals, implicit, base, p.currentPrice, p.horizonYears],
-  );
-
   async function snapshot() {
-    if (!base || !out) return;
+    if (saving) return;
     setSaving(true);
-    const lineage = {
-      ...base,
-      price: p.currentPrice,
-      priceDate: null,
-      priceSource: "valuation-draft",
-      priceDateSource: "unavailable",
-      horizonYears: p.horizonYears,
+    await p.onFlushValuationDraft?.();
+    const initial = archive.revision.current;
+    const stampedDrivers: LiveModelDriverInputs = {
+      ...drivers,
+      assumptionMeta: {
+        ...drivers.assumptionMeta,
+        model: {
+          owner: "",
+          note: "",
+          ...drivers.assumptionMeta.model,
+          updatedAt: new Date().toISOString(),
+        },
+      },
     };
-    const ok = await apiSaveModelVersion(p.thesisId, {
-      label: `${p.ticker} DCF ${out.waccApplied}% WACC`,
-      modelKind: "fcff_dcf",
-      inputs: { ...vals, ...implicit, waccApplied: out.waccApplied, lineage },
-      outputs: { fairValuePerShare: out.dcf.fairValuePerShare, mcP50: out.mc.p50 },
+    const res = await apiSaveModelVersion(p.thesisId, {
+      label: `${p.ticker} DCF · ${drivers.waccPct}% WACC`,
+      modelKind: "live_model",
+      liveInputs: stampedDrivers,
     });
+    if (!res.ok) {
+      setSaving(false);
+      return void toast.error(res.error);
+    }
+    if (archive.revision.current === initial) archive.reopenVersion(res.version);
+    const fv = res.version.outputs.fairValuePerShare;
+    toast.success(
+      typeof fv === "number" ? `已保存快照 · 公允价 ${formatMoney(fv, p.currency)}` : "已保存快照",
+    );
+    archive.listRevision.current++;
+    archive.setVersions(await apiListModelVersions(p.thesisId));
     setSaving(false);
-    if (!ok) return void toast.error("模型快照保存失败");
-    toast.success(`已归档快照（公允价 $${out.dcf.fairValuePerShare.toFixed(1)}）`);
-    reload();
   }
-  return { base, vals, setVals, implicit, setImplicit, saving, versions, out, snapshot };
+  return { saving, snapshot };
+}
+
+function useModelCalculation(p: InstitutionalModelsPanelProps, draft: LiveModelLocalDraft | null) {
+  const { ticker, sectorTag, currency, currentPrice, horizonYears, secAnnuals, priceAsOf } = p;
+  const defaults = useMemo(
+    () => ({
+      ...deriveDefaultLiveDrivers({ annuals: secAnnuals, currentPrice, priceAsOf }),
+      waccPct: resolveDefaultWacc(secAnnuals, currentPrice),
+      scenarios: undefined,
+    }),
+    [secAnnuals, currentPrice, priceAsOf],
+  );
+  const drivers = draft?.drivers ?? defaults;
+  const liveModel = useMemo(
+    () =>
+      computeLiveModel({
+        ticker,
+        sectorTag,
+        currency,
+        currentPrice,
+        horizonYears,
+        annuals: secAnnuals,
+        drivers,
+      }),
+    [ticker, sectorTag, currency, currentPrice, horizonYears, secAnnuals, drivers],
+  );
+  const band = useMemo(
+    () => (liveModel.status === "ready" ? computeValuationBandMetrics(liveModel) : null),
+    [liveModel],
+  );
+  return { drivers, liveModel, band };
+}
+
+export function useInstitutionalModels(p: InstitutionalModelsPanelProps) {
+  const { thesisId } = p;
+  const archive = useModelArchive(thesisId);
+  const { drivers, liveModel, band } = useModelCalculation(p, archive.draft);
+  const draft = archive.draft ?? { ...detached, drivers, hasUnsavedDraft: false };
+  const save = useSnapshot(p, archive, drivers);
+  function edit(patch: Partial<LiveModelDriverInputs>, silent = false): boolean {
+    const resetScenarios = Object.keys(patch).some((k) => CORE_SCENARIO_KEYS.has(k));
+    const next: LiveModelDriverInputs = {
+      ...drivers,
+      ...patch,
+      ...(resetScenarios ? { scenarios: undefined } : {}),
+    };
+    if (!LiveModelDriverInputsSchema.safeParse(next).success) {
+      if (!silent) toast.error("请检查假设范围及 WACC 与永续增长率的利差");
+      return false;
+    }
+    archive.persist({ ...detached, drivers: next, hasUnsavedDraft: true });
+    return true;
+  }
+  const exportXlsx = (versionId?: string) =>
+    window.location.assign(
+      `/api/export/thesis/${thesisId}?format=xlsx${versionId ? `&versionId=${encodeURIComponent(versionId)}` : ""}`,
+    );
+  const reopenParityOk =
+    liveModel.status === "ready" &&
+    draft.reopenedServerFairValue !== null &&
+    Math.abs(liveModel.baseDcf.fairValuePerShare - draft.reopenedServerFairValue) <= 0.01;
+  return {
+    ...draft,
+    ...save,
+    liveModel,
+    band,
+    versions: archive.versions,
+    reopenVersion: archive.reopenVersion,
+    edit,
+    exportXlsx,
+    reopenParityOk,
+  };
 }

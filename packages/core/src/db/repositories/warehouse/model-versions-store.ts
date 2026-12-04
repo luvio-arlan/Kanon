@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import type { KanonDb } from "../../bootstrap";
 import { modelVersionsTable } from "../../schema";
 
@@ -90,4 +90,29 @@ export async function listModelVersions(
     notes: r.notes,
     createdAt: r.createdAt.toISOString(),
   }));
+}
+
+export async function getModelVersionById(
+  db: KanonDb,
+  thesisId: string,
+  versionId: string,
+): Promise<ModelVersionRecord | null> {
+  const [row] = await db
+    .select()
+    .from(modelVersionsTable)
+    .where(and(eq(modelVersionsTable.thesisId, thesisId), eq(modelVersionsTable.id, versionId)))
+    .limit(1);
+  if (!row) return null;
+  return {
+    id: row.id,
+    thesisId: row.thesisId,
+    userId: row.userId,
+    versionNum: row.versionNum,
+    label: row.label,
+    modelKind: row.modelKind,
+    inputs: row.inputsJson,
+    outputs: row.outputsJson,
+    notes: row.notes,
+    createdAt: row.createdAt.toISOString(),
+  };
 }

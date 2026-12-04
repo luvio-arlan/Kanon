@@ -18,6 +18,9 @@ export type ValuationLens = "scenarios" | "drivers" | "reverse" | "models" | "be
 export interface ValuationLensBodyProps {
   thesisId: string;
   ticker: string;
+  sectorTag: string;
+  currency: string;
+  priceAsOf: string;
   lens: ValuationLens;
   epsRange: { min: number; max: number; step: number };
   secAnnuals: readonly SecAnnualFinancial[];
@@ -107,11 +110,16 @@ function renderLensPanel(p: ValuationLensBodyProps) {
   if (lens === "models")
     return (
       <InstitutionalModelsPanel
+        key={thesisId}
+        sectorTag={p.sectorTag}
+        currency={p.currency}
+        priceAsOf={p.priceAsOf}
         thesisId={thesisId}
         ticker={ticker}
         currentPrice={d.currentPrice}
         horizonYears={d.horizonYears}
         secAnnuals={secAnnuals}
+        onFlushValuationDraft={d.store.save}
       />
     );
   if (lens === "reverse")

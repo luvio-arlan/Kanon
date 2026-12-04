@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { verifyLiveModelAndXlsx } from "./verify-api-contracts-live-model.mjs";
 
 async function verifySecAndMarketHardening(ctx, createdId, nvdaId, cookieA, cookieB) {
   const { BASE, fetchJson } = ctx;
@@ -596,5 +597,6 @@ async function verifyWavesRSAndU(ctx, nvdaId, cookieA, cookieB) {
 export async function verifyHardenedEndpoints(ctx, createdId, nvdaId, cookieA, cookieB) {
   await verifySecAndMarketHardening(ctx, createdId, nvdaId, cookieA, cookieB);
   await verifyCronWorkflowsAndOrgs(ctx, createdId, nvdaId, cookieA);
+  await verifyLiveModelAndXlsx(ctx, createdId, nvdaId, cookieA, cookieB);
   await verifyWavesRSAndU(ctx, nvdaId, cookieA, cookieB);
 }
