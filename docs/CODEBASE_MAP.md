@@ -173,7 +173,7 @@ Total: **61** Drizzle `pgTable` tables (**44** RLS-protected), **46** expand-onl
 | `scripts/verify-api-contracts-hardened.mjs` | Hardened API contract assertions (G20 health, auth, MCP scopes, ledger, telemetry) |
 | `scripts/verify-api-contracts-live-model.mjs` | Verification / utility script |
 | `scripts/verify-api-contracts-w2.mjs` | Verification / utility script |
-| `scripts/verify-api-contracts.mjs` | 50-route isolated API + SSR + Fail-Closed RLS (`KANON_RLS_ENFORCE_LOCAL=1`) verifier |
+| `scripts/verify-api-contracts.mjs` | 54-route isolated API + SSR + Fail-Closed RLS (`KANON_RLS_ENFORCE_LOCAL=1`) verifier |
 | `scripts/verify-intake-contracts.mjs` | Verification / utility script |
 | `scripts/verify-manual-financials.mjs` | Verification / utility script |
 | `scripts/verify-ui-truncation.mjs` | Playwright DOM truncation & overflow verifier across desktop viewports and themes |
