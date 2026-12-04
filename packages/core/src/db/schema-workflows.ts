@@ -3,13 +3,29 @@ import {
   boolean,
   doublePrecision,
   index,
+  integer,
   jsonb,
   pgTable,
   text,
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
-import { kanonUserOwnedPolicies } from "./repositories/security/rls-policies";
+import {
+  EARNINGS_DELTA_FORMULA_VERSION,
+  type EarningsComparisonItem,
+  type EarningsDeltaStatus,
+  type EarningsDeltaVerdict,
+  type EarningsFiscalPeriod,
+  type EarningsPostDelta,
+  type EarningsPreSnapshot,
+  type EarningsRevisionEntry,
+  type EarningsSignReceipt,
+  type EarningsSourceStage,
+} from "../contracts/earnings";
+import {
+  kanonThesisChildPolicies,
+  kanonUserOwnedPolicies,
+} from "./repositories/security/rls-policies";
 
 export type AlertRuleKind =
   | "price_hurdle"
@@ -175,5 +191,55 @@ export const lotsTable = pgTable(
   (table) => [
     index("idx_lots_account_ticker").on(table.accountId, table.ticker, table.openDate),
     ...kanonUserOwnedPolicies("lots"),
+  ],
+).enableRLS();
+
+export const earningsDeltasTable = pgTable(
+  "earnings_deltas",
+  {
+    id: text("id").primaryKey(),
+    thesisId: text("thesis_id").notNull(),
+    fiscalYear: integer("fiscal_year").notNull(),
+    fiscalPeriod: text("fiscal_period").$type<EarningsFiscalPeriod>().notNull(),
+    status: text("status").$type<EarningsDeltaStatus>().notNull().default("open"),
+    latestStage: text("latest_stage")
+      .$type<EarningsSourceStage>()
+      .notNull()
+      .default("press_release"),
+    preSnapshotJson: jsonb("pre_snapshot_json").$type<EarningsPreSnapshot>().notNull(),
+    revisionsJson: jsonb("revisions_json").$type<EarningsRevisionEntry[]>().notNull().default([]),
+    comparisonsJson: jsonb("comparisons_json")
+      .$type<EarningsComparisonItem[]>()
+      .notNull()
+      .default([]),
+    postDeltaJson: jsonb("post_delta_json").$type<EarningsPostDelta>().notNull(),
+    verdict: text("verdict").$type<EarningsDeltaVerdict | null>(),
+    rationale: text("rationale").notNull().default(""),
+    dissentNote: text("dissent_note").notNull().default(""),
+    signedBy: text("signed_by"),
+    signedAt: timestamp("signed_at", { withTimezone: true }),
+    replayHash: text("replay_hash"),
+    signHistoryJson: jsonb("sign_history_json")
+      .$type<EarningsSignReceipt[]>()
+      .notNull()
+      .default([]),
+    formulaVersion: text("formula_version").notNull().default(EARNINGS_DELTA_FORMULA_VERSION),
+    openIdempotencyKey: text("open_idempotency_key"),
+    signIdempotencyKey: text("sign_idempotency_key"),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("idx_earnings_deltas_event").on(
+      table.thesisId,
+      table.fiscalYear,
+      table.fiscalPeriod,
+    ),
+    uniqueIndex("idx_earnings_deltas_sign_idemp")
+      .on(table.thesisId, table.signIdempotencyKey)
+      .where(sql`${table.signIdempotencyKey} IS NOT NULL`),
+    index("idx_earnings_deltas_thesis_updated").on(table.thesisId, table.updatedAt.desc()),
+    ...kanonThesisChildPolicies("earnings_deltas"),
   ],
 ).enableRLS();

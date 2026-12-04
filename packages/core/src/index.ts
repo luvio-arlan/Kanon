@@ -27,6 +27,7 @@ export {
   ThesisMutationResponseSchema,
 } from "./contracts/api-contracts";
 export * from "./contracts/auth-contracts";
+export * from "./contracts/earnings";
 export type {
   FinancialConceptSpec,
   FinancialConceptUnitKind,

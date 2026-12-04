@@ -52,6 +52,7 @@ const KNOWN_ROUTES = [
   "sec/[ticker]/segments/route.ts",
   "telemetry/client-errors/route.ts",
   "theses/[id]/discipline/route.ts",
+  "theses/[id]/earnings-delta/route.ts",
   "theses/[id]/forecasts/route.ts",
   "theses/[id]/guidance/route.ts",
   "theses/[id]/ic/route.ts",

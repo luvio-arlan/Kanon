@@ -47,7 +47,7 @@
 
 ## 5. API Route Surface (`apps/web/src/app/api/**/route.ts`)
 
-Total: **50** API route handlers (`apps/web/src/app/api/**/route.ts`, shared helpers in `apps/web/src/app/api/_lib/`).
+Total: **51** API route handlers (`apps/web/src/app/api/**/route.ts`, shared helpers in `apps/web/src/app/api/_lib/`).
 
 | Domain | Endpoints & Methods |
 | :--- | :--- |
@@ -65,11 +65,11 @@ Total: **50** API route handlers (`apps/web/src/app/api/**/route.ts`, shared hel
 | `portfolio` | `/api/portfolio/attribution` (GET) · `/api/portfolio/calibration` (GET) · `/api/portfolio/ledger` (GET, POST) · `/api/portfolio/performance` (GET) · `/api/portfolio/risk` (GET) |
 | `sec` | `/api/sec/[ticker]/filing` (GET) · `/api/sec/[ticker]/redline` (GET) · `/api/sec/[ticker]` (GET, POST, PUT) · `/api/sec/[ticker]/segments` (GET, POST) |
 | `telemetry` | `/api/telemetry/client-errors` (POST) |
-| `theses` | `/api/theses/[id]/discipline` (POST) · `/api/theses/[id]/forecasts` (GET, POST, PATCH) · `/api/theses/[id]/guidance` (GET, POST, PATCH) · `/api/theses/[id]/ic` (GET, POST, PATCH) · `/api/theses/[id]/model-versions` (GET, POST) · `/api/theses/[id]/notes` (GET, POST, PATCH, DELETE) · `/api/theses/[id]/peers` (GET, POST, DELETE) · `/api/theses/[id]/reviews` (GET, POST) · `/api/theses/[id]/revisions` (GET) · `/api/theses/[id]` (GET, PATCH, DELETE) · `/api/theses` (GET, POST) |
+| `theses` | `/api/theses/[id]/discipline` (POST) · `/api/theses/[id]/earnings-delta` (GET, POST) · `/api/theses/[id]/forecasts` (GET, POST, PATCH) · `/api/theses/[id]/guidance` (GET, POST, PATCH) · `/api/theses/[id]/ic` (GET, POST, PATCH) · `/api/theses/[id]/model-versions` (GET, POST) · `/api/theses/[id]/notes` (GET, POST, PATCH, DELETE) · `/api/theses/[id]/peers` (GET, POST, DELETE) · `/api/theses/[id]/reviews` (GET, POST) · `/api/theses/[id]/revisions` (GET) · `/api/theses/[id]` (GET, PATCH, DELETE) · `/api/theses` (GET, POST) |
 
 ## 6. Database Schema & RLS Matrix (`packages/core/src/db/`)
 
-Total: **57** Drizzle `pgTable` tables (**40** RLS-protected), **43** expand-only migrations (latest: `0043-stage6b-org-rls`).
+Total: **58** Drizzle `pgTable` tables (**41** RLS-protected), **44** expand-only migrations (latest: `0045-wave-w1-earnings-delta`).
 
 | Schema File | Tables (`[RLS]` = `enableRLS()`) |
 | :--- | :--- |
@@ -79,7 +79,7 @@ Total: **57** Drizzle `pgTable` tables (**40** RLS-protected), **43** expand-onl
 | `packages/core/src/db/schema-intel.ts` | `filing_redlines` [RLS], `segment_reports` [RLS], `segment_lines` [RLS], `guidance_candidates` [RLS], `guidance_commitments` [RLS] |
 | `packages/core/src/db/schema-platform.ts` | `ai_usage` [RLS], `user_ai_credentials` [RLS], `app_error_events` [RLS] |
 | `packages/core/src/db/schema-warehouse.ts` | `securities`, `fx_rates_daily`, `price_bars_daily`, `corporate_actions`, `filings`, `financial_facts`, `jobs`, `filing_chunks`, `thesis_peers` [RLS], `estimates_snapshots`, `model_versions` [RLS] |
-| `packages/core/src/db/schema-workflows.ts` | `alert_rules` [RLS], `inbox_items` [RLS], `forecasts` [RLS], `calendar_tokens` [RLS], `portfolio_accounts` [RLS], `transactions` [RLS], `lots` [RLS] |
+| `packages/core/src/db/schema-workflows.ts` | `alert_rules` [RLS], `inbox_items` [RLS], `forecasts` [RLS], `calendar_tokens` [RLS], `portfolio_accounts` [RLS], `transactions` [RLS], `lots` [RLS], `earnings_deltas` [RLS] |
 | `packages/core/src/db/schema.ts` | `theses` [RLS], `hypotheses` [RLS], `cross_checks` [RLS], `valuation_scenarios` [RLS], `discipline_entries` [RLS], `research_notes` [RLS], `copilot_outputs` [RLS], `thesis_revisions` [RLS], `quarterly_reviews` [RLS], `agent_runs` [RLS], `thesis_catalysts` [RLS] |
 
 ## 7. Data Repositories (`packages/core/src/db/repositories/`)
@@ -99,7 +99,7 @@ Total: **57** Drizzle `pgTable` tables (**40** RLS-protected), **43** expand-onl
 | `security` | `packages/core/src/db/repositories/security/` | `ai-credentials-and-usage-store`, `app-errors-store`, `db-posture`, `login-lockout-store`, `rate-limit-store`, `rls-policies`, `tenant-context`, `totp-and-lockout-store` |
 | `thesis` | `packages/core/src/db/repositories/thesis/` | `archive-extras-restorer`, `inbound-cross-checks`, `price-anchor-writer`, `thesis-access`, `thesis-lookups`, `thesis-starters` |
 | `warehouse` | `packages/core/src/db/repositories/warehouse/` | `facts-pit-store`, `facts-pit-types`, `filing-chunks-store`, `filings-store`, `job-queue-helpers`, `jobs-and-peers-store`, `model-versions-store`, `peers-and-estimates-store`, `price-bars-store`, `securities-and-fx-store`, `valuation-bands-store`, `watchlist-enqueue` |
-| `workflows` | `packages/core/src/db/repositories/workflows/` | `alert-evaluator-store`, `alert-form8k-eval`, `calendar-feed-store`, `inbox-and-forecasts-store`, `ledger-fifo-helpers`, `ledger-legacy-confirm`, `ledger-reversal-store`, `portfolio-ledger-store` |
+| `workflows` | `packages/core/src/db/repositories/workflows/` | `alert-evaluator-store`, `alert-form8k-eval`, `calendar-feed-store`, `earnings-delta-store`, `earnings-delta/builders`, `earnings-delta/helpers`, `earnings-delta/tx-helpers`, `inbox-and-forecasts-store`, `ledger-fifo-helpers`, `ledger-legacy-confirm`, `ledger-reversal-store`, `portfolio-ledger-store` |
 
 ## 8. Pure Financial Math (`packages/core/src/math/`)
 
@@ -125,6 +125,7 @@ Total: **57** Drizzle `pgTable` tables (**40** RLS-protected), **43** expand-onl
 | :--- | :--- | :--- |
 | `(root)` | `packages/core/src/contracts/` | `account-contracts`, `ai-contracts`, `api-contracts`, `auth-contracts`, `financial-concepts`, `i18n`, `market-contracts`, `portfolio-contracts`, `provenance`, `sec-filing-contracts`, `workflow-contracts`, `workflow-response-contracts` |
 | `analytics` | `packages/core/src/contracts/analytics/` | `attribution-contracts`, `index`, `ledger-contracts`, `performance-contracts`, `risk-contracts` |
+| `earnings` | `packages/core/src/contracts/earnings/` | `earnings-delta-contracts`, `index` |
 | `intel` | `packages/core/src/contracts/intel/` | `guidance-contracts`, `index`, `primitives`, `redline-contracts`, `segment-contracts` |
 | `ops` | `packages/core/src/contracts/ops/` | `health-contracts`, `index` |
 

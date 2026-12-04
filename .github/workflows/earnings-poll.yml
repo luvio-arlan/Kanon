@@ -1,0 +1,32 @@
+name: Earnings-Season Poll
+
+on:
+  schedule:
+    # Every 30 min during US earnings windows: Jan–Feb, Apr–May, Jul–Aug, Oct–Nov Mon–Fri 11:00–23:30 UTC
+    - cron: "*/30 11-23 * 1,2,4,5,7,8,10,11 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: earnings-poll
+  cancel-in-progress: false
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Trigger background job tick
+        env:
+          KANON_CRON_SECRET: ${{ secrets.KANON_CRON_SECRET }}
+        run: |
+          if [ -z "${KANON_CRON_SECRET}" ]; then
+            echo "KANON_CRON_SECRET is not configured; skipping earnings-season poll."
+            exit 0
+          fi
+          body="$(curl -fsS --max-time 55 -X POST \
+            -H "Authorization: Bearer ${KANON_CRON_SECRET}" \
+            https://app.kanon.hk/api/internal/jobs/tick)"
+          echo "$body" | jq .

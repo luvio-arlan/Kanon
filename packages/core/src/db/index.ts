@@ -199,6 +199,12 @@ export {
 } from "./repositories/warehouse/securities-and-fx-store";
 export * from "./repositories/warehouse/watchlist-enqueue";
 export * from "./repositories/workflows/alert-evaluator-store";
+export {
+  EarningsDeltaError,
+  listEarningsDeltas,
+  openOrUpdateEarningsDelta,
+  signEarningsDelta,
+} from "./repositories/workflows/earnings-delta-store";
 export * from "./repositories/workflows/inbox-and-forecasts-store";
 export { confirmLegacyAccountCurrency } from "./repositories/workflows/ledger-legacy-confirm";
 export * from "./repositories/workflows/portfolio-ledger-store";

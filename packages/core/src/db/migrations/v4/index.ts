@@ -7,6 +7,7 @@ import { KANON_WAVE_V1_GUIDANCE_CANDIDATE_RETRACTION_SQL } from "./0040-guidance
 import { KANON_WAVE_V2_STAGE6B_AUTH_AUDIT_RLS_SQL } from "./0041-stage6b-auth-audit-rls";
 import { KANON_WAVE_V2_AI_USAGE_KEY_SOURCE_SQL } from "./0042-ai-usage-key-source";
 import { KANON_WAVE_V2_STAGE6B_ORG_RLS_SQL } from "./0043-stage6b-org-rls";
+import { KANON_WAVE_W1_EARNINGS_DELTA_SQL } from "./0045-wave-w1-earnings-delta";
 
 export const KANON_V4_MIGRATIONS: ReadonlyArray<{
   id: string;
@@ -66,5 +67,11 @@ export const KANON_V4_MIGRATIONS: ReadonlyArray<{
     description:
       "Wave V2-1 Stage 6b complete: RLS on memberships, org_invitations, restricted_list + definer flows (40/40)",
     sql: KANON_WAVE_V2_STAGE6B_ORG_RLS_SQL,
+  },
+  {
+    id: "0045_wave_w1_earnings_delta",
+    description:
+      "Wave W1-C expand-only earnings_deltas change order table with multi-stage uniqueness, sign idempotency, and thesis-child RLS",
+    sql: KANON_WAVE_W1_EARNINGS_DELTA_SQL,
   },
 ];
