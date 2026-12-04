@@ -225,3 +225,19 @@ export async function listLatestSegmentReportsBySecurity(
   }
   return Promise.all(picked.map((r) => hydrateSegmentReport(db, r, linesByReport.get(r.id) ?? [])));
 }
+
+export async function getLatestSegmentReport(
+  db: KanonDb,
+  securityId: string,
+  axis: SegmentAxis = "business",
+): Promise<SegmentReport | null> {
+  let rows = await listLatestSegmentReportsBySecurity(db, { securityId, axis, limit: 1 });
+  if (!rows.length && axis === "business") {
+    rows = await listLatestSegmentReportsBySecurity(db, {
+      securityId,
+      axis: "geography",
+      limit: 1,
+    });
+  }
+  return rows[0] ?? null;
+}

@@ -1,14 +1,4 @@
-import type {
-  GuidanceCredibility,
-  MarketBenchmarkResponse,
-  MarketQuoteSnapshot,
-  QuarterlyReview,
-  ResearchNote,
-  SecFilingReaderResponse,
-  SecSnapshot,
-  ThesisDetail,
-  ThesisRevision,
-} from "@kanon/core";
+import type { MarketQuoteSnapshot, ThesisRevision } from "@kanon/core";
 import { type LanguageModel, streamObject } from "ai";
 import { z } from "zod";
 import { type ByokCredentials, resolveByokModel } from "../copilot/run-copilot";
@@ -200,21 +190,15 @@ async function* resolveSynthesisOutcome(
   return { ...synthRes, rawEvidence: inv.rawEvidence };
 }
 
-export async function* streamResearchAgent(params: {
-  thesis: ThesisDetail;
-  secSnapshot: SecSnapshot | null;
-  reviews?: readonly QuarterlyReview[];
-  revisions?: readonly ThesisRevision[];
-  marketQuote?: MarketQuoteSnapshot | null;
-  cachedFilings?: readonly SecFilingReaderResponse[];
-  researchNotes?: readonly ResearchNote[];
-  benchmarks?: MarketBenchmarkResponse | null;
-  guidanceCredibility?: GuidanceCredibility | null;
-  sourceText?: string;
-  byok?: ByokCredentials;
-  onUsage?: ReportUsage;
-  abortSignal?: AbortSignal;
-}): AsyncGenerator<AgentStreamEvent> {
+export async function* streamResearchAgent(
+  params: AutonomousIcContext & {
+    revisions?: readonly ThesisRevision[];
+    marketQuote?: MarketQuoteSnapshot | null;
+    byok?: ByokCredentials;
+    onUsage?: ReportUsage;
+    abortSignal?: AbortSignal;
+  },
+): AsyncGenerator<AgentStreamEvent> {
   const traces: AgentTraceStep[] = [];
   const proposals: AgentProposal[] = [];
   for (const [idx, toolSpec] of RESEARCH_AGENT_TOOLS.slice(0, MAX_AGENT_STEPS).entries()) {

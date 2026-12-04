@@ -56,6 +56,13 @@ export * from "./repositories/enterprise/organizations-and-rls-store";
 export * from "./repositories/intel/guidance-candidates-store";
 export * from "./repositories/intel/guidance-resolver";
 export * from "./repositories/intel/guidance-store";
+export {
+  adoptIntakeCandidate,
+  IntakePolicyError,
+  listThesisIntake,
+  rejectIntakeCandidate,
+  saveIntakeExtraction,
+} from "./repositories/intel/intake-store";
 export * from "./repositories/intel/redline-store";
 export * from "./repositories/intel/segment-store";
 export {

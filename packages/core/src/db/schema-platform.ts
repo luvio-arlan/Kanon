@@ -1,4 +1,5 @@
 import {
+  boolean,
   doublePrecision,
   index,
   integer,
@@ -8,8 +9,17 @@ import {
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import type {
+  IntakeAdoptTarget,
+  IntakeBasis,
+  IntakeCandidateStatus,
+  IntakeMetric,
+  IntakeSourceKind,
+  IntakeUnit,
+} from "../contracts/intel";
 import {
   kanonSystemOnlyPolicy,
+  kanonThesisChildPolicies,
   kanonUserOwnedPolicies,
 } from "./repositories/security/rls-policies";
 
@@ -72,5 +82,57 @@ export const appErrorEventsTable = pgTable(
   (table) => [
     primaryKey({ columns: [table.fingerprint, table.day] }),
     ...kanonSystemOnlyPolicy("app_error_events"),
+  ],
+).enableRLS();
+
+export const intakeDocumentsTable = pgTable(
+  "intake_documents",
+  {
+    id: text("id").primaryKey(),
+    thesisId: text("thesis_id").notNull(),
+    title: text("title").notNull(),
+    sourceKind: text("source_kind").$type<IntakeSourceKind>().notNull(),
+    docVersion: text("doc_version").notNull().default("v1"),
+    authorized: boolean("authorized").notNull().default(false),
+    llmOutboundAllowed: boolean("llm_outbound_allowed").notNull().default(false),
+    pageCount: integer("page_count").notNull().default(1),
+    excerpt: text("excerpt").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("idx_intake_documents_thesis_created").on(table.thesisId, table.createdAt),
+    ...kanonThesisChildPolicies("intake_documents"),
+  ],
+).enableRLS();
+
+export const intakeCandidatesTable = pgTable(
+  "intake_candidates",
+  {
+    id: text("id").primaryKey(),
+    documentId: text("document_id")
+      .notNull()
+      .references(() => intakeDocumentsTable.id, { onDelete: "cascade" }),
+    thesisId: text("thesis_id").notNull(),
+    docVersion: text("doc_version").notNull(),
+    page: integer("page").notNull(),
+    tableOrRow: text("table_or_row").notNull(),
+    quote: text("quote").notNull(),
+    metric: text("metric").$type<IntakeMetric>().notNull(),
+    value: doublePrecision("value"),
+    unit: text("unit").$type<IntakeUnit>().notNull(),
+    currency: text("currency").notNull(),
+    period: text("period").notNull(),
+    basis: text("basis").$type<IntakeBasis>().notNull().default("unspecified"),
+    status: text("status").$type<IntakeCandidateStatus>().notNull().default("ready"),
+    reason: text("reason"),
+    adoptedTarget: text("adopted_target").$type<IntakeAdoptTarget>(),
+    adoptedRefId: text("adopted_ref_id"),
+    adoptedAt: timestamp("adopted_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("idx_intake_candidates_thesis_doc").on(table.thesisId, table.documentId),
+    ...kanonThesisChildPolicies("intake_candidates"),
   ],
 ).enableRLS();

@@ -3,6 +3,7 @@ import {
   calculateResearchReadiness,
   evaluateHypothesisKpi,
   type GuidanceCredibility,
+  INTAKE_LOCAL_ONLY_MARKER,
   type MarketBenchmarkResponse,
   type QuarterlyReview,
   type ResearchNote,
@@ -11,10 +12,11 @@ import {
   type ThesisDetail,
 } from "@kanon/core";
 import { wrapUntrustedEvidence } from "../copilot/safe-provider-fetch";
+import { type ExtendedIntel, formatExtendedIntelPacket } from "./autonomous/evidence-packets";
 import type { LlmProposalDraft } from "./proposal-grounding";
 import type { AgentTraceStep } from "./types";
 
-export interface AutonomousIcContext {
+export interface AutonomousIcContext extends ExtendedIntel {
   thesis: ThesisDetail;
   secSnapshot: SecSnapshot | null;
   reviews?: readonly QuarterlyReview[];
@@ -55,6 +57,7 @@ export function buildGuidanceAuditPacket(
   reviews: readonly QuarterlyReview[],
 ): string {
   const noteLines = notes
+    .filter((note) => !note.content.includes(INTAKE_LOCAL_ONLY_MARKER))
     .slice(0, 8)
     .map(
       (n) =>
@@ -155,7 +158,10 @@ export function buildFullDossierContext(
     `财务与内部人：${formatFinancialsPacket(ctx.secSnapshot)}`,
     `行业同业与外部预期：${buildPeersPacket(ctx.benchmarks)}`,
     ...(credLine ? [credLine] : []),
-  ].join("\n");
+    formatExtendedIntelPacket(ctx),
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 export function computeConvictionScore(thesis: ThesisDetail): number {

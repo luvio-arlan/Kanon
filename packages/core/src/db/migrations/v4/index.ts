@@ -7,6 +7,7 @@ import { KANON_WAVE_V1_GUIDANCE_CANDIDATE_RETRACTION_SQL } from "./0040-guidance
 import { KANON_WAVE_V2_STAGE6B_AUTH_AUDIT_RLS_SQL } from "./0041-stage6b-auth-audit-rls";
 import { KANON_WAVE_V2_AI_USAGE_KEY_SOURCE_SQL } from "./0042-ai-usage-key-source";
 import { KANON_WAVE_V2_STAGE6B_ORG_RLS_SQL } from "./0043-stage6b-org-rls";
+import { KANON_WAVE_W1_INTAKE_SQL } from "./0044-wave-w1-intake";
 
 export const KANON_V4_MIGRATIONS: ReadonlyArray<{
   id: string;
@@ -66,5 +67,11 @@ export const KANON_V4_MIGRATIONS: ReadonlyArray<{
     description:
       "Wave V2-1 Stage 6b complete: RLS on memberships, org_invitations, restricted_list + definer flows (40/40)",
     sql: KANON_WAVE_V2_STAGE6B_ORG_RLS_SQL,
+  },
+  {
+    id: "0044_wave_w1_intake",
+    description:
+      "Wave W1-A Verifiable Document Intake: intake_documents and intake_candidates with thesis-child RLS (42/42)",
+    sql: KANON_WAVE_W1_INTAKE_SQL,
   },
 ];

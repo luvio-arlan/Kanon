@@ -29,6 +29,12 @@ export {
   type GuidanceDraftExtractionResult,
 } from "./guidance/draft-extractor";
 export * from "./guidance/quote-anchor";
+export {
+  type ExtractIntakeParams,
+  type ExtractIntakeResult,
+  extractVerifiableDocumentIntake,
+  IntakeAuthorizationError,
+} from "./intake";
 export { buildMarketBenchmarks } from "./market/consensus-and-peers";
 export {
   type DailyBarPoint,

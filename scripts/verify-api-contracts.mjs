@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { verifyHardenedEndpoints } from "./verify-api-contracts-hardened.mjs";
+import { verifyIntakeContracts } from "./verify-intake-contracts.mjs";
 import { PRIVATE_FISCAL_YEAR, verifyPrivateManualFacts } from "./verify-manual-financials.mjs";
 
 const ROOT = process.cwd();
@@ -55,6 +56,7 @@ const KNOWN_ROUTES = [
   "theses/[id]/forecasts/route.ts",
   "theses/[id]/guidance/route.ts",
   "theses/[id]/ic/route.ts",
+  "theses/[id]/intake/route.ts",
   "theses/[id]/model-versions/route.ts",
   "theses/[id]/notes/route.ts",
   "theses/[id]/peers/route.ts",
@@ -810,6 +812,7 @@ async function main() {
     const canvasRes = await fetch(`${BASE}/thesis/${nvdaId}`, { headers: { Cookie: cookieA } });
     assert.equal(canvasRes.status, 200);
     await verifyHardenedEndpoints({ BASE, fetchJson }, createdId, nvdaId, cookieA, cookieB);
+    await verifyIntakeContracts({ fetchJson, nvdaId, cookieA, cookieB });
     await verifyAiExportImportAndMcp(createdId, nvdaId, cookieA, cookieB);
     process.stdout.write(
       `KANON API & SSR Contract Verification passed (${discovered.length} routes inventoried & verified).\n`,
