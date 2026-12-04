@@ -31,7 +31,8 @@
 - **仓位纪律编辑器与交易台账联动**：在驾驶舱抽屉与 Step 5 画布内直接管理 `watchlist / starter / core / exited` 仓位角色、当前权重、单票上限与持仓成本；记录 `buy / add / trim` 交易动作时支持原子级自动重算持仓权重与加权成本。
 - **2–3 只标的并排对比抽屉**：从赔率矩阵勾选 2–3 只标的，在宽幅抽屉中同屏对比买点、CAGR、安全边际、赔率比、成熟度、仓位、核心预期差与未来 18 个月争论。
 - **去水分认知校准与 IC 投研周报（Honest Calibration & Weekly Digest）**：零杠杆作为 0/1 硬闸门（不充作虚假加分），基于真实决定的**情绪胜率归因**、**相对 SPY 基准超额 Alpha**、目标价漂移率与季度复盘强化率计算真实投资纪律评分（预测到期 Brier 计分待不可篡改预测账本上线后启用，不以当前价替代到期结局），并一键生成与复制 Markdown 格式周报（`GET /api/portfolio/calibration`）。
-- **数据可携带性与 MCP Server v2**：支持导出全量 `archive.json`（含 `catalysts / quarterlyReviews / copilotOutputs / agentRuns / researchNotes` lossless v3）与 `POST /api/import/thesis`；提供基于 `read` / `read_write` 分级 PAT 的 Streamable HTTP MCP Server（6 只读 + 3 读写工具）。
+- **IBKR Flex 零杠杆导入、跨币种风险拆解与调仓预演**：支持 IBKR Flex CSV/XML 幂等导入与整批冲销（`POST /api/portfolio/import-ibkr`，零杠杆重放闸门与 2 MB 文件上限）；组合风控拆解本地证券波动与外汇波动（`GET /api/portfolio/risk`），并提供交易前调仓风险预演（`POST /api/portfolio/rebalance`，含跨币种 FX `-10d` 历史补齐与诚实覆盖率提示）。
+- **数据可携带性与 MCP Server v3**：支持导出全量 `archive.json`（含 `catalysts / quarterlyReviews / copilotOutputs / agentRuns / researchNotes` lossless v3）与 `POST /api/import/thesis`；提供基于 `read` / `read_write` 分级 PAT 的 Streamable HTTP MCP Server v3（12 工具：8 只读 + 4 读写，含版本演进 Diff 与幂等版本化提案提交流程）。
 
 ### 3.2 五步引导式研究画布（零丢失草稿引擎）
 
@@ -45,14 +46,16 @@
    - 14 项法证年度财报解析（支持 10-K 与多币种外企 20-F 自动 FX 折算 + ADR 比例对齐、Q4 单季现金流 `FY - 9M` 反推、Form 4 XML 内部人买卖及 10b5-1 计划识别、ROIC/ROIIC/Rule of 40/Sloan 应计项/Owner FCF/净现金），并支持**全球非美股手动 5Y 财报录入**（`PUT /api/sec/[ticker]`，完整保留原币种精确回填与稀释股本/ADR 换算，按租户隔离写入 `user_sec_overrides`，全链路由 G43 强制租户读取）。
    - **持久研究资料库与指引账本（Research Notes & Guidance Ledger）**：按财报电话会 / 渠道调研 / 行业纪要 / 竞品备忘持续沉淀多季度研究笔记（`GET/POST/PATCH/DELETE /api/theses/[id]/notes`），并直接纳入 BM25 原文检索语料；指引账本支持行内「补齐口径」（含币种/单位与期间）与「录入实际值」（带原文锚点）。
    - **一阶原文精读器（Source Clipper，6 MB 预算 + 去目录噪声）**：支持按「资本开支 / 毛利定价 / 订单库存 / 现金流回购」分类筛选并高亮买方信号词，划词一键摘录至 Step 3 产业链互证或 Step 5 离场条件。
-   - **双向产业链互证联动**：支持关联库内其他标的档案，并在被关联标的画布中自动聚合「来自库内关联标的的双向互证」。
-4. **Step 4 四视角估值、联动经营模型与同业基准工作台**：
+   - **可溯源文档导入（Document Intake）**：支持上传 PDF/Markdown/HTML/纯文本研报与法说会纪要（`GET/POST/PATCH /api/theses/[id]/intake`），解析结构化候选数据点与原始页段摘录，经人机审核一键采纳至研究资料库、管理层指引账本、产业链互证或核心假设。
+   - **双向产业链互证与下游信号联动**：支持关联库内其他标的档案，在被关联标的画布中自动聚合「来自库内关联标的的双向互证」，并在关键结论变更时触发下游关联标的信号通知。
+4. **Step 4 四视角估值、服务端活体模型与同业基准工作台**：
    - `三情景`：三情景估值滑块 + 单调性防错 + 5×5 EPS/PE 敏感度矩阵。
-   - `驱动 / SOTP`：三情景联动经营模型（营收→EBIT→NOPAT + 显式 D&A − 维护性 CapEx − ΔNWC → Owner FCF，增长性 CapEx 单列，支持 SBC 现金成本口径开关与独立 PE / EV-FCF / EV-EBIT 倍数）+ 多业务线分部加总（SOTP + 净现金 + 控股折价）+ 自上而下 EPS 拆解一键回填。
+   - `驱动 / SOTP / 活体模型`：三情景联动经营模型（营收→EBIT→NOPAT + 显式 D&A − 维护性 CapEx − ΔNWC → Owner FCF，增长性 CapEx 单列，支持 SBC 现金成本口径开关与独立 PE / EV-FCF / EV-EBIT 倍数）+ **服务端重算活体 FCFF 模型快照与带活体公式的 `.xlsx` 工作簿导出**（`POST /api/theses/[id]/model-versions`、`GET /api/export/thesis/[id]?format=xlsx&versionId=`，保留冻结历史快照与并发版本号锁）+ 多业务线分部加总（SOTP + 净现金 + 控股折价）+ 自上而下 EPS 拆解一键回填。
    - `Reverse DCF`：引入 **RONIC（增量投资资本回报率）再投资率约束**的 Reverse-DCF，输出隐含再投资率、TSR 三因子归因、10%/15%/20%/25% IRR 买点阶梯与凯利盈亏平衡胜率 `p*`。
    - `同业与预期`：展示行业已映射可比公司估值/增长/毛利率横评、同业当前倍数区间与历史财报外推对照（`GET /api/market/benchmarks`）；未接入外部卖方预期源或日频价格历史时诚实标注「未接入」，不以推算值冒充真实卖方预期或 5 年历史分位。
-5. **Step 5 交易纪律、仓位联动、季度复盘与 IC Memo**：
+5. **Step 5 交易纪律、财报增量变更单、季度复盘与 IC Memo**：
    - 交易前强制零杠杆约束（未勾选零杠杆后端返回 400 拦截）；画布内直接集成仓位纪律编辑器，记录增/减仓时自动同步当前仓位与加权成本并记录同期 SPY 基准价。
+   - **财报增量变更单（Earnings Delta Change Order）**：以「变化 · 依据 · 待决定」追踪单季财报从新闻稿 → 10-Q/10-K → 重述的演进（`GET/POST /api/theses/[id]/earnings-delta`），自动冻结事前预测快照（遵守组织共享隐私边界），提供「上调 / 下调 / 维持原判 / 保留少数异议」四态幂等签批与不可篡改签批回执，并配财报季零成本定时轮询工作流（`.github/workflows/earnings-poll.yml`）。
    - **季度财报复盘闭环**：逐条判定核心假设「强化 / 持平 / 削弱」并自动同步更新 Step 2 状态。
    - **跨季度认知演进 Diff**：基于不可篡改的版本快照，可视化对比任意历史节点与当前的现价、目标价、赔率、成熟度与假设状态迁移。
    - **一页纸 IC Memo & 印刷级 PDF**：支持 `@media print` 干净排版打印与多格式导出。
@@ -73,7 +76,8 @@
 - **数据层**：PostgreSQL（支持外部 `DATABASE_URL` 或本地持久化 PGlite）+ Drizzle ORM + 严格 Expand-Only 版本化迁移 + 动态反射 1:1 DDL 校验。
 - **全自动机械门禁（零豁免、零回退）**：
   - `pnpm check`：`Biome` + `tsc --noEmit` + `dependency-cruiser` + AST 规模/安全/数据完整性/审美守卫 **G1–G46**（`<= 250` 行/文件、`<= 50` 行/函数、嵌套 `<= 3`、单目录 `<= 12` 文件、逐 Handler AST CSRF 门禁、递归 Expand-Only 迁移检查、公开样本零 DB 访问、入口零无调用导出、零未校验 JSON 强转、零静默空 `catch`、零客户端 `@kanon/ai`（含子路径）运行时导入、自动代码库索引零漂移校验、租户隔离财务读取 G43、零 `price/22` 捏造 EPS G44、在线评测与 Agent 计量 G45、原始证据边界/IC 完整快照/MCP 安全默认 G46）+ `knip` 死代码清零。
-  - `pnpm test`：Vitest 金融数学 Golden 测试、多币种账本/FX 归因/8-K 新闻稿指引候选测试、1:1 动态 DDL 与 40/40 表 RLS 反射校验、零杠杆铁律与 AI/DB 契约测试。
-  - `pnpm test:api`：动态盘点全部 50 个 API 路由并在隔离数据库实例（`KANON_RLS_ENFORCE_LOCAL=1`）中端到端校验 HTTP 契约、CSRF、`X-Request-Id`、OCC、MCP 作用域、不可篡改预测账本、零杠杆多币种 FIFO 账本、客户端错误遥测、IC 审批与 SSR 渲染（含 `/sample/nvda` 免登录公开样本与 `/thesis/[id]/present` 全屏只读演示）。
+  - `pnpm test`：Vitest 金融数学 Golden 测试、活体模型 `.xlsx`、文档解析、财报增量变更单、IBKR Flex 导入、跨币种风控与调仓预演、多币种账本/FX 归因/8-K 新闻稿指引候选测试、1:1 动态 DDL 与 44/44 表 RLS 反射校验、零杠杆铁律与 AI/DB 契约测试。
+  - `pnpm test:api`：动态盘点全部 54 个 API 路由与 12 个 MCP v3 工具并在隔离数据库实例（`KANON_RLS_ENFORCE_LOCAL=1`）中端到端校验 HTTP 契约、CSRF、`X-Request-Id`、OCC、MCP 作用域与幂等提案、文档导入、活体模型与冻结快照 `.xlsx`、财报增量变更单、IBKR 导入与调仓预演、跨标的信号联动、不可篡改预测账本、零杠杆多币种 FIFO 账本、IC 审批与 SSR 渲染（含 `/sample/nvda` 免登录公开样本与 `/thesis/[id]/present` 全屏只读演示）。
+  - `pnpm test:e2e`：12 组 Playwright 黄金路径端到端测试（`KANON_RLS_ENFORCE_LOCAL=1`），覆盖活体模型与 `.xlsx` 导出、手录多币种财报、零杠杆账本与组织 RBAC/IC 审批。
   - `pnpm eval`：离线确定性 AI 回归套件（混合 RRF 检索、PGlite GIN FTS 真实召回、逐句数值溯源校验、提示词注入隔离与 10-K 红线差异）。`pnpm eval:live` 额外以四道 Golden 题调用投委会问答，逐题校验答案、模型与 Token；缺少密钥、本地回退或零用量均失败。
-  - `pnpm db:migrate`：基于 PostgreSQL 事务级咨询锁的幂等 Expand-Only 迁移 CLI（已覆盖 `0001`–`0043` 全 43 个版本）。
+  - `pnpm db:migrate`：基于 PostgreSQL 事务级咨询锁的幂等 Expand-Only 迁移 CLI（已覆盖 `0001`–`0046` 全 46 个版本）。

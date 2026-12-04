@@ -24,20 +24,20 @@ packages/
 
 > **Need exact file paths?** Read [docs/CODEBASE_MAP.md](docs/CODEBASE_MAP.md) (1 file, always synced with live repo via `pnpm map:update` / G42).
 
-| Looking for…                                                               | Go straight to                                                                                                                             |
-| :------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------- |
-| Web pages (Cockpit, Canvas, Present, Auth, Sample)                         | `apps/web/src/app/{page,thesis/[id],thesis/[id]/present,(auth),sample/[slug]}/page.tsx`                                                    |
-| Frontend UI slices (Cockpit, Steps 1–5, Valuation, Ledger, Settings)       | `apps/web/src/features/{cockpit,thesis,research-steps,valuation,journal,portfolio,ai-settings,auth,glossary,thesis-present}/`              |
-| Client fetch / autosave / dirty-guard primitives                           | `apps/web/src/shared/{lib/kanon-fetch.ts,hooks/use-thesis-step-draft.ts}`                                                                  |
-| API route handlers (50 routes) & auth/CSRF/RLS wrappers                    | `apps/web/src/app/api/<domain>/route.ts` · shared helpers in `apps/web/src/app/api/_lib/`                                                  |
-| Drizzle tables (40 RLS-protected) & expand-only migrations (`0001`–`0043`) | `packages/core/src/db/schema*.ts` · `packages/core/src/db/migrations/{,v2,v3,v4}/`                                                         |
-| DB repositories & RLS policies/helpers                                     | `packages/core/src/db/repositories/{account,agent,enterprise,intel,library,market,ops,portfolio,sec,security,thesis,warehouse,workflows}/` |
-| Pure financial formulas (DCF, TWR, FX, Forensics, Guidance, Risk)          | `packages/core/src/math/{attribution,calibration,dcf,forensics,guidance,performance,risk,valuation}/`                                      |
-| Shared Zod API / AI / Analytics / Intel contracts                          | `packages/core/src/contracts/` · `packages/core/src/schemas/`                                                                              |
-| SEC EDGAR XBRL / 8-K press guidance / FTS / IC Agent / Market quotes       | `packages/ai/src/{sec,guidance,retrieval,agent,copilot,market}/`                                                                           |
-| Design tokens, HeroUI v3 wrappers & charts                                 | `packages/ui/src/{styles/tokens.css,components,charts,lib/motion.ts}`                                                                      |
-| Mechanical quality guards (G1–G46) & API contract verifier                 | `scripts/{check-design-and-limits,garden-guards,api-security-guards,wave-guards*,verify-api-contracts}.mjs`                                |
-| Production deploy, Neon `kanon_app` RLS role & break-glass SQL             | `deploy/{README.md,rls-provision-app-role.sql,rls-verify.sql,rls-break-glass.sql}`                                                         |
+| Looking for…                                                                 | Go straight to                                                                                                                             |
+| :--------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------- |
+| Web pages (Cockpit, Canvas, Present, Auth, Sample)                           | `apps/web/src/app/{page,thesis/[id],thesis/[id]/present,(auth),sample/[slug]}/page.tsx`                                                    |
+| Frontend UI slices (Cockpit, Steps 1–5, Valuation, Ledger, Settings)         | `apps/web/src/features/{cockpit,thesis,research-steps,valuation,journal,portfolio,ai-settings,auth,glossary,thesis-present}/`              |
+| Client fetch / autosave / dirty-guard primitives                             | `apps/web/src/shared/{lib/kanon-fetch.ts,hooks/use-thesis-step-draft.ts}`                                                                  |
+| API route handlers (54 routes) & auth/CSRF/RLS wrappers                      | `apps/web/src/app/api/<domain>/route.ts` · shared helpers in `apps/web/src/app/api/_lib/`                                                  |
+| Drizzle tables (44 RLS-protected) & expand-only migrations (`0001`–`0046`)   | `packages/core/src/db/schema*.ts` · `packages/core/src/db/migrations/{,v2,v3,v4,v5}/`                                                      |
+| DB repositories & RLS policies/helpers                                       | `packages/core/src/db/repositories/{account,agent,enterprise,intel,library,market,ops,portfolio,sec,security,thesis,warehouse,workflows}/` |
+| Pure financial formulas (Live FCFF, TWR/IBKR, FX, Forensics, Guidance, Risk) | `packages/core/src/math/{attribution,calibration,dcf,forensics,guidance,institutional,performance,risk,valuation}/`                        |
+| Shared Zod API / AI / Analytics / Earnings / Intel / Model contracts         | `packages/core/src/contracts/` · `packages/core/src/schemas/`                                                                              |
+| SEC EDGAR XBRL / 8-K press guidance / Document intake / FTS / IC Agent       | `packages/ai/src/{sec,guidance,intake,retrieval,agent,copilot,market}/`                                                                    |
+| Design tokens, HeroUI v3 wrappers & charts                                   | `packages/ui/src/{styles/tokens.css,components,charts,lib/motion.ts}`                                                                      |
+| Mechanical quality guards (G1–G46) & API contract verifier                   | `scripts/{check-design-and-limits,garden-guards,api-security-guards,wave-guards*,verify-api-contracts}.mjs`                                |
+| Production deploy, Neon `kanon_app` RLS role & break-glass SQL               | `deploy/{README.md,rls-provision-app-role.sql,rls-verify.sql,rls-break-glass.sql}`                                                         |
 
 ## 3. Single Source of Truth & Operational Conventions
 
@@ -56,8 +56,8 @@ pnpm test         # Vitest: financial math goldens, dynamic DDL/RLS parity, zero
 pnpm eval         # 28-case adversarial Golden Eval (bilingual FTS + strict claim grounding + refusal)
 pnpm eval:live    # Real-model live Golden IC eval (fails fast without API key or on fallback/zero usage; G45)
 pnpm build        # Full Turborepo production build
-pnpm test:api     # Isolated 50-route API + SSR + Auth/MCP/CSRF/RLS contract verification
-pnpm test:e2e     # 11-spec Playwright Golden Path under KANON_RLS_ENFORCE_LOCAL=1 fail-closed RLS
+pnpm test:api     # Isolated 54-route API + SSR + Auth/MCP v3 (12 tools)/CSRF/RLS contract verification
+pnpm test:e2e     # 12-spec Playwright Golden Path under KANON_RLS_ENFORCE_LOCAL=1 fail-closed RLS
 pnpm dev          # Local Next.js dev server (persistent PGlite when DATABASE_URL unset)
 pnpm db:migrate   # Run expand-only migrations via direct DATABASE_URL_MIGRATE (transactional lock; supports --seed)
 pnpm db:push      # Push Drizzle schema to an empty external PostgreSQL only (production uses expand-only KANON_MIGRATIONS)
