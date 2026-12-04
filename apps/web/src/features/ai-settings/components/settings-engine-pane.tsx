@@ -1,6 +1,6 @@
 "use client";
 
-import type { ByokProvider } from "@kanon/core";
+import { type ByokProvider, getDefaultModelId } from "@kanon/core";
 import {
   Badge,
   Button,
@@ -14,11 +14,11 @@ import {
 import { IconChevronDown, IconShieldLock } from "@tabler/icons-react";
 import { useState } from "react";
 
-const PROVIDERS: ReadonlyArray<{ id: ByokProvider; label: string; defaultModel: string }> = [
-  { id: "gemini", label: "Gemini", defaultModel: "gemini-2.5-flash" },
-  { id: "anthropic", label: "Claude", defaultModel: "claude-sonnet-4-20250514" },
-  { id: "openai", label: "OpenAI", defaultModel: "gpt-4.1-mini" },
-  { id: "openai_compatible", label: "兼容接口", defaultModel: "deepseek-chat" },
+export const PROVIDERS: ReadonlyArray<{ id: ByokProvider; label: string }> = [
+  { id: "gemini", label: "Gemini" },
+  { id: "anthropic", label: "Claude" },
+  { id: "openai", label: "OpenAI" },
+  { id: "openai_compatible", label: "兼容接口" },
 ];
 
 export interface EngineSettingsPaneProps {
@@ -56,11 +56,10 @@ function OverrideFooterBar(p: { hasByok: boolean; onClear: () => void; onSave: (
   );
 }
 
-function EndpointInputs(p: {
+export function EndpointInputs(p: {
   provider: ByokProvider;
   model: string;
   baseUrl: string;
-  defaultModel: string;
   onModel: (next: string) => void;
   onBaseUrl: (next: string) => void;
 }) {
@@ -70,7 +69,7 @@ function EndpointInputs(p: {
         value={p.model}
         maxLength={100}
         onChange={(e) => p.onModel(e.target.value)}
-        placeholder={`自定义模型（默认 ${p.defaultModel}）`}
+        placeholder={`自定义模型（默认 ${getDefaultModelId(p.provider)}）`}
         className="font-mono"
       />
       <Input
@@ -89,8 +88,6 @@ function EndpointInputs(p: {
 }
 
 function CustomOverridePanel(p: EngineSettingsPaneProps) {
-  const defaultModel =
-    PROVIDERS.find((item) => item.id === p.provider)?.defaultModel ?? "gemini-2.5-flash";
   return (
     <div className="space-y-3.5 rounded-panel border border-hairline bg-muted/35 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -120,7 +117,6 @@ function CustomOverridePanel(p: EngineSettingsPaneProps) {
         provider={p.provider}
         model={p.model}
         baseUrl={p.baseUrl}
-        defaultModel={defaultModel}
         onModel={p.onModel}
         onBaseUrl={p.onBaseUrl}
       />

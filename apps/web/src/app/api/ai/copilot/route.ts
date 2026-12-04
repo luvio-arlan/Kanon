@@ -10,6 +10,7 @@ import {
   buildAiUsageEntry,
   checkHostedAiQuota,
   resolveEffectiveByok,
+  validateByokBaseUrl,
 } from "../../_lib/byok-headers";
 import { formatZodError, jsonError, jsonOk, readJsonBody } from "../../_lib/http";
 import { checkPersistentRateLimit, verifySameOrigin } from "../../_lib/request-guards";
@@ -108,6 +109,8 @@ export async function POST(request: Request) {
     return { ok: true as const, ...ctx };
   });
   if (!loaded.ok) return loaded.response;
+  const baseUrlErr = validateByokBaseUrl(loaded.byok, startedAt);
+  if (baseUrlErr) return baseUrlErr;
   const result = await executeAndSaveCopilot({
     withDb: auth.withDb,
     userId: auth.user.id,

@@ -21,6 +21,7 @@ const AskLlmSchema = z.object({
 });
 
 export interface AskResearchIcResult extends AgentAskResponse {
+  modelId?: string;
   usage?: { promptTokens: number; completionTokens: number };
 }
 
@@ -141,6 +142,7 @@ export async function askResearchIc(params: {
     });
     return {
       ...parsed,
+      modelId: res.response.modelId,
       usage: {
         promptTokens: res.usage?.inputTokens ?? 0,
         completionTokens: res.usage?.outputTokens ?? 0,

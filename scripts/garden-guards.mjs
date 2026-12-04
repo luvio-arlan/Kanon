@@ -146,7 +146,11 @@ function isTypeOnlyImportClause(clause) {
 
 function checkRuntimeAiImport(relPath, sf, node, isClientSlice, errors) {
   if (!isClientSlice || !ts.isImportDeclaration(node)) return;
-  if (!ts.isStringLiteral(node.moduleSpecifier) || node.moduleSpecifier.text !== "@kanon/ai") {
+  if (
+    !ts.isStringLiteral(node.moduleSpecifier) ||
+    (node.moduleSpecifier.text !== "@kanon/ai" &&
+      !node.moduleSpecifier.text.startsWith("@kanon/ai/"))
+  ) {
     return;
   }
   if (!isTypeOnlyImportClause(node.importClause)) {
@@ -155,7 +159,7 @@ function checkRuntimeAiImport(relPath, sf, node, isClientSlice, errors) {
       relPath,
       getLine(sf, node.getStart(sf)),
       "no-client-runtime-ai-import",
-      "Client slices MUST NOT import runtime modules from @kanon/ai. Import Zod schemas from @kanon/core or use `import type` only.",
+      "Client slices MUST NOT import runtime modules from @kanon/ai (or @kanon/ai/*). Import Zod schemas from @kanon/core or use `import type` only.",
     );
   }
 }

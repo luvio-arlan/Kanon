@@ -136,7 +136,8 @@ export async function runAutonomousIcInvestigation(
   ctx: AutonomousIcContext,
   startStepIndex: number,
   abortSignal?: AbortSignal,
-): Promise<{ traces: AgentTraceStep[]; investigationSummary: string; rawEvidence: string }> {
+) {
+  const usage = { promptTokens: 0, completionTokens: 0 };
   const traces: AgentTraceStep[] = [];
   const rawFindings: string[] = [];
   const tools = buildAutonomousTools(ctx, traces, rawFindings, startStepIndex);
@@ -145,6 +146,10 @@ export async function runAutonomousIcInvestigation(
       model,
       tools,
       stopWhen: stepCountIs(4),
+      onStepFinish: (step) => {
+        usage.promptTokens += step.usage.inputTokens ?? 0;
+        usage.completionTokens += step.usage.outputTokens ?? 0;
+      },
       maxOutputTokens: 1000,
       abortSignal: abortSignal
         ? AbortSignal.any([abortSignal, AbortSignal.timeout(30_000)])
@@ -156,6 +161,10 @@ export async function runAutonomousIcInvestigation(
     return {
       traces,
       investigationSummary: result.text.trim(),
+      usage: {
+        promptTokens: result.totalUsage.inputTokens ?? usage.promptTokens,
+        completionTokens: result.totalUsage.outputTokens ?? usage.completionTokens,
+      },
       rawEvidence: rawFindings.join("\n"),
     };
   } catch (err) {
@@ -163,6 +172,7 @@ export async function runAutonomousIcInvestigation(
     return {
       traces,
       investigationSummary: "（自主工具调研超时或回退）",
+      usage,
       rawEvidence: rawFindings.join("\n"),
     };
   }

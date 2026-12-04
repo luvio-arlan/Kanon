@@ -174,5 +174,5 @@ Total: **57** Drizzle `pgTable` tables (**40** RLS-protected), **43** expand-onl
 | `scripts/wave-guards-rs.mjs` | G6+, G9–G19 — Single DB gateway, 3-phase LLM routes, immutable events, unadjusted close, E2E waits |
 | `scripts/wave-guards-u.mjs` | G21–G30 — Zero fabricated fallbacks, split basis, chunk retention, entry-export prod callers |
 | `scripts/wave-guards-v.mjs` | G32–G34, G39, G41–G42 — Prod health watch, single-source replay, telemetry isolation, hosted-AI quota, map parity |
-| `scripts/wave-guards-w.mjs` | G43–G44 — User-scoped SEC snapshot reads and no fabricated EPS from price / 22 |
+| `scripts/wave-guards-w.mjs` | G43–G45 — User-scoped SEC snapshot reads, no price/22 EPS fallback, live eval & Agent usage metering |
 | `scripts/wave-guards.mjs` | G1–G8 — Client fetch/fallback bans, AST capability-to-method RBAC (G7+) |

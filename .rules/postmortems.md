@@ -367,3 +367,7 @@
 ### Wave W0-A2 · Reverse-DCF 缺失 EPS（#005）
 
 - 投委会问答与工具均曾用现价除以 22 补造 EPS。缺少正值 EPS 时保留安全边际和买点；G44 在 AI 与 core 源码中拦截该除法。
+
+### Wave W0-B · 在线评测与 Agent 计量（#005–#007）
+
+- 在线命令曾只运行离线断言，Agent 也曾在入账时遗漏 Token。G45 检查 live 分支调用 `askResearchIc`、Agent 入账显式传入 `usage`；SDK 双阶段测试覆盖综合成功及输出校验失败。

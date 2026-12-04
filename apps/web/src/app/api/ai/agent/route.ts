@@ -6,6 +6,7 @@ import {
   buildAiUsageEntry,
   checkHostedAiQuota,
   resolveEffectiveByok,
+  validateByokBaseUrl,
 } from "../../_lib/byok-headers";
 import { formatZodError, jsonError, jsonOk, readJsonBody } from "../../_lib/http";
 import { checkPersistentRateLimit, verifySameOrigin } from "../../_lib/request-guards";
@@ -21,6 +22,7 @@ async function pumpAgentEvents(
   params: AgentStreamParams,
   signal: AbortSignal,
   enqueue: (chunk: string) => void,
+  meter: AgentMeter,
 ) {
   enqueue(": connected\n\n");
   const evidence = await loadAgentEvidence(params);
@@ -31,18 +33,14 @@ async function pumpAgentEvents(
     sourceText: params.sourceText,
     byok: params.byok,
     abortSignal: signal,
+    onUsage: (usage) => {
+      meter.usage = usage;
+    },
   })) {
     if (signal.aborted) break;
     if (event.type === "briefing_ready") {
-      const usage = await buildAiUsageEntry({
-        userId: params.userId,
-        thesisId: params.thesis.id,
-        route: "/api/ai/agent",
-        engine: event.briefing.engine,
-        byok: params.byok,
-      });
+      meter.engine = event.briefing.engine;
       const saved = await params.withDb(async (tx) => {
-        await recordAiUsage(tx, usage);
         return saveAgentRun(tx, {
           thesisId: params.thesis.id,
           engine: event.briefing.engine,
@@ -55,6 +53,25 @@ async function pumpAgentEvents(
     }
     enqueue(`data: ${JSON.stringify(event)}\n\n`);
   }
+}
+
+interface AgentMeter {
+  engine?: string;
+  usage?: { promptTokens: number; completionTokens: number };
+}
+
+async function persistUsage(params: AgentStreamParams, meter: AgentMeter) {
+  const totalTokens = (meter.usage?.promptTokens ?? 0) + (meter.usage?.completionTokens ?? 0);
+  if (!meter.engine && totalTokens === 0) return;
+  const entry = await buildAiUsageEntry({
+    userId: params.userId,
+    thesisId: params.thesis.id,
+    route: "/api/ai/agent",
+    engine: meter.engine ?? "vercel-ai-sdk",
+    byok: params.byok,
+    usage: meter.usage,
+  });
+  await params.withDb((tx) => recordAiUsage(tx, entry));
 }
 
 function closeControllerSafely(controller: ReadableStreamDefaultController<Uint8Array>) {
@@ -70,13 +87,10 @@ function createAgentSseStream(params: AgentStreamParams) {
   const streamAbort = new AbortController();
   let closed = false;
   let pingTimer: ReturnType<typeof setInterval> | null = null;
-  const onReqAbort = () => streamAbort.abort();
-  params.request.signal.addEventListener("abort", onReqAbort, { once: true });
   const cleanup = () => {
     closed = true;
     if (pingTimer) clearInterval(pingTimer);
     pingTimer = null;
-    params.request.signal.removeEventListener("abort", onReqAbort);
   };
   return new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -91,11 +105,13 @@ function createAgentSseStream(params: AgentStreamParams) {
       };
       pingTimer = setInterval(() => enqueue(": ping\n\n"), 10_000);
       const signal = AbortSignal.any([
+        params.request.signal,
         streamAbort.signal,
         AbortSignal.timeout(AGENT_STREAM_TIMEOUT_MS),
       ]);
+      const meter: AgentMeter = {};
       try {
-        await pumpAgentEvents(params, signal, enqueue);
+        await pumpAgentEvents(params, signal, enqueue, meter);
       } catch (err) {
         void err;
         enqueue(
@@ -105,6 +121,9 @@ function createAgentSseStream(params: AgentStreamParams) {
         const alreadyClosed = closed;
         cleanup();
         if (!alreadyClosed) closeControllerSafely(controller);
+        await persistUsage(params, meter).catch(() =>
+          process.stderr.write("Agent usage persistence failed\n"),
+        );
       }
     },
     cancel() {
@@ -136,6 +155,26 @@ const SSE_HEADERS = {
   Connection: "keep-alive",
 } as const;
 
+async function resolveAgentThesisAndByok(
+  tx: import("@kanon/core/db").KanonDb,
+  thesisId: string,
+  userId: string,
+  request: Request,
+  startedAt: number,
+) {
+  const thesis = await getThesisById(tx, thesisId, userId);
+  if (!thesis) {
+    return {
+      ok: false as const,
+      response: jsonError("未找到对应标的档案。", 404, startedAt, "NOT_FOUND"),
+    };
+  }
+  const byok = await resolveEffectiveByok(tx, userId, request);
+  const baseUrlErr = validateByokBaseUrl(byok, startedAt);
+  if (baseUrlErr) return { ok: false as const, response: baseUrlErr };
+  return { ok: true as const, thesis, byok };
+}
+
 export async function POST(request: Request) {
   const startedAt = performance.now();
   const originErr = verifySameOrigin(request, startedAt);
@@ -161,18 +200,7 @@ export async function POST(request: Request) {
       startedAt,
     );
     if (!guard.ok) return { ok: false as const, response: guard.response };
-    const thesis = await getThesisById(tx, parsed.data.thesisId, auth.user.id);
-    if (!thesis) {
-      return {
-        ok: false as const,
-        response: jsonError("未找到对应标的档案。", 404, startedAt, "NOT_FOUND"),
-      };
-    }
-    return {
-      ok: true as const,
-      thesis,
-      byok: await resolveEffectiveByok(tx, auth.user.id, request),
-    };
+    return resolveAgentThesisAndByok(tx, parsed.data.thesisId, auth.user.id, request, startedAt);
   });
   if (!init.ok) return init.response;
   const stream = createAgentSseStream({

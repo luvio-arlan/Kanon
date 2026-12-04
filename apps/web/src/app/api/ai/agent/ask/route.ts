@@ -19,6 +19,7 @@ import {
   buildAiUsageEntry,
   checkHostedAiQuota,
   resolveEffectiveByok,
+  validateByokBaseUrl,
 } from "../../../_lib/byok-headers";
 import { formatZodError, jsonError, jsonOk, readJsonBody } from "../../../_lib/http";
 import { checkPersistentRateLimit, verifySameOrigin } from "../../../_lib/request-guards";
@@ -133,6 +134,28 @@ async function runAskAndMeter(params: {
   return { ...result, groundingReport };
 }
 
+async function resolveAskLoaded(
+  tx: KanonDb,
+  params: {
+    thesisId: string;
+    userId: string;
+    request: Request;
+    tsQuery: string;
+    startedAt: number;
+  },
+) {
+  const ctx = await loadAskContextInTx(tx, params);
+  if (!ctx) {
+    return {
+      ok: false as const,
+      response: jsonError("未找到对应标的档案。", 404, params.startedAt, "NOT_FOUND"),
+    };
+  }
+  const baseUrlErr = validateByokBaseUrl(ctx.byok, params.startedAt);
+  if (baseUrlErr) return { ok: false as const, response: baseUrlErr };
+  return { ok: true as const, ctx };
+}
+
 export async function POST(request: Request) {
   const startedAt = performance.now();
   const originErr = verifySameOrigin(request, startedAt);
@@ -159,19 +182,13 @@ export async function POST(request: Request) {
       startedAt,
     );
     if (!guard.ok) return { ok: false as const, response: guard.response };
-    const ctx = await loadAskContextInTx(tx, {
+    return resolveAskLoaded(tx, {
       thesisId: parsed.data.thesisId,
       userId: auth.user.id,
       request,
       tsQuery: plan.tsQuery,
+      startedAt,
     });
-    if (!ctx) {
-      return {
-        ok: false as const,
-        response: jsonError("未找到对应标的档案。", 404, startedAt, "NOT_FOUND"),
-      };
-    }
-    return { ok: true as const, ctx };
   });
   if (!loaded.ok) return loaded.response;
   const payload = await runAskAndMeter({

@@ -15,7 +15,11 @@ import { checkWaveGuards } from "./wave-guards.mjs";
 import { checkWaveGuardsRs } from "./wave-guards-rs.mjs";
 import { checkWaveGuardsU } from "./wave-guards-u.mjs";
 import { checkWaveGuardsV } from "./wave-guards-v.mjs";
-import { checkFabricatedPe22, checkUserScopedSecSnapshot } from "./wave-guards-w.mjs";
+import {
+  checkFabricatedPe22,
+  checkLiveEvalAndUsage,
+  checkUserScopedSecSnapshot,
+} from "./wave-guards-w.mjs";
 
 const ROOT = process.cwd();
 const SCAN_DIRS = ["apps", "packages"];
@@ -361,6 +365,7 @@ function main() {
   checkWaveGuardsRs(ROOT, errors);
   checkWaveGuardsU(ROOT, errors);
   checkWaveGuardsV(ROOT, errors);
+  checkLiveEvalAndUsage(errors);
   for (const filePath of files) {
     const relPath = path.relative(ROOT, filePath).split(path.sep).join("/");
     const content = fs.readFileSync(filePath, "utf8");

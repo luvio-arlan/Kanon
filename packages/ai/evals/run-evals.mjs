@@ -6,12 +6,17 @@ import { spawnSync } from "node:child_process";
  * - `--live`: Fails closed if no LLM API key is present; never silently downgrades to offline.
  */
 const args = process.argv.slice(2);
-const wantsLive = args.includes("--live");
-const offline = args.includes("--offline") || !wantsLive;
+const wantsLive =
+  args.includes("--live") ||
+  (!args.includes("--offline") && process.env.KANON_EVAL_MODE === "live");
+const offline = !wantsLive;
 
-if (wantsLive && !process.env.GEMINI_API_KEY && !process.env.OPENAI_API_KEY) {
+if (
+  wantsLive &&
+  !["GEMINI_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"].some((key) => process.env[key]?.trim())
+) {
   process.stderr.write(
-    "[kanon eval:live] FAIL: GEMINI_API_KEY or OPENAI_API_KEY is required for live eval (refusing silent offline downgrade).\n",
+    "[kanon eval:live] FAIL: GEMINI_API_KEY, OPENAI_API_KEY or ANTHROPIC_API_KEY is required for live eval.\n",
   );
   process.exit(1);
 }
@@ -32,6 +37,7 @@ const res = spawnSync(
     "src/retrieval/golden-eval.test.ts",
     "src/retrieval/fts-recall.test.ts",
     "src/agent/ai-ic-v2.test.ts",
+    ...(wantsLive ? ["src/retrieval/live-ic.test.ts"] : []),
   ],
   {
     stdio: "inherit",

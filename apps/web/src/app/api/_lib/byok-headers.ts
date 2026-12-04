@@ -1,4 +1,4 @@
-import { type ByokCredentials, ByokProviderSchema } from "@kanon/ai";
+import { type ByokCredentials, ByokProviderSchema, sanitizeProviderBaseUrl } from "@kanon/ai";
 import { countHostedAiCallsToday, type KanonDb, resolveUserAiCredential } from "@kanon/core/db";
 import { jsonError } from "./http";
 
@@ -45,6 +45,21 @@ export async function resolveEffectiveByok(
   return undefined;
 }
 
+export function validateByokBaseUrl(
+  byok: ByokCredentials | undefined,
+  startedAt: number,
+): Response | null {
+  const raw = byok?.baseUrl?.trim();
+  if (!raw) return null;
+  if (sanitizeProviderBaseUrl(raw)) return null;
+  return jsonError(
+    "自定义模型接口地址不合法或存在安全风险（需合法公网 HTTPS）。",
+    400,
+    startedAt,
+    "INVALID_BASE_URL",
+  );
+}
+
 export interface AiUsageEntry {
   userId: string;
   thesisId: string;
@@ -66,12 +81,17 @@ export async function buildAiUsageEntry(params: {
   byok?: ByokCredentials;
   usage?: { promptTokens: number; completionTokens: number };
 }): Promise<AiUsageEntry> {
-  const { estimateTokenCostUsd, resolveDefaultModelId } = await import("@kanon/ai");
-  const model =
-    params.byok?.model ??
-    (params.byok?.provider ? resolveDefaultModelId(params.byok.provider) : params.engine);
+  const { estimateTokenCostUsd, resolveDefaultModelId, resolveHostedCredentials } = await import(
+    "@kanon/ai"
+  );
   const promptTokens = Math.max(0, Math.round(params.usage?.promptTokens ?? 0));
   const completionTokens = Math.max(0, Math.round(params.usage?.completionTokens ?? 0));
+  const local = params.engine === "grounded-local" && promptTokens + completionTokens === 0;
+  const credentials = local ? undefined : (params.byok ?? resolveHostedCredentials());
+  const provider = credentials?.provider ?? params.engine;
+  const model = credentials
+    ? credentials.model?.trim() || resolveDefaultModelId(credentials.provider)
+    : provider;
   const costUsd =
     promptTokens + completionTokens > 0
       ? estimateTokenCostUsd({ modelId: model, promptTokens, completionTokens })
@@ -80,7 +100,7 @@ export async function buildAiUsageEntry(params: {
     userId: params.userId,
     thesisId: params.thesisId,
     route: params.route,
-    provider: params.byok?.provider ?? params.engine,
+    provider,
     model,
     promptTokens,
     completionTokens,

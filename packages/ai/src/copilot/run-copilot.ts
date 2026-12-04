@@ -59,60 +59,50 @@ const COPILOT_TIMEOUT_MS = 40_000;
 
 function resolveExplicitByok(byok: ByokCredentials): LanguageModel {
   const apiKey = byok.apiKey.trim();
-  const model = byok.model?.trim();
+  const model = byok.model?.trim() || resolveDefaultModelId(byok.provider);
   const baseURL = sanitizeProviderBaseUrl(byok.baseUrl);
+  if (byok.baseUrl?.trim() && !baseURL)
+    throw new Error("Invalid or disallowed custom provider baseUrl");
   const safeFetch = createSafeByokFetch();
   const opts = baseURL ? { apiKey, baseURL, fetch: safeFetch } : { apiKey, fetch: safeFetch };
 
   if (byok.provider === "gemini") {
-    return createGoogleGenerativeAI(opts)(model || resolveDefaultModelId("gemini"));
+    return createGoogleGenerativeAI(opts)(model);
   }
   if (byok.provider === "anthropic") {
-    return createAnthropic(opts)(model || resolveDefaultModelId("anthropic"));
+    return createAnthropic({ ...opts, baseURL: baseURL ?? "https://api.anthropic.com/v1" })(model);
   }
   if (byok.provider === "openai_compatible") {
     return createOpenAI({
       apiKey,
       baseURL: baseURL || DEFAULT_OPENAI_COMPATIBLE_BASE,
       fetch: safeFetch,
-    }).chat(model || resolveDefaultModelId("openai_compatible"));
+    }).chat(model);
   }
-  const openai = createOpenAI(opts);
-  const fallbackOpenAi = resolveDefaultModelId("openai");
-  return baseURL ? openai.chat(model || fallbackOpenAi) : openai(model || fallbackOpenAi);
+  const openai = createOpenAI({ ...opts, baseURL: baseURL ?? "https://api.openai.com/v1" });
+  return baseURL ? openai.chat(model) : openai(model);
 }
 
-function resolveEnvModel(): LanguageModel | null {
-  if (process.env.GEMINI_API_KEY) {
-    return createGoogleGenerativeAI({ apiKey: process.env.GEMINI_API_KEY })(
-      process.env.KANON_GEMINI_MODEL?.trim() || resolveDefaultModelId("gemini"),
-    );
+export function resolveHostedCredentials(): ByokCredentials | undefined {
+  for (const provider of ["gemini", "anthropic", "openai"] as const) {
+    const prefix = provider.toUpperCase();
+    const apiKey = process.env[`${prefix}_API_KEY`]?.trim();
+    if (apiKey)
+      return {
+        provider,
+        apiKey,
+        model: process.env[`KANON_${prefix}_MODEL`]?.trim() || resolveDefaultModelId(provider),
+        baseUrl: process.env[`${prefix}_BASE_URL`],
+      };
   }
-  if (process.env.ANTHROPIC_API_KEY) {
-    return createAnthropic({ apiKey: process.env.ANTHROPIC_API_KEY })(
-      process.env.KANON_ANTHROPIC_MODEL?.trim() || resolveDefaultModelId("anthropic"),
-    );
-  }
-  if (process.env.OPENAI_API_KEY) {
-    const baseURL = sanitizeProviderBaseUrl(process.env.OPENAI_BASE_URL);
-    const modelId = process.env.KANON_OPENAI_MODEL?.trim() || resolveDefaultModelId("openai");
-    if (baseURL) {
-      return createOpenAI({
-        apiKey: process.env.OPENAI_API_KEY,
-        baseURL,
-        fetch: createSafeByokFetch(),
-      }).chat(modelId);
-    }
-    return createOpenAI({ apiKey: process.env.OPENAI_API_KEY })(modelId);
-  }
-  return null;
 }
 
 export function resolveByokModel(byok?: ByokCredentials): LanguageModel | null {
   if (byok?.apiKey.trim()) {
     return resolveExplicitByok(byok);
   }
-  return resolveEnvModel();
+  const hosted = resolveHostedCredentials();
+  return hosted ? resolveExplicitByok(hosted) : null;
 }
 
 function buildContextBrief(

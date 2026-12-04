@@ -2,6 +2,7 @@ import {
   AiCredentialDeleteResponseSchema,
   AiCredentialSaveResponseSchema,
   AiCredentialsVaultResponseSchema,
+  type ByokProvider,
   type TotpActionRequest,
   TotpConfirmResponseSchema,
   TotpDisableResponseSchema,
@@ -14,6 +15,8 @@ export interface MaskedAiCred {
   id: string;
   provider: string;
   keyHint: string;
+  baseUrl?: string | null;
+  defaultModel?: string | null;
   label: string;
   updatedAt?: string;
 }
@@ -72,13 +75,25 @@ export async function apiDisableTotp(
   return res.ok ? { ok: true } : { ok: false, error: res.error };
 }
 
-export async function apiSaveVaultCredential(
-  provider: string,
-  apiKey: string,
-): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function apiSaveVaultCredential({
+  provider,
+  apiKey,
+  baseUrl,
+  defaultModel,
+}: {
+  provider: ByokProvider;
+  apiKey: string;
+  baseUrl?: string;
+  defaultModel?: string;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
   const res = await kanonFetch("/api/auth/ai-credentials", AiCredentialSaveResponseSchema, {
     method: "POST",
-    body: { provider, apiKey },
+    body: {
+      provider,
+      apiKey: apiKey.trim(),
+      baseUrl: baseUrl?.trim() || undefined,
+      defaultModel: defaultModel?.trim() || undefined,
+    },
     fallbackError: "保存失败",
   });
   return res.ok ? { ok: true } : { ok: false, error: res.error };

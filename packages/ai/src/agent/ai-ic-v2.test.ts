@@ -1,6 +1,13 @@
+import { ByokProviderSchema, getDefaultModelId } from "@kanon/core";
 import { describe, expect, it } from "vitest";
+import { resolveByokModel } from "../copilot/run-copilot";
 import { wrapUntrustedEvidence } from "../copilot/safe-provider-fetch";
-import { AI_MODEL_REGISTRY, estimateTokenCostUsd, resolveDefaultModelId } from "../models/registry";
+import {
+  AI_MODEL_REGISTRY,
+  estimateTokenCostUsd,
+  estimateTokenCostUsdOrNull,
+  resolveDefaultModelId,
+} from "../models/registry";
 import { buildSecTextFragmentUrl, hybridSearchChunks } from "../retrieval/hybrid-search";
 import { scanFilingRedFlags } from "../sec/filing-redline";
 import { verifyGroundedClaims } from "../verification";
@@ -11,6 +18,18 @@ import {
 } from "./deterministic-tools";
 
 describe("AI IC 2.0: Hybrid Retrieval, Claim Grounding, Tools, Redline & Prompt-Injection (W3.1-W3.7)", () => {
+  it("blocks disallowed endpoints before provider construction and never invents pricing", () => {
+    expect(() =>
+      resolveByokModel({
+        provider: "openai",
+        apiKey: "fixture-key",
+        baseUrl: "https://169.254.169.254/v1",
+      }),
+    ).toThrow("Invalid or disallowed");
+    const tokens = { modelId: "unknown", promptTokens: 100000, completionTokens: 50000 };
+    expect(estimateTokenCostUsdOrNull(tokens)).toBeNull();
+    expect(estimateTokenCostUsd(tokens)).toBe(0);
+  });
   it("W3.1: fuses BM25 + vector similarity via RRF and builds SEC #:~:text= deep links", () => {
     const chunks = [
       {
@@ -137,6 +156,9 @@ describe("AI IC 2.0: Hybrid Retrieval, Claim Grounding, Tools, Redline & Prompt-
     expect(kpi.triggered).toBe(true);
 
     expect(AI_MODEL_REGISTRY.length).toBeGreaterThanOrEqual(8);
+    for (const provider of ByokProviderSchema.options) {
+      expect(resolveDefaultModelId(provider)).toBe(getDefaultModelId(provider));
+    }
     expect(resolveDefaultModelId("anthropic")).toBe("claude-sonnet-4-5");
     expect(
       estimateTokenCostUsd({
@@ -144,7 +166,7 @@ describe("AI IC 2.0: Hybrid Retrieval, Claim Grounding, Tools, Redline & Prompt-
         promptTokens: 100_000,
         completionTokens: 10_000,
       }),
-    ).toBeGreaterThan(0);
+    ).toBe(0.021);
   });
 
   it("W3.6 & W3.7: isolates prompt injections and detects 10-K redline edits + material weakness / going concern", () => {

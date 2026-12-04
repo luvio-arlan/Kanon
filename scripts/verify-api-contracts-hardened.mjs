@@ -178,7 +178,9 @@ async function verifyCronWorkflowsAndOrgs(ctx, createdId, nvdaId, cookieA) {
     {
       method: "POST",
       body: JSON.stringify({
-        provider: "openai",
+        provider: "openai_compatible",
+        baseUrl: "https://provider.example/v1",
+        defaultModel: "contract-model",
         apiKey: "sk-test-secret-value-1234",
         label: "Research Key",
       }),
@@ -191,12 +193,54 @@ async function verifyCronWorkflowsAndOrgs(ctx, createdId, nvdaId, cookieA) {
   const credGet = await fetchJson("/api/auth/ai-credentials", {}, cookieA);
   assert.equal(credGet.status, 200);
   assert.equal(credGet.data.credentials.length, 1);
+  const [masked] = credGet.data.credentials;
+  assert.equal(masked.provider, "openai_compatible");
+  assert.equal(masked.baseUrl, "https://provider.example/v1");
+  assert.equal(masked.defaultModel, "contract-model");
+  assert.equal(masked.keyHint, credPost.data.credential.keyHint);
+  assert.equal(JSON.stringify(credGet.data).includes("sk-test-secret-value-1234"), false);
   const credDel = await fetchJson(
-    "/api/auth/ai-credentials?provider=openai",
+    "/api/auth/ai-credentials?provider=openai_compatible",
     { method: "DELETE" },
     cookieA,
   );
   assert.equal(credDel.status, 200);
+
+  const badBaseHeaders = {
+    "x-kanon-ai-provider": "openai",
+    "x-kanon-ai-key": "sk-test-invalid-endpoint",
+    "x-kanon-ai-base-url": "https://169.254.169.254/v1",
+  };
+  const badCopilotBase = await fetchJson(
+    "/api/ai/copilot",
+    {
+      method: "POST",
+      headers: badBaseHeaders,
+      body: JSON.stringify({ thesisId: nvdaId, action: "red_team" }),
+    },
+    cookieA,
+  );
+  assert.equal(badCopilotBase.status, 400);
+  const badAskBase = await fetchJson(
+    "/api/ai/agent/ask",
+    {
+      method: "POST",
+      headers: badBaseHeaders,
+      body: JSON.stringify({ thesisId: nvdaId, question: "测试自定义接口校验" }),
+    },
+    cookieA,
+  );
+  assert.equal(badAskBase.status, 400);
+  const badAgentBase = await fetchJson(
+    "/api/ai/agent",
+    {
+      method: "POST",
+      headers: badBaseHeaders,
+      body: JSON.stringify({ thesisId: nvdaId }),
+    },
+    cookieA,
+  );
+  assert.equal(badAgentBase.status, 400);
 
   const inboxGet = await fetchJson("/api/inbox", {}, cookieA);
   assert.equal(inboxGet.status, 200);

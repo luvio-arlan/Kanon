@@ -1,4 +1,4 @@
-import type { ByokProvider } from "@kanon/core";
+import { type ByokProvider, getDefaultModelId } from "@kanon/core";
 
 export type ModelTier = "fast" | "reasoning";
 
@@ -71,17 +71,24 @@ export const AI_MODEL_REGISTRY: readonly ModelPricingSpec[] = [
 
 export function resolveDefaultModelId(provider: ByokProvider, tier: ModelTier = "fast"): string {
   const match = AI_MODEL_REGISTRY.find((m) => m.provider === provider && m.tier === tier);
-  return match?.id ?? "gemini-2.5-flash";
+  return match?.id ?? getDefaultModelId(provider);
 }
 
-export function estimateTokenCostUsd(params: {
+export function estimateTokenCostUsdOrNull(params: {
   modelId: string;
   promptTokens: number;
   completionTokens: number;
-}): number {
+}): number | null {
   const spec = AI_MODEL_REGISTRY.find((m) => m.id === params.modelId);
-  const inRate = spec?.inputUsdPer1M ?? 1.0;
-  const outRate = spec?.outputUsdPer1M ?? 4.0;
+  if (!spec) return null;
+  const inRate = spec.inputUsdPer1M;
+  const outRate = spec.outputUsdPer1M;
   const usd = (params.promptTokens * inRate + params.completionTokens * outRate) / 1_000_000;
   return Math.round(usd * 100_000) / 100_000;
+}
+
+export function estimateTokenCostUsd(
+  params: Parameters<typeof estimateTokenCostUsdOrNull>[0],
+): number {
+  return estimateTokenCostUsdOrNull(params) ?? 0;
 }

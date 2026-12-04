@@ -20,6 +20,7 @@ export {
   type CopilotPayloadMap,
   type CopilotRunResult,
   resolveByokModel,
+  resolveHostedCredentials,
   runThesisCopilot,
   sanitizeProviderBaseUrl,
 } from "./copilot/run-copilot";
@@ -52,7 +53,13 @@ export {
   type MarketSnapshotResult,
   testMarketProviderConnection,
 } from "./market/quote-client";
-export * from "./models/registry";
+export {
+  AI_MODEL_REGISTRY,
+  estimateTokenCostUsd,
+  type ModelPricingSpec,
+  type ModelTier,
+  resolveDefaultModelId,
+} from "./models/registry";
 export type { StructuredParseResult } from "./parse-structured";
 export {
   type HybridSearchHit,
