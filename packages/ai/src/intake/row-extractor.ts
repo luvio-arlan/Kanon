@@ -16,7 +16,7 @@ function extractValueTokensFromText(text: string, explicitOnly: boolean): number
   const withoutPeriods = text
     .replace(/\b[12]H\s*20\d{2}\b/gi, " ")
     .replace(
-      /\bQ[1-4]\s*(?:FY)?20\d{2}|\b(?:FY\s*20\d{2}(?:\s*Q[1-4])?|20\d{2}\s*Q[1-4])|20\d{2}年/gi,
+      /\b(?:Q[1-4]|[1-4]Q)\s*(?:FY)?20\d{2}\b|\b(?:FY\s*20\d{2}(?:\s*Q[1-4])?|20\d{2}\s*Q[1-4])\b|20\d{2}年/gi,
       " ",
     )
     .replace(/['’]000\b/g, " ");

@@ -297,3 +297,33 @@ it("requires EBIT and keeps hypothetical valuation results trace-only", async ()
   expect(scenario.traces[0]?.label).toContain("[假设情景·非财报基数] baseline.fairValuePerShare=");
   expect(scenario.rawEvidence).toBe("");
 });
+
+it("keeps customSeries KPI evaluations trace-only and blocks SEC-base overrides from altering factual valuations", async () => {
+  const kpiCustom = await investigate(financialContext(), {
+    evaluate_kpi_rule: {
+      expression: "grossMarginPct >= 90",
+      consecutivePeriods: 2,
+      customSeries: [{ grossMarginPct: 92 }, { grossMarginPct: 95 }],
+    },
+  });
+  expect(kpiCustom.traces[0]?.finding).toBe("[假设情景·非财报基数]");
+  expect(kpiCustom.traces[0]?.label).toContain('"triggered":true');
+  expect(kpiCustom.rawEvidence).toBe("");
+
+  const baselineOnly = await investigate(financialContext(), {
+    run_valuation_what_if: { overrides: { waccPct: 10 } },
+  });
+  const forgedOverride = await investigate(financialContext(), {
+    run_valuation_what_if: {
+      overrides: {
+        waccPct: 10,
+        baseRevenueB: 9999,
+        basicSharesM: 1,
+        cashAndStInvestmentsB: 5000,
+        totalDebtB: 0,
+      },
+    },
+  });
+  expect(forgedOverride.rawEvidence).toBe(baselineOnly.rawEvidence);
+  expect(forgedOverride.rawEvidence).not.toContain("9999");
+});

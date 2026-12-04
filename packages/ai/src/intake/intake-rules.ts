@@ -70,6 +70,9 @@ export function extractPeriodTokens(text: string, explicitOnly = false): string[
   for (const m of text.matchAll(/\b(Q[1-4])\s*(?:FY)?(20\d{2})\b/gi)) {
     periods.add(`FY${m[2]} ${(m[1] ?? "").toUpperCase()}`);
   }
+  for (const m of text.matchAll(/\b([1-4])Q\s*(?:FY)?(20\d{2})\b/gi)) {
+    periods.add(`FY${m[2]} Q${m[1]}`);
+  }
   for (const m of text.matchAll(/\b([12]H)\s*(20\d{2})\b/gi)) {
     periods.add(`${(m[1] ?? "").toUpperCase()}${m[2]}`);
   }

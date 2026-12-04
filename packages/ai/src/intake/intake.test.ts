@@ -334,3 +334,63 @@ it("uses Kids order and inherited per-font Unicode mappings", () => {
     ],
   });
 });
+
+it("normalizes 1Q2025 quarterly labels, skips tagged PDF inline dicts, and supports incremental PDF updates", () => {
+  const q1 = candidates("1Q2025 IFRS revenue was US$ 10 billion.");
+  expect(q1).toHaveLength(1);
+  expect(q1[0]).toMatchObject({
+    metric: "revenue",
+    period: "FY2025 Q1",
+    value: 10_000_000_000,
+    currency: "USD",
+    basis: "ifrs",
+    status: "ready",
+  });
+
+  const taggedPdf = buildSyntheticPdf(
+    [
+      "BT /P <</MCID 0 /Lang (en-US)>> BDC 1 0 0 1 50 720 Tm (FY2025 IFRS revenue was US$ 12 billion.) Tj EMC ET",
+    ],
+    { compress: false },
+  );
+  const taggedRes = extractVerifiableDocumentIntake({
+    title: "Tagged HKEX PDF",
+    sourceKind: "hkex_pdf",
+    docVersion: "tagged-v1",
+    authorized: true,
+    pdfBytes: taggedPdf,
+  });
+  expect(taggedRes.candidates).toHaveLength(1);
+  expect(taggedRes.candidates[0]).toMatchObject({
+    metric: "revenue",
+    period: "FY2025",
+    value: 12_000_000_000,
+    status: "ready",
+  });
+
+  const basePdf = Buffer.from(
+    buildSyntheticPdf(["BT (FY2025 IFRS revenue was US$ 1 billion.) Tj ET"], { compress: false }),
+  ).toString("latin1");
+  const updatedStream = "BT (FY2025 IFRS revenue was US$ 18 billion.) Tj ET";
+  const incremental = Buffer.from(
+    basePdf.replace(
+      "%%EOF",
+      `4 0 obj\n<< /Length ${updatedStream.length} >>\nstream\n${updatedStream}\nendstream\nendobj\n%%EOF`,
+    ),
+    "latin1",
+  );
+  const incRes = extractVerifiableDocumentIntake({
+    title: "Incrementally Updated HKEX PDF",
+    sourceKind: "hkex_pdf",
+    docVersion: "inc-v2",
+    authorized: true,
+    pdfBytes: Uint8Array.from(incremental),
+  });
+  expect(incRes.candidates).toHaveLength(1);
+  expect(incRes.candidates[0]).toMatchObject({
+    metric: "revenue",
+    period: "FY2025",
+    value: 18_000_000_000,
+    status: "ready",
+  });
+});

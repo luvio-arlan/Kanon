@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { type AutoSaveStatus, useThesisStepDraft } from "@/shared/hooks/use-thesis-step-draft";
 import { clearStoredDraft, readStoredDraft, writeStoredDraft } from "@/shared/lib/draft-storage";
 import { buildClippedCrossCheck } from "../lib/cross-check-helpers";
+import { refreshStepThreeAfterIntakeAdopt } from "../lib/intake-api";
 import { AddCrossCheckForm, CrossCheckItemCard, nextAlignment } from "./cross-check-editor";
 import { ManualFinancialsSheet } from "./filing/manual-financials-sheet";
 import { DocumentIntakeSection } from "./intake/document-intake-section";
@@ -164,7 +165,7 @@ function StepThreeEvidenceBody({
         onRunDigest={props.onRunDigest}
         onOpenClipper={() => s.setClipperOpen(true)}
       />
-      <DocumentIntakeSection thesisId={props.thesis.id} />
+      <DocumentIntakeSection thesisId={props.thesis.id} onAdopted={s.onIntakeAdopted} />
       {props.digest ? <EarningsDigestPanel digest={props.digest} /> : null}
       <InboundCrossChecksPanel items={props.inboundCrossChecks ?? []} />
     </>
@@ -194,6 +195,17 @@ function useStepThreeState(props: StepFirstPrinciplesProps) {
     d.setDraft((p) => [...p, buildClippedCrossCheck(props.thesis.companyName, excerpt, anchor)]);
     toast.success("已摘录至交叉验证");
   };
+  const onIntakeAdopted = (
+    target: Parameters<typeof refreshStepThreeAfterIntakeAdopt>[0]["target"],
+  ) => {
+    void refreshStepThreeAfterIntakeAdopt({
+      target,
+      thesisId: props.thesis.id,
+      ticker: props.thesis.ticker,
+      onResearchNotesChange: props.onResearchNotesChange,
+      onSecSnapshotSaved: props.onSecSnapshotSaved,
+    });
+  };
   return {
     notes,
     d,
@@ -206,6 +218,7 @@ function useStepThreeState(props: StepFirstPrinciplesProps) {
     cycle,
     linkHyp,
     clip,
+    onIntakeAdopted,
   };
 }
 

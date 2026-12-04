@@ -82,9 +82,30 @@ function findArrayEnd(src: string, start: number): number {
   return src.length;
 }
 
+function skipInlineDict(src: string, start: number): number {
+  let depth = 0;
+  let i = start;
+  while (i < src.length) {
+    if (src[i] === "(") {
+      i = readLiteralString(src, i).end;
+      continue;
+    }
+    const pair = src.slice(i, i + 2);
+    const delta = pair === "<<" ? 1 : pair === ">>" ? -1 : 0;
+    depth += delta;
+    i += delta === 0 ? 1 : 2;
+    if (depth <= 0) return i;
+  }
+  return src.length;
+}
+
 function applyFont(tok: string, operands: string[], cursor: TextCursor) {
   if (tok === "Tf") {
     cursor.cmap = cursor.fonts.get(operands.at(-2) ?? "") ?? new Map();
+    operands.length = 0;
+    return true;
+  }
+  if (tok === "BDC" || tok === "BMC" || tok === "EMC") {
     operands.length = 0;
     return true;
   }
@@ -149,7 +170,8 @@ function processBlockToken(
     operands.push(`S:${literalText(lit.text, cmap)}`);
     return lit.end;
   }
-  if (ch === "<" && block[pos + 1] !== "<") {
+  if (ch === "<" && block[pos + 1] === "<") return skipInlineDict(block, pos);
+  if (ch === "<") {
     const close = block.indexOf(">", pos + 1);
     if (close < 0) return block.length;
     operands.push(`S:${decodeHexPayload(block.slice(pos + 1, close), cmap)}`);

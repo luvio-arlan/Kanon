@@ -18,7 +18,7 @@ export type PushTrace = (
   factual?: boolean,
 ) => string;
 
-const assumptions = z
+const scenarioOverrides = z
   .object({
     waccPct: z.number().positive(),
     initialRevenueGrowthPct: z.number(),
@@ -28,13 +28,16 @@ const assumptions = z
     highGrowthYears: z.number().int().min(1).max(10),
     fadeYears: z.number().int().min(0).max(10),
     salesToCapitalRatio: z.number().positive(),
-    baseRevenueB: z.number().positive(),
-    basicSharesM: z.number().positive(),
-    cashAndStInvestmentsB: z.number().nonnegative(),
-    totalDebtB: z.number().nonnegative(),
   })
   .partial();
+const assumptions = scenarioOverrides.extend({
+  baseRevenueB: z.number().positive().optional(),
+  basicSharesM: z.number().positive().optional(),
+  cashAndStInvestmentsB: z.number().nonnegative().optional(),
+  totalDebtB: z.number().nonnegative().optional(),
+});
 type Assumptions = z.infer<typeof assumptions>;
+type ScenarioOverrides = z.infer<typeof scenarioOverrides>;
 
 function scaled(value: number | null | undefined, divisor: number) {
   return value == null ? undefined : value / divisor;
@@ -85,7 +88,7 @@ function valuationBase(
 function whatIf(
   latest: SecAnnualFinancial | undefined,
   base: Assumptions,
-  overrides: Assumptions,
+  overrides: ScenarioOverrides,
   price: number,
 ) {
   const input = valuationBase(latest, base, price);
@@ -123,7 +126,13 @@ function kpiPeriod(annual: SecAnnualFinancial) {
   return period;
 }
 
-type RecordFinding = (name: string, label: string, source: string, run: () => string) => string;
+type RecordFinding = (
+  name: string,
+  label: string,
+  source: string,
+  run: () => string,
+  factual?: boolean,
+) => string;
 
 function buildKpiTool(annuals: SecAnnualFinancial[], record: RecordFinding) {
   return tool({
@@ -146,6 +155,7 @@ function buildKpiTool(annuals: SecAnnualFinancial[], record: RecordFinding) {
           });
           return JSON.stringify({ ...result, requiredPeriods: consecutivePeriods });
         },
+        !customSeries,
       ),
   });
 }
@@ -164,6 +174,15 @@ function traceRecorder(ticker: string, push: PushTrace) {
     );
   };
 }
+function hasSecBaseOverride(base: Assumptions | undefined) {
+  return [
+    base?.baseRevenueB,
+    base?.basicSharesM,
+    base?.cashAndStInvestmentsB,
+    base?.totalDebtB,
+  ].some((v) => v !== undefined);
+}
+
 export function buildDeterministicTools(ctx: AutonomousIcContext, push: PushTrace) {
   const annuals = [...(ctx.secSnapshot?.annuals ?? [])].sort((a, b) =>
     a.fiscalYear.localeCompare(b.fiscalYear, "en", { numeric: true }),
@@ -173,19 +192,17 @@ export function buildDeterministicTools(ctx: AutonomousIcContext, push: PushTrac
     run_valuation_what_if: tool({
       description:
         "对 SEC 基数和明确给出的假设运行 FCFF 估值；现金/营收/债务单位十亿，股数百万。仅在有依据时补充基数。",
-      inputSchema: z.object({ base: assumptions.optional(), overrides: assumptions.optional() }),
+      inputSchema: z.object({
+        base: assumptions.optional(),
+        overrides: scenarioOverrides.optional(),
+      }),
       execute: async ({ base, overrides }) =>
         record(
           "valuation_what_if",
           "估值情景对照",
           "FCFF 情景模型",
           () => whatIf(annuals.at(-1), base ?? {}, overrides ?? {}, ctx.thesis.currentPrice),
-          ![
-            base?.baseRevenueB,
-            base?.basicSharesM,
-            base?.cashAndStInvestmentsB,
-            base?.totalDebtB,
-          ].some((v) => v !== undefined),
+          !hasSecBaseOverride(base),
         ),
     }),
     compare_sec_periods: tool({

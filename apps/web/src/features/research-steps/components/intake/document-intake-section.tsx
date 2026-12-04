@@ -80,7 +80,7 @@ function useIntakeInitialLoad(
   }, [thesisId, thesisRef, genRef, setState]);
 }
 
-function useDocumentIntake(thesisId: string) {
+function useDocumentIntake(thesisId: string, onAdopted?: (target: IntakeAdoptTarget) => void) {
   const [state, setState] = useState<IntakeState>(INITIAL_STATE);
   const [target, setTarget] = useState<IntakeAdoptTarget>("research_note");
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -97,8 +97,7 @@ function useDocumentIntake(thesisId: string) {
       setState((prev) => mergeIntakeData(prev, res.data, docId));
     });
   };
-
-  async function runOp(body: IntakePostRequest, fallbackToast: string): Promise<boolean> {
+  const runOp = async (body: IntakePostRequest, fallbackToast: string): Promise<boolean> => {
     const seq = ++genRef.current;
     setState((prev) => ({ ...prev, busy: true }));
     const res = await apiPostIntake(thesisId, body);
@@ -109,10 +108,11 @@ function useDocumentIntake(thesisId: string) {
       return false;
     }
     setState((prev) => mergeIntakeData(prev, res.data));
-    toast.success(res.data.notice ?? fallbackToast);
+    if (res.data.notice) toast.warning(res.data.notice);
+    else toast.success(fallbackToast);
+    if (body.op === "adopt") onAdopted?.(body.target);
     return true;
-  }
-
+  };
   const onExtract = async (payload: IntakeExtractPayload) => {
     const ok = await runOp({ op: "extract", ...payload }, "已解析文档候选");
     if (ok) setUploadOpen(false);
@@ -199,8 +199,14 @@ function IntakeWorkbenchGrid(p: {
   );
 }
 
-export function DocumentIntakeSection({ thesisId }: { thesisId: string }) {
-  const s = useDocumentIntake(thesisId);
+export function DocumentIntakeSection({
+  thesisId,
+  onAdopted,
+}: {
+  thesisId: string;
+  onAdopted?: (target: IntakeAdoptTarget) => void;
+}) {
+  const s = useDocumentIntake(thesisId, onAdopted);
   return (
     <Card className="overflow-hidden">
       <IntakeSectionHeader

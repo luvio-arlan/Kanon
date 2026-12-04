@@ -56,17 +56,23 @@ function readObjects(bytes: Buffer, source: string): Objects {
   const dicts = new Map<number, string>();
   const streams = new Map<number, Buffer>();
   let remaining = MAX_TOTAL_INFLATED_BYTES;
+  let objectCount = 0;
+  let streamCount = 0;
   const pattern = /(\d+)\s+\d+\s+obj\b([\s\S]*?)endobj/g;
   for (const match of source.matchAll(pattern)) {
     const id = Number(match[1]);
-    if (dicts.size >= MAX_OBJECTS || dicts.has(id))
-      throw new Error("PDF object limit or duplicate");
+    objectCount += 1;
+    if (objectCount > MAX_OBJECTS) throw new Error("PDF object limit");
     const body = match[2] ?? "";
     const stream = /\bstream(?:\r\n|\r|\n)/.exec(body);
     const dict = body.slice(0, stream?.index ?? body.length);
     dicts.set(id, dict);
-    if (!stream) continue;
-    if (streams.size >= MAX_STREAMS) throw new Error("PDF stream budget");
+    if (!stream) {
+      streams.delete(id);
+      continue;
+    }
+    streamCount += 1;
+    if (streamCount > MAX_STREAMS) throw new Error("PDF stream budget");
     const offset = match.index + match[0].length - 6 - body.length;
     const decoded = readStream(bytes, body, dict, stream, offset, remaining);
     remaining -= decoded.length;
