@@ -1,6 +1,7 @@
 import {
   calculateMultiStageFcffDcf,
   calculateWacc,
+  extractHonestSecBase,
   runValuationMonteCarlo,
   type SecAnnualFinancial,
   solveMauboussinImpliedCap,
@@ -21,37 +22,10 @@ export interface CoreModelInputs {
   stc: number;
 }
 
-export interface SecModelBase {
-  fiscalYear: string;
-  periodEndDate: string | null;
-  revB: number;
-  sharesM: number;
-  cashB: number;
-  debtB: number;
-}
-
-export function extractHonestSecBase(
-  secAnnuals: readonly SecAnnualFinancial[],
-): SecModelBase | null {
-  const latest = secAnnuals[secAnnuals.length - 1];
-  if (
-    !latest ||
-    latest.revenue == null ||
-    latest.revenue <= 0 ||
-    latest.dilutedShares == null ||
-    latest.dilutedShares <= 0
-  ) {
-    return null;
-  }
-  return {
-    fiscalYear: latest.fiscalYear,
-    periodEndDate: latest.periodEndDate ?? null,
-    revB: latest.revenue / 1e9,
-    sharesM: latest.dilutedShares / 1e6,
-    cashB: latest.cashAndEquiv != null ? latest.cashAndEquiv / 1e9 : 0,
-    debtB: latest.totalDebt != null ? latest.totalDebt / 1e9 : 0,
-  };
-}
+type SecModelBase = Extract<
+  ReturnType<typeof extractHonestSecBase>,
+  { balanceSheetComplete: true }
+>;
 
 function runDcfForBase(
   vals: CoreModelInputs,
@@ -113,7 +87,7 @@ function computeModels(
     operatingMarginPct: { mean: vals.margin, stdDev: 3.5, min: 5, max: 60 },
     exitMultiple: { mean: implicit.exitMultiple, stdDev: 4, min: 8, max: 35 },
   });
-  return { dcf, cap, mc };
+  return { dcf, cap, mc, waccApplied: safeWacc };
 }
 
 function resolveDefaultWacc(base: SecModelBase | null, currentPrice: number): number {
@@ -149,7 +123,7 @@ interface HookParams {
 export function useInstitutionalModels(p: HookParams) {
   const base = useMemo(() => extractHonestSecBase(p.secAnnuals), [p.secAnnuals]);
   const [vals, setVals] = useState<CoreModelInputs>(() => ({
-    wacc: resolveDefaultWacc(base, p.currentPrice),
+    wacc: resolveDefaultWacc(base?.balanceSheetComplete ? base : null, p.currentPrice),
     growth: 12,
     margin: 25,
     stc: 2,
@@ -164,7 +138,10 @@ export function useInstitutionalModels(p: HookParams) {
   useEffect(() => reload(), [reload]);
 
   const out = useMemo(
-    () => (base ? computeModels(vals, implicit, base, p.currentPrice, p.horizonYears) : null),
+    () =>
+      base?.balanceSheetComplete
+        ? computeModels(vals, implicit, base, p.currentPrice, p.horizonYears)
+        : null,
     [vals, implicit, base, p.currentPrice, p.horizonYears],
   );
 
@@ -174,13 +151,15 @@ export function useInstitutionalModels(p: HookParams) {
     const lineage = {
       ...base,
       price: p.currentPrice,
-      priceDate: new Date().toISOString().slice(0, 10),
+      priceDate: null,
+      priceSource: "valuation-draft",
+      priceDateSource: "unavailable",
       horizonYears: p.horizonYears,
     };
     const ok = await apiSaveModelVersion(p.thesisId, {
-      label: `${p.ticker} DCF ${vals.wacc}% WACC`,
+      label: `${p.ticker} DCF ${out.waccApplied}% WACC`,
       modelKind: "fcff_dcf",
-      inputs: { ...vals, ...implicit, lineage },
+      inputs: { ...vals, ...implicit, waccApplied: out.waccApplied, lineage },
       outputs: { fairValuePerShare: out.dcf.fairValuePerShare, mcP50: out.mc.p50 },
     });
     setSaving(false);

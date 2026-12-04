@@ -202,6 +202,8 @@ describe("IC Agent v2: BM25 Filing Retrieval, Grounding & Ask IC", () => {
     });
     expect(grounded.engine).toBe("grounded-local");
     expect(grounded.answer).toContain("75.1%");
+    expect(grounded.answer).toContain("暂缺正值每股收益，暂未测算 Reverse-DCF 隐含增速");
+    expect(grounded.answer).not.toContain("Reverse-DCF 隐含增速 ");
     expect(grounded.citations.length).toBeGreaterThanOrEqual(2);
   });
 

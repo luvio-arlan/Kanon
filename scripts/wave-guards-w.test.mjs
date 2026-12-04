@@ -1,6 +1,17 @@
 import assert from "node:assert/strict";
 import ts from "typescript";
-import { checkUserScopedSecSnapshot } from "./wave-guards-w.mjs";
+import { checkFabricatedPe22, checkUserScopedSecSnapshot } from "./wave-guards-w.mjs";
+
+for (const [path, code, count] of [
+  ["packages/ai/src/a.ts", "thesis.currentPrice / 22", 1],
+  ["packages/core/src/b.ts", "(price) / (22)", 1],
+  ["apps/web/src/features/valuation/example.tsx", "summary.currentPrice / 22", 1],
+  ["packages/core/src/b.ts", "price / trailingEps; count / 22 // price / 22", 0],
+]) {
+  const errors = [];
+  checkFabricatedPe22(path, ts.createSourceFile(path, code, ts.ScriptTarget.Latest), errors);
+  assert.equal(errors.length, count, code);
+}
 
 for (const [path, code, violations] of [
   ["apps/web/src/app/api/ai/example.ts", "getSecSnapshot(tx, ticker)", 1],

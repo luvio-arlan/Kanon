@@ -1,7 +1,7 @@
 import { and, desc, eq, gt } from "drizzle-orm";
 import type { KanonDb } from "../../bootstrap";
 import { type alertRulesTable, filingsTable, type thesesTable } from "../../schema";
-import { getFactsAsOf } from "../warehouse/facts-pit-store";
+import { listPitFactHistory } from "../warehouse/facts-pit-store";
 import {
   computeRealHistoricalValuationBand,
   listCorporateActions,
@@ -17,9 +17,9 @@ export async function loadPeBandForSecurity(
   fallbackPrice: number | null,
 ) {
   const [bars, epsFacts, sharesFacts, actions] = await Promise.all([
-    listPriceBars(db, securityId),
-    getFactsAsOf(db, { securityId, concept: "diluted_eps", asOfDate: day }),
-    getFactsAsOf(db, { securityId, concept: "diluted_shares", asOfDate: day }),
+    listPriceBars(db, securityId, { toDate: day }),
+    listPitFactHistory(db, { securityId, concept: "diluted_eps", asOfDate: day }),
+    listPitFactHistory(db, { securityId, concept: "diluted_shares", asOfDate: day }),
     listCorporateActions(db, securityId),
   ]);
   const splits = actions

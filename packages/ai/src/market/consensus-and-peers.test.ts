@@ -27,6 +27,59 @@ describe("W0.1 Honest Market Benchmarks (No Fabricated Consensus / Bands / Defau
     expect(res.sectorLabel).toBe("未映射行业");
   });
 
+  it("keeps observed trailing P/E and EV/FCF separate from directory references", async () => {
+    const annual = {
+      fiscalYear: "2025",
+      revenue: 10e9,
+      grossProfit: null,
+      grossMarginPct: null,
+      netIncome: null,
+      operatingCashFlow: null,
+      capex: null,
+      freeCashFlow: 2e9,
+      dilutedShares: 1e9,
+      dilutedEps: 4,
+      cashAndEquiv: 2e9,
+    };
+    const snap: SecSnapshot = {
+      ticker: "AMD",
+      cik: "0000000001",
+      entityName: "AMD",
+      source: "cached-seed",
+      fetchedAt: "2026-01-01T00:00:00Z",
+      annuals: [annual],
+      quarterlies: [],
+      filings: [],
+      facts: [],
+    };
+    const res = await buildMarketBenchmarks({
+      ticker: "NVDA",
+      currentPrice: 100,
+      secSnapshot: null,
+      customPeerTickers: ["AMD", "AVGO", "TSM"],
+      cachedPeers: new Map([
+        ["AMD", snap],
+        ["AVGO", { ...snap, ticker: "AVGO", annuals: [{ ...annual, totalDebt: 0 }] }],
+      ]),
+      creds: { provider: "finnhub", apiKey: "fixture" },
+      fetchImpl: async () => Response.json({ c: 100 }),
+    });
+    expect(res.peers[0]).toMatchObject({
+      source: "live-market",
+      trailingPe: 25,
+      forwardPe: null,
+      evFcf: null,
+    });
+    expect(res.peers[1]).toMatchObject({ trailingPe: 25, forwardPe: null, evFcf: 49 });
+    expect(res.peers[2]).toMatchObject({
+      source: "curated-reference",
+      price: 100,
+      trailingPe: null,
+    });
+    expect(res.peerMultipleRange?.sampleSize).toBe(2);
+    expect(res.peerMultipleRange?.median).toBe(25);
+  });
+
   it("keeps consensus unavailable and valuationBand null even for mapped tickers with SEC data, while exposing honest extrapolation and peer range", async () => {
     const secSnapshot: SecSnapshot = {
       ticker: "NVDA",
@@ -78,7 +131,7 @@ describe("W0.1 Honest Market Benchmarks (No Fabricated Consensus / Bands / Defau
     expect(res.peerMultipleRange?.sampleSize).toBe(4);
     expect(res.peerMultipleRange?.min).toBe(21);
     expect(res.peerMultipleRange?.max).toBe(30);
-    expect(res.peerMultipleRange?.current).toBe(45);
+    expect(res.peerMultipleRange?.current).toBeNull();
     expect(res.historicalExtrapolation).not.toBeNull();
     expect(res.historicalExtrapolation?.trailingEps).toBe(3);
   });

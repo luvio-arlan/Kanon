@@ -154,50 +154,61 @@ function resolveDefaultRonic(annuals: readonly SecAnnualFinancial[]): number {
   return roic && roic >= 40 ? 50 : 30;
 }
 
-export function ValuationReverseDcfPanel({
-  summary,
-  annuals,
-  trailingEps,
-}: {
+interface ReversePanelInputs {
   summary: ValuationScenarioSummary;
   annuals: readonly SecAnnualFinancial[];
   trailingEps: number | null;
-}) {
+}
+
+function useReverseDcf({ summary, annuals, trailingEps }: ReversePanelInputs) {
   const [hurdle, setHurdle] = useState<number>(15);
   const [mult, setMult] = useState<number>(() => pickNearestMultiple(summary.base.peMultiple));
   const [ronic, setRonic] = useState<number>(() => resolveDefaultRonic(annuals));
   const quality = analyzeSecQuality(annuals);
   const exp = calculateImpliedExpectations({ summary, trailingEps });
-  const baseEps = trailingEps && trailingEps > 0 ? trailingEps : summary.currentPrice / 22;
-  const implied = calculateTrueReverseDcf({
-    currentPrice: summary.currentPrice,
-    baseMetricPerShare: baseEps,
-    horizonYears: Math.max(2, summary.horizonYears),
-    hurdleRatePct: hurdle,
-    terminalMultiple: mult,
-    historicalCagrPct: quality?.revenueCagrPct ?? null,
-    ronicPct: ronic > 0 ? ronic : null,
-  });
+  const implied =
+    trailingEps != null && trailingEps > 0
+      ? calculateTrueReverseDcf({
+          currentPrice: summary.currentPrice,
+          baseMetricPerShare: trailingEps,
+          horizonYears: Math.max(2, summary.horizonYears),
+          hurdleRatePct: hurdle,
+          terminalMultiple: mult,
+          historicalCagrPct: quality?.revenueCagrPct ?? null,
+          ronicPct: ronic > 0 ? ronic : null,
+        })
+      : null;
+  return {
+    implied,
+    quality,
+    exp,
+    controls: { hurdle, mult, ronic, onHurdle: setHurdle, onMult: setMult, onRonic: setRonic },
+  };
+}
+
+export function ValuationReverseDcfPanel(props: ReversePanelInputs) {
+  const { summary, trailingEps } = props;
+  const { implied, quality, exp, controls } = useReverseDcf(props);
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <ReverseDcfCard
-          result={implied}
-          hurdle={hurdle}
-          mult={mult}
-          ronic={ronic}
-          onHurdle={setHurdle}
-          onMult={setMult}
-          onRonic={setRonic}
-        />
+        {implied ? (
+          <ReverseDcfCard result={implied} {...controls} />
+        ) : (
+          <Card className="flex items-center p-6 text-xs text-ink-muted">
+            暂缺正值每股收益，暂未测算 Reverse-DCF 隐含增速
+          </Card>
+        )}
         <TsrDecompositionCard summary={summary} trailingEps={trailingEps} />
       </div>
-      <ExpectationsContrastCard
-        historicalCagrPct={quality?.revenueCagrPct ?? null}
-        impliedCagrPct={implied.requiredCagrPct}
-        baseCagrPct={exp.baseEpsCagrPct ?? summary.base.cagrPct}
-        isEpsBased={exp.baseEpsCagrPct !== null}
-      />
+      {implied && (
+        <ExpectationsContrastCard
+          historicalCagrPct={quality?.revenueCagrPct ?? null}
+          impliedCagrPct={implied.requiredCagrPct}
+          baseCagrPct={exp.baseEpsCagrPct ?? summary.base.cagrPct}
+          isEpsBased={exp.baseEpsCagrPct !== null}
+        />
+      )}
       <HurdleLadderCard summary={summary} />
     </div>
   );

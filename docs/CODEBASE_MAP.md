@@ -108,7 +108,7 @@ Total: **57** Drizzle `pgTable` tables (**40** RLS-protected), **43** expand-onl
 | `(root)` | `packages/core/src/math/` | `hurdle-ladder`, `implied-expectations`, `portfolio-analytics`, `portfolio-stress`, `research-readiness`, `sec-analytics`, `sec-forensics`, `sec-forensics-metrics`, `sensitivity-matrix`, `valuation-advanced`, `valuation-scenarios` |
 | `attribution` | `packages/core/src/math/attribution/` | `beta-pit`, `decision-matrix`, `episodes`, `index`, `pit-judgment` |
 | `calibration` | `packages/core/src/math/calibration/` | `forecast-scoring`, `index`, `performance-attribution` |
-| `dcf` | `packages/core/src/math/dcf/` | `equity-bridge`, `fcff-dcf`, `index`, `reverse-dcf-cap`, `wacc` |
+| `dcf` | `packages/core/src/math/dcf/` | `equity-bridge`, `fcff-dcf`, `index`, `reverse-dcf-cap`, `sec-model-base`, `wacc` |
 | `forensics` | `packages/core/src/math/forensics/` | `altman`, `beneish`, `dupont`, `index`, `piotroski` |
 | `guidance` | `packages/core/src/math/guidance/` | `credibility`, `guidance-outcome`, `index`, `period-binding` |
 | `institutional` | `packages/core/src/math/institutional/` | `catalyst-radar`, `cognitive-calibration`, `index`, `peer-comps`, `portfolio-calibration`, `weekly-digest` |
@@ -174,5 +174,5 @@ Total: **57** Drizzle `pgTable` tables (**40** RLS-protected), **43** expand-onl
 | `scripts/wave-guards-rs.mjs` | G6+, G9–G19 — Single DB gateway, 3-phase LLM routes, immutable events, unadjusted close, E2E waits |
 | `scripts/wave-guards-u.mjs` | G21–G30 — Zero fabricated fallbacks, split basis, chunk retention, entry-export prod callers |
 | `scripts/wave-guards-v.mjs` | G32–G34, G39, G41–G42 — Prod health watch, single-source replay, telemetry isolation, hosted-AI quota, map parity |
-| `scripts/wave-guards-w.mjs` | G43 — User-scoped SEC snapshot reads in research APIs |
+| `scripts/wave-guards-w.mjs` | G43–G44 — User-scoped SEC snapshot reads and no fabricated EPS from price / 22 |
 | `scripts/wave-guards.mjs` | G1–G8 — Client fetch/fallback bans, AST capability-to-method RBAC (G7+) |

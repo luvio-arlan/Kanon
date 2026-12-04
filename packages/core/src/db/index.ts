@@ -150,7 +150,7 @@ export {
 export { getThesisById, listTheses } from "./repositories/thesis-queries";
 export {
   detectFactRestatements,
-  getFactsAsOf,
+  listPitFactHistory,
   type UpsertFinancialFactInput,
   upsertFinancialFacts,
 } from "./repositories/warehouse/facts-pit-store";

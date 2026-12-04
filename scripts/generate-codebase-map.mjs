@@ -217,7 +217,8 @@ const SCRIPT_ROLES = {
     "G21–G30 — Zero fabricated fallbacks, split basis, chunk retention, entry-export prod callers",
   "scripts/wave-guards-v.mjs":
     "G32–G34, G39, G41–G42 — Prod health watch, single-source replay, telemetry isolation, hosted-AI quota, map parity",
-  "scripts/wave-guards-w.mjs": "G43 — User-scoped SEC snapshot reads in research APIs",
+  "scripts/wave-guards-w.mjs":
+    "G43–G44 — User-scoped SEC snapshot reads and no fabricated EPS from price / 22",
 };
 
 function collectGuards(root) {

@@ -13,7 +13,7 @@ const REQUIRED_PROD_ENGINES = new Set([
   "calculatePiotroskiFScore",
   "calculateDuPontDecomposition",
   "calculateWacc",
-  "getFactsAsOf",
+  "listPitFactHistory",
   "detectFactRestatements",
   "hybridSearchChunks",
   "searchFilingChunksFts",

@@ -50,3 +50,24 @@ export function checkUserScopedSecSnapshot(path, sf, errors) {
   }
   walk(sf);
 }
+
+export function checkFabricatedPe22(path, sf, errors) {
+  if (!/^(?:packages\/(?:ai|core)|apps\/web)\/src\//.test(path)) return;
+  function walk(node) {
+    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.SlashToken) {
+      const price = calledTargetName(ts.skipOuterExpressions(node.left));
+      const multiple = ts.skipOuterExpressions(node.right);
+      if (
+        (price === "currentPrice" || price === "price") &&
+        ts.isNumericLiteral(multiple) &&
+        Number(multiple.text) === 22
+      ) {
+        errors.push(
+          `${path} [no-fabricated-pe22-fallback] Use reported positive EPS or omit Reverse-DCF.`,
+        );
+      }
+    }
+    ts.forEachChild(node, walk);
+  }
+  walk(sf);
+}

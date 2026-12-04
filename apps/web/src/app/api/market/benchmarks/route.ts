@@ -2,12 +2,12 @@ import { buildMarketBenchmarks } from "@kanon/ai";
 import { TickerSymbolSchema, todayIsoUtc } from "@kanon/core";
 import {
   computeRealHistoricalValuationBand,
-  getFactsAsOf,
   getSecSnapshotForUser,
   getSecurityByTicker,
   getThesisByTicker,
   type KanonDb,
   listCorporateActions,
+  listPitFactHistory,
   listPriceBars,
   listThesisPeers,
 } from "@kanon/core/db";
@@ -34,10 +34,12 @@ function resolveBenchmarkPrice(
 }
 
 async function loadHistoricalBandInputs(db: KanonDb, securityId: string | undefined) {
-  if (!securityId) return { bars: [], pitEpsFacts: [], splits: [] };
-  const [bars, pitEpsFacts, corpActions] = await Promise.all([
+  if (!securityId) return { bars: [], pitEpsFacts: [], pitSharesFacts: [], splits: [] };
+  const asOfDate = todayIsoUtc();
+  const [bars, pitEpsFacts, pitSharesFacts, corpActions] = await Promise.all([
     listPriceBars(db, securityId),
-    getFactsAsOf(db, { securityId, concept: "diluted_eps", asOfDate: todayIsoUtc() }),
+    listPitFactHistory(db, { securityId, concept: "diluted_eps", asOfDate }),
+    listPitFactHistory(db, { securityId, concept: "diluted_shares", asOfDate }),
     listCorporateActions(db, securityId),
   ]);
   const splits = corpActions
@@ -46,7 +48,7 @@ async function loadHistoricalBandInputs(db: KanonDb, securityId: string | undefi
         a.kind === "split" && typeof a.ratio === "number" && a.ratio > 0,
     )
     .map((a) => ({ exDate: a.exDate, ratio: a.ratio }));
-  return { bars, pitEpsFacts, splits };
+  return { bars, pitEpsFacts, pitSharesFacts, splits };
 }
 
 async function computeBenchmarksForLoaded(params: {
@@ -62,10 +64,8 @@ async function computeBenchmarksForLoaded(params: {
   const historicalValuationBand =
     params.secSnapshot && params.bandData.bars.length >= 20
       ? computeRealHistoricalValuationBand({
-          bars: params.bandData.bars,
+          ...params.bandData,
           annuals: params.secSnapshot.annuals,
-          pitEpsFacts: params.bandData.pitEpsFacts,
-          splits: params.bandData.splits,
           currentPrice: params.currentPrice,
         })
       : null;

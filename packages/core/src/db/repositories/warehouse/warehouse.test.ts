@@ -6,6 +6,7 @@ import {
   deriveQ4FromAnnualAndYtd,
   detectFactRestatements,
   getFactsAsOf,
+  listPitFactHistory,
   upsertFinancialFacts,
 } from "./facts-pit-store";
 import {
@@ -138,6 +139,21 @@ describe("Point-in-Time Data Warehouse (Stage 1: W1.1-W1.7)", () => {
     expect(band?.p10).toBeLessThan(band?.p50 ?? 0);
     expect(band?.p50).toBeLessThan(band?.p90 ?? 0);
     expect(band?.current).toBe(35);
+    const annual = {
+      fiscalYear: "2024",
+      periodEndDate: "2024-06-30",
+      dilutedEps: 12,
+      revenue: null,
+      grossProfit: null,
+      grossMarginPct: null,
+      netIncome: null,
+      operatingCashFlow: null,
+      capex: null,
+      freeCashFlow: null,
+    };
+    expect(
+      computeRealHistoricalValuationBand({ bars: stored, annuals: [annual], currentPrice: 420 }),
+    ).toBeNull();
 
     // Partial security upsert MUST NOT wipe CIK, ADR ratio, or currency (S1-2)
     const tsm = await upsertSecurity(db, {
@@ -230,6 +246,52 @@ describe("Point-in-Time Data Warehouse (Stage 1: W1.1-W1.7)", () => {
       asOfDate: "2025-06-01",
     });
     expect(asOfJune[0]?.value).toBe(127_000_000_000);
+    const original = asOfMarch[0];
+    if (!original) throw new Error("missing original filing");
+    const query = { securityId: nvda.id, concept: "revenue" };
+    await upsertFinancialFacts(db, [
+      { ...original, ...query, id: "f-q3", duration: "quarter", periodStart: "2024-10-27" },
+      { ...original, ...query, id: "f-9m", duration: "ytd", periodStart: "2024-04-27" },
+    ]);
+    expect((await getFactsAsOf(db, { ...query, asOfDate: "2025-06-01" })).map((f) => f.id)).toEqual(
+      ["f-9m", "f-restated", "f-q3"],
+    );
+    expect((await listPitFactHistory(db, query)).map((f) => f.id)).toEqual([
+      "f-9m",
+      "f-orig",
+      "f-q3",
+      "f-restated",
+    ]);
+    expect(
+      await listPitFactHistory(db, { ...query, duration: "annual", asOfDate: "2025-02-26" }),
+    ).toEqual([original]);
+    const restateBars = Array.from({ length: 24 }, (_, i) => {
+      const month = i < 12 ? "03" : "06";
+      const day = String((i % 12) + 1).padStart(2, "0");
+      return {
+        securityId: nvda.id,
+        barDate: `2025-${month}-${day}`,
+        open: 100,
+        high: 100,
+        low: 100,
+        close: 100,
+        adjClose: 100,
+        volume: 1000,
+        source: "polygon",
+      };
+    });
+    const restateBand = computeRealHistoricalValuationBand({
+      bars: restateBars,
+      annuals: [],
+      pitEpsFacts: [
+        { periodEnd: "2025-01-26", filedAt: "2025-02-26", duration: "annual", value: 5 },
+        { periodEnd: "2025-01-26", filedAt: "2025-05-15", duration: "annual", value: 2 },
+      ],
+      splits: [],
+      currentPrice: 100,
+    });
+    expect(restateBand?.p10).toBe(20);
+    expect(restateBand?.p90).toBe(50);
 
     const restatements = await detectFactRestatements(db, {
       securityId: nvda.id,

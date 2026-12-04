@@ -92,7 +92,9 @@ export function InstitutionalModelsPanel(props: InstitutionalModelsPanelProps) {
   if (!m.base || !m.out) {
     return (
       <section className="rounded-card border border-hairline bg-surface p-5 text-xs text-ink-muted">
-        暂无 SEC 营收与稀释股本基数，请先在 Step 3 同步财报后启用现金流折现模型。
+        {m.base
+          ? "缺少现金或有息负债基数，暂不计算每股 DCF 现值"
+          : "暂无 SEC 营收与稀释股本基数，请先在 Step 3 同步财报后启用现金流折现模型。"}
       </section>
     );
   }

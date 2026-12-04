@@ -2,7 +2,38 @@ import { describe, expect, it } from "vitest";
 import { calculateEquityBridge, calculateTsmOptionDilution } from "./equity-bridge";
 import { calculateMultiStageFcffDcf } from "./fcff-dcf";
 import { evaluateValueAtCapYears, solveMauboussinImpliedCap } from "./reverse-dcf-cap";
+import { extractHonestSecBase } from "./sec-model-base";
 import { calculateWacc } from "./wacc";
+
+it("distinguishes reported zero debt from missing balance sheet inputs", () => {
+  const annual = {
+    fiscalYear: "2025",
+    revenue: 2e9,
+    dilutedShares: 1e8,
+    cashAndEquiv: 1e9,
+    totalDebt: 0,
+    grossProfit: null,
+    grossMarginPct: null,
+    netIncome: null,
+    operatingCashFlow: null,
+    capex: null,
+    freeCashFlow: null,
+    dilutedEps: null,
+  };
+  expect(extractHonestSecBase([annual])).toMatchObject({
+    balanceSheetComplete: true,
+    cashB: 1,
+    debtB: 0,
+  });
+  expect(extractHonestSecBase([{ ...annual, totalDebt: null }])).toMatchObject({
+    balanceSheetComplete: false,
+    debtB: null,
+  });
+  expect(extractHonestSecBase([{ ...annual, cashAndEquiv: undefined }])).toMatchObject({
+    balanceSheetComplete: false,
+    cashB: null,
+  });
+});
 
 describe("Institutional DCF, WACC, Equity Bridge & Mauboussin CAP (W2.1-W2.2)", () => {
   it("computes Damodaran-standard market-value-weighted WACC", () => {

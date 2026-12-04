@@ -10,4 +10,5 @@ export {
   type MauboussinCapResult,
   solveMauboussinImpliedCap,
 } from "./reverse-dcf-cap";
+export { extractHonestSecBase } from "./sec-model-base";
 export * from "./wacc";

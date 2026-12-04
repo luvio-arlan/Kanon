@@ -27,7 +27,13 @@ function PeerTableRow({ p }: { p: IndustryPeerRow }) {
       <td className="px-3 py-3 text-right text-ink-primary">{fmtPct(p.revenueGrowthPct)}</td>
       <td className="px-3 py-3 text-right text-ink-primary">{fmtPct(p.grossMarginPct)}</td>
       <td className="px-3 py-3 text-right text-status-pass">{fmtPct(p.roicPct)}</td>
-      <td className="px-3 py-3 text-right text-ink-primary">{fmtMult(p.forwardPe)}</td>
+      <td className="px-3 py-3 text-right text-ink-primary">
+        {p.trailingPe !== null && p.trailingPe !== undefined
+          ? `${p.trailingPe}×`
+          : p.forwardPe !== null
+            ? `${p.forwardPe}× 参考`
+            : "—"}
+      </td>
       <td className="px-4 py-3 text-right text-ink-secondary">{fmtMult(p.evFcf)}</td>
     </tr>
   );

@@ -214,6 +214,7 @@ export const IndustryPeerRowSchema = z.object({
   grossMarginPct: z.number().nullable(),
   roicPct: z.number().nullable(),
   forwardPe: z.number().nullable(),
+  trailingPe: z.number().nullable().optional(),
   evFcf: z.number().nullable(),
   source: z.enum(["live-market", "sec-cached", "curated-reference"]),
 });

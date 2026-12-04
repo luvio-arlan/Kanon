@@ -98,7 +98,13 @@ function formatBandSummary(benchmarks: MarketBenchmarkResponse): string {
 }
 
 function formatPeerRowBrief(p: MarketBenchmarkResponse["peers"][number]): string {
-  return `${p.ticker}(PE=${p.forwardPe ?? "—"}x, 增速=${p.revenueGrowthPct ?? "—"}%, 毛利=${p.grossMarginPct ?? "—"}%, ROIC=${p.roicPct ?? "—"}%)`;
+  const pePart =
+    p.trailingPe !== null && p.trailingPe !== undefined
+      ? `TTM PE=${p.trailingPe}x`
+      : p.forwardPe !== null
+        ? `参考FwdPE=${p.forwardPe}x`
+        : "PE=—";
+  return `${p.ticker}(${pePart}, 增速=${p.revenueGrowthPct ?? "—"}%, 毛利=${p.grossMarginPct ?? "—"}%, ROIC=${p.roicPct ?? "—"}%)`;
 }
 
 export function buildPeersPacket(benchmarks: MarketBenchmarkResponse | null | undefined): string {

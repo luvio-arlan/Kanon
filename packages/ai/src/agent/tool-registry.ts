@@ -1,9 +1,7 @@
 import {
   analyzeSecForensics,
   analyzeSecQuality,
-  calculateImpliedExpectations,
   calculateResearchReadiness,
-  calculateTrueReverseDcf,
   type MarketBenchmarkResponse,
   type MarketQuoteSnapshot,
   type QuarterlyReview,
@@ -13,6 +11,7 @@ import {
   type ThesisDetail,
   type ThesisRevision,
 } from "@kanon/core";
+import { computeIcExpectations } from "./deterministic-tools";
 import { runPortfolioDisciplineTool, runQuarterlyDriftTool } from "./drift-audit-tool";
 import { runFilingExcerptsTool } from "./filing-search-tool";
 import {
@@ -90,21 +89,13 @@ function runForensicsTool({ thesis, secSnapshot }: ResearchToolContext): Researc
 }
 
 function runReverseDcfTool({ thesis, secSnapshot }: ResearchToolContext): ResearchToolOutput {
-  const quality = analyzeSecQuality(secSnapshot?.annuals ?? []);
-  const exp = calculateImpliedExpectations({
-    summary: thesis.valuation,
-    trailingEps: quality?.latestEps,
-  });
-  const rdcf = calculateTrueReverseDcf({
-    currentPrice: thesis.currentPrice,
-    baseMetricPerShare:
-      quality?.latestEps && quality.latestEps > 0 ? quality.latestEps : thesis.currentPrice / 22,
-    horizonYears: Math.max(3, thesis.horizonYears),
-    hurdleRatePct: 15,
-    terminalMultiple: thesis.valuation.base.peMultiple,
-    historicalCagrPct: quality?.revenueCagrPct ?? null,
-  });
-  const finding = `相对中性安全边际 ${exp.marginOfSafetyPct}%，15% 买点 $${exp.hurdleEntry15.toFixed(1)}；反向 DCF 测算现价隐含未来必须达成 ${rdcf.requiredCagrPct}% 复合增速${rdcf.expectationsGapPct !== null ? `（相对历史增速预期差 ${rdcf.expectationsGapPct > 0 ? "+" : ""}${rdcf.expectationsGapPct}pct）` : ""}。`;
+  const { exp, rdcf } = computeIcExpectations(thesis, secSnapshot?.annuals ?? []);
+  const gap = rdcf?.expectationsGapPct;
+  const gapText = gap != null ? `（相对历史增速预期差 ${gap > 0 ? "+" : ""}${gap}pct）` : "";
+  const growth = rdcf
+    ? `反向 DCF 测算现价隐含未来必须达成 ${rdcf.requiredCagrPct}% 复合增速${gapText}`
+    : "暂缺正值每股收益，暂未测算 Reverse-DCF 隐含增速";
+  const finding = `相对中性安全边际 ${exp.marginOfSafetyPct}%，15% 买点 $${exp.hurdleEntry15.toFixed(1)}；${growth}。`;
   const citation = `${thesis.ticker} Reverse-DCF & ${thesis.horizonYears}Y 三情景锚点`;
   const h0Title = thesis.hypotheses[0]?.title ?? "核心增长假设";
   const proposal: AgentProposal | undefined = !thesis.businessFilter.preMortem.trim()
@@ -113,7 +104,7 @@ function runReverseDcfTool({ thesis, secSnapshot }: ResearchToolContext): Resear
         target: "pre_mortem",
         title: "补全 18 个月逆向压力推演",
         beforePreview: "（当前未填写逆向压力推演）",
-        content: `假设 18 个月后 ${thesis.companyName} 股价回撤 ${Math.max(25, Math.round(thesis.valuation.downsidePct + 15))}%：核心原因很可能是「${h0Title}」失速且未能达成市场隐含的 ${rdcf.requiredCagrPct}% 增速，估值压缩至悲观 ${thesis.valuation.bear.peMultiple}x（$${thesis.valuation.bear.targetPrice.toFixed(1)}）。`,
+        content: `假设 18 个月后 ${thesis.companyName} 股价回撤 ${Math.max(25, Math.round(thesis.valuation.downsidePct + 15))}%：核心原因很可能是「${h0Title}」失速${rdcf ? `且未能达成市场隐含的 ${rdcf.requiredCagrPct}% 增速` : ""}，估值压缩至悲观 ${thesis.valuation.bear.peMultiple}x（$${thesis.valuation.bear.targetPrice.toFixed(1)}）。`,
         rationale: "机构级风控要求建仓前先写清失败链条，对抗确认偏误。",
         citation,
       }

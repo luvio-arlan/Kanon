@@ -1,12 +1,37 @@
 import {
+  analyzeSecQuality,
+  calculateImpliedExpectations,
   calculateMultiStageFcffDcf,
+  calculateTrueReverseDcf,
   evaluateConsecutiveKpiPeriods,
   evaluateSafeKpiExpression,
   type MultiStageFcffInput,
   type MultiStageFcffResult,
   roundTo,
   type SecAnnualFinancial,
+  type ThesisDetail,
 } from "@kanon/core";
+
+export function computeIcExpectations(
+  thesis: ThesisDetail,
+  annuals: readonly SecAnnualFinancial[],
+) {
+  const quality = analyzeSecQuality(annuals);
+  const eps = quality?.latestEps;
+  const exp = calculateImpliedExpectations({ summary: thesis.valuation, trailingEps: eps });
+  const rdcf =
+    eps != null && eps > 0
+      ? calculateTrueReverseDcf({
+          currentPrice: thesis.currentPrice,
+          baseMetricPerShare: eps,
+          horizonYears: Math.max(3, thesis.horizonYears),
+          hurdleRatePct: 15,
+          terminalMultiple: thesis.valuation.base.peMultiple,
+          historicalCagrPct: quality?.revenueCagrPct ?? null,
+        })
+      : null;
+  return { exp, rdcf };
+}
 
 export interface PeriodComparisonResult {
   fromYear: string;

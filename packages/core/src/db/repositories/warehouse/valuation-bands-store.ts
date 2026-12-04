@@ -20,6 +20,7 @@ export interface SplitEventRef {
 }
 
 export interface PitEpsObservation {
+  periodStart?: string | null;
   periodEnd: string;
   filedAt: string;
   duration: "annual" | "quarter" | "ytd" | "instant";
@@ -97,7 +98,7 @@ function resolvePitEpsAtDate(
   const byPeriod = new Map<string, PitEpsObservation>();
   for (const f of visible) {
     if (f.duration === "instant") continue;
-    const key = `${f.duration}:${f.periodEnd}`;
+    const key = `${f.duration}:${f.periodEnd}:${f.periodStart ?? ""}`;
     const prev = byPeriod.get(key);
     if (!prev || f.filedAt >= prev.filedAt) byPeriod.set(key, f);
   }
@@ -111,21 +112,25 @@ function resolvePitEpsAtDate(
   return adjusted > 0 ? { eps: adjusted, basis: "fy" } : null;
 }
 
+function collectPitShares(pitSharesFacts: readonly PitEpsObservation[]) {
+  const annualFacts = pitSharesFacts.filter((f) => f.duration === "annual");
+  const source = annualFacts.length > 0 ? annualFacts : pitSharesFacts;
+  const byDate = new Map<string, PitEpsObservation>();
+  for (const f of source) {
+    if (f.value <= 0) continue;
+    const prev = byDate.get(f.periodEnd);
+    if (!prev || f.filedAt < prev.filedAt) byDate.set(f.periodEnd, f);
+  }
+  return [...byDate.values()]
+    .sort((a, b) => a.periodEnd.localeCompare(b.periodEnd))
+    .map((f) => ({ date: f.periodEnd, shares: f.value }));
+}
+
 function collectShareHistory(
   annuals: readonly SecAnnualFinancial[],
   pitSharesFacts: readonly PitEpsObservation[] | undefined,
 ): Array<{ date: string; shares: number }> {
-  if (pitSharesFacts && pitSharesFacts.length > 0) {
-    const byDate = new Map<string, PitEpsObservation>();
-    for (const f of pitSharesFacts) {
-      if (f.value <= 0) continue;
-      const prev = byDate.get(f.periodEnd);
-      if (!prev || f.filedAt >= prev.filedAt) byDate.set(f.periodEnd, f);
-    }
-    return [...byDate.values()]
-      .sort((a, b) => a.periodEnd.localeCompare(b.periodEnd))
-      .map((f) => ({ date: f.periodEnd, shares: f.value }));
-  }
+  if (pitSharesFacts && pitSharesFacts.length > 0) return collectPitShares(pitSharesFacts);
   return annuals
     .flatMap((a) => {
       const shares = a.sharesOutstanding ?? a.dilutedShares;
@@ -153,22 +158,6 @@ function hasUnverifiedShareJump(
   return false;
 }
 
-function buildFallbackPitEpsFromAnnuals(
-  annuals: readonly SecAnnualFinancial[],
-): PitEpsObservation[] {
-  const out: PitEpsObservation[] = [];
-  for (const row of annuals) {
-    if (!row.dilutedEps || row.dilutedEps <= 0) continue;
-    const periodEnd = row.periodEndDate;
-    if (!periodEnd || !/^\d{4}-\d{2}-\d{2}$/.test(periodEnd)) continue;
-    const filedAt = new Date(Date.parse(`${periodEnd}T00:00:00Z`) + 60 * 86_400_000)
-      .toISOString()
-      .slice(0, 10);
-    out.push({ periodEnd, filedAt, duration: "annual", value: row.dilutedEps });
-  }
-  return out;
-}
-
 function collectHistoricalPeObservations(
   bars: readonly DailyPriceBar[],
   pitEpsFacts: readonly PitEpsObservation[],
@@ -194,16 +183,13 @@ export function evaluateHistoricalValuationBand(params: {
   splits?: readonly SplitEventRef[];
   currentPrice: number | null;
 }): EvaluatedValuationBand {
-  if (params.bars.length < 20) return { band: null, reason: "insufficient_data" };
+  const epsSource = params.pitEpsFacts;
+  if (!epsSource?.length || params.bars.length < 20)
+    return { band: null, reason: "insufficient_data" };
   const splits = params.splits ?? [];
   if (hasUnverifiedShareJump(params.annuals, params.pitSharesFacts, splits)) {
     return { band: null, reason: "split_unverified" };
   }
-  const epsSource =
-    params.pitEpsFacts && params.pitEpsFacts.length > 0
-      ? params.pitEpsFacts
-      : buildFallbackPitEpsFromAnnuals(params.annuals);
-  if (epsSource.length === 0) return { band: null, reason: "insufficient_data" };
   const { pes, epsBasis } = collectHistoricalPeObservations(params.bars, epsSource, splits);
   if (pes.length < 20) return { band: null, reason: "insufficient_data" };
   const sorted = [...pes].sort((a, b) => a - b);

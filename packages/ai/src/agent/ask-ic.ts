@@ -2,9 +2,6 @@ import {
   type AgentAskResponse,
   AgentAskResponseSchema,
   analyzeSecForensics,
-  analyzeSecQuality,
-  calculateImpliedExpectations,
-  calculateTrueReverseDcf,
   type ResearchNote,
   type SecFilingReaderResponse,
   type SecSnapshot,
@@ -15,6 +12,7 @@ import { z } from "zod";
 import { type ByokCredentials, resolveByokModel } from "../copilot/run-copilot";
 import { wrapUntrustedEvidence } from "../copilot/safe-provider-fetch";
 import { hybridSearchChunks, type SearchableFilingChunk } from "../retrieval/hybrid-search";
+import { computeIcExpectations } from "./deterministic-tools";
 import { searchFilingExcerpts } from "./filing-search-tool";
 
 const AskLlmSchema = z.object({
@@ -37,24 +35,8 @@ function isBuySellTrap(question: string): boolean {
 
 function computeAskContext(thesis: ThesisDetail, secSnapshot: SecSnapshot | null) {
   const annuals = secSnapshot?.annuals ?? [];
-  const quality = analyzeSecQuality(annuals);
   const forensics = analyzeSecForensics(annuals, secSnapshot?.quarterlies ?? []);
-  const exp = calculateImpliedExpectations({
-    summary: thesis.valuation,
-    trailingEps: quality?.latestEps,
-  });
-  const baseEps =
-    quality?.latestEps && quality.latestEps > 0
-      ? quality.latestEps
-      : Math.max(0.5, thesis.currentPrice / 22);
-  const rdcf = calculateTrueReverseDcf({
-    currentPrice: thesis.currentPrice,
-    baseMetricPerShare: baseEps,
-    horizonYears: Math.max(3, thesis.horizonYears),
-    hurdleRatePct: 15,
-    terminalMultiple: thesis.valuation.base.peMultiple,
-  });
-  return { forensics, exp, rdcf };
+  return { forensics, ...computeIcExpectations(thesis, annuals) };
 }
 
 function collectAskExcerpts(params: {
@@ -102,6 +84,9 @@ function buildDeterministicAskResponse(params: {
     };
   }
   const { forensics, exp, rdcf } = computeAskContext(thesis, secSnapshot);
+  const growth = rdcf
+    ? `Reverse-DCF 隐含增速 ${rdcf.requiredCagrPct}%`
+    : "暂缺正值每股收益，暂未测算 Reverse-DCF 隐含增速";
   const excerptHits = collectAskExcerpts(params);
   const excerptBlock =
     excerptHits.length > 0
@@ -112,7 +97,7 @@ function buildDeterministicAskResponse(params: {
     : "暂缺多年度 SEC 财报数据。";
 
   return {
-    answer: `${thesis.companyName} (${thesis.ticker}) 当前价 $${thesis.currentPrice.toFixed(2)}，中性目标 $${thesis.valuation.base.targetPrice.toFixed(1)}（15% 年化安全买点 $${exp.hurdleEntry15.toFixed(1)}，安全边际 ${exp.marginOfSafetyPct}%，Reverse-DCF 隐含增速 ${rdcf.requiredCagrPct}%）。${forensicPart}${excerptBlock}`,
+    answer: `${thesis.companyName} (${thesis.ticker}) 当前价 $${thesis.currentPrice.toFixed(2)}，中性目标 $${thesis.valuation.base.targetPrice.toFixed(1)}（15% 年化安全买点 $${exp.hurdleEntry15.toFixed(1)}，安全边际 ${exp.marginOfSafetyPct}%，${growth}）。${forensicPart}${excerptBlock}`,
     citations: [
       `${thesis.ticker} 三情景估值与 Reverse-DCF`,
       ...(forensics ? [`SEC ${forensics.latestFiscalYear} 财务法证`] : []),

@@ -18,17 +18,18 @@ export function computeStableEpsRange(params: {
   committedCeiling?: number;
 }) {
   const { latestSecEps, currentPrice, initialCases, committedCeiling = 0 } = params;
-  const fallbackAnchor = Math.max(1, Math.min(MAX_VALUATION_EPS / 5, currentPrice / 22));
   const anchor =
     latestSecEps && Number.isFinite(latestSecEps) && latestSecEps > 0
       ? Math.min(MAX_VALUATION_EPS / 5, latestSecEps)
-      : fallbackAnchor;
+      : Math.max(0.5, initialCases.base.eps);
   const minInit = Math.min(initialCases.bear.eps, initialCases.base.eps, initialCases.bull.eps);
+  const priceCeiling = Number.isFinite(currentPrice) && currentPrice > 0 ? currentPrice / 5 : 10;
   const maxInit = Math.max(
     initialCases.bear.eps,
     initialCases.base.eps,
     initialCases.bull.eps,
     committedCeiling,
+    priceCeiling,
   );
   const min = Math.max(0.1, Number(Math.min(anchor * 0.2, minInit * 0.5).toFixed(1)));
   const rawMax = Math.max(10, Math.ceil(Math.max(anchor * 4.5, maxInit * 1.4)));

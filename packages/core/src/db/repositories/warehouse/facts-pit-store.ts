@@ -89,33 +89,39 @@ export async function upsertFinancialFacts(
   return rows.length;
 }
 
-/**
- * Point-in-Time (as-of) query: returns only facts filed on or before `asOfDate`,
- * picking the most recently filed value per `periodEnd` to prevent look-ahead bias.
- */
-export async function getFactsAsOf(
+interface PitHistoryQuery {
+  securityId: string;
+  concept: string;
+  asOfDate?: string;
+  duration?: FinancialFactDuration;
+}
+
+export async function listPitFactHistory(
   db: KanonDb,
-  params: {
-    securityId: string;
-    concept: string;
-    asOfDate: string;
-    duration?: FinancialFactDuration;
-  },
+  params: PitHistoryQuery,
 ): Promise<PitFinancialFact[]> {
   const conds = [
     eq(financialFactsTable.securityId, params.securityId),
     eq(financialFactsTable.concept, params.concept),
-    lte(financialFactsTable.filedAt, params.asOfDate),
   ];
+  if (params.asOfDate !== undefined) conds.push(lte(financialFactsTable.filedAt, params.asOfDate));
   if (params.duration) conds.push(eq(financialFactsTable.duration, params.duration));
-  const rows = await db
+  return db
     .select()
     .from(financialFactsTable)
     .where(and(...conds))
-    .orderBy(asc(financialFactsTable.periodEnd), asc(financialFactsTable.filedAt));
+    .orderBy(
+      asc(financialFactsTable.periodEnd),
+      asc(financialFactsTable.filedAt),
+      asc(financialFactsTable.id),
+    );
+}
+
+export async function getFactsAsOf(db: KanonDb, params: PitHistoryQuery & { asOfDate: string }) {
+  const rows = await listPitFactHistory(db, params);
   const latestByPeriod = new Map<string, PitFinancialFact>();
   for (const row of rows) {
-    latestByPeriod.set(row.periodEnd, row);
+    latestByPeriod.set(`${row.periodEnd}|${row.periodStart ?? ""}|${row.duration}`, row);
   }
   return [...latestByPeriod.values()];
 }

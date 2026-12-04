@@ -96,14 +96,22 @@ function computePeerMultipleRange(
   secSnapshot: SecSnapshot | null,
   peers: readonly IndustryPeerRow[],
 ): PeerMultipleRange | null {
-  const peerPes = peers
-    .map((p) => p.forwardPe)
-    .filter((v): v is number => typeof v === "number" && Number.isFinite(v) && v > 0)
+  const validPos = (v: number | null | undefined): v is number =>
+    typeof v === "number" && Number.isFinite(v) && v > 0;
+  const trailingPes = peers
+    .map((p) => p.trailingPe)
+    .filter(validPos)
     .sort((a, b) => a - b);
+  const forwardPes = peers
+    .map((p) => p.forwardPe)
+    .filter(validPos)
+    .sort((a, b) => a - b);
+  const useTrailing = trailingPes.length >= 2;
+  const peerPes = useTrailing ? trailingPes : forwardPes;
   if (peerPes.length < 2) return null;
   const latest = secSnapshot?.annuals[secSnapshot.annuals.length - 1];
   const currentPe =
-    latest?.dilutedEps && latest.dilutedEps > 0 && currentPrice > 0
+    useTrailing && latest?.dilutedEps && latest.dilutedEps > 0 && currentPrice > 0
       ? roundTo(currentPrice / latest.dilutedEps, 1)
       : null;
   return {
@@ -119,23 +127,31 @@ function computePeerMultipleRange(
 function resolvePeerMultiples(
   livePrice: number | null,
   cachedSnap: SecSnapshot | null | undefined,
-  fallbackPe: number | null,
 ) {
   const latest = cachedSnap?.annuals[cachedSnap.annuals.length - 1];
-  const marketCapB =
-    livePrice && latest?.dilutedShares
-      ? roundTo((livePrice * latest.dilutedShares) / 1e9, 1)
+  const marketCap =
+    livePrice && latest?.dilutedShares && latest.dilutedShares > 0
+      ? livePrice * latest.dilutedShares
       : null;
+  const marketCapB = marketCap !== null ? roundTo(marketCap / 1e9, 1) : null;
   const trailingEps = latest?.dilutedEps && latest.dilutedEps > 0 ? latest.dilutedEps : null;
-  const trailingPe = livePrice && trailingEps ? roundTo(livePrice / trailingEps, 1) : fallbackPe;
-  return { marketCapB, forwardPe: trailingPe };
+  const trailingPe = livePrice && trailingEps ? roundTo(livePrice / trailingEps, 1) : null;
+  const evFcf =
+    marketCap !== null &&
+    latest?.cashAndEquiv != null &&
+    latest.totalDebt != null &&
+    latest.freeCashFlow != null &&
+    latest.freeCashFlow > 0
+      ? roundTo((marketCap + latest.totalDebt - latest.cashAndEquiv) / latest.freeCashFlow, 1)
+      : null;
+  return { marketCapB, trailingPe, evFcf };
 }
 
 function resolvePeerSource(
-  livePrice: number | null,
+  multiples: ReturnType<typeof resolvePeerMultiples>,
   cachedSnap: SecSnapshot | null | undefined,
 ): IndustryPeerRow["source"] {
-  if (livePrice) return "live-market";
+  if (multiples.trailingPe !== null || multiples.evFcf !== null) return "live-market";
   return cachedSnap ? "sec-cached" : "curated-reference";
 }
 
@@ -149,24 +165,20 @@ function buildPeerRow(
   const forensics = cachedSnap
     ? analyzeSecForensics(cachedSnap.annuals, cachedSnap.quarterlies)
     : null;
-  const growth = quality?.revenueCagrPct ?? ref?.revenueGrowthPct ?? null;
-  const { marketCapB, forwardPe } = resolvePeerMultiples(
-    livePrice,
-    cachedSnap,
-    ref?.forwardPe ?? null,
-  );
+  const reference = cachedSnap ? undefined : ref;
+  const multiples = resolvePeerMultiples(livePrice, cachedSnap);
   return {
     ticker: peerTicker,
     companyName: cachedSnap?.entityName ?? ref?.companyName ?? peerTicker,
     sector: ref?.sector ?? "行业可比",
     price: livePrice,
-    marketCapB,
-    revenueGrowthPct: growth,
-    grossMarginPct: quality?.latestGrossMarginPct ?? ref?.grossMarginPct ?? null,
-    roicPct: forensics?.roicPct ?? ref?.roicPct ?? null,
-    forwardPe,
-    evFcf: ref?.evFcf ?? null,
-    source: resolvePeerSource(livePrice, cachedSnap),
+    ...multiples,
+    revenueGrowthPct: quality?.revenueCagrPct ?? reference?.revenueGrowthPct ?? null,
+    grossMarginPct: quality?.latestGrossMarginPct ?? reference?.grossMarginPct ?? null,
+    roicPct: forensics?.roicPct ?? reference?.roicPct ?? null,
+    forwardPe: reference?.forwardPe ?? null,
+    evFcf: multiples.evFcf ?? reference?.evFcf ?? null,
+    source: resolvePeerSource(multiples, cachedSnap),
   };
 }
 

@@ -43,18 +43,29 @@ export function buildStarterValuation(
   latestSecEps?: number,
   priceHistory?: ReadonlyArray<{ label: string; price: number }>,
 ) {
-  const trailingEps = latestSecEps && latestSecEps > 0 ? latestSecEps : roundTo(price / 22, 2);
-  const rawPe = Math.min(35, Math.max(12, Math.round(price / trailingEps)));
-  const basePe = Math.min(32, Math.max(14, rawPe));
+  const trailingEps = latestSecEps && latestSecEps > 0 ? latestSecEps : null;
+  const basePe =
+    trailingEps === null ? 20 : Math.min(32, Math.max(14, Math.round(price / trailingEps)));
+  const neutralStarterEps = roundTo(Math.max(0.1, price / basePe), 2);
+  const bearEps =
+    trailingEps === null
+      ? roundTo(Math.max(0.05, neutralStarterEps * 0.8), 2)
+      : roundTo(Math.max(0.05, trailingEps * 0.9), 2);
+  const baseEps =
+    trailingEps === null ? neutralStarterEps : roundTo(Math.max(0.08, trailingEps * 1.38), 2);
+  const bullEps =
+    trailingEps === null
+      ? roundTo(Math.max(0.12, neutralStarterEps * 1.25), 2)
+      : roundTo(Math.max(0.12, trailingEps * 1.8), 2);
   return {
     thesisId,
-    bearEps: roundTo(Math.max(0.05, trailingEps * 0.9), 2),
+    bearEps,
     bearPe: Math.max(10, basePe - 5),
     bearProb: 0.25,
-    baseEps: roundTo(Math.max(0.08, trailingEps * 1.38), 2),
+    baseEps,
     basePe,
     baseProb: 0.5,
-    bullEps: roundTo(Math.max(0.12, trailingEps * 1.8), 2),
+    bullEps,
     bullPe: Math.min(42, basePe + 5),
     bullProb: 0.25,
     priceHistory:
