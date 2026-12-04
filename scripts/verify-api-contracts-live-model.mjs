@@ -19,12 +19,24 @@ function postModel(fetchJson, id, cookie, modelKind = "live_model", outputs = {}
 }
 
 async function verifyLiveSnapshots(fetchJson, id, cookie) {
+  const csrfBlocked = await fetchJson(
+    `/api/theses/${id}/model-versions`,
+    {
+      method: "POST",
+      headers: { Origin: "https://evil.example" },
+      body: JSON.stringify({ modelKind: "live_model", liveInputs }),
+    },
+    cookie,
+  );
+  assert.equal(csrfBlocked.status, 403);
+
   const live = await postModel(fetchJson, id, cookie, "live_model", { fairValuePerShare: 999999 });
   assert.equal(live.status, 201, JSON.stringify(live.data));
   const { version } = live.data;
   assert.equal(version.versionNum, 2);
   assert.equal(version.outputs.serverRecomputed, true);
   assert.equal(version.outputs.formulaVersion, "live-model/1");
+  assert.equal(version.outputs.currency, "USD");
   assert.notEqual(version.outputs.fairValuePerShare, 999999);
   assert.ok(version.outputs.fairValuePerShare > 0);
   assert.ok(version.outputs.weightedTargetPrice > 0);
@@ -64,16 +76,22 @@ async function verifyBlockedTemplate(fetchJson, cookie, ticker, sectorTag, code)
   }
 }
 
-async function verifyWorkbookExport(base, id, versionId, cookieA, cookieB) {
+async function verifyWorkbookExport(base, createdId, id, versionId, cookieA, cookieB) {
   const url = `${base}/api/export/thesis/${id}?format=xlsx`;
+  const specificUrl = `${url}&versionId=${encodeURIComponent(versionId)}`;
+  const crossThesisUrl = `${base}/api/export/thesis/${createdId}?format=xlsx&versionId=${encodeURIComponent(versionId)}`;
   const headers = { Cookie: cookieA };
-  const [latest, specific, other, anonymous] = await Promise.all([
+  const [latest, specific, crossThesis, otherLatest, otherVersion, anonymous] = await Promise.all([
     fetch(url, { headers }),
-    fetch(`${url}&versionId=${encodeURIComponent(versionId)}`, { headers }),
+    fetch(specificUrl, { headers }),
+    fetch(crossThesisUrl, { headers }),
     fetch(url, { headers: { Cookie: cookieB } }),
+    fetch(specificUrl, { headers: { Cookie: cookieB } }),
     fetch(url),
   ]);
-  assert.equal(other.status, 404);
+  assert.equal(crossThesis.status, 404);
+  assert.equal(otherLatest.status, 404);
+  assert.equal(otherVersion.status, 404);
   assert.equal(anonymous.status, 401);
   assert.equal(
     latest.headers.get("content-type"),
@@ -83,6 +101,7 @@ async function verifyWorkbookExport(base, id, versionId, cookieA, cookieB) {
   assert.match(latest.headers.get("content-disposition") ?? "", /\.xlsx/);
   for (const response of [latest, specific]) {
     assert.equal(response.status, 200);
+    assert.equal(response.headers.get("x-content-type-options"), "nosniff");
     const bytes = new Uint8Array(await response.arrayBuffer());
     assert.deepEqual([...bytes.subarray(0, 4)], [0x50, 0x4b, 0x03, 0x04]);
     assert.ok(bytes.length > 2000);
@@ -90,21 +109,26 @@ async function verifyWorkbookExport(base, id, versionId, cookieA, cookieB) {
 }
 
 export async function verifyLiveModelAndXlsx(ctx, createdId, nvdaId, cookieA, cookieB) {
-  const spoofedLegacy = await ctx.fetchJson(
-    `/api/theses/${nvdaId}/model-versions`,
-    {
-      method: "POST",
-      body: JSON.stringify({
-        label: "Spoofed",
-        modelKind: "fcff_dcf",
-        inputs: { waccPct: 9 },
-        outputs: { fairValuePerShare: 999999, serverRecomputed: true },
-      }),
-    },
-    cookieA,
-  );
-  assert.equal(spoofedLegacy.status, 400);
-  assert.equal(spoofedLegacy.data.code, "SPOOFED_SERVER_FLAG");
+  for (const spoofedOutputs of [
+    { fairValuePerShare: 999999, serverRecomputed: true },
+    { fairValuePerShare: 999999, formulaVersion: "live-model/1" },
+  ]) {
+    const spoofed = await ctx.fetchJson(
+      `/api/theses/${nvdaId}/model-versions`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          label: "Spoofed",
+          modelKind: "fcff_dcf",
+          inputs: { waccPct: 9 },
+          outputs: spoofedOutputs,
+        }),
+      },
+      cookieA,
+    );
+    assert.equal(spoofed.status, 400);
+    assert.equal(spoofed.data.code, "SPOOFED_SERVER_FLAG");
+  }
 
   const versionsBefore = await ctx.fetchJson(`/api/theses/${nvdaId}/model-versions`, {}, cookieA);
   const legacyId = versionsBefore.data.versions.find((v) => v.versionNum === 1)?.id;
@@ -118,7 +142,37 @@ export async function verifyLiveModelAndXlsx(ctx, createdId, nvdaId, cookieA, co
   assert.equal(legacyExport.data.code, "LEGACY_VERSION_NOT_EXPORTABLE");
 
   const versionId = await verifyLiveSnapshots(ctx.fetchJson, nvdaId, cookieA);
-  await verifyWorkbookExport(ctx.BASE, nvdaId, versionId, cookieA, cookieB);
+  await verifyWorkbookExport(ctx.BASE, createdId, nvdaId, versionId, cookieA, cookieB);
+  const beforeThesis = await ctx.fetchJson(`/api/theses/${nvdaId}`, {}, cookieA);
+  const origPrice = beforeThesis.data.thesis.currentPrice;
+  const shiftedPrice = origPrice + 25;
+  try {
+    const patch = await ctx.fetchJson(
+      `/api/theses/${nvdaId}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ step: "price_anchor", currentPrice: shiftedPrice }),
+      },
+      cookieA,
+    );
+    assert.equal(patch.status, 200);
+    const frozenRes = await fetch(
+      `${ctx.BASE}/api/export/thesis/${nvdaId}?format=xlsx&versionId=${encodeURIComponent(versionId)}`,
+      { headers: { Cookie: cookieA } },
+    );
+    assert.equal(frozenRes.status, 200);
+    const frozenText = Buffer.from(await frozenRes.arrayBuffer()).toString("utf8");
+    assert.ok(
+      frozenText.includes(`<c r="B8"><v>${origPrice}</v></c>`),
+      `Expected frozen snapshot price ${origPrice} in historical version XLSX`,
+    );
+  } finally {
+    await ctx.fetchJson(
+      `/api/theses/${nvdaId}`,
+      { method: "PATCH", body: JSON.stringify({ step: "price_anchor", currentPrice: origPrice }) },
+      cookieA,
+    );
+  }
   const missing = await postModel(ctx.fetchJson, createdId, cookieA);
   assert.equal(missing.status, 422);
   assert.equal(missing.data.code, "MISSING_SEC_BASE");

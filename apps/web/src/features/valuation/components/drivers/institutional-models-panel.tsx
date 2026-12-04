@@ -3,14 +3,16 @@
 import type { LiveModelReadyResult } from "@kanon/core";
 import { Button, formatMoney, Input } from "@kanon/ui";
 import { IconBookmark } from "@tabler/icons-react";
-import { useState } from "react";
-import { toast } from "sonner";
 import {
   type InstitutionalModelsPanelProps,
   useInstitutionalModels,
 } from "../../lib/use-institutional-models";
 import { LiveModelVersionsCard } from "../live-model-versions-card";
-import { ImplicitAssumptionsBar, UnifiedValuationBand } from "./valuation-band-strip";
+import {
+  BufferedModelInput,
+  ImplicitAssumptionsBar,
+  UnifiedValuationBand,
+} from "./valuation-band-strip";
 
 type Model = ReturnType<typeof useInstitutionalModels>;
 
@@ -20,57 +22,6 @@ const CORE_FIELDS = [
   ["initialEbitMarginPct", "EBIT 利润率 (%)", 1],
   ["salesToCapitalRatio", "营收/资本效率", 0.2],
 ] as const;
-
-const INVALID_RANGE_MSG = "输入超出合理范围或 WACC 须高于永续增长率 0.5% 以上";
-
-function BufferedNumInput({
-  id,
-  label,
-  step,
-  value,
-  onCommit,
-}: {
-  id: string;
-  label: string;
-  step: number;
-  value: number;
-  onCommit: (next: number) => boolean;
-}) {
-  const [editing, setEditing] = useState(false);
-  const [raw, setRaw] = useState(String(value));
-  const [rejected, setRejected] = useState(false);
-  const displayed = editing ? raw : String(value);
-  return (
-    <label htmlFor={id} className="block space-y-1 text-xs text-ink-secondary">
-      <span>{label}</span>
-      <Input
-        id={id}
-        type="number"
-        step={step}
-        aria-invalid={rejected || undefined}
-        value={displayed}
-        onFocus={() => {
-          setRaw(String(value));
-          setRejected(false);
-          setEditing(true);
-        }}
-        onBlur={() => {
-          if (rejected) toast.error(INVALID_RANGE_MSG);
-          setRejected(false);
-          setEditing(false);
-        }}
-        onChange={(e) => {
-          const text = e.target.value;
-          setRaw(text);
-          const parsed = Number(text);
-          if (text.trim() === "" || !Number.isFinite(parsed)) return setRejected(false);
-          setRejected(!onCommit(parsed));
-        }}
-        className="font-mono tabular-nums"
-      />
-    </label>
-  );
-}
 
 function ProvenanceFields({ m }: { m: Model }) {
   const meta = m.drivers.assumptionMeta.model ?? { owner: "", note: "", updatedAt: "" };
@@ -115,7 +66,7 @@ function ModelFields({ m }: { m: Model }) {
     <>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {CORE_FIELDS.map(([field, label, step]) => (
-          <BufferedNumInput
+          <BufferedModelInput
             key={field}
             id={field}
             label={label}

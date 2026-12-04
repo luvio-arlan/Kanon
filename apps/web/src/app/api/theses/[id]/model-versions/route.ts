@@ -130,7 +130,7 @@ async function parseSaveRequest(request: Request, startedAt: number): Promise<Pa
       ),
     };
   }
-  if (body.outputs.serverRecomputed === true) {
+  if (body.outputs.serverRecomputed === true || "formulaVersion" in body.outputs) {
     return {
       ok: false,
       response: jsonError("非活模型快照不可伪造重算标记。", 400, startedAt, "SPOOFED_SERVER_FLAG"),
@@ -163,7 +163,7 @@ async function saveRecomputedLiveVersion(params: {
     ticker: thesis.ticker,
     companyName: thesis.companyName,
     sectorTag: thesis.sectorTag,
-    currency: secSnapshot?.reportingCurrency ?? "USD",
+    currency: "USD",
     currentPrice: thesis.currentPrice,
     horizonYears: thesis.horizonYears,
     annuals: secSnapshot?.annuals ?? [],
@@ -178,7 +178,10 @@ async function saveRecomputedLiveVersion(params: {
     userId,
     label: body.label || `${thesis.ticker} 活模型 (${model.drivers.waccPct}% WACC)`,
     modelKind: body.modelKind,
-    inputs: buildServerInputs(model),
+    inputs: {
+      ...buildServerInputs(model),
+      reportingCurrency: secSnapshot?.reportingCurrency ?? "USD",
+    },
     outputs: buildServerOutputs(model),
     notes: body.notes,
   });

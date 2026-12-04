@@ -10,11 +10,13 @@ import {
 import { formatMoney } from "@kanon/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { kanonDownloadFile } from "@/shared/lib/kanon-fetch";
 import {
   computeValuationBandMetrics,
   extractLiveInputsFromVersion,
   type LiveModelLocalDraft,
   readLiveModelDraft,
+  stampDriverProvenance,
   writeLiveModelDraft,
 } from "./live-model-draft";
 import {
@@ -60,20 +62,34 @@ function resolveDefaultWacc(annuals: readonly SecAnnualFinancial[], currentPrice
 
 const detached = { activeVersionId: null, activeVersionNum: null, reopenedServerFairValue: null };
 
+function buildReopenedDraft(version: SavedModelVersion): LiveModelLocalDraft | null {
+  const drivers = extractLiveInputsFromVersion(version);
+  if (!drivers) return null;
+  const fv = version.outputs.fairValuePerShare;
+  return {
+    drivers,
+    hasUnsavedDraft: false,
+    activeVersionId: version.id,
+    activeVersionNum: version.versionNum,
+    reopenedServerFairValue: typeof fv === "number" ? fv : null,
+  };
+}
+
 function useModelArchive(thesisId: string) {
   const [draft, setDraft] = useState<LiveModelLocalDraft | null>(null);
   const [versions, setVersions] = useState<SavedModelVersion[]>([]);
   const revision = useRef(0);
   const listRevision = useRef(0);
+  const mountToken = useRef(0);
   useEffect(() => {
-    let current = true;
+    const token = ++mountToken.current;
     setDraft(readLiveModelDraft(thesisId));
     const initial = listRevision.current;
     void apiListModelVersions(thesisId).then((rows) => {
-      if (current && initial === listRevision.current) setVersions(rows);
+      if (mountToken.current === token && initial === listRevision.current) setVersions(rows);
     });
     return () => {
-      current = false;
+      mountToken.current++;
       revision.current++;
     };
   }, [thesisId]);
@@ -87,19 +103,39 @@ function useModelArchive(thesisId: string) {
       toast.error("本地草稿未保存");
     }
   }
-  function reopenVersion(version: SavedModelVersion) {
-    const drivers = extractLiveInputsFromVersion(version);
-    if (!drivers) return;
-    const fv = version.outputs.fairValuePerShare;
-    persist({
-      drivers,
-      hasUnsavedDraft: false,
-      activeVersionId: version.id,
-      activeVersionNum: version.versionNum,
-      reopenedServerFairValue: typeof fv === "number" ? fv : null,
-    });
+  const reopenVersion = (version: SavedModelVersion) => {
+    const next = buildReopenedDraft(version);
+    if (next) persist(next);
+  };
+  return {
+    draft,
+    versions,
+    setVersions,
+    revision,
+    listRevision,
+    mountToken,
+    persist,
+    reopenVersion,
+  };
+}
+
+async function applySavedSnapshot(
+  p: InstitutionalModelsPanelProps,
+  archive: ReturnType<typeof useModelArchive>,
+  version: SavedModelVersion,
+  token: number,
+  initial: number,
+) {
+  if (archive.revision.current === initial) archive.reopenVersion(version);
+  const fv = version.outputs.fairValuePerShare;
+  toast.success(
+    typeof fv === "number" ? `已保存快照 · 公允价 ${formatMoney(fv, p.currency)}` : "已保存快照",
+  );
+  const listToken = ++archive.listRevision.current;
+  const rows = await apiListModelVersions(p.thesisId);
+  if (archive.mountToken.current === token && archive.listRevision.current === listToken) {
+    archive.setVersions(rows);
   }
-  return { draft, versions, setVersions, revision, listRevision, persist, reopenVersion };
 }
 
 function useSnapshot(
@@ -111,37 +147,22 @@ function useSnapshot(
   async function snapshot() {
     if (saving) return;
     setSaving(true);
-    await p.onFlushValuationDraft?.();
+    const token = archive.mountToken.current;
     const initial = archive.revision.current;
-    const stampedDrivers: LiveModelDriverInputs = {
-      ...drivers,
-      assumptionMeta: {
-        ...drivers.assumptionMeta,
-        model: {
-          owner: "",
-          note: "",
-          ...drivers.assumptionMeta.model,
-          updatedAt: new Date().toISOString(),
-        },
-      },
-    };
-    const res = await apiSaveModelVersion(p.thesisId, {
-      label: `${p.ticker} DCF · ${drivers.waccPct}% WACC`,
-      modelKind: "live_model",
-      liveInputs: stampedDrivers,
-    });
-    if (!res.ok) {
-      setSaving(false);
-      return void toast.error(res.error);
+    try {
+      await p.onFlushValuationDraft?.();
+      if (archive.mountToken.current !== token) return;
+      const res = await apiSaveModelVersion(p.thesisId, {
+        label: `${p.ticker} DCF · ${drivers.waccPct}% WACC`,
+        modelKind: "live_model",
+        liveInputs: stampDriverProvenance(drivers),
+      });
+      if (archive.mountToken.current !== token) return;
+      if (!res.ok) return void toast.error(res.error);
+      await applySavedSnapshot(p, archive, res.version, token, initial);
+    } finally {
+      if (archive.mountToken.current === token) setSaving(false);
     }
-    if (archive.revision.current === initial) archive.reopenVersion(res.version);
-    const fv = res.version.outputs.fairValuePerShare;
-    toast.success(
-      typeof fv === "number" ? `已保存快照 · 公允价 ${formatMoney(fv, p.currency)}` : "已保存快照",
-    );
-    archive.listRevision.current++;
-    archive.setVersions(await apiListModelVersions(p.thesisId));
-    setSaving(false);
   }
   return { saving, snapshot };
 }
@@ -178,7 +199,7 @@ function useModelCalculation(p: InstitutionalModelsPanelProps, draft: LiveModelL
 }
 
 export function useInstitutionalModels(p: InstitutionalModelsPanelProps) {
-  const { thesisId } = p;
+  const { thesisId, ticker } = p;
   const archive = useModelArchive(thesisId);
   const { drivers, liveModel, band } = useModelCalculation(p, archive.draft);
   const draft = archive.draft ?? { ...detached, drivers, hasUnsavedDraft: false };
@@ -197,10 +218,15 @@ export function useInstitutionalModels(p: InstitutionalModelsPanelProps) {
     archive.persist({ ...detached, drivers: next, hasUnsavedDraft: true });
     return true;
   }
-  const exportXlsx = (versionId?: string) =>
-    window.location.assign(
-      `/api/export/thesis/${thesisId}?format=xlsx${versionId ? `&versionId=${encodeURIComponent(versionId)}` : ""}`,
+  async function exportXlsx(versionId?: string) {
+    const suffix = versionId ? `&versionId=${encodeURIComponent(versionId)}` : "";
+    const slug = ticker.toLowerCase().replace(/[^a-z0-9]/g, "") || "thesis";
+    const res = await kanonDownloadFile(
+      `/api/export/thesis/${thesisId}?format=xlsx${suffix}`,
+      `kanon-${slug}-live-model.xlsx`,
     );
+    if (!res.ok) toast.error(res.error);
+  }
   const reopenParityOk =
     liveModel.status === "ready" &&
     draft.reopenedServerFairValue !== null &&

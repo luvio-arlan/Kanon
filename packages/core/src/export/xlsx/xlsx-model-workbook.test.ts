@@ -314,3 +314,15 @@ it("neutralizes spreadsheet formula injection in untrusted text cells", () => {
   expect(sheet1).toContain(`'=HYPERLINK(&quot;https://evil.example&quot;)`);
   expect(sheet1).toContain(`'+cmd|' /C calc'!A0`);
 });
+
+it("clamps EBIT margin interpolation to terminal margin if B22/B23 are lowered in Excel", () => {
+  const parts = workbook(model(false));
+  const path = "xl/worksheets/sheet1.xml";
+  let xml = parts.get(path) ?? "";
+  for (const [ref, v] of Object.entries({ B22: 2, B23: 2 }))
+    xml = xml.replace(new RegExp(`(<c r="${ref}"><v>)[^<]+`), `$1${v}`);
+  parts.set(path, xml);
+  const read = calculator(parse(parts));
+  // Year 10 (column L) must clamp at terminal EBIT margin (32%), never overshoot past 32%
+  expect(read(`${names[1]}!L5`)).toBeCloseTo(32, 6);
+});

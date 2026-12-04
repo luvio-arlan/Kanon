@@ -116,3 +116,49 @@ export async function kanonFetch<T>(
     timeout.clear();
   }
 }
+
+function extractDownloadFilename(disposition: string | null, fallback: string): string {
+  const match = disposition?.match(/filename="([^"]+)"/i);
+  return match?.[1]?.trim() || fallback;
+}
+
+function triggerBlobDownload(blob: Blob, filename: string) {
+  const objectUrl = URL.createObjectURL(blob);
+  try {
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+export async function kanonDownloadFile(
+  url: string,
+  fallbackFilename: string,
+): Promise<{ ok: true } | { ok: false; error: string; status: number }> {
+  try {
+    const res = await fetch(url, { credentials: "same-origin" });
+    if (!res.ok) {
+      const rawJson: unknown = await res.json().catch(() => null);
+      const parsed = ApiErrorResponseSchema.safeParse(rawJson);
+      return {
+        ok: false,
+        error: parsed.success ? parsed.data.error : "文件导出失败，请重试",
+        status: res.status,
+      };
+    }
+    const blob = await res.blob();
+    const filename = extractDownloadFilename(
+      res.headers.get("content-disposition"),
+      fallbackFilename,
+    );
+    triggerBlobDownload(blob, filename);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "文件导出失败", status: 0 };
+  }
+}

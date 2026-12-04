@@ -21,49 +21,55 @@ const IMPLICIT_FIELDS = [
   ["exitMultiple", "退出 EV/NOPAT", "1"],
 ] as const;
 
-function BufferedImplicitInput({
-  id,
-  label,
-  step,
-  value,
-  onCommit,
-}: {
+const INVALID_VALUE_MSG = "输入为空或超出范围（WACC 须高于永续增长率 0.5% 以上），已恢复原值";
+
+interface BufferedModelInputProps {
   id: string;
   label: string;
-  step: string;
+  step: number | string;
   value: number;
+  labelClassName?: string;
   onCommit: (next: number) => boolean;
-}) {
+}
+
+export function BufferedModelInput(p: BufferedModelInputProps) {
   const [editing, setEditing] = useState(false);
-  const [raw, setRaw] = useState(String(value));
-  const [rejected, setRejected] = useState(false);
-  const displayed = editing ? raw : String(value);
+  const [lastProp, setLastProp] = useState(p.value);
+  const [raw, setRaw] = useState(String(p.value));
+  const [dirtyInvalid, setDirtyInvalid] = useState(false);
+
+  if (p.value !== lastProp) {
+    setLastProp(p.value);
+    setRaw(String(p.value));
+    setDirtyInvalid(false);
+    setEditing(false);
+  }
+  const handleChange = (text: string) => {
+    setRaw(text);
+    const parsed = Number(text);
+    if (text.trim() === "" || !Number.isFinite(parsed)) return setDirtyInvalid(true);
+    setDirtyInvalid(!p.onCommit(parsed));
+  };
   return (
-    <label htmlFor={id} className="block space-y-1">
-      <span className="text-ink-muted">{label}</span>
+    <label htmlFor={p.id} className="block space-y-1 text-xs text-ink-secondary">
+      <span className={p.labelClassName}>{p.label}</span>
       <Input
-        id={id}
+        id={p.id}
         type="number"
-        step={step}
-        aria-invalid={rejected || undefined}
-        value={displayed}
+        step={p.step}
+        aria-invalid={dirtyInvalid || undefined}
+        value={editing ? raw : String(p.value)}
         onFocus={() => {
-          setRaw(String(value));
-          setRejected(false);
+          setRaw(String(p.value));
+          setDirtyInvalid(false);
           setEditing(true);
         }}
         onBlur={() => {
-          if (rejected) toast.error("输入超出合理范围或 WACC 须高于永续增长率 0.5% 以上");
-          setRejected(false);
+          if (dirtyInvalid) toast.error(INVALID_VALUE_MSG);
+          setDirtyInvalid(false);
           setEditing(false);
         }}
-        onChange={(e) => {
-          const text = e.target.value;
-          setRaw(text);
-          const parsed = Number(text);
-          if (text.trim() === "" || !Number.isFinite(parsed)) return setRejected(false);
-          setRejected(!onCommit(parsed));
-        }}
+        onChange={(e) => handleChange(e.target.value)}
         className="font-mono tabular-nums"
       />
     </label>
@@ -80,12 +86,13 @@ function ImplicitFieldsGrid({
   return (
     <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-hairline pt-3 sm:grid-cols-5">
       {IMPLICIT_FIELDS.map(([key, label, step]) => (
-        <BufferedImplicitInput
+        <BufferedModelInput
           key={key}
           id={`implicit-${key}`}
           label={label}
           step={step}
           value={vals[key]}
+          labelClassName="text-ink-muted"
           onCommit={(next) => onChange(key, next)}
         />
       ))}

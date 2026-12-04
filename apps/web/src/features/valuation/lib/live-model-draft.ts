@@ -54,6 +54,21 @@ export function extractLiveInputsFromVersion(
   return parsed.success ? parsed.data : null;
 }
 
+export function stampDriverProvenance(drivers: LiveModelDriverInputs): LiveModelDriverInputs {
+  return {
+    ...drivers,
+    assumptionMeta: {
+      ...drivers.assumptionMeta,
+      model: {
+        owner: "",
+        note: "",
+        ...drivers.assumptionMeta.model,
+        updatedAt: new Date().toISOString(),
+      },
+    },
+  };
+}
+
 export function computeValuationBandMetrics({
   base,
   drivers: d,

@@ -174,7 +174,6 @@ function LateSteps(p: LateStepsProps) {
         key={ctrl.thesis.id}
         thesis={ctrl.thesis}
         secAnnuals={ctrl.secSnapshot?.annuals}
-        reportingCurrency={ctrl.secSnapshot?.reportingCurrency}
         latestSecEps={findLatestSecEps(ctrl.secSnapshot?.annuals)}
         onSyncChange={onSyncChange}
         onGoToSec={() => p.onSelectStep(3)}

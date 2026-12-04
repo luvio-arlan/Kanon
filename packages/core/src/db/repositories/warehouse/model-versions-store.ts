@@ -34,6 +34,7 @@ export async function saveModelVersion(
     notes?: string;
   },
 ): Promise<ModelVersionRecord> {
+  await db.execute(sql`SELECT id FROM theses WHERE id = ${input.thesisId} FOR UPDATE`);
   const [maxRow] = await db
     .select({ maxNum: sql<number>`coalesce(max(${modelVersionsTable.versionNum}), 0)::int` })
     .from(modelVersionsTable)

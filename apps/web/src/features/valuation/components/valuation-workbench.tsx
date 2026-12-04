@@ -7,8 +7,8 @@ import {
   type ThesisDetail,
   type ValuationModelMode,
 } from "@kanon/core";
-import { Button, SegmentedTabs } from "@kanon/ui";
-import { IconAlertTriangle, IconFileSpreadsheet } from "@tabler/icons-react";
+import { SegmentedTabs } from "@kanon/ui";
+import { IconAlertTriangle } from "@tabler/icons-react";
 import { useMemo, useState } from "react";
 import type { AutoSaveStatus } from "@/shared/hooks/use-thesis-step-draft";
 import {
@@ -17,13 +17,13 @@ import {
   type ValuationSavePayload,
 } from "../lib/use-valuation-draft";
 import { type ValuationLens, ValuationLensBody } from "./drivers/valuation-lens-body";
+import { ExportLiveXlsxButton } from "./live-model-versions-card";
 import { LiveOddsBanner } from "./live-odds-banner";
 import { computeStableEpsRange } from "./scenario-cards-grid";
 import { ValuationControlsBar } from "./valuation-controls-bar";
 
 export interface ValuationWorkbenchProps {
   thesis: ThesisDetail;
-  reportingCurrency?: string;
   secAnnuals?: readonly SecAnnualFinancial[];
   latestSecEps?: number | null;
   onSyncChange?: (status: AutoSaveStatus, flush: (() => Promise<void>) | null) => void;
@@ -39,20 +39,16 @@ const VALUATION_LENS_ITEMS: ReadonlyArray<{ id: ValuationLens; label: string }> 
   { id: "benchmarks", label: "同业" },
 ];
 
-function getExportDisabledHint(inapplicableSector: boolean, hasCompleteSecBase: boolean) {
-  if (inapplicableSector) return "当前标的为金融/REIT，标准非金融 FCFF 模板不适用";
-  if (!hasCompleteSecBase) return "缺少 SEC 现金或有息负债基数，暂不可导出活公式 Excel";
-  return undefined;
-}
-
 function ValuationHeaderBar({
   lens,
   onLens,
   thesisId,
+  ticker,
   inapplicableSector,
   hasCompleteSecBase,
 }: {
   thesisId: string;
+  ticker: string;
   inapplicableSector: boolean;
   hasCompleteSecBase: boolean;
   lens: ValuationLens;
@@ -71,16 +67,12 @@ function ValuationHeaderBar({
             onChange={onLens}
             items={VALUATION_LENS_ITEMS}
           />
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={inapplicableSector || !hasCompleteSecBase}
-            title={getExportDisabledHint(inapplicableSector, hasCompleteSecBase)}
-            onClick={() => window.location.assign(`/api/export/thesis/${thesisId}?format=xlsx`)}
-          >
-            <IconFileSpreadsheet size={14} stroke={1.5} />
-            <span>导出活公式 Excel</span>
-          </Button>
+          <ExportLiveXlsxButton
+            thesisId={thesisId}
+            ticker={ticker}
+            inapplicableSector={inapplicableSector}
+            hasCompleteSecBase={hasCompleteSecBase}
+          />
         </div>
       </header>
       {inapplicableSector && (
@@ -163,23 +155,19 @@ function useWorkbench(props: ValuationWorkbenchProps) {
 }
 
 export function ValuationWorkbench(props: ValuationWorkbenchProps) {
-  const {
-    thesis,
-    d,
-    secAnnuals,
-    latestSecEps,
-    lens,
-    setLens,
-    epsRange,
-    expandCeiling,
-    handleModelMode,
-    issues,
-    ...availability
-  } = useWorkbench(props);
+  const wb = useWorkbench(props);
+  const { thesis, d, secAnnuals, latestSecEps, lens, setLens } = wb;
   return (
     <div className="space-y-6">
-      <ValuationHeaderBar lens={lens} onLens={setLens} thesisId={thesis.id} {...availability} />
-      <ValuationIssuesNotice issues={issues} />
+      <ValuationHeaderBar
+        lens={lens}
+        onLens={setLens}
+        thesisId={thesis.id}
+        ticker={thesis.ticker}
+        inapplicableSector={wb.inapplicableSector}
+        hasCompleteSecBase={wb.hasCompleteSecBase}
+      />
+      <ValuationIssuesNotice issues={wb.issues} />
       <LiveOddsBanner thesisId={thesis.id} summary={d.summary} trailingEps={latestSecEps} />
       <ValuationControlsBar
         currentPrice={d.currentPrice}
@@ -194,16 +182,17 @@ export function ValuationWorkbench(props: ValuationWorkbenchProps) {
         onHorizon={(horizonYears) => d.store.setDraft((prev) => ({ ...prev, horizonYears }))}
         onApplyPreset={d.applyPreset}
         onCustomProb={d.applyProbabilities}
-        onModelMode={handleModelMode}
+        onModelMode={wb.handleModelMode}
       />
       <ValuationLensBody
-        {...{ lens, epsRange, secAnnuals, latestSecEps, d }}
+        {...{ lens, secAnnuals, latestSecEps, d }}
+        epsRange={wb.epsRange}
         sectorTag={thesis.sectorTag}
-        currency={props.reportingCurrency ?? "USD"}
+        currency="USD"
         priceAsOf={thesis.updatedAt.slice(0, 10)}
         thesisId={thesis.id}
         ticker={thesis.ticker}
-        onExpandCeiling={expandCeiling}
+        onExpandCeiling={wb.expandCeiling}
         onSwitchToScenarios={() => setLens("scenarios")}
         onGoToSec={props.onGoToSec}
       />

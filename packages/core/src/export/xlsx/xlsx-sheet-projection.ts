@@ -21,7 +21,7 @@ function yearCells(y: FcffProjectionYear, key: Key) {
       y.revenueGrowthPct,
     ),
     f(`${previous}*(1+${c(2)}/100)`, y.revenueB),
-    f(`${s("E")}+(${s("F")}-${s("E")})*${y.year}/(${high}+${fade})`, y.ebitMarginPct),
+    f(`${s("E")}+(${s("F")}-${s("E")})*MIN(1,${y.year}/MAX(1,${high}+${fade}))`, y.ebitMarginPct),
     f(`${c(3)}*${c(4)}/100`, y.ebitB),
     f(`${c(5)}*(1-${a("$B$28")}/100)`, y.nopatB),
     f(`MAX(0,(${c(3)}-${previous})/MAX(0.25,${a("$B$29")}))`, y.reinvestmentB),
