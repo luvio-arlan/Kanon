@@ -12,6 +12,7 @@ import {
   resolveCrossFxRateOnDate,
   type SplitActionInput,
 } from "../performance";
+import { filterActiveReplayTxs } from "../performance/ledger-replay";
 import { roundTo } from "../valuation-scenarios";
 
 export interface LedgerHoldingWeight {
@@ -71,7 +72,7 @@ function resolveTickerFxToBase(params: {
   asOfDate: string;
 }) {
   const out = new Map<string, { currency: CurrencyCode; rate: number | null }>();
-  for (const tx of params.transactions) {
+  for (const tx of filterActiveReplayTxs(params.transactions)) {
     if (tx.action !== "buy") continue;
     const ticker = tx.ticker.trim().toUpperCase();
     const currency = CurrencyCodeSchema.safeParse(

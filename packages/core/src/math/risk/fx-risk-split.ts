@@ -156,6 +156,13 @@ export function convertAlignedReturnsToBase(params: {
   return converted;
 }
 
+function resolveAggregateStatus(available: boolean, insufficient: boolean, ready: boolean) {
+  if (ready) return "ready" as const;
+  return !available && !insufficient
+    ? ("insufficient_coverage" as const)
+    : ("insufficient_history" as const);
+}
+
 export function computeMultiCurrencyRiskSplit(input: RiskInput) {
   const { minDays = 60, maxDays = 252 } = input;
   const holdings = input.holdings.map((h) => ({ ...h, ticker: h.ticker.trim().toUpperCase() }));
@@ -183,10 +190,12 @@ export function computeMultiCurrencyRiskSplit(input: RiskInput) {
     ? baseBlock(input, aligned, included)
     : unavailableRiskBlock(holdings, input.baseCurrency, reason);
   const primary = baseCurrencyRisk.status === "ready" ? baseCurrencyRisk : localSecurityRisk;
+  const ready =
+    available && (localSecurityRisk.status === "ready" || baseCurrencyRisk.status === "ready");
   return {
     ...primary,
-    status: available ? "ready" : insufficient ? "insufficient_history" : "insufficient_coverage",
-    basis: available ? "ledger_daily_cov" : "insufficient_history",
+    status: resolveAggregateStatus(available, insufficient, ready),
+    basis: ready ? ("ledger_daily_cov" as const) : ("insufficient_history" as const),
     baseCurrency: input.baseCurrency,
     cashWeightPct: input.cashWeightPct,
     navCoveragePct,

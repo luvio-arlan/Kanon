@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { PortfolioRiskResponseSchema } from "../../contracts/analytics";
+import * as covarianceModule from "./covariance";
 import { computeMultiCurrencyRiskSplit } from "./fx-risk-split";
 
 const bars = Array.from({ length: 61 }, (_, i) => ({
@@ -94,6 +95,20 @@ describe("multi-currency risk", () => {
         unavailableReason: expect.stringContaining("50%"),
       });
       expect(block.contributions.every((r) => r.mcrPct === null && r.pcrPct === null)).toBe(true);
+    }
+  });
+
+  it("never reports ready status when covariance estimation returns null", () => {
+    const spy = vi.spyOn(covarianceModule, "estimateShrunkCovariance").mockReturnValue(null);
+    try {
+      const risk = PortfolioRiskResponseSchema.parse(computeMultiCurrencyRiskSplit(input));
+      expect(risk.status).toBe("insufficient_history");
+      expect(risk.basis).toBe("insufficient_history");
+      expect(risk.localSecurityRisk.status).toBe("unavailable");
+      expect(risk.baseCurrencyRisk.status).toBe("unavailable");
+      expect(risk.annualizedVolPct).toBeNull();
+    } finally {
+      spy.mockRestore();
     }
   });
 });

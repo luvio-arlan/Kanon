@@ -26,7 +26,7 @@ const input = SubmitVersionedProposalArgsSchema.parse({
     title: "Change valuation",
     kind: "valuation_update",
     rationale: "New earnings",
-    changes: { basePe: 12 },
+    changes: { basePe: 12, bullPe: 20 },
   },
 });
 
@@ -49,10 +49,21 @@ it("stores pending proposals exactly once and rejects stale snapshots", async ()
     expect(created.proposal.status).toBe("pending");
     expect(await live()).toEqual(before);
     expect(await approvals()).toEqual(priorApprovals);
-    expect(await submitVersionedMcpProposal(tx, args)).toMatchObject({
+    expect(
+      await submitVersionedMcpProposal(tx, {
+        ...args,
+        proposal: { ...args.proposal, changes: { bullPe: 20, basePe: 12 } },
+      }),
+    ).toMatchObject({
       kind: "deduplicated",
       proposal: { id: created.proposal.id },
     });
+    expect(
+      await submitVersionedMcpProposal(tx, {
+        ...args,
+        proposal: { ...args.proposal, changes: { basePe: 99, bullPe: 20 } },
+      }),
+    ).toEqual({ kind: "idempotency_conflict", proposalId: created.proposal.id });
     expect(
       await submitVersionedMcpProposal(tx, { ...args, baseSnapshotHash: input.baseSnapshotHash }),
     ).toEqual({ kind: "idempotency_conflict", proposalId: created.proposal.id });

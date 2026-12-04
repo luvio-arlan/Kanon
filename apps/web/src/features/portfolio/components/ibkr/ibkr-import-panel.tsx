@@ -1,7 +1,11 @@
 "use client";
 
 import { Textarea } from "@kanon/ui";
+import { toast } from "sonner";
 import type { LedgerAccountSummary } from "../../lib/portfolio-w2-api";
+
+const MAX_IBKR_FILE_BYTES = 2_000_000;
+
 import { IbkrAccountBar, IbkrCommitControls } from "./ibkr-import-controls";
 import { IbkrCommitSummary, IbkrPreviewSummary, IbkrReverseSection } from "./ibkr-import-results";
 import { useIbkrAccounts, useIbkrWorkflow } from "./use-ibkr-import";
@@ -34,6 +38,15 @@ function IbkrResultsBlock({
   );
 }
 
+function readIbkrFile(file: File | undefined, onText: (text: string) => void) {
+  if (!file) return;
+  if (file.size > MAX_IBKR_FILE_BYTES) {
+    toast.error("文件大小超过 2 MB 上限，请拆分后导入");
+    return;
+  }
+  void file.text().then(onText);
+}
+
 function IbkrImportWorkspace({
   accounts,
   active,
@@ -46,16 +59,13 @@ function IbkrImportWorkspace({
   updateCash: (id: string, cashBalance: number) => void;
 }) {
   const wf = useIbkrWorkflow(active, updateCash);
-  const handleFile = (file: File | undefined) => {
-    if (file) void file.text().then(wf.setPayload);
-  };
   return (
     <div className="space-y-4">
       <IbkrAccountBar
         accounts={accounts}
         active={active}
         onSelect={onSelectAccount}
-        onFileSelected={handleFile}
+        onFileSelected={(file) => readIbkrFile(file, wf.setPayload)}
       />
       <Textarea
         value={wf.payload}

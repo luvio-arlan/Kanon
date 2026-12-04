@@ -3,7 +3,7 @@ import type { McpVersionedProposalPayload } from "../../../contracts/workflow-co
 import { type KanonDb, runInTransaction } from "../../bootstrap";
 import { mcpProposalsTable as proposals } from "../../schema";
 import { assertThesisAccess } from "../thesis/thesis-lookups";
-import { buildServerThesisSnapshot } from "./ic-snapshot-hash";
+import { buildServerThesisSnapshot, canonicalizeJson } from "./ic-snapshot-hash";
 
 interface Submission {
   userId: string;
@@ -14,10 +14,15 @@ interface Submission {
   proposal: McpVersionedProposalPayload;
 }
 
+function sameProposalPayload(existing: unknown, incoming: McpVersionedProposalPayload): boolean {
+  return JSON.stringify(canonicalizeJson(existing)) === JSON.stringify(canonicalizeJson(incoming));
+}
+
 function replay(input: Submission, existing: typeof proposals.$inferSelect) {
   if (
     existing.thesisId === input.thesisId &&
-    existing.baseSnapshotHash === input.baseSnapshotHash
+    existing.baseSnapshotHash === input.baseSnapshotHash &&
+    sameProposalPayload(existing.proposalJson, input.proposal)
   ) {
     return { kind: "deduplicated" as const, proposal: existing };
   }

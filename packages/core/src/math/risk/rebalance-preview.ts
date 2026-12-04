@@ -3,6 +3,7 @@ import type {
   RebalancePreviewResponseSchema,
 } from "../../contracts/analytics/rebalance-contracts";
 import { type CurrencyCode, inferCurrencyFromTicker } from "../../contracts/intel/primitives";
+import { roundTo } from "../valuation-scenarios";
 import { decomposePortfolioRisk } from "./risk-decomposition";
 
 type Response = ReturnType<typeof RebalancePreviewResponseSchema.parse>;
@@ -112,30 +113,28 @@ function contributionDelta(
     };
   });
 }
+function omittedRiskDelta(navCoveragePct: number, reason: string): Response["riskDelta"] {
+  return {
+    status: "omitted",
+    navCoveragePct,
+    reason,
+    beforeVolPct: null,
+    afterVolPct: null,
+    deltaVolPct: null,
+    rows: [],
+  };
+}
 function riskDelta(p: Input, rows: Row[]): Response["riskDelta"] {
   const tickers = p.covarianceTickers,
     covered = new Set(tickers);
   const equity = rows.reduce((s, r) => s + r.afterWeightPct, 0);
   const included = rows.reduce((s, r) => s + (covered.has(r.ticker) ? r.afterWeightPct : 0), 0);
-  const navCoveragePct = p.navCoveragePct;
-  const reason =
-    navCoveragePct < 60
-      ? "调仓前行情覆盖率不足 60%"
-      : !p.covariance
-        ? "历史行情或跨币种汇率协方差不足"
-        : included < 0.6 * equity
-          ? "调仓后权益行情覆盖率不足 60%"
-          : null;
-  if (reason || !p.covariance)
-    return {
-      status: "omitted",
-      navCoveragePct,
-      reason,
-      beforeVolPct: null,
-      afterVolPct: null,
-      deltaVolPct: null,
-      rows: [],
-    };
+  const afterCoveragePct = equity > 1e-6 ? roundTo((included / equity) * 100, 2) : 100;
+  if (p.navCoveragePct < 60) return omittedRiskDelta(p.navCoveragePct, "调仓前行情覆盖率不足 60%");
+  if (!p.covariance) return omittedRiskDelta(p.navCoveragePct, "历史行情或跨币种汇率协方差不足");
+  if (afterCoveragePct < 60)
+    return omittedRiskDelta(afterCoveragePct, "调仓后权益行情覆盖率不足 60%");
+  const navCoveragePct = Math.min(p.navCoveragePct, afterCoveragePct);
   const covariance = p.covariance;
   const decompose = (key: keyof Weights) =>
     decomposePortfolioRisk({

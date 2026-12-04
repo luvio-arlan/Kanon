@@ -175,6 +175,13 @@ export async function verifyWaveW2McpV3({
   assert.equal(deduped.payload.deduplicated, true);
   assert.equal(deduped.payload.proposalId, submitted.payload.proposalId);
 
+  const alteredReplay = await callMcpTool(fetchJson, rwPat, 411, "submit_versioned_proposal", {
+    ...proposalArgs,
+    proposal: { ...proposalArgs.proposal, changes: { basePe: 99 } },
+  });
+  assert.equal(alteredReplay.isError, true);
+  assert.equal(alteredReplay.payload.code, "IDEMPOTENCY_CONFLICT");
+
   // Mutate AVGO so snapshot hash changes -> old baseSnapshotHash must fail with STALE_SNAPSHOT
   const mutated = await fetchJson(
     `/api/theses/${createdId}`,

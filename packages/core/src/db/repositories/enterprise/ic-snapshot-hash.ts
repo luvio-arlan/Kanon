@@ -64,7 +64,7 @@ async function loadThesisEvidenceParts(db: KanonDb, thesisId: string) {
   };
 }
 
-function canonicalizeJson(value: unknown): unknown {
+export function canonicalizeJson(value: unknown): unknown {
   if (value instanceof Date) return value.toISOString();
   if (Array.isArray(value)) return value.map(canonicalizeJson);
   if (value === null || typeof value !== "object") return value;

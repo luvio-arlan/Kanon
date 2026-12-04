@@ -24,7 +24,7 @@ export const IbkrImportRequestSchema = z.discriminatedUnion("op", [
     op: z.literal("reverse_batch"),
     accountId,
     importBatchId: accountId,
-    note: z.string().optional(),
+    note: z.string().trim().max(500).optional(),
   }),
 ]);
 export const IbkrParsedTxSchema = z.object({

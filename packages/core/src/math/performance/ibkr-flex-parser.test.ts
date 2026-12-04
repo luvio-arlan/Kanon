@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { IbkrImportRequestSchema } from "../../contracts/analytics/ibkr-contracts";
 import { parseIbkrFlexReport, reconcileIbkrImport } from "./ibkr-flex-parser";
 
 const csv =
@@ -88,4 +89,23 @@ it("handles CurrencyPrimary=BASE_SUMMARY, zero-amount cash rows, withholding tax
   });
   expect(report.reconciled).toBe(true);
   expect(report.discrepancies).toEqual([]);
+});
+
+it("bounds reverse_batch note length and trims whitespace", () => {
+  expect(
+    IbkrImportRequestSchema.safeParse({
+      op: "reverse_batch",
+      accountId: "acct-1",
+      importBatchId: "ibkr_batch_1",
+      note: "x".repeat(501),
+    }).success,
+  ).toBe(false);
+  expect(
+    IbkrImportRequestSchema.parse({
+      op: "reverse_batch",
+      accountId: "acct-1",
+      importBatchId: "ibkr_batch_1",
+      note: "  reversing mismatched batch  ",
+    }),
+  ).toMatchObject({ note: "reversing mismatched batch" });
 });

@@ -32,7 +32,21 @@ it("computes covered risk and omits it when a new name lacks history", () => {
   expect(result.cashBuffer.afterAmount).toBe(30);
   expect(
     computeRebalancePreview({ ...input, covarianceTickers: ["A"], covariance: [[0.01]] }).riskDelta,
-  ).toMatchObject({ status: "omitted", rows: [], afterVolPct: null });
+  ).toMatchObject({
+    status: "omitted",
+    navCoveragePct: 57.14,
+    reason: "调仓后权益行情覆盖率不足 60%",
+    rows: [],
+    afterVolPct: null,
+  });
+  expect(
+    computeRebalancePreview({ ...input, covarianceTickers: [], covariance: null }).riskDelta,
+  ).toMatchObject({
+    status: "omitted",
+    navCoveragePct: 100,
+    reason: "历史行情或跨币种汇率协方差不足",
+    rows: [],
+  });
 });
 it("blocks shorting and flags unfunded adds", () => {
   const result = computeRebalancePreview({

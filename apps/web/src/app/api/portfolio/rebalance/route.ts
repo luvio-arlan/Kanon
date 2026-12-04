@@ -17,7 +17,7 @@ import {
   LedgerPolicyError,
   listTheses,
   loadPortfolioAnalyticsContext,
-  loadUnadjustedMarketDataForTickers,
+  loadRebalanceMarketAndFxSupplement,
   type PortfolioAnalyticsContext,
 } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
@@ -88,13 +88,14 @@ async function ledgerPreview(
     sectorTag: sectors.get(h.ticker) ?? "未分类",
   }));
   const tickers = [...new Set([...holdings, ...trades].map((h) => h.ticker))];
-  const missing = tickers.filter((t) => !ctx.market.barsByTicker.has(t));
-  const extra = missing.length ? await loadUnadjustedMarketDataForTickers(tx, missing, from) : null;
-  const barsByTicker = new Map([...ctx.market.barsByTicker, ...(extra?.barsByTicker ?? [])]);
-  const dividendsByTicker = new Map([
-    ...ctx.market.dividendsByTicker,
-    ...(extra?.dividendsByTicker ?? []),
-  ]);
+  const currencyByTicker = buildCurrencyMap(holdings, trades);
+  const { barsByTicker, dividendsByTicker, fxRatesByCurrency } =
+    await loadRebalanceMarketAndFxSupplement(tx, {
+      ctx,
+      tickers,
+      currencies: [ctx.baseCurrency, ...currencyByTicker.values()],
+      fromDate: from,
+    });
   const aligned = buildAlignedDailyReturns({ tickers, barsByTicker, dividendsByTicker });
   const covered = new Set(aligned.includedTickers);
   const equity = holdings.reduce((s, h) => s + h.marketValue, 0);
@@ -103,10 +104,10 @@ async function ledgerPreview(
     .reduce((s, h) => s + h.marketValue, 0);
   const cov = buildBaseCovariance({
     aligned,
-    currencyByTicker: buildCurrencyMap(holdings, trades),
+    currencyByTicker,
     baseCurrency: ctx.baseCurrency,
     barsByTicker,
-    fxRatesByCurrency: ctx.fxRatesByCurrency,
+    fxRatesByCurrency,
   });
   return computeRebalancePreview({
     ...weights,
