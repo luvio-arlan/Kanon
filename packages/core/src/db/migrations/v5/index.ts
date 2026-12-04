@@ -1,0 +1,28 @@
+import { KANON_WAVE_W1_INTAKE_SQL } from "./0044-wave-w1-intake";
+import { KANON_WAVE_W1_EARNINGS_DELTA_SQL } from "./0045-wave-w1-earnings-delta";
+import { KANON_WAVE_W2_IBKR_AND_MCP_SQL } from "./0046-wave-w2-ibkr-and-mcp";
+
+export const KANON_V5_MIGRATIONS: ReadonlyArray<{
+  id: string;
+  description: string;
+  sql: string;
+}> = [
+  {
+    id: "0044_wave_w1_intake",
+    description:
+      "Wave W1-A Verifiable Document Intake: intake_documents and intake_candidates with thesis-child RLS (42/42)",
+    sql: KANON_WAVE_W1_INTAKE_SQL,
+  },
+  {
+    id: "0045_wave_w1_earnings_delta",
+    description:
+      "Wave W1-C expand-only earnings_deltas change order table with multi-stage uniqueness, sign idempotency, and thesis-child RLS (43/43)",
+    sql: KANON_WAVE_W1_EARNINGS_DELTA_SQL,
+  },
+  {
+    id: "0046_wave_w2_ibkr_and_mcp",
+    description:
+      "Wave W2-A/B expand-only ledger entry provenance and tenant-scoped MCP proposals with RLS (44/44)",
+    sql: KANON_WAVE_W2_IBKR_AND_MCP_SQL,
+  },
+];

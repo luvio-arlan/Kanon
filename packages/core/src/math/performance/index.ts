@@ -2,6 +2,7 @@ export * from "./benchmark-tr";
 export * from "./dividend-audit";
 export * from "./drawdown";
 export { type DailyFxRatePoint, resolveCrossFxRateOnDate } from "./fx-attribution";
+export * from "./ibkr-flex-parser";
 export {
   type LedgerReplayFailure,
   type LedgerReplayResult,

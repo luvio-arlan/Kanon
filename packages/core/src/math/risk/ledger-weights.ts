@@ -1,4 +1,8 @@
-import { type CurrencyCode, inferCurrencyFromTicker } from "../../contracts/intel/primitives";
+import {
+  type CurrencyCode,
+  CurrencyCodeSchema,
+  inferCurrencyFromTicker,
+} from "../../contracts/intel/primitives";
 import {
   type DailyFxRatePoint,
   normalizeTransactionsToSplitBasis,
@@ -8,9 +12,11 @@ import {
   resolveCrossFxRateOnDate,
   type SplitActionInput,
 } from "../performance";
+import { filterActiveReplayTxs } from "../performance/ledger-replay";
 import { roundTo } from "../valuation-scenarios";
 
 export interface LedgerHoldingWeight {
+  tradeCurrency: CurrencyCode;
   ticker: string;
   shares: number;
   marketValue: number;
@@ -29,7 +35,7 @@ export interface LedgerPortfolioWeights {
 function aggregateOpenLots(
   openLots: readonly ReplayedLot[],
   latestCloseByTicker: ReadonlyMap<string, number>,
-  fxToBaseByTicker: ReadonlyMap<string, number | null>,
+  fxToBaseByTicker: ReadonlyMap<string, { currency: CurrencyCode; rate: number | null }>,
 ) {
   const byTicker = new Map<string, { shares: number; costValue: number }>();
   for (const lot of openLots) {
@@ -41,20 +47,20 @@ function aggregateOpenLots(
   }
   const missingPriceTickers: string[] = [];
   const fxMissingTickers: string[] = [];
-  const rawHoldings: Array<{ ticker: string; shares: number; marketValue: number }> = [];
+  const rawHoldings: Omit<LedgerHoldingWeight, "weightPct">[] = [];
   let equityValue = 0;
   for (const [ticker, pos] of byTicker) {
     if (pos.shares <= 1e-6) continue;
     const fx = fxToBaseByTicker.get(ticker);
-    if (fx === null || fx === undefined || !(fx > 0)) {
+    if (!fx?.rate || !(fx.rate > 0)) {
       fxMissingTickers.push(ticker);
       continue;
     }
     const latestClose = latestCloseByTicker.get(ticker);
-    const mv = latestClose !== undefined ? pos.shares * latestClose * fx : pos.costValue;
+    const mv = latestClose !== undefined ? pos.shares * latestClose * fx.rate : pos.costValue;
     if (latestClose === undefined) missingPriceTickers.push(ticker);
     equityValue += mv;
-    rawHoldings.push({ ticker, shares: pos.shares, marketValue: mv });
+    rawHoldings.push({ ticker, shares: pos.shares, marketValue: mv, tradeCurrency: fx.currency });
   }
   return { rawHoldings, equityValue, missingPriceTickers, fxMissingTickers };
 }
@@ -64,23 +70,25 @@ function resolveTickerFxToBase(params: {
   baseCurrency: CurrencyCode;
   fxRatesByCurrency: ReadonlyMap<string, readonly DailyFxRatePoint[]>;
   asOfDate: string;
-}): Map<string, number | null> {
-  const out = new Map<string, number | null>();
-  for (const tx of params.transactions) {
+}) {
+  const out = new Map<string, { currency: CurrencyCode; rate: number | null }>();
+  for (const tx of filterActiveReplayTxs(params.transactions)) {
     if (tx.action !== "buy") continue;
     const ticker = tx.ticker.trim().toUpperCase();
-    const currency = tx.tradeCurrency ?? inferCurrencyFromTicker(ticker);
-    out.set(
-      ticker,
-      currency
-        ? resolveCrossFxRateOnDate(
-            currency,
-            params.baseCurrency,
-            params.asOfDate,
-            params.fxRatesByCurrency,
-          )
-        : null,
+    const currency = CurrencyCodeSchema.safeParse(
+      tx.tradeCurrency ?? inferCurrencyFromTicker(ticker),
     );
+    if (!currency.success) {
+      out.delete(ticker);
+      continue;
+    }
+    const rate = resolveCrossFxRateOnDate(
+      currency.data,
+      params.baseCurrency,
+      params.asOfDate,
+      params.fxRatesByCurrency,
+    );
+    out.set(ticker, { currency: currency.data, rate });
   }
   return out;
 }
@@ -142,6 +150,7 @@ function toWeights(
   const holdings = agg.rawHoldings
     .map((h) => ({
       ticker: h.ticker,
+      tradeCurrency: h.tradeCurrency,
       shares: roundTo(h.shares, 6),
       marketValue: roundTo(h.marketValue, 2),
       weightPct: roundTo((h.marketValue / totalNav) * 100, 4),

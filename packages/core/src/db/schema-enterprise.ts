@@ -11,6 +11,7 @@ import {
 } from "drizzle-orm/pg-core";
 import {
   kanonAuditLogPolicies,
+  kanonMcpProposalsPolicies,
   kanonMembershipsPolicies,
   kanonOrgInvitationsPolicies,
   kanonRestrictedListPolicies,
@@ -19,6 +20,27 @@ import {
 } from "./repositories/security/rls-policies";
 
 export type OrgRole = "owner" | "pm" | "analyst" | "viewer" | "compliance";
+export type McpProposalStatus = "pending" | "applied" | "dismissed";
+
+export const mcpProposalsTable = pgTable(
+  "mcp_proposals",
+  {
+    id: text("id").primaryKey(),
+    thesisId: text("thesis_id").notNull(),
+    userId: text("user_id").notNull(),
+    ticker: text("ticker").notNull(),
+    baseSnapshotHash: text("base_snapshot_hash").notNull(),
+    idempotencyKey: text("idempotency_key").notNull(),
+    proposalJson: jsonb("proposal_json").notNull(),
+    status: text("status").$type<McpProposalStatus>().notNull().default("pending"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("idx_mcp_proposals_user_idempotency").on(table.userId, table.idempotencyKey),
+    index("idx_mcp_proposals_thesis_created").on(table.thesisId, table.createdAt),
+    ...kanonMcpProposalsPolicies(),
+  ],
+).enableRLS();
 export type IcApprovalState = "draft" | "in_review" | "approved" | "rejected" | "archived";
 
 export const organizationsTable = pgTable("organizations", {

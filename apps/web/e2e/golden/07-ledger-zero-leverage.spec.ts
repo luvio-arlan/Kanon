@@ -113,7 +113,7 @@ async function verifyBackdatedCashPathRejection(
 async function verifyWaveSAnalyticsEndpoints(req: APIRequestContext, accountId: string) {
   const [perfRes, riskRes, attrRes] = await Promise.all([
     req.get(`/api/portfolio/performance?accountId=${encodeURIComponent(accountId)}`),
-    req.get("/api/portfolio/risk"),
+    req.get(`/api/portfolio/risk?accountId=${encodeURIComponent(accountId)}`),
     req.get(`/api/portfolio/attribution?accountId=${encodeURIComponent(accountId)}`),
   ]);
   expect(perfRes.status()).toBe(200);
@@ -125,6 +125,10 @@ async function verifyWaveSAnalyticsEndpoints(req: APIRequestContext, accountId: 
   const risk = await parseApiResponse(riskRes, PortfolioRiskResponseSchema, "risk");
   expect(["ledger_daily_cov", "insufficient_history"]).toContain(risk.basis);
   expect(risk.clusterCapPct).toBe(35);
+  expect(risk.accountId).toBe(accountId);
+  expect(risk.baseCurrencyRisk.currency).toBe("USD");
+  expect(risk.baseCurrencyRisk.status).toBe(risk.localSecurityRisk.status);
+  expect(risk.navCoveragePct).toBe(risk.status === "ready" ? 100 : 0);
 
   expect(attrRes.status()).toBe(200);
   const attr = await parseApiResponse(attrRes, PortfolioAttributionResponseSchema, "attr");

@@ -105,6 +105,23 @@ export function kanonThesisCommentsPolicies() {
   ];
 }
 
+export function kanonMcpProposalsPolicies() {
+  const writable = sql`kanon_rls_is_system() OR kanon_rls_open() OR (user_id = kanon_rls_uid() AND kanon_thesis_writable(thesis_id))`;
+  return [
+    pgPolicy("kanon_rls_mcp_proposals_select", {
+      for: "select",
+      using: THESIS_READ_PRED,
+    }),
+    pgPolicy("kanon_rls_mcp_proposals_insert", { for: "insert", withCheck: writable }),
+    pgPolicy("kanon_rls_mcp_proposals_update", {
+      for: "update",
+      using: writable,
+      withCheck: writable,
+    }),
+    pgPolicy("kanon_rls_mcp_proposals_delete", { for: "delete", using: writable }),
+  ];
+}
+
 /**
  * Append-only audit chain (V2-1 / Stage 6b): actors insert only as themselves; actors read their own rows
  * and org owners read their org's rows. No UPDATE/DELETE policy exists (also REVOKEd from the app role).

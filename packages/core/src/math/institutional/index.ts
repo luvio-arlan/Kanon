@@ -23,6 +23,7 @@ export {
   type PositionEfficiencyRow,
   type VerdictTrackSummary,
 } from "./portfolio-calibration";
+export { diffThesisRevisions } from "./thesis-revision-diff";
 export {
   buildWeeklyIcDigest,
   type DigestCatalystItem,

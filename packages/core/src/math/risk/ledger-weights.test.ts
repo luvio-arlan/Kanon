@@ -54,4 +54,48 @@ describe("V0-3 · FX-aware ledger risk weights (G33)", () => {
     });
     expect(noFx.fxMissingTickers).toEqual(["0700-HK"]);
   });
+
+  it("ignores reversed buy rows so stale currency mistakes do not pollute active holdings", () => {
+    const withReversedBadBuy = [
+      ...transactions,
+      {
+        id: "bad-buy",
+        ticker: "0700-HK",
+        action: "buy" as const,
+        quantity: 10,
+        price: 50,
+        fees: 0,
+        tradeCurrency: "USD",
+        fxToBase: 1,
+        tradeDate: "2026-01-03",
+        createdAtMs: 3,
+      },
+      {
+        id: "rev-bad-buy",
+        ticker: "0700-HK",
+        action: "buy" as const,
+        quantity: 10,
+        price: 50,
+        fees: 0,
+        tradeCurrency: "USD",
+        fxToBase: 1,
+        reversesTxId: "bad-buy",
+        tradeDate: "2026-01-03",
+        createdAtMs: 4,
+      },
+    ];
+    const weights = computeLedgerPortfolioWeights({
+      transactions: withReversedBadBuy,
+      splitsByTicker: new Map(),
+      latestCloseByTicker: new Map([["0700-HK", 420]]),
+      baseCurrency: "USD",
+      fxRatesByCurrency: HKD_RATES,
+      asOfDate: "2026-01-06",
+    });
+    expect(weights.holdings[0]).toMatchObject({
+      ticker: "0700-HK",
+      tradeCurrency: "HKD",
+      shares: 100,
+    });
+  });
 });

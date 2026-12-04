@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { accumulateDailyFxAttribution } from "./fx-attribution";
-import { linkFxContributionCarino } from "./fx-contribution";
 import { buildPortfolioPerformanceSeries } from "./index";
-import { computeDailyTwr } from "./twr";
+import { computeDailyTwr, linkFxContributionCarino } from "./twr";
 
 const HKD_RATES = new Map([
   [

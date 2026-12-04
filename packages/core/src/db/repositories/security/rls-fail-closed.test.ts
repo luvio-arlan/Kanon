@@ -21,6 +21,7 @@ import {
   icApprovalsTable,
   inboxItemsTable,
   lotsTable,
+  mcpProposalsTable,
   modelVersionsTable,
   portfolioAccountsTable,
   quarterlyReviewsTable,
@@ -298,7 +299,16 @@ describe("RLS Phase D Fail-Closed Enforcement (PGlite NOBYPASSRLS)", () => {
         apiKey: "sk-test-rls-secret-1234",
         label: "A Key",
       });
-      return { thesis, noteId: note.id, commentId };
+      const proposal = {
+        id: "proposal-a",
+        thesisId: thesis.id,
+        ticker: thesis.ticker,
+        baseSnapshotHash: "base",
+        idempotencyKey: "key",
+        proposalJson: {},
+      };
+      await tx.insert(mcpProposalsTable).values({ ...proposal, userId: userA.id });
+      return { thesis, noteId: note.id, commentId, proposal };
     });
 
     // 2. Tenant B sees ZERO rows across ALL 21 protected tables
@@ -320,6 +330,7 @@ describe("RLS Phase D Fail-Closed Enforcement (PGlite NOBYPASSRLS)", () => {
       copilotOutputsTable,
       agentRunsTable,
       modelVersionsTable,
+      mcpProposalsTable,
       thesisPeersTable,
       icApprovalsTable,
       researchNotesTable,
@@ -333,6 +344,14 @@ describe("RLS Phase D Fail-Closed Enforcement (PGlite NOBYPASSRLS)", () => {
     });
 
     // Share thesis to an org with analyst & viewer
+    await expectPgError(
+      withTenantContext(db, userB.id, async (tx) => {
+        await tx
+          .insert(mcpProposalsTable)
+          .values({ ...seeded.proposal, id: "proposal-b", userId: userB.id });
+      }),
+      /row-level security policy/,
+    );
     const org = await withTenantContext(db, userA.id, async (tx) => {
       const createdOrg = await createOrganization(tx, { name: "RLS Org", createdBy: userA.id });
       const invAnalyst = await createOrgInvitation(tx, {
@@ -570,7 +589,7 @@ describe("RLS Phase D Fail-Closed Enforcement (PGlite NOBYPASSRLS)", () => {
         action: "buy",
         quantity: 10,
         price: 100,
-        tradeDate: "2026-01-10",
+        tradeDate: new Date().toISOString().slice(0, 10),
         noLeverageConfirmed: true,
       });
       await updateThesisStep(

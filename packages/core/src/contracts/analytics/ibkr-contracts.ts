@@ -1,0 +1,68 @@
+import { z } from "zod";
+import { normalizeCanonicalTicker, TickerSymbolSchema } from "../../schemas/research";
+import { CurrencyCodeSchema, FxSourceSchema } from "../intel/primitives";
+
+const accountId = z.string().trim().min(1);
+const ticker = TickerSymbolSchema.transform(normalizeCanonicalTicker);
+const position = z.object({ ticker, shares: z.number() });
+const report = {
+  accountId,
+  format: z.enum(["auto", "xml", "csv"]).optional(),
+  payload: z.string().min(1).max(2_000_000),
+  expectedEndingCash: z.number().optional(),
+  expectedPositions: z.array(position).optional(),
+};
+export const IbkrImportRequestSchema = z.discriminatedUnion("op", [
+  z.object({ ...report, op: z.literal("preview") }),
+  z.object({
+    ...report,
+    op: z.literal("commit"),
+    noLeverageConfirmed: z.boolean(),
+    requireReconciled: z.boolean().default(false),
+  }),
+  z.object({
+    op: z.literal("reverse_batch"),
+    accountId,
+    importBatchId: accountId,
+    note: z.string().trim().max(500).optional(),
+  }),
+]);
+export const IbkrParsedTxSchema = z.object({
+  ticker,
+  action: z.enum(["buy", "sell", "deposit", "withdraw", "dividend"]),
+  quantity: z.number().positive(),
+  price: z.number().positive(),
+  fees: z.number().nonnegative(),
+  tradeDate: z.iso.date(),
+  tradeCurrency: CurrencyCodeSchema,
+  fxToBase: z.number().positive().nullable(),
+  externalRef: z.string().min(1),
+});
+const discrepancy = z.object({
+  kind: z.enum(["cash", "position", "fee", "replay", "fx", "missing_benchmark"]),
+  ticker: z.string().optional(),
+  expected: z.number().nullish(),
+  actual: z.number().nullish(),
+  message: z.string(),
+});
+export const IbkrReconciliationReportSchema = z.object({
+  reconciled: z.boolean(),
+  replayOk: z.boolean(),
+  discrepancies: z.array(discrepancy),
+  newTrades: z.array(IbkrParsedTxSchema.extend({ fxSource: FxSourceSchema.nullable() })),
+  duplicateRefs: z.array(z.string()),
+  missingFxTrades: z.array(z.string()),
+});
+export const IbkrImportPreviewResponseSchema = z.object({
+  reconciliation: IbkrReconciliationReportSchema,
+});
+export const IbkrImportCommitResponseSchema = IbkrImportPreviewResponseSchema.extend({
+  importBatchId: z.string(),
+  inserted: z.number().int(),
+  cashBalance: z.number(),
+});
+export const IbkrReverseBatchResponseSchema = z.object({
+  importBatchId: z.string(),
+  reversed: z.number().int(),
+  cashBalance: z.number(),
+});

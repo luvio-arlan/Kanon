@@ -47,7 +47,7 @@
 
 ## 5. API Route Surface (`apps/web/src/app/api/**/route.ts`)
 
-Total: **52** API route handlers (`apps/web/src/app/api/**/route.ts`, shared helpers in `apps/web/src/app/api/_lib/`).
+Total: **54** API route handlers (`apps/web/src/app/api/**/route.ts`, shared helpers in `apps/web/src/app/api/_lib/`).
 
 | Domain | Endpoints & Methods |
 | :--- | :--- |
@@ -62,24 +62,24 @@ Total: **52** API route handlers (`apps/web/src/app/api/**/route.ts`, shared hel
 | `market` | `/api/market/benchmarks` (GET) · `/api/market/bootstrap` (GET) · `/api/market/provider-test` (POST) · `/api/market/quotes` (GET) · `/api/market/refresh-prices` (POST) |
 | `mcp` | `/api/mcp/context` (GET) · `/api/mcp` (GET, POST) |
 | `orgs` | `/api/orgs` (GET, POST) |
-| `portfolio` | `/api/portfolio/attribution` (GET) · `/api/portfolio/calibration` (GET) · `/api/portfolio/ledger` (GET, POST) · `/api/portfolio/performance` (GET) · `/api/portfolio/risk` (GET) |
+| `portfolio` | `/api/portfolio/attribution` (GET) · `/api/portfolio/calibration` (GET) · `/api/portfolio/import-ibkr` (POST) · `/api/portfolio/ledger` (GET, POST) · `/api/portfolio/performance` (GET) · `/api/portfolio/rebalance` (POST) · `/api/portfolio/risk` (GET) |
 | `sec` | `/api/sec/[ticker]/filing` (GET) · `/api/sec/[ticker]/redline` (GET) · `/api/sec/[ticker]` (GET, POST, PUT) · `/api/sec/[ticker]/segments` (GET, POST) |
 | `telemetry` | `/api/telemetry/client-errors` (POST) |
 | `theses` | `/api/theses/[id]/discipline` (POST) · `/api/theses/[id]/earnings-delta` (GET, POST) · `/api/theses/[id]/forecasts` (GET, POST, PATCH) · `/api/theses/[id]/guidance` (GET, POST, PATCH) · `/api/theses/[id]/ic` (GET, POST, PATCH) · `/api/theses/[id]/intake` (GET, POST) · `/api/theses/[id]/model-versions` (GET, POST) · `/api/theses/[id]/notes` (GET, POST, PATCH, DELETE) · `/api/theses/[id]/peers` (GET, POST, DELETE) · `/api/theses/[id]/reviews` (GET, POST) · `/api/theses/[id]/revisions` (GET) · `/api/theses/[id]` (GET, PATCH, DELETE) · `/api/theses` (GET, POST) |
 
 ## 6. Database Schema & RLS Matrix (`packages/core/src/db/`)
 
-Total: **60** Drizzle `pgTable` tables (**43** RLS-protected), **45** expand-only migrations (latest: `0045-wave-w1-earnings-delta`).
+Total: **61** Drizzle `pgTable` tables (**44** RLS-protected), **46** expand-only migrations (latest: `0046-wave-w2-ibkr-and-mcp`).
 
 | Schema File | Tables (`[RLS]` = `enableRLS()`) |
 | :--- | :--- |
-| `packages/core/src/db/schema-decisions.ts` | `decision_snapshots` [RLS], `hypothesis_status_events` [RLS] |
-| `packages/core/src/db/schema-enterprise.ts` | `organizations`, `memberships` [RLS], `org_invitations` [RLS], `ic_approvals` [RLS], `thesis_comments` [RLS], `audit_log` [RLS], `restricted_list` [RLS] |
+| `packages/core/src/db/schema-decisions.ts` | `decision_snapshots` [RLS], `hypothesis_status_events` [RLS], `earnings_deltas` [RLS] |
+| `packages/core/src/db/schema-enterprise.ts` | `mcp_proposals` [RLS], `organizations`, `memberships` [RLS], `org_invitations` [RLS], `ic_approvals` [RLS], `thesis_comments` [RLS], `audit_log` [RLS], `restricted_list` [RLS] |
 | `packages/core/src/db/schema-extensions.ts` | `glossary_terms`, `users`, `sessions` [RLS], `api_tokens` [RLS], `market_quotes_cache`, `rate_limit_buckets`, `sec_filing_documents_cache`, `user_sec_overrides` [RLS], `user_totp_factors` [RLS], `login_lockouts`, `sec_filings_cache` |
 | `packages/core/src/db/schema-intel.ts` | `filing_redlines` [RLS], `segment_reports` [RLS], `segment_lines` [RLS], `guidance_candidates` [RLS], `guidance_commitments` [RLS] |
 | `packages/core/src/db/schema-platform.ts` | `ai_usage` [RLS], `user_ai_credentials` [RLS], `app_error_events` [RLS], `intake_documents` [RLS], `intake_candidates` [RLS] |
 | `packages/core/src/db/schema-warehouse.ts` | `securities`, `fx_rates_daily`, `price_bars_daily`, `corporate_actions`, `filings`, `financial_facts`, `jobs`, `filing_chunks`, `thesis_peers` [RLS], `estimates_snapshots`, `model_versions` [RLS] |
-| `packages/core/src/db/schema-workflows.ts` | `alert_rules` [RLS], `inbox_items` [RLS], `forecasts` [RLS], `calendar_tokens` [RLS], `portfolio_accounts` [RLS], `transactions` [RLS], `lots` [RLS], `earnings_deltas` [RLS] |
+| `packages/core/src/db/schema-workflows.ts` | `alert_rules` [RLS], `inbox_items` [RLS], `forecasts` [RLS], `calendar_tokens` [RLS], `portfolio_accounts` [RLS], `transactions` [RLS], `lots` [RLS] |
 | `packages/core/src/db/schema.ts` | `theses` [RLS], `hypotheses` [RLS], `cross_checks` [RLS], `valuation_scenarios` [RLS], `discipline_entries` [RLS], `research_notes` [RLS], `copilot_outputs` [RLS], `thesis_revisions` [RLS], `quarterly_reviews` [RLS], `agent_runs` [RLS], `thesis_catalysts` [RLS] |
 
 ## 7. Data Repositories (`packages/core/src/db/repositories/`)
@@ -89,7 +89,7 @@ Total: **60** Drizzle `pgTable` tables (**43** RLS-protected), **45** expand-onl
 | `(root)` | `packages/core/src/db/repositories/` | `archive-importer`, `auth-crypto`, `auth-store`, `copilot-store`, `discipline-mutations`, `review-and-agent-store`, `revision-queries`, `starter-workspace`, `thesis-canvas-bootstrap`, `thesis-mutations`, `thesis-queries`, `thesis-step-writers` |
 | `account` | `packages/core/src/db/repositories/account/` | `api-tokens-store`, `profile-and-sessions` |
 | `agent` | `packages/core/src/db/repositories/agent/` | `agent-apply-store` |
-| `enterprise` | `packages/core/src/db/repositories/enterprise/` | `audit-and-restricted-store`, `ic-and-compliance-store`, `ic-snapshot-hash`, `org-invitations-store`, `organizations-and-rls-store`, `thesis-comments-store` |
+| `enterprise` | `packages/core/src/db/repositories/enterprise/` | `audit-and-restricted-store`, `ic-and-compliance-store`, `ic-snapshot-hash`, `mcp-proposals-store`, `org-invitations-store`, `organizations-and-rls-store`, `thesis-comments-store` |
 | `intel` | `packages/core/src/db/repositories/intel/` | `guidance-candidates-store`, `guidance-drafts-store`, `guidance-resolver`, `guidance-store`, `intake-adopt-helpers`, `intake-store`, `redline-store`, `segment-store` |
 | `library` | `packages/core/src/db/repositories/library/` | `research-notes-store` |
 | `market` | `packages/core/src/db/repositories/market/` | `quote-cache-store` |
@@ -99,7 +99,7 @@ Total: **60** Drizzle `pgTable` tables (**43** RLS-protected), **45** expand-onl
 | `security` | `packages/core/src/db/repositories/security/` | `ai-credentials-and-usage-store`, `app-errors-store`, `db-posture`, `login-lockout-store`, `rate-limit-store`, `rls-policies`, `tenant-context`, `totp-and-lockout-store` |
 | `thesis` | `packages/core/src/db/repositories/thesis/` | `archive-extras-restorer`, `inbound-cross-checks`, `price-anchor-writer`, `thesis-access`, `thesis-lookups`, `thesis-starters` |
 | `warehouse` | `packages/core/src/db/repositories/warehouse/` | `facts-pit-store`, `facts-pit-types`, `filing-chunks-store`, `filings-store`, `job-queue-helpers`, `jobs-and-peers-store`, `model-versions-store`, `peers-and-estimates-store`, `price-bars-store`, `securities-and-fx-store`, `valuation-bands-store`, `watchlist-enqueue` |
-| `workflows` | `packages/core/src/db/repositories/workflows/` | `alert-evaluator-store`, `alert-form8k-eval`, `calendar-feed-store`, `earnings-delta-store`, `earnings-delta/builders`, `earnings-delta/helpers`, `earnings-delta/tx-helpers`, `inbox-and-forecasts-store`, `ledger-fifo-helpers`, `ledger-legacy-confirm`, `ledger-reversal-store`, `portfolio-ledger-store` |
+| `workflows` | `packages/core/src/db/repositories/workflows/` | `alert-evaluator-store`, `alert-form8k-eval`, `calendar-feed-store`, `downstream-signal-store`, `earnings-delta-store`, `earnings-delta/builders`, `earnings-delta/helpers`, `earnings-delta/tx-helpers`, `ibkr-import-store`, `inbox-and-forecasts-store`, `ledger-fifo-helpers`, `ledger-legacy-confirm`, `ledger-reversal-store`, `portfolio-ledger-store` |
 
 ## 8. Pure Financial Math (`packages/core/src/math/`)
 
@@ -111,10 +111,10 @@ Total: **60** Drizzle `pgTable` tables (**43** RLS-protected), **45** expand-onl
 | `dcf` | `packages/core/src/math/dcf/` | `equity-bridge`, `fcff-dcf`, `index`, `live-model-engine`, `live-model-sector`, `reverse-dcf-cap`, `sec-model-base`, `wacc` |
 | `forensics` | `packages/core/src/math/forensics/` | `altman`, `beneish`, `dupont`, `index`, `piotroski` |
 | `guidance` | `packages/core/src/math/guidance/` | `credibility`, `guidance-outcome`, `index`, `period-binding` |
-| `institutional` | `packages/core/src/math/institutional/` | `catalyst-radar`, `cognitive-calibration`, `index`, `peer-comps`, `portfolio-calibration`, `weekly-digest` |
+| `institutional` | `packages/core/src/math/institutional/` | `catalyst-radar`, `cognitive-calibration`, `index`, `peer-comps`, `portfolio-calibration`, `thesis-revision-diff`, `weekly-digest` |
 | `models` | `packages/core/src/math/models/` | `ev-owner-fcf`, `factor-clusters`, `hypothesis-evaluator`, `index`, `kpi-expression-parser`, `kpi-templates`, `manual-financials`, `operating-model`, `roic-helpers`, `sotp-model`, `tsr-decomposition`, `valuation-validation` |
-| `performance` | `packages/core/src/math/performance/` | `benchmark-tr`, `dividend-audit`, `drawdown`, `fx-attribution`, `fx-contribution`, `index`, `ledger-cash`, `ledger-replay`, `nav-helpers`, `nav-series`, `split-basis`, `twr` |
-| `risk` | `packages/core/src/math/risk/` | `aligned-returns`, `constrained-kelly`, `correlation-clusters`, `covariance`, `index`, `jacobi-eigen`, `ledger-weights`, `risk-contrib`, `risk-decomposition` |
+| `performance` | `packages/core/src/math/performance/` | `benchmark-tr`, `dividend-audit`, `drawdown`, `fx-attribution`, `ibkr-flex-parser`, `ibkr/parse`, `ibkr/rows`, `index`, `ledger-cash`, `ledger-replay`, `nav-helpers`, `nav-series`, `split-basis`, `twr` |
+| `risk` | `packages/core/src/math/risk/` | `aligned-returns`, `constrained-kelly`, `correlation-clusters`, `covariance`, `fx-risk-split`, `index`, `jacobi-eigen`, `ledger-weights`, `rebalance-preview`, `risk-contrib`, `risk-decomposition` |
 | `segments` | `packages/core/src/math/segments/` | `index`, `reconcile-segments`, `sotp-import` |
 | `simulation` | `packages/core/src/math/simulation/` | `index`, `monte-carlo`, `prng` |
 | `sizing` | `packages/core/src/math/sizing/` | `kelly-discrete` |
@@ -124,7 +124,7 @@ Total: **60** Drizzle `pgTable` tables (**43** RLS-protected), **45** expand-onl
 | Domain / Subdir | Path | Modules |
 | :--- | :--- | :--- |
 | `(root)` | `packages/core/src/contracts/` | `account-contracts`, `ai-contracts`, `api-contracts`, `auth-contracts`, `financial-concepts`, `i18n`, `market-contracts`, `portfolio-contracts`, `provenance`, `sec-filing-contracts`, `workflow-contracts`, `workflow-response-contracts` |
-| `analytics` | `packages/core/src/contracts/analytics/` | `attribution-contracts`, `index`, `ledger-contracts`, `performance-contracts`, `risk-contracts` |
+| `analytics` | `packages/core/src/contracts/analytics/` | `attribution-contracts`, `ibkr-contracts`, `index`, `ledger-contracts`, `performance-contracts`, `rebalance-contracts`, `risk-contracts` |
 | `earnings` | `packages/core/src/contracts/earnings/` | `earnings-delta-contracts`, `index` |
 | `intel` | `packages/core/src/contracts/intel/` | `guidance-contracts`, `index`, `intake-contracts`, `primitives`, `redline-contracts`, `segment-contracts` |
 | `model` | `packages/core/src/contracts/model/` | `model-contracts` |
@@ -172,6 +172,7 @@ Total: **60** Drizzle `pgTable` tables (**43** RLS-protected), **45** expand-onl
 | `scripts/generate-codebase-map.mjs` | G42 — Deterministic generator for `docs/CODEBASE_MAP.md` (`pnpm map:update`) |
 | `scripts/verify-api-contracts-hardened.mjs` | Hardened API contract assertions (G20 health, auth, MCP scopes, ledger, telemetry) |
 | `scripts/verify-api-contracts-live-model.mjs` | Verification / utility script |
+| `scripts/verify-api-contracts-w2.mjs` | Verification / utility script |
 | `scripts/verify-api-contracts.mjs` | 50-route isolated API + SSR + Fail-Closed RLS (`KANON_RLS_ENFORCE_LOCAL=1`) verifier |
 | `scripts/verify-intake-contracts.mjs` | Verification / utility script |
 | `scripts/verify-manual-financials.mjs` | Verification / utility script |

@@ -111,6 +111,8 @@ async function rebuildAccountLotsAndCash(
 }
 
 type NewReplayTx = ReplayTxInput & {
+  enteredAt?: Date;
+  importBatchId?: string | null;
   thesisId: string | null;
   externalRef: string | null;
   noLeverageConfirmed: boolean;
@@ -141,6 +143,8 @@ async function insertReplayedTransaction(
     realizedPnl,
     externalRef: newTx.externalRef,
     tradeDate: newTx.tradeDate,
+    enteredAt: newTx.enteredAt ?? new Date(),
+    importBatchId: newTx.importBatchId ?? null,
     tradeCurrency: newTx.tradeCurrency,
     fxToBase: newTx.fxToBase,
     fxSource: newTx.fxSource,

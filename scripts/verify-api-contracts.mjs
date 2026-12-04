@@ -4,6 +4,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { verifyHardenedEndpoints } from "./verify-api-contracts-hardened.mjs";
+import {
+  verifyWaveW2DownstreamSignal,
+  verifyWaveW2McpV3,
+  verifyWaveW2PortfolioRoutes,
+} from "./verify-api-contracts-w2.mjs";
 import { verifyIntakeContracts } from "./verify-intake-contracts.mjs";
 import { PRIVATE_FISCAL_YEAR, verifyPrivateManualFacts } from "./verify-manual-financials.mjs";
 
@@ -44,8 +49,10 @@ const KNOWN_ROUTES = [
   "orgs/route.ts",
   "portfolio/attribution/route.ts",
   "portfolio/calibration/route.ts",
+  "portfolio/import-ibkr/route.ts",
   "portfolio/ledger/route.ts",
   "portfolio/performance/route.ts",
+  "portfolio/rebalance/route.ts",
   "portfolio/risk/route.ts",
   "sec/[ticker]/filing/route.ts",
   "sec/[ticker]/redline/route.ts",
@@ -574,7 +581,7 @@ async function verifyAiExportImportAndMcp(createdId, nvdaId, cookieA, cookieB) {
     body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" }),
   });
   assert.equal(mcpTools.status, 200);
-  assert.equal(mcpTools.data.result.tools.length, 9);
+  assert.equal(mcpTools.data.result.tools.length, 12);
 
   const mcpCall = await fetchJson("/api/mcp", {
     method: "POST",
@@ -662,6 +669,9 @@ async function verifyAiExportImportAndMcp(createdId, nvdaId, cookieA, cookieB) {
   assert.equal(mcpWriteOk.data.result.isError, false);
 
   await verifyMcpReview(nvdaId, cookieA, rwPat);
+  await verifyWaveW2McpV3({ fetchJson, createdId, nvdaId, cookieA, cookieB, pat, rwPat });
+  await verifyWaveW2DownstreamSignal({ fetchJson, createdId, nvdaId, cookieA, cookieB });
+  await verifyWaveW2PortfolioRoutes({ fetchJson, cookieA, cookieB });
   const rwRevoke = await fetchJson(
     `/api/auth/tokens?id=${encodeURIComponent(rwPatRes.data.token.id)}`,
     { method: "DELETE" },

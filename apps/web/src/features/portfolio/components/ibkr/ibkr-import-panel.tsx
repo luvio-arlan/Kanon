@@ -1,0 +1,120 @@
+"use client";
+
+import { Textarea } from "@kanon/ui";
+import { toast } from "sonner";
+import type { LedgerAccountSummary } from "../../lib/portfolio-w2-api";
+
+const MAX_IBKR_FILE_BYTES = 2_000_000;
+
+import { IbkrAccountBar, IbkrCommitControls } from "./ibkr-import-controls";
+import { IbkrCommitSummary, IbkrPreviewSummary, IbkrReverseSection } from "./ibkr-import-results";
+import { useIbkrAccounts, useIbkrWorkflow } from "./use-ibkr-import";
+
+export interface IbkrImportPanelProps {
+  open: boolean;
+}
+
+function IbkrResultsBlock({
+  wf,
+  baseCurrency,
+}: {
+  wf: ReturnType<typeof useIbkrWorkflow>;
+  baseCurrency: string;
+}) {
+  return (
+    <>
+      {wf.preview ? <IbkrPreviewSummary preview={wf.preview} /> : null}
+      {wf.commit ? <IbkrCommitSummary commit={wf.commit} baseCurrency={baseCurrency} /> : null}
+      <IbkrReverseSection
+        batchId={wf.batchId}
+        reversing={wf.reversing}
+        disabled={!wf.batchId.trim()}
+        reversed={wf.reversed}
+        baseCurrency={baseCurrency}
+        onBatchIdChange={wf.setBatchId}
+        onReverse={() => void wf.runReverse()}
+      />
+    </>
+  );
+}
+
+function readIbkrFile(file: File | undefined, onText: (text: string) => void) {
+  if (!file) return;
+  if (file.size > MAX_IBKR_FILE_BYTES) {
+    toast.error("文件大小超过 2 MB 上限，请拆分后导入");
+    return;
+  }
+  void file.text().then(onText);
+}
+
+function IbkrImportWorkspace({
+  accounts,
+  active,
+  onSelectAccount,
+  updateCash,
+}: {
+  accounts: readonly LedgerAccountSummary[];
+  active: LedgerAccountSummary;
+  onSelectAccount: (id: string) => void;
+  updateCash: (id: string, cashBalance: number) => void;
+}) {
+  const wf = useIbkrWorkflow(active, updateCash);
+  return (
+    <div className="space-y-4">
+      <IbkrAccountBar
+        accounts={accounts}
+        active={active}
+        onSelect={onSelectAccount}
+        onFileSelected={(file) => readIbkrFile(file, wf.setPayload)}
+      />
+      <Textarea
+        value={wf.payload}
+        onChange={(e) => wf.setPayload(e.target.value)}
+        placeholder="粘贴 IBKR Flex Query XML 或 CSV 成交明细..."
+        className="min-h-[132px] font-mono text-xs"
+      />
+      <IbkrCommitControls
+        expectedCash={wf.expectedCash}
+        baseCurrency={active.baseCurrency}
+        noLeverage={wf.noLeverage}
+        requireReconciled={wf.requireReconciled}
+        busy={wf.busy}
+        hasPayload={wf.payload.trim().length > 0}
+        onExpectedCash={wf.setExpectedCash}
+        onNoLeverage={wf.setNoLeverage}
+        onRequireReconciled={wf.setRequireReconciled}
+        onPreview={() => void wf.runPreview()}
+        onCommit={() => void wf.runCommit()}
+      />
+      <IbkrResultsBlock wf={wf} baseCurrency={active.baseCurrency} />
+    </div>
+  );
+}
+
+export function IbkrImportPanel({ open }: IbkrImportPanelProps) {
+  const { accounts, loaded, accountId, setAccountId, updateCash } = useIbkrAccounts(open);
+  const active = accounts.find((a) => a.id === accountId) ?? null;
+
+  if (!loaded) {
+    return (
+      <div className="border-y border-hairline py-4 text-xs text-ink-muted">
+        正在加载账本账户...
+      </div>
+    );
+  }
+  if (!active) {
+    return (
+      <div className="border-y border-hairline py-4 text-xs text-ink-muted">
+        暂无组合账本账户，请先在账本页面创建账户后再导入 IBKR Flex 成交明细。
+      </div>
+    );
+  }
+  return (
+    <IbkrImportWorkspace
+      accounts={accounts}
+      active={active}
+      onSelectAccount={setAccountId}
+      updateCash={updateCash}
+    />
+  );
+}

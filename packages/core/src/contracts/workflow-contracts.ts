@@ -3,6 +3,22 @@ import { TickerSymbolSchema } from "../schemas/research";
 import { IsoDateSchema } from "./intel/primitives";
 
 export const todayIsoUtc = () => new Date().toISOString().slice(0, 10);
+
+export const McpVersionedProposalPayloadSchema = z.object({
+  title: z.string().trim().min(2).max(160),
+  kind: z.enum(["valuation_update", "hypothesis_update", "cross_check", "catalyst", "risk_note"]),
+  rationale: z.string().trim().min(4).max(4000),
+  changes: z.record(z.string(), z.unknown()),
+  citations: z.array(z.string().trim().min(1).max(400)).max(20).default([]),
+});
+export type McpVersionedProposalPayload = z.infer<typeof McpVersionedProposalPayloadSchema>;
+
+export const SubmitVersionedProposalArgsSchema = z.object({
+  ticker: z.string().trim().min(1).max(12),
+  baseSnapshotHash: z.string().trim().min(16).max(128),
+  idempotencyKey: z.string().trim().min(4).max(120),
+  proposal: McpVersionedProposalPayloadSchema,
+});
 /** Max allowed trade date using UTC+14 so UTC+8 early-morning entries are never rejected (U0-11 / P2-5). */
 export const maxTradeDateIsoUtc14 = () =>
   new Date(Date.now() + 14 * 3600 * 1000).toISOString().slice(0, 10);

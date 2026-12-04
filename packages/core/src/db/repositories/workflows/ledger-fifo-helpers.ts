@@ -21,6 +21,8 @@ export class LedgerPolicyError extends Error {
 }
 
 export interface RecordTransactionInput {
+  enteredAt?: Date;
+  importBatchId?: string | null;
   accountId: string;
   userId: string;
   thesisId?: string | null;
@@ -38,6 +40,15 @@ export interface RecordTransactionInput {
   externalRef?: string;
 }
 
+function assertNonnegativeCredit(input: RecordTransactionInput, fees: number) {
+  if (
+    (input.action === "deposit" || input.action === "dividend") &&
+    input.quantity * input.price - fees < 0
+  ) {
+    throw new LedgerPolicyError("INVALID_AMOUNT", "入账金额不能小于手续费。");
+  }
+}
+
 export function assertValidLedgerNumbers(input: RecordTransactionInput, fees: number) {
   if (!Number.isFinite(input.quantity) || input.quantity <= 0) {
     throw new LedgerPolicyError("INVALID_QUANTITY", "成交数量必须为大于 0 的有限数值。");
@@ -51,9 +62,19 @@ export function assertValidLedgerNumbers(input: RecordTransactionInput, fees: nu
   if ((input.action === "buy" || input.action === "sell") && input.price <= 0) {
     throw new LedgerPolicyError("INVALID_PRICE", "买卖成交价格必须大于 0。");
   }
+  assertNonnegativeCredit(input, fees);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.tradeDate) || input.tradeDate > maxTradeDateIsoUtc14()) {
     throw new LedgerPolicyError("INVALID_TRADE_DATE", "成交日期必须为合法日期且不得晚于今天。");
   }
+}
+
+export function isHistoricalBackfillTrade(
+  tradeDate: string,
+  enteredAt: Date,
+  importBatchId?: string | null,
+) {
+  const entryDay = enteredAt.toISOString().slice(0, 10);
+  return Boolean(importBatchId) || Date.parse(entryDay) - Date.parse(tradeDate) > 7 * 86_400_000;
 }
 
 export function buildNewReplayTx(
@@ -77,6 +98,8 @@ export function buildNewReplayTx(
     fxSource: resolvedFx.fxSource,
     reversesTxId: null as string | null,
     tradeDate: input.tradeDate,
+    enteredAt: input.enteredAt ?? new Date(),
+    importBatchId: input.importBatchId ?? null,
     createdAtMs: Date.now(),
     externalRef: input.externalRef?.trim() || null,
     noLeverageConfirmed: effectiveNoLeverage,

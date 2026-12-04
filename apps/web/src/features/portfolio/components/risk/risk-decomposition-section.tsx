@@ -1,9 +1,16 @@
 "use client";
 
-import { type PortfolioRiskResponse, PortfolioRiskResponseSchema } from "@kanon/core";
+import {
+  type PortfolioRiskResponse,
+  PortfolioRiskResponseSchema,
+  type RiskBreakdownBlock,
+} from "@kanon/core";
+import { ButtonGroup, ButtonGroupItem } from "@kanon/ui";
 import { useEffect, useState } from "react";
 import { kanonFetch } from "@/shared/lib/kanon-fetch";
 import { CorrelationClusterLines } from "./correlation-cluster-lines";
+
+type RiskBasisMode = "base" | "local";
 
 function RiskHairlineMetric(p: { label: string; value: string }) {
   return (
@@ -16,7 +23,7 @@ function RiskHairlineMetric(p: { label: string; value: string }) {
   );
 }
 
-function RiskContribTable({ rows }: { rows: PortfolioRiskResponse["contributions"] }) {
+function RiskContribTable({ rows }: { rows: RiskBreakdownBlock["contributions"] }) {
   return (
     <div className="overflow-x-auto border-y border-hairline">
       <table className="w-full min-w-[440px] text-left text-xs">
@@ -51,39 +58,134 @@ function RiskContribTable({ rows }: { rows: PortfolioRiskResponse["contributions
   );
 }
 
-function RiskDailyCovView({ risk }: { risk: PortfolioRiskResponse }) {
+function RiskHeaderMeta({ risk, windowDays }: { risk: PortfolioRiskResponse; windowDays: number }) {
   return (
-    <section className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold text-ink-muted">
-          账本日频风险分解（近 {risk.windowDays} 交易日）
-        </h3>
-        {risk.cashWeightPct !== null ? (
-          <span className="font-mono text-xs text-ink-muted tabular-nums">
-            现金 {risk.cashWeightPct.toFixed(1)}%
-          </span>
-        ) : null}
-      </div>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <h3 className="text-xs font-semibold text-ink-muted">
+        账本日频风险分解{windowDays > 0 ? `（近 ${windowDays} 交易日）` : ""}
+      </h3>
+      {risk.navCoveragePct !== null ? (
+        <span className="font-mono text-xs text-ink-muted tabular-nums">
+          NAV 覆盖率 {risk.navCoveragePct.toFixed(1)}%
+        </span>
+      ) : null}
+      {risk.cashWeightPct !== null ? (
+        <span className="font-mono text-xs text-ink-muted tabular-nums">
+          现金 {risk.cashWeightPct.toFixed(1)}%
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function RiskUnavailableNotice({ block }: { block: RiskBreakdownBlock }) {
+  const missing = block.missingFxCurrencies.join("、");
+  const detail = missing
+    ? `缺少 ${missing} 历史汇率，无法在基础币种口径下换算组合波动与风险贡献。`
+    : (block.unavailableReason ?? "当前口径暂不可用，请切换至本币口径查看。");
+  return (
+    <div className="border-y border-hairline py-3 text-xs text-ink-muted">
+      基础币种（含汇率）风险分解暂不可用：{detail}
+    </div>
+  );
+}
+
+function RiskBlockBody({ block, capPct }: { block: RiskBreakdownBlock; capPct: number }) {
+  if (block.status === "unavailable") {
+    return <RiskUnavailableNotice block={block} />;
+  }
+  return (
+    <>
       <div className="grid grid-cols-2 divide-x divide-y divide-hairline border-y border-hairline sm:grid-cols-4 sm:divide-y-0">
         <RiskHairlineMetric
           label="组合年化波动"
-          value={risk.annualizedVolPct !== null ? `${risk.annualizedVolPct}%` : "—"}
+          value={block.annualizedVolPct !== null ? `${block.annualizedVolPct}%` : "—"}
         />
         <RiskHairlineMetric
           label="组合 Beta"
-          value={risk.portfolioBeta !== null ? `${risk.portfolioBeta}` : "—"}
+          value={block.portfolioBeta !== null ? `${block.portfolioBeta}` : "—"}
         />
         <RiskHairlineMetric
           label="分散比 DR"
-          value={risk.diversificationRatio !== null ? `${risk.diversificationRatio}×` : "—"}
+          value={block.diversificationRatio !== null ? `${block.diversificationRatio}×` : "—"}
         />
         <RiskHairlineMetric
           label="有效押注 ENB / ENH"
-          value={`${risk.effectiveNumBets ?? "—"} / ${risk.effectiveNumHoldings ?? "—"}`}
+          value={`${block.effectiveNumBets ?? "—"} / ${block.effectiveNumHoldings ?? "—"}`}
         />
       </div>
-      <RiskContribTable rows={risk.contributions} />
-      <CorrelationClusterLines clusters={risk.clusters} capPct={risk.clusterCapPct} />
+      <RiskContribTable rows={block.contributions} />
+      <CorrelationClusterLines clusters={block.clusters} capPct={capPct} />
+    </>
+  );
+}
+
+function RiskDailyCovView({ risk }: { risk: PortfolioRiskResponse }) {
+  const [selectedMode, setSelectedMode] = useState<RiskBasisMode | null>(null);
+  const defaultMode: RiskBasisMode = risk.baseCurrencyRisk.status === "ready" ? "base" : "local";
+  const mode = selectedMode ?? defaultMode;
+  const activeBlock = mode === "base" ? risk.baseCurrencyRisk : risk.localSecurityRisk;
+  const baseLabel = risk.baseCurrency
+    ? `基础币种 ${risk.baseCurrency}（含汇率）`
+    : "基础币种（含汇率）";
+
+  return (
+    <section className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <RiskHeaderMeta risk={risk} windowDays={activeBlock.windowDays || risk.windowDays} />
+        <ButtonGroup ariaLabel="风险计算口径">
+          <ButtonGroupItem
+            size="sm"
+            selected={mode === "base"}
+            onClick={() => setSelectedMode("base")}
+          >
+            {baseLabel}
+          </ButtonGroupItem>
+          <ButtonGroupItem
+            size="sm"
+            selected={mode === "local"}
+            onClick={() => setSelectedMode("local")}
+          >
+            本币口径
+          </ButtonGroupItem>
+        </ButtonGroup>
+      </div>
+      <RiskBlockBody block={activeBlock} capPct={risk.clusterCapPct} />
+    </section>
+  );
+}
+
+function RiskStatusNotice({ risk }: { risk: PortfolioRiskResponse }) {
+  if (risk.status === "currency_unconfirmed") {
+    return (
+      <section className="border-y border-hairline py-3 text-xs text-ink-muted">
+        请先确认账本基础币种，再计算跨币种组合风险分解。
+      </section>
+    );
+  }
+  if (risk.status === "insufficient_coverage") {
+    const covText = risk.navCoveragePct !== null ? `${risk.navCoveragePct.toFixed(1)}%` : "不足";
+    return (
+      <section className="flex flex-wrap items-center justify-between gap-2 border-y border-hairline py-3 text-xs text-ink-muted">
+        <span>
+          当前行情 NAV 覆盖率仅 {covText}（低于 60% 阈值），已暂停展示组合波动与风险贡献。
+        </span>
+        {risk.navCoveragePct !== null ? (
+          <span className="font-mono tabular-nums">NAV 覆盖率 {covText}</span>
+        ) : null}
+      </section>
+    );
+  }
+  const missingList =
+    risk.fxMissingTickers.length > 0
+      ? `缺少汇率：${risk.fxMissingTickers.join("、")}`
+      : `缺少行情：${risk.missingTickers.join(", ") || "行情同步中"}`;
+  return (
+    <section className="flex flex-wrap items-center justify-between gap-2 border-y border-hairline py-3 text-xs text-ink-muted">
+      <span>账本持仓日频行情不足 60 个交易日（{missingList}）。</span>
+      {risk.navCoveragePct !== null ? (
+        <span className="font-mono tabular-nums">NAV 覆盖率 {risk.navCoveragePct.toFixed(1)}%</span>
+      ) : null}
     </section>
   );
 }
@@ -103,12 +205,8 @@ export function RiskDecompositionSection({ open }: { open: boolean }) {
   }, [open]);
 
   if (!risk || risk.status === "empty") return null;
-  if (risk.basis === "insufficient_history") {
-    return (
-      <section className="border-y border-hairline py-3 text-xs text-ink-muted">
-        账本持仓日频行情不足 60 个交易日（缺少：{risk.missingTickers.join(", ") || "行情同步中"}）。
-      </section>
-    );
+  if (risk.status !== "ready" || risk.basis === "insufficient_history") {
+    return <RiskStatusNotice risk={risk} />;
   }
   return <RiskDailyCovView risk={risk} />;
 }

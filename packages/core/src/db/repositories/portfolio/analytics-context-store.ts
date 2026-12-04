@@ -100,7 +100,7 @@ export async function loadPortfolioAnalyticsContext(
       tickers,
       historyFrom ? shiftIsoDays(historyFrom, -10) : undefined,
     ),
-    loadFxRatesHistory(tx, currencies, historyFrom),
+    loadFxRatesHistory(tx, currencies, historyFrom ? shiftIsoDays(historyFrom, -10) : undefined),
   ]);
   return {
     kind: "ready",
@@ -111,5 +111,45 @@ export async function loadPortfolioAnalyticsContext(
     fxRatesByCurrency,
     currencies,
     firstTradeDate,
+  };
+}
+
+/**
+ * Loads missing daily bars, dividends, and FX rates for tickers/currencies introduced by simulated
+ * rebalance legs, matching the `-10` day lookback shift used during initial analytics loading.
+ */
+export async function loadRebalanceMarketAndFxSupplement(
+  tx: KanonDb,
+  params: {
+    ctx: Extract<PortfolioAnalyticsContext, { kind: "ready" }>;
+    tickers: readonly string[];
+    currencies: readonly CurrencyCode[];
+    fromDate: string;
+  },
+) {
+  const shiftedFrom = shiftIsoDays(params.fromDate, -10);
+  const missingTickers = params.tickers.filter((t) => !params.ctx.market.barsByTicker.has(t));
+  const loadedCurrencies = new Set(params.ctx.currencies);
+  const missingCurrencies = [...new Set(params.currencies)].filter(
+    (c) => c !== "USD" && !loadedCurrencies.has(c),
+  );
+  const [extraMarket, extraFx] = await Promise.all([
+    missingTickers.length
+      ? loadUnadjustedMarketDataForTickers(tx, missingTickers, shiftedFrom)
+      : Promise.resolve(null),
+    missingCurrencies.length
+      ? loadFxRatesHistory(tx, missingCurrencies, shiftedFrom)
+      : Promise.resolve(null),
+  ]);
+  return {
+    barsByTicker: new Map([
+      ...params.ctx.market.barsByTicker,
+      ...(extraMarket?.barsByTicker ?? []),
+    ]),
+    dividendsByTicker: new Map([
+      ...params.ctx.market.dividendsByTicker,
+      ...(extraMarket?.dividendsByTicker ?? []),
+    ]),
+    fxRatesByCurrency: new Map([...params.ctx.fxRatesByCurrency, ...(extraFx ?? [])]),
   };
 }

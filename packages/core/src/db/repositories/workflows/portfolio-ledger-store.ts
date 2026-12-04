@@ -16,6 +16,7 @@ import { assertThesisAccess, getThesisIdentity } from "../thesis/thesis-lookups"
 import {
   assertValidLedgerNumbers,
   buildNewReplayTx,
+  isHistoricalBackfillTrade,
   LedgerPolicyError,
   lockAccountForUpdate,
   type RecordTransactionInput,
@@ -48,6 +49,7 @@ async function insertOpeningCashTx(
     fees: 0,
     realizedPnl: null,
     externalRef: "opening_balance",
+    enteredAt: new Date(),
     tradeDate: todayIsoUtc(),
     tradeCurrency: params.baseCurrency,
     fxToBase: 1,
@@ -147,34 +149,31 @@ export async function recordPortfolioTransaction(db: KanonDb, input: RecordTrans
   const fees = input.fees ?? 0;
   assertValidLedgerNumbers(input, fees);
   const ticker = normalizeCanonicalTicker(input.ticker);
-  if (
-    (input.action === "deposit" || input.action === "dividend") &&
-    input.quantity * input.price - fees < 0
-  ) {
-    throw new LedgerPolicyError("INVALID_AMOUNT", "入账金额不能小于手续费。");
-  }
   return runInTransaction(db, async (tx) => {
     const acct = await lockAccountForUpdate(tx, input.accountId, input.userId);
     const effectiveNoLeverage = input.noLeverageConfirmed || acct.acknowledged;
     await assertBuyAndThesisGuards(tx, acct, input, ticker, effectiveNoLeverage);
     const resolvedFx = await resolveTxCurrencyAndFx(tx, {
+      ...input,
       baseCurrency: acct.baseCurrency,
       ticker,
       rawTicker: input.ticker,
-      tradeDate: input.tradeDate,
-      tradeCurrency: input.tradeCurrency,
-      fxToBase: input.fxToBase,
-      fxDeviationAck: input.fxDeviationAck,
     });
     const txId = `tx_${crypto.randomUUID()}`;
+    const newTx = buildNewReplayTx(txId, input, ticker, fees, effectiveNoLeverage, resolvedFx);
+    const backfilled = isHistoricalBackfillTrade(
+      input.tradeDate,
+      newTx.enteredAt,
+      newTx.importBatchId,
+    );
     const { cashBalance, realizedPnl } = await replayAndCommitAccountTransaction(tx, {
       accountId: acct.id,
       userId: input.userId,
-      newTx: buildNewReplayTx(txId, input, ticker, fees, effectiveNoLeverage, resolvedFx),
+      newTx,
       asOfDate: todayIsoUtc(),
     });
     const snap =
-      input.action === "buy" && input.thesisId
+      input.action === "buy" && input.thesisId && !backfilled
         ? await lockDecisionSnapshotForBuy(tx, {
             accountId: acct.id,
             transactionId: txId,
@@ -182,6 +181,7 @@ export async function recordPortfolioTransaction(db: KanonDb, input: RecordTrans
             thesisId: input.thesisId,
             ticker,
             tradeDate: input.tradeDate,
+            decisionFrozenAt: newTx.enteredAt,
           })
         : null;
     return {
@@ -189,6 +189,7 @@ export async function recordPortfolioTransaction(db: KanonDb, input: RecordTrans
       cashBalance,
       realizedPnl,
       snapshotHash: snap?.snapshotHash ?? null,
+      backfilled,
     };
   });
 }

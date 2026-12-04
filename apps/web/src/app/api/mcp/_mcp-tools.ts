@@ -11,6 +11,7 @@ import {
   type QuarterlyReview,
 } from "@kanon/core";
 import {
+  buildServerThesisSnapshot,
   getLatestAgentRun,
   getSecSnapshotForUser,
   getThesisByTicker,
@@ -21,6 +22,7 @@ import {
   listQuarterlyReviewsByThesisIds,
   listTheses,
 } from "@kanon/core/db";
+import { handleDiffThesisVersions, handleReadDossierAsOf } from "./_mcp-v3-tools";
 import { executeMcpWriteToolCall, isMcpWriteTool } from "./_mcp-write-tools";
 
 export { MCP_TOOL_DEFINITIONS } from "./_mcp-read-schemas";
@@ -43,6 +45,7 @@ async function handleThesisDossier(db: KanonDb, userId: string, tickerRaw: strin
   );
   return {
     thesis: match,
+    snapshotHash: (await buildServerThesisSnapshot(db, match.id))?.snapshotHash ?? null,
     readiness: calculateResearchReadiness(match),
     expectations: calculateImpliedExpectations({
       summary: match.valuation,
@@ -146,6 +149,8 @@ export async function executeMcpToolCall(
   scope: ApiTokenScope = "read",
 ): Promise<{ isError?: boolean; payload: unknown }> {
   if (isMcpWriteTool(name)) return executeMcpWriteToolCall(db, userId, name, args, scope);
+  if (name === "read_dossier_as_of") return handleReadDossierAsOf(db, userId, args);
+  if (name === "diff_thesis_versions") return handleDiffThesisVersions(db, userId, args);
   if (name === "list_portfolio_theses")
     return { payload: await handlePortfolioSummary(db, userId) };
   if (name === "get_portfolio_calibration") {

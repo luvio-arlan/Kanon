@@ -1,6 +1,18 @@
+import { z } from "zod";
+import { AsOfArgs, DiffArgs } from "./_mcp-v3-tools";
 import { MCP_WRITE_TOOL_DEFINITIONS } from "./_mcp-write-tools";
 
 const MCP_READ_TOOL_DEFINITIONS = [
+  {
+    name: "read_dossier_as_of",
+    description: "Read a thesis revision and financial facts available as of a UTC date.",
+    inputSchema: z.toJSONSchema(AsOfArgs, { io: "input" }),
+  },
+  {
+    name: "diff_thesis_versions",
+    description: "Compare two revisions of the same thesis.",
+    inputSchema: z.toJSONSchema(DiffArgs, { io: "input" }),
+  },
   {
     name: "list_portfolio_theses",
     description:
