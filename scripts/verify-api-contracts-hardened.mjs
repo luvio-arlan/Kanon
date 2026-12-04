@@ -594,9 +594,237 @@ async function verifyWavesRSAndU(ctx, nvdaId, cookieA, cookieB) {
   );
 }
 
+async function verifyEarningsDeltaContracts(ctx, nvdaId, cookieA, cookieB) {
+  const { fetchJson } = ctx;
+  const edPath = `/api/theses/${nvdaId}/earnings-delta`;
+
+  // 401 unauthenticated
+  const edUnauth = await fetchJson(edPath);
+  assert.equal(edUnauth.status, 401);
+
+  // 403 CSRF
+  const edCsrf = await fetchJson(
+    edPath,
+    {
+      method: "POST",
+      headers: { Origin: "https://evil.example" },
+      body: JSON.stringify({
+        op: "open_or_update",
+        fiscalYear: 2026,
+        fiscalPeriod: "Q1",
+        stage: "press_release",
+        sourceLabel: "CSRF Attempt",
+        idempotencyKey: "ed-csrf-1",
+      }),
+    },
+    cookieA,
+  );
+  assert.equal(edCsrf.status, 403);
+
+  // 404 cross-tenant isolation
+  const edCrossGet = await fetchJson(edPath, {}, cookieB);
+  assert.equal(edCrossGet.status, 404);
+  const edCrossPost = await fetchJson(
+    edPath,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        op: "open_or_update",
+        fiscalYear: 2026,
+        fiscalPeriod: "Q1",
+        stage: "press_release",
+        sourceLabel: "Cross Tenant Attempt",
+        idempotencyKey: "ed-cross-1",
+      }),
+    },
+    cookieB,
+  );
+  assert.equal(edCrossPost.status, 404);
+
+  // Open press_release -> 201
+  const openPr = await fetchJson(
+    edPath,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        op: "open_or_update",
+        fiscalYear: 2026,
+        fiscalPeriod: "Q1",
+        stage: "press_release",
+        sourceLabel: "NVDA FY26 Q1 8-K Press Release",
+        summary: "数据中心收入超预期，毛利率维持高位。",
+        comparisons: [
+          {
+            metric: "Revenue",
+            unit: "USD B",
+            basis: "gaap",
+            actual: 44.1,
+            teamForecast: 43.0,
+            managementGuidance: "$42.1B - $43.9B",
+            guidanceVerdict: "beat",
+            note: "Blackwell 放量超预期",
+          },
+        ],
+        idempotencyKey: "contract-ed-q1-pr",
+      }),
+    },
+    cookieA,
+  );
+  assert.equal(openPr.status, 201);
+  assert.equal(openPr.data.idempotentReplay, false);
+  const q1DeltaId = openPr.data.delta.id;
+  const frozenPre = openPr.data.delta.preSnapshot;
+
+  // Update filing_10q_10k -> 200, same event, frozen preSnapshot
+  const update10q = await fetchJson(
+    edPath,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        op: "open_or_update",
+        fiscalYear: 2026,
+        fiscalPeriod: "Q1",
+        stage: "filing_10q_10k",
+        sourceLabel: "NVDA FY26 Q1 Form 10-Q",
+        accession: "0001045810-26-000111",
+        summary: "10-Q 经营现金流与应收周转核验一致。",
+        idempotencyKey: "contract-ed-q1-10q",
+      }),
+    },
+    cookieA,
+  );
+  assert.equal(update10q.status, 200);
+  assert.equal(update10q.data.idempotentReplay, false);
+  assert.equal(update10q.data.delta.id, q1DeltaId);
+  assert.equal(update10q.data.delta.latestStage, "filing_10q_10k");
+  assert.equal(update10q.data.delta.revisions.length, 2);
+  assert.deepEqual(update10q.data.delta.preSnapshot, frozenPre);
+
+  // Idempotent retry on open_or_update -> 200, idempotentReplay=true
+  const retry10q = await fetchJson(
+    edPath,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        op: "open_or_update",
+        fiscalYear: 2026,
+        fiscalPeriod: "Q1",
+        stage: "filing_10q_10k",
+        sourceLabel: "NVDA FY26 Q1 Form 10-Q",
+        accession: "0001045810-26-000111",
+        summary: "10-Q 经营现金流与应收周转核验一致。",
+        idempotencyKey: "contract-ed-q1-10q",
+      }),
+    },
+    cookieA,
+  );
+  assert.equal(retry10q.status, 200);
+  assert.equal(retry10q.data.idempotentReplay, true);
+  assert.equal(retry10q.data.delta.revisions.length, 2);
+
+  // Sign maintain -> 200
+  const signMaintain = await fetchJson(
+    edPath,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        op: "sign",
+        deltaId: q1DeltaId,
+        verdict: "maintain",
+        rationale: "核心指标符合长期复利轨道，维持原目标价与假设。",
+        idempotencyKey: "contract-ed-q1-sign",
+      }),
+    },
+    cookieA,
+  );
+  assert.equal(signMaintain.status, 200);
+  assert.equal(signMaintain.data.idempotentReplay, false);
+  assert.equal(signMaintain.data.delta.status, "signed");
+  assert.equal(signMaintain.data.delta.verdict, "maintain");
+  assert.match(signMaintain.data.delta.replayHash, /^[a-f0-9]{64}$/);
+
+  // Idempotent sign retry -> 200, idempotentReplay=true, same replayHash
+  const signRetry = await fetchJson(
+    edPath,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        op: "sign",
+        deltaId: q1DeltaId,
+        verdict: "maintain",
+        rationale: "核心指标符合长期复利轨道，维持原目标价与假设。",
+        idempotencyKey: "contract-ed-q1-sign",
+      }),
+    },
+    cookieA,
+  );
+  assert.equal(signRetry.status, 200);
+  assert.equal(signRetry.data.idempotentReplay, true);
+  assert.equal(signRetry.data.delta.replayHash, signMaintain.data.delta.replayHash);
+
+  // Open Q2 & sign dissent (empty dissentNote rejected 400, valid dissentNote succeeds 200)
+  const openQ2 = await fetchJson(
+    edPath,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        op: "open_or_update",
+        fiscalYear: 2026,
+        fiscalPeriod: "Q2",
+        stage: "press_release",
+        sourceLabel: "NVDA FY26 Q2 Press Release",
+        summary: "毛利率小幅回落引发团队讨论。",
+        idempotencyKey: "contract-ed-q2-pr",
+      }),
+    },
+    cookieA,
+  );
+  assert.equal(openQ2.status, 201);
+  const badDissent = await fetchJson(
+    edPath,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        op: "sign",
+        deltaId: openQ2.data.delta.id,
+        verdict: "dissent",
+        rationale: "多数意见维持跟踪，但存在毛利率分歧。",
+        dissentNote: "",
+        idempotencyKey: "contract-ed-q2-sign-bad",
+      }),
+    },
+    cookieA,
+  );
+  assert.equal(badDissent.status, 400);
+
+  const signDissent = await fetchJson(
+    edPath,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        op: "sign",
+        deltaId: openQ2.data.delta.id,
+        verdict: "dissent",
+        rationale: "多数意见维持跟踪，但少数派警示新架构爬坡毛利稀释。",
+        dissentNote: "少数派认为机柜良率爬坡期毛利率可能回落至 71% 以下。",
+        idempotencyKey: "contract-ed-q2-sign",
+      }),
+    },
+    cookieA,
+  );
+  assert.equal(signDissent.status, 200);
+  assert.equal(signDissent.data.delta.verdict, "dissent");
+
+  // GET list verifies both Q1 and Q2 present
+  const edList = await fetchJson(edPath, {}, cookieA);
+  assert.equal(edList.status, 200);
+  assert.equal(edList.data.deltas.length, 2);
+}
+
 export async function verifyHardenedEndpoints(ctx, createdId, nvdaId, cookieA, cookieB) {
   await verifySecAndMarketHardening(ctx, createdId, nvdaId, cookieA, cookieB);
   await verifyCronWorkflowsAndOrgs(ctx, createdId, nvdaId, cookieA);
   await verifyLiveModelAndXlsx(ctx, createdId, nvdaId, cookieA, cookieB);
   await verifyWavesRSAndU(ctx, nvdaId, cookieA, cookieB);
+  await verifyEarningsDeltaContracts(ctx, nvdaId, cookieA, cookieB);
 }
