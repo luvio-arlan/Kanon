@@ -12,6 +12,7 @@ import { IconAlertTriangle, IconArrowLeft, IconArrowRight } from "@tabler/icons-
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
+import { FrictionNoteHost } from "@/features/feedback";
 import { useHasOpened } from "@/shared/hooks/use-has-opened";
 import { resolveCockpitHref } from "@/shared/lib/cockpit-return";
 import { buildCanvasCommandGroups } from "../data/canvas-commands";
@@ -191,6 +192,7 @@ export function CanvasOverlays(props: CanvasOverlaysProps) {
         onOpenChange={props.onDeleteOpen}
         onConfirm={props.onConfirmDelete}
       />
+      <FrictionNoteHost />
     </>
   );
 }

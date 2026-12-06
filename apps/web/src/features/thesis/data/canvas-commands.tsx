@@ -17,6 +17,7 @@ import {
   IconSun,
   IconTrendingUp,
 } from "@tabler/icons-react";
+import { buildFrictionNoteCommandItem } from "@/features/feedback";
 import { buildGlossaryGroup } from "@/features/glossary";
 import type { StepId } from "../components/canvas-chrome";
 
@@ -120,6 +121,7 @@ function buildWorkspaceActions(p: CanvasCommandParams): CommandActionItem[] {
       icon: <IconArrowLeft size={16} stroke={1.5} />,
       onSelect: p.onGoHome,
     },
+    buildFrictionNoteCommandItem(),
   ];
 }
 

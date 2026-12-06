@@ -29,6 +29,7 @@
 | `ai-settings` | `index.ts` | `components/`, `lib/` |
 | `auth` | `index.ts`, `public-account-menu.ts` | `components/`, `lib/` |
 | `cockpit` | `index.ts` | `components/`, `data/`, `lib/` |
+| `feedback` | `index.ts` | `components/`, `data/`, `lib/` |
 | `glossary` | `index.ts` | `components/`, `data/` |
 | `journal` | `index.ts` | `components/`, `lib/` |
 | `portfolio` | `index.ts`, `public-sheets.ts` | `components/`, `lib/` |
@@ -47,7 +48,7 @@
 
 ## 5. API Route Surface (`apps/web/src/app/api/**/route.ts`)
 
-Total: **54** API route handlers (`apps/web/src/app/api/**/route.ts`, shared helpers in `apps/web/src/app/api/_lib/`).
+Total: **55** API route handlers (`apps/web/src/app/api/**/route.ts`, shared helpers in `apps/web/src/app/api/_lib/`).
 
 | Domain | Endpoints & Methods |
 | :--- | :--- |
@@ -55,6 +56,7 @@ Total: **54** API route handlers (`apps/web/src/app/api/**/route.ts`, shared hel
 | `auth` | `/api/auth/ai-credentials` (GET, POST, DELETE) · `/api/auth/login` (POST) · `/api/auth/logout` (POST) · `/api/auth/me` (GET) · `/api/auth/password` (POST) · `/api/auth/profile` (PATCH) · `/api/auth/register` (POST) · `/api/auth/sessions` (GET, DELETE) · `/api/auth/tokens` (GET, POST, DELETE) · `/api/auth/totp` (GET, POST, DELETE) |
 | `calendar` | `/api/calendar/[token]` (GET) |
 | `export` | `/api/export/portfolio` (GET) · `/api/export/thesis/[id]` (GET) |
+| `feedback` | `/api/feedback` (POST) |
 | `health` | `/api/health` (GET) |
 | `import` | `/api/import/thesis` (POST) |
 | `inbox` | `/api/inbox` (GET, POST, PATCH) |
@@ -69,7 +71,7 @@ Total: **54** API route handlers (`apps/web/src/app/api/**/route.ts`, shared hel
 
 ## 6. Database Schema & RLS Matrix (`packages/core/src/db/`)
 
-Total: **62** Drizzle `pgTable` tables (**50** RLS-protected), **49** expand-only migrations (latest: `0049-signup-invites`).
+Total: **63** Drizzle `pgTable` tables (**51** RLS-protected), **50** expand-only migrations (latest: `0050-feedback-notes`).
 
 | Schema File | Tables (`[RLS]` = `enableRLS()`) |
 | :--- | :--- |
@@ -77,7 +79,7 @@ Total: **62** Drizzle `pgTable` tables (**50** RLS-protected), **49** expand-onl
 | `packages/core/src/db/schema-enterprise.ts` | `mcp_proposals` [RLS], `organizations` [RLS], `memberships` [RLS], `org_invitations` [RLS], `ic_approvals` [RLS], `thesis_comments` [RLS], `audit_log` [RLS], `restricted_list` [RLS] |
 | `packages/core/src/db/schema-extensions.ts` | `glossary_terms`, `users` [RLS], `sessions` [RLS], `api_tokens` [RLS], `market_quotes_cache`, `rate_limit_buckets` [RLS], `sec_filing_documents_cache`, `user_sec_overrides` [RLS], `user_totp_factors` [RLS], `login_lockouts` [RLS], `signup_invites` [RLS], `sec_filings_cache` |
 | `packages/core/src/db/schema-intel.ts` | `filing_redlines` [RLS], `segment_reports` [RLS], `segment_lines` [RLS], `guidance_candidates` [RLS], `guidance_commitments` [RLS] |
-| `packages/core/src/db/schema-platform.ts` | `ai_usage` [RLS], `user_ai_credentials` [RLS], `app_error_events` [RLS], `intake_documents` [RLS], `intake_candidates` [RLS] |
+| `packages/core/src/db/schema-platform.ts` | `ai_usage` [RLS], `user_ai_credentials` [RLS], `app_error_events` [RLS], `intake_documents` [RLS], `intake_candidates` [RLS], `feedback_notes` [RLS] |
 | `packages/core/src/db/schema-warehouse.ts` | `securities`, `fx_rates_daily`, `price_bars_daily`, `corporate_actions`, `filings`, `financial_facts`, `filing_chunks`, `thesis_peers` [RLS], `estimates_snapshots`, `model_versions` [RLS] |
 | `packages/core/src/db/schema-workflows.ts` | `alert_rules` [RLS], `inbox_items` [RLS], `forecasts` [RLS], `calendar_tokens` [RLS], `portfolio_accounts` [RLS], `transactions` [RLS], `lots` [RLS], `jobs` [RLS] |
 | `packages/core/src/db/schema.ts` | `theses` [RLS], `hypotheses` [RLS], `cross_checks` [RLS], `valuation_scenarios` [RLS], `discipline_entries` [RLS], `research_notes` [RLS], `copilot_outputs` [RLS], `thesis_revisions` [RLS], `quarterly_reviews` [RLS], `agent_runs` [RLS], `thesis_catalysts` [RLS] |
@@ -93,7 +95,7 @@ Total: **62** Drizzle `pgTable` tables (**50** RLS-protected), **49** expand-onl
 | `intel` | `packages/core/src/db/repositories/intel/` | `guidance-candidates-store`, `guidance-drafts-store`, `guidance-resolver`, `guidance-store`, `intake-adopt-helpers`, `intake-store`, `redline-store`, `segment-store` |
 | `library` | `packages/core/src/db/repositories/library/` | `research-notes-store` |
 | `market` | `packages/core/src/db/repositories/market/` | `quote-cache-store` |
-| `ops` | `packages/core/src/db/repositories/ops/` | `maintenance-prune`, `queue-freshness` |
+| `ops` | `packages/core/src/db/repositories/ops/` | `feedback-notes-store`, `maintenance-prune`, `queue-freshness` |
 | `portfolio` | `packages/core/src/db/repositories/portfolio/` | `analytics-context-store`, `decision-snapshot-store`, `fx-coverage-store`, `fx-rates-reader`, `hypothesis-events-store`, `ledger-replay-store`, `performance-inputs-store` |
 | `sec` | `packages/core/src/db/repositories/sec/` | `filing-docs-cache-store`, `user-sec-overrides-store` |
 | `security` | `packages/core/src/db/repositories/security/` | `ai-credentials-and-usage-store`, `app-errors-store`, `db-posture`, `login-lockout-store`, `rate-limit-store`, `rls-policies`, `signup-invites-store`, `tenant-context`, `totp-and-lockout-store` |
@@ -128,7 +130,7 @@ Total: **62** Drizzle `pgTable` tables (**50** RLS-protected), **49** expand-onl
 | `earnings` | `packages/core/src/contracts/earnings/` | `earnings-delta-contracts`, `index` |
 | `intel` | `packages/core/src/contracts/intel/` | `guidance-contracts`, `index`, `intake-contracts`, `primitives`, `redline-contracts`, `segment-contracts` |
 | `model` | `packages/core/src/contracts/model/` | `model-contracts` |
-| `ops` | `packages/core/src/contracts/ops/` | `health-contracts`, `index` |
+| `ops` | `packages/core/src/contracts/ops/` | `feedback-contracts`, `health-contracts`, `index` |
 
 | Sibling Domain | Path | Modules |
 | :--- | :--- | :--- |
@@ -174,6 +176,7 @@ Total: **62** Drizzle `pgTable` tables (**50** RLS-protected), **49** expand-onl
 | `scripts/verify-api-contracts-live-model.mjs` | Verification / utility script |
 | `scripts/verify-api-contracts-w2.mjs` | Verification / utility script |
 | `scripts/verify-api-contracts.mjs` | 54-route isolated API + SSR + Fail-Closed RLS (`KANON_RLS_ENFORCE_LOCAL=1`) verifier |
+| `scripts/verify-feedback-contracts.mjs` | Verification / utility script |
 | `scripts/verify-intake-contracts.mjs` | Verification / utility script |
 | `scripts/verify-manual-financials.mjs` | Verification / utility script |
 | `scripts/verify-ui-truncation.mjs` | Playwright DOM truncation & overflow verifier across desktop viewports and themes |

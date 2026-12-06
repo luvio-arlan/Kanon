@@ -29,8 +29,8 @@ packages/
 | Web pages (Cockpit, Canvas, Present, Auth, Sample)                           | `apps/web/src/app/{page,thesis/[id],thesis/[id]/present,(auth),sample/[slug]}/page.tsx`                                                    |
 | Frontend UI slices (Cockpit, Steps 1–5, Valuation, Ledger, Settings)         | `apps/web/src/features/{cockpit,thesis,research-steps,valuation,journal,portfolio,ai-settings,auth,glossary,thesis-present}/`              |
 | Client fetch / autosave / dirty-guard primitives                             | `apps/web/src/shared/{lib/kanon-fetch.ts,hooks/use-thesis-step-draft.ts}`                                                                  |
-| API route handlers (54 routes) & auth/CSRF/RLS wrappers                      | `apps/web/src/app/api/<domain>/route.ts` · shared helpers in `apps/web/src/app/api/_lib/`                                                  |
-| Drizzle tables (50 RLS-protected) & expand-only migrations (`0001`–`0049`)   | `packages/core/src/db/schema*.ts` · `packages/core/src/db/migrations/{,v2,v3,v4,v5}/`                                                      |
+| API route handlers (55 routes) & auth/CSRF/RLS wrappers                      | `apps/web/src/app/api/<domain>/route.ts` · shared helpers in `apps/web/src/app/api/_lib/`                                                  |
+| Drizzle tables (51 RLS-protected) & expand-only migrations (`0001`–`0050`)   | `packages/core/src/db/schema*.ts` · `packages/core/src/db/migrations/{,v2,v3,v4,v5}/`                                                      |
 | DB repositories & RLS policies/helpers                                       | `packages/core/src/db/repositories/{account,agent,enterprise,intel,library,market,ops,portfolio,sec,security,thesis,warehouse,workflows}/` |
 | Pure financial formulas (Live FCFF, TWR/IBKR, FX, Forensics, Guidance, Risk) | `packages/core/src/math/{attribution,calibration,dcf,forensics,guidance,institutional,performance,risk,valuation}/`                        |
 | Shared Zod API / AI / Analytics / Earnings / Intel / Model contracts         | `packages/core/src/contracts/` · `packages/core/src/schemas/`                                                                              |
@@ -56,12 +56,13 @@ pnpm test         # Vitest: financial math goldens, dynamic DDL/RLS parity, zero
 pnpm eval         # 28-case adversarial Golden Eval (bilingual FTS + strict claim grounding + refusal)
 pnpm eval:live    # Real-model live Golden IC eval (fails fast without API key or on fallback/zero usage; G45)
 pnpm build        # Full Turborepo production build
-pnpm test:api     # Isolated 54-route API + SSR + Auth/MCP v3 (12 tools)/CSRF/RLS contract verification
-pnpm test:e2e     # 12-spec Playwright Golden Path under KANON_RLS_ENFORCE_LOCAL=1 fail-closed RLS
+pnpm test:api     # Isolated 55-route API + SSR + Auth/MCP v3 (12 tools)/CSRF/RLS contract verification
+pnpm test:e2e     # 13-spec Playwright Golden Path under KANON_RLS_ENFORCE_LOCAL=1 fail-closed RLS
 pnpm dev          # Local Next.js dev server (persistent PGlite when DATABASE_URL unset)
 pnpm db:migrate   # Run expand-only migrations via direct DATABASE_URL_MIGRATE (transactional lock; supports --seed)
 pnpm db:push      # Push Drizzle schema to an empty external PostgreSQL only (production uses expand-only KANON_MIGRATIONS)
 pnpm invite:create --uses 1 --days 14 --note "<备注>"  # Mint a signup invite via DATABASE_URL_MIGRATE (or local KANON_DATA_DIR); prints code + link once
+pnpm feedback:export > friction.md                     # Weekly triage: every open 记一笔 note (system context), grouped by route with context
 ```
 
 **Mandatory Post-Task Delivery Loop** (execute automatically upon finishing every task without waiting for a separate prompt):

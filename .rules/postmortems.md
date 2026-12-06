@@ -405,3 +405,9 @@
 - **Mistake**: `POST /api/auth/register` 对任何人开放，与「自用 + 邀请制试用」策略不符；开关若默认放开，漏配环境变量即等于公开注册。
 - **Correct Pattern**: `KANON_SIGNUP_MODE` 仅在显式 `open` 时放开，其余一律按 `invite` 处理（fail-closed）；`signup_invites` 只存 SHA-256 哈希、只允许系统上下文读写；邀请码在 `registerUser` 创建账号的同一事务内以单条条件 `UPDATE … WHERE used_count < max_uses` 原子扣减，失败（含重复手机号）整体回滚、不消耗次数。
 - **Why / Gate**: `signup-invites.test.ts`（过期/作废/用尽/并发单次/回滚/租户不可见）、`repository.test.ts` 50 表 RLS 反射，`pnpm test:api`（无码 403 `INVITE_REQUIRED`、并发单次码仅一人 201）与 `pnpm test:e2e`（邀请链接预填 +「仅限邀请」态）。
+
+### [2026-12-06] WP2 · 摩擦日志（`0050` · 51 表 RLS）
+
+- **Mistake**: 使用摩擦只能靠记忆或聊天记录回溯，缺少路由、标的、步骤与构建号，分诊时无法复现；`invite:create` 与新导出脚本各自复制一份开库逻辑，PGlite 目录被测试服务器占用时 CLI 无法读库。
+- **Correct Pattern**: 「记一笔」只收正文，上下文由客户端自动采集；`feedback_notes` 用户自有 RLS（`user_id = kanon_rls_uid()`），正文在路由层按 UTF-8 字节限 4 KB（413）并在库内 `octet_length` CHECK 兜底；导出只在 `withSystemContext("feedback_export")` 下读取。运维 CLI 共用 `db/cli/open-cli-db.ts`；`test:api` 以进程组方式停服后再跑导出，保证 PGlite 单进程独占。
+- **Why / Gate**: `feedback-notes.test.ts`（他人不可读/不可改/不可冒名写入、4 KB 与状态 CHECK、按路由分组导出）、`repository.test.ts` 51 表 RLS 反射、`pnpm test:api`（401 / CSRF 403 / 413 / 严格体 400 / 按用户 429 / 停服后 `feedback:export` 断言分组与上下文）与 `pnpm test:e2e` `11-friction-note.spec.ts`（快捷键与命令面板两条入口）。

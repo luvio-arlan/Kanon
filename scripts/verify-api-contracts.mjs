@@ -9,6 +9,7 @@ import {
   verifyWaveW2McpV3,
   verifyWaveW2PortfolioRoutes,
 } from "./verify-api-contracts-w2.mjs";
+import { verifyFeedbackContracts, verifyFeedbackExport } from "./verify-feedback-contracts.mjs";
 import { verifyIntakeContracts } from "./verify-intake-contracts.mjs";
 import { PRIVATE_FISCAL_YEAR, verifyPrivateManualFacts } from "./verify-manual-financials.mjs";
 
@@ -35,6 +36,7 @@ const KNOWN_ROUTES = [
   "calendar/[token]/route.ts",
   "export/portfolio/route.ts",
   "export/thesis/[id]/route.ts",
+  "feedback/route.ts",
   "health/route.ts",
   "import/thesis/route.ts",
   "inbox/route.ts",
@@ -838,6 +840,27 @@ async function verifyAiExportImportAndMcp(createdId, nvdaId, cookieA, cookieB) {
   assert.equal(afterLogout.status, 401);
 }
 
+/** Stops the whole `pnpm start` process group so the PGlite dir is free for operator CLIs. */
+async function stopServer(server) {
+  if (server.exitCode !== null || server.signalCode !== null) return;
+  const exited = new Promise((resolve) => server.once("exit", resolve));
+  try {
+    process.kill(-server.pid, "SIGTERM");
+  } catch {
+    server.kill("SIGTERM");
+  }
+  await Promise.race([exited, new Promise((r) => setTimeout(r, 10_000))]);
+  for (let i = 0; i < 50; i += 1) {
+    const up = await fetch(`${BASE}/api/health`).then(
+      () => true,
+      () => false,
+    );
+    if (!up) return;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error("Next.js server did not stop within 10s");
+}
+
 async function main() {
   const discovered = discoverApiRoutes(API_DIR);
   assert.deepEqual(
@@ -865,6 +888,7 @@ async function main() {
       DEEPSEEK_API_KEY: "",
     },
     stdio: "pipe",
+    detached: true,
   });
 
   try {
@@ -903,12 +927,15 @@ async function main() {
     assert.equal(canvasRes.status, 200);
     await verifyHardenedEndpoints({ BASE, fetchJson }, createdId, nvdaId, cookieA, cookieB);
     await verifyIntakeContracts({ fetchJson, nvdaId, cookieA, cookieB });
+    await verifyFeedbackContracts({ fetchJson, nvdaId, cookieA, cookieB });
     await verifyAiExportImportAndMcp(createdId, nvdaId, cookieA, cookieB);
+    await stopServer(server);
+    verifyFeedbackExport({ root: ROOT, dataDir: tmpDir });
     process.stdout.write(
       `KANON API & SSR Contract Verification passed (${discovered.length} routes inventoried & verified).\n`,
     );
   } finally {
-    server.kill("SIGTERM");
+    await stopServer(server);
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 }

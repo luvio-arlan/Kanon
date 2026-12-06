@@ -1,8 +1,11 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   doublePrecision,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -17,6 +20,7 @@ import type {
   IntakeSourceKind,
   IntakeUnit,
 } from "../contracts/intel";
+import type { FeedbackContext, FeedbackNoteStatus } from "../contracts/ops/feedback-contracts";
 import {
   kanonSystemOnlyPolicy,
   kanonThesisChildPolicies,
@@ -135,5 +139,25 @@ export const intakeCandidatesTable = pgTable(
   (table) => [
     index("idx_intake_candidates_thesis_doc").on(table.thesisId, table.documentId),
     ...kanonThesisChildPolicies("intake_candidates"),
+  ],
+).enableRLS();
+
+export const feedbackNotesTable = pgTable(
+  "feedback_notes",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    route: text("route").notNull(),
+    contextJson: jsonb("context_json").$type<FeedbackContext>().notNull(),
+    body: text("body").notNull(),
+    status: text("status").$type<FeedbackNoteStatus>().notNull().default("open"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_feedback_notes_status_created").on(t.status, t.createdAt),
+    index("idx_feedback_notes_user_created").on(t.userId, t.createdAt),
+    check("feedback_notes_status_check", sql`${t.status} IN ('open', 'fixed', 'wontfix')`),
+    check("feedback_notes_body_check", sql`octet_length(${t.body}) BETWEEN 1 AND 4096`),
+    ...kanonUserOwnedPolicies("feedback_notes"),
   ],
 ).enableRLS();

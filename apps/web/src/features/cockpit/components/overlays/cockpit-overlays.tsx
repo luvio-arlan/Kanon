@@ -4,6 +4,7 @@ import type { PublicUser } from "@kanon/core";
 import { CommandMenu } from "@kanon/ui";
 import dynamic from "next/dynamic";
 import type { SettingsTabId } from "@/features/ai-settings";
+import { FrictionNoteHost } from "@/features/feedback";
 import { useHasOpened } from "@/shared/hooks/use-has-opened";
 import { readByokConfig } from "@/shared/lib/client-provider-storage";
 import { withOverlayCommandItems } from "../../data/command-actions";
@@ -153,6 +154,7 @@ export function CockpitOverlays(props: {
       />
       <CoreWorkspaceModals {...props} />
       <PortfolioModals ui={props.ui} ext={props.ext} />
+      <FrictionNoteHost />
     </>
   );
 }

@@ -79,6 +79,7 @@ export {
   SERVERLESS_QUOTE_CACHE_TTL_MS,
   upsertCachedMarketQuotes,
 } from "./repositories/market/quote-cache-store";
+export { createFeedbackNote } from "./repositories/ops/feedback-notes-store";
 export { runDatabaseMaintenancePrune } from "./repositories/ops/maintenance-prune";
 export { getQueueFreshness } from "./repositories/ops/queue-freshness";
 export * from "./repositories/portfolio/analytics-context-store";

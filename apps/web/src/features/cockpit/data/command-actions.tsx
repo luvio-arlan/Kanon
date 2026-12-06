@@ -9,6 +9,7 @@ import {
   IconSun,
   IconTrendingUp,
 } from "@tabler/icons-react";
+import { buildFrictionNoteCommandItem } from "@/features/feedback";
 import { buildGlossaryGroup } from "@/features/glossary";
 
 function buildOverlayTriggers(params: {
@@ -72,6 +73,7 @@ function buildWorkspaceActionItems(params: {
         theme === "dark" ? <IconSun size={16} stroke={1.5} /> : <IconMoon size={16} stroke={1.5} />,
       onSelect: onToggleTheme,
     },
+    buildFrictionNoteCommandItem(),
   ];
 }
 

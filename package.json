@@ -23,6 +23,7 @@
     "db:push": "pnpm --filter @kanon/core db:push",
     "db:migrate": "pnpm --filter @kanon/core db:migrate",
     "invite:create": "pnpm --silent --filter @kanon/core invite:create",
+    "feedback:export": "pnpm --silent --filter @kanon/core feedback:export",
     "eval": "node packages/ai/evals/run-evals.mjs --offline",
     "eval:live": "node packages/ai/evals/run-evals.mjs --live",
     "prepare": "lefthook install || true"

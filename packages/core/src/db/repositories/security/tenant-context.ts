@@ -11,7 +11,8 @@ export type SystemDbReason =
   | "user_triggered_sync"
   | "alert_fanout"
   | "rate_limit"
-  | "telemetry";
+  | "telemetry"
+  | "feedback_export";
 
 /** Runs a callback inside a transaction with Postgres RLS `kanon.current_user_id` and `kanon.request_id` bound locally. */
 export async function withTenantContext<T>(

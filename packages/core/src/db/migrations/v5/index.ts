@@ -4,6 +4,7 @@ import { KANON_WAVE_W2_IBKR_AND_MCP_SQL } from "./0046-wave-w2-ibkr-and-mcp";
 import { KANON_WAVE_W3_RLS_CLOSURE_SQL } from "./0047-wave-w3-rls-closure";
 import { KANON_WAVE_W3_PERF_INDEXES_SQL } from "./0048-wave-w3-perf-indexes";
 import { KANON_SIGNUP_INVITES_SQL } from "./0049-signup-invites";
+import { KANON_FEEDBACK_NOTES_SQL } from "./0050-feedback-notes";
 
 export const KANON_V5_MIGRATIONS: ReadonlyArray<{
   id: string;
@@ -45,5 +46,11 @@ export const KANON_V5_MIGRATIONS: ReadonlyArray<{
     description:
       "WP1 expand-only system-only signup_invites (hash-only codes, atomic single-use consumption) with RLS (50/50)",
     sql: KANON_SIGNUP_INVITES_SQL,
+  },
+  {
+    id: "0050_feedback_notes",
+    description:
+      "WP2 expand-only feedback_notes friction log (route + context, open/fixed/wontfix) with user-owned RLS (51/51)",
+    sql: KANON_FEEDBACK_NOTES_SQL,
   },
 ];
