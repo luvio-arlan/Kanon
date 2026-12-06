@@ -32,6 +32,7 @@ import { buildManualFacts, saveManualSecOverride } from "./manual-override";
 registerSecGlobalSlotAcquirer((signal) => acquireSecGlobalSlot(signal));
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const SEC_SYNC_RATE_POLICY = { bucket: "sec_sync", maxRequests: 20, windowMs: 60 * 1000 };
 

@@ -12,6 +12,7 @@ import {
   type ThesisDetail,
 } from "@kanon/core";
 import { wrapUntrustedEvidence } from "../copilot/safe-provider-fetch";
+import type { SearchableFilingChunk } from "../retrieval/hybrid-search";
 import { type ExtendedIntel, formatExtendedIntelPacket } from "./autonomous/evidence-packets";
 import type { LlmProposalDraft } from "./proposal-grounding";
 import type { AgentTraceStep } from "./types";
@@ -25,6 +26,7 @@ export interface AutonomousIcContext extends ExtendedIntel {
   benchmarks?: MarketBenchmarkResponse | null;
   guidanceCredibility?: GuidanceCredibility | null;
   sourceText?: string;
+  searchFts?: (query: string) => Promise<SearchableFilingChunk[]>;
 }
 
 export interface LocalIcSynthesis {

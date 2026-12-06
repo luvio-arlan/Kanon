@@ -218,7 +218,7 @@ function checkHonestConsensusNode(relPath, sf, node, insideLiveGuard, errors) {
       relPath,
       getLine(sf, node.getStart(sf)),
       "no-fabricated-consensus-source",
-      'Source "sec-derived" is forbidden. Never disguise historical SEC extrapolation as street consensus; use "unavailable" + separate historicalExtrapolation (docs/TOP_TIER_ROADMAP.md W0.1).',
+      'Source "sec-derived" is forbidden. Never disguise historical SEC extrapolation as street consensus; use "unavailable" + separate historicalExtrapolation.',
     );
   }
   const isUiFeature = /^apps\/web\/src\/features\//.test(relPath);
@@ -268,7 +268,7 @@ function checkBasicGardenNode(relPath, sf, node, isClientSlice, insideLiveGuard,
       relPath,
       getLine(sf, node.getStart(sf)),
       "no-math-random-in-math",
-      "Math.random() is forbidden in packages/core/src/math/. Use seeded createMulberry32(seed) so Monte Carlo and financial math remain 100% reproducible (docs/TOP_TIER_ROADMAP.md W2.3).",
+      "Math.random() is forbidden in packages/core/src/math/. Use seeded createMulberry32(seed) so Monte Carlo and financial math remain 100% reproducible.",
     );
   }
   checkRuntimeAiImport(relPath, sf, node, isClientSlice, errors);

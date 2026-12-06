@@ -3,13 +3,16 @@ import {
   boolean,
   doublePrecision,
   index,
+  integer,
   jsonb,
   pgTable,
   text,
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
-import { kanonUserOwnedPolicies } from "./repositories/security/rls-policies";
+import { kanonJobsPolicies, kanonUserOwnedPolicies } from "./repositories/security/rls-policies";
+
+export type JobStatus = "pending" | "running" | "done" | "failed" | "skipped";
 
 export type AlertRuleKind =
   | "price_hurdle"
@@ -42,6 +45,10 @@ export const alertRulesTable = pgTable(
       sql`COALESCE(${table.thesisId}, '')`,
       table.kind,
     ),
+    index("idx_alert_rules_enabled_id").on(table.id).where(sql`${table.enabled} = true`),
+    index("idx_alert_rules_kind_thesis")
+      .on(table.kind, table.thesisId)
+      .where(sql`${table.enabled} = true`),
     ...kanonUserOwnedPolicies("alert_rules"),
   ],
 ).enableRLS();
@@ -88,6 +95,9 @@ export const forecastsTable = pgTable(
   },
   (table) => [
     index("idx_forecasts_user_thesis").on(table.userId, table.thesisId, table.resolveBy),
+    index("idx_forecasts_user_unresolved")
+      .on(table.userId, table.resolveBy)
+      .where(sql`${table.resolvedAt} IS NULL`),
     ...kanonUserOwnedPolicies("forecasts"),
   ],
 ).enableRLS();
@@ -122,7 +132,10 @@ export const portfolioAccountsTable = pgTable(
     noLeverageAcknowledgedAt: timestamp("no_leverage_acknowledged_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  () => kanonUserOwnedPolicies("portfolio_accounts"),
+  (table) => [
+    index("idx_portfolio_accounts_user_created").on(table.userId, table.createdAt),
+    ...kanonUserOwnedPolicies("portfolio_accounts"),
+  ],
 ).enableRLS();
 
 export const transactionsTable = pgTable(
@@ -152,6 +165,11 @@ export const transactionsTable = pgTable(
   },
   (table) => [
     index("idx_transactions_account_date").on(table.accountId, table.tradeDate),
+    index("idx_transactions_account_date_created").on(
+      table.accountId,
+      table.tradeDate,
+      table.createdAt,
+    ),
     index("idx_transactions_account_batch")
       .on(table.accountId, table.importBatchId)
       .where(sql`${table.importBatchId} IS NOT NULL`),
@@ -180,5 +198,35 @@ export const lotsTable = pgTable(
   (table) => [
     index("idx_lots_account_ticker").on(table.accountId, table.ticker, table.openDate),
     ...kanonUserOwnedPolicies("lots"),
+  ],
+).enableRLS();
+
+export const jobsTable = pgTable(
+  "jobs",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind").notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
+    priority: integer("priority").notNull().default(100),
+    ownerUserId: text("owner_user_id"),
+    runAt: timestamp("run_at", { withTimezone: true }).notNull().defaultNow(),
+    attempts: integer("attempts").notNull().default(0),
+    maxAttempts: integer("max_attempts").notNull().default(5),
+    lockedBy: text("locked_by"),
+    lockedUntil: timestamp("locked_until", { withTimezone: true }),
+    lastError: text("last_error"),
+    status: text("status").$type<JobStatus>().notNull().default("pending"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("idx_jobs_pending_priority").on(table.status, table.priority, table.runAt),
+    index("idx_jobs_owner_status")
+      .on(table.ownerUserId, table.status)
+      .where(sql`${table.ownerUserId} IS NOT NULL`),
+    index("idx_jobs_running_locked_until")
+      .on(table.lockedUntil)
+      .where(sql`${table.status} = 'running'`),
+    index("idx_jobs_status_created").on(table.status, table.createdAt),
+    ...kanonJobsPolicies(),
   ],
 ).enableRLS();

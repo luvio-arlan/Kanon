@@ -24,7 +24,7 @@ import {
 } from "./types";
 
 const MAX_AGENT_STEPS = 9;
-const SYNTHESIS_TIMEOUT_MS = 45_000;
+const SYNTHESIS_TIMEOUT_MS = 25_000;
 
 const IcSynthesisSchema = z.object({
   verdict: z.string().min(8),
@@ -76,6 +76,7 @@ async function* streamLlmSynthesis(
       model,
       schema: IcSynthesisSchema,
       maxOutputTokens: 2400,
+      maxRetries: 1,
       abortSignal: abortSignal
         ? AbortSignal.any([abortSignal, AbortSignal.timeout(SYNTHESIS_TIMEOUT_MS)])
         : AbortSignal.timeout(SYNTHESIS_TIMEOUT_MS),

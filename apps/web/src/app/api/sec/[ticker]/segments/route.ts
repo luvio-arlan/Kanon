@@ -19,6 +19,7 @@ import { runSyncSegmentsJob } from "../../../_lib/sec-intel-jobs";
 import { scheduleJobOnce } from "../../../internal/jobs/tick/job-once";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const SEGMENTS_RATE_POLICY = { bucket: "sec_segments", maxRequests: 20, windowMs: 60 * 1000 };
 const ANNUAL_FORMS = ["10-K", "10-K/A", "20-F", "20-F/A"] as const;

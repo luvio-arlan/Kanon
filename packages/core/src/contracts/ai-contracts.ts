@@ -51,9 +51,9 @@ export const ByokProviderSchema = z.enum(["gemini", "anthropic", "openai", "open
 export type ByokProvider = z.infer<typeof ByokProviderSchema>;
 
 const DEFAULT_MODEL_BY_PROVIDER: Readonly<Record<ByokProvider, string>> = {
-  gemini: "gemini-2.5-flash",
-  anthropic: "claude-sonnet-4-5",
-  openai: "gpt-4.1-mini",
+  gemini: "gemini-3.8-flash",
+  anthropic: "claude-sonnet-4-6",
+  openai: "gpt-5-mini",
   openai_compatible: "deepseek-chat",
 };
 

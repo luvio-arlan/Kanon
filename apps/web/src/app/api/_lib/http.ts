@@ -48,6 +48,44 @@ export function jsonError(
 
 const DEFAULT_MAX_JSON_BYTES = 256 * 1024;
 
+async function readRequestTextBounded(
+  request: Request,
+  maxBytes: number,
+  startedAt: number,
+): Promise<{ ok: true; text: string } | { ok: false; response: NextResponse }> {
+  if (!request.body) {
+    const rawText = await request.text();
+    if (Buffer.byteLength(rawText, "utf8") > maxBytes) {
+      return {
+        ok: false,
+        response: jsonError("请求体体积超出安全上限。", 413, startedAt, "PAYLOAD_TOO_LARGE"),
+      };
+    }
+    return { ok: true, text: rawText };
+  }
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      try {
+        await reader.cancel();
+      } catch (err) {
+        void err;
+      }
+      return {
+        ok: false,
+        response: jsonError("请求体体积超出安全上限。", 413, startedAt, "PAYLOAD_TOO_LARGE"),
+      };
+    }
+    chunks.push(value);
+  }
+  return { ok: true, text: Buffer.concat(chunks, total).toString("utf8") };
+}
+
 export async function readJsonBody(
   request: Request,
   startedAt: number,
@@ -74,14 +112,9 @@ export async function readJsonBody(
     };
   }
   try {
-    const rawText = await request.text();
-    if (Buffer.byteLength(rawText, "utf8") > maxBytes) {
-      return {
-        ok: false,
-        response: jsonError("请求体体积超出安全上限。", 413, startedAt, "PAYLOAD_TOO_LARGE"),
-      };
-    }
-    const parsed: unknown = JSON.parse(rawText);
+    const body = await readRequestTextBounded(request, maxBytes, startedAt);
+    if (!body.ok) return body;
+    const parsed: unknown = JSON.parse(body.text);
     return { ok: true, data: parsed };
   } catch (err) {
     void err;

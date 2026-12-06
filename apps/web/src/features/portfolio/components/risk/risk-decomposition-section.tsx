@@ -6,7 +6,7 @@ import {
   type RiskBreakdownBlock,
 } from "@kanon/core";
 import { ButtonGroup, ButtonGroupItem } from "@kanon/ui";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { kanonFetch } from "@/shared/lib/kanon-fetch";
 import { CorrelationClusterLines } from "./correlation-cluster-lines";
 
@@ -163,47 +163,80 @@ function RiskStatusNotice({ risk }: { risk: PortfolioRiskResponse }) {
       </section>
     );
   }
-  if (risk.status === "insufficient_coverage") {
-    const covText = risk.navCoveragePct !== null ? `${risk.navCoveragePct.toFixed(1)}%` : "不足";
-    return (
-      <section className="flex flex-wrap items-center justify-between gap-2 border-y border-hairline py-3 text-xs text-ink-muted">
-        <span>
-          当前行情 NAV 覆盖率仅 {covText}（低于 60% 阈值），已暂停展示组合波动与风险贡献。
-        </span>
-        {risk.navCoveragePct !== null ? (
-          <span className="font-mono tabular-nums">NAV 覆盖率 {covText}</span>
-        ) : null}
-      </section>
-    );
-  }
+  const covPct = risk.navCoveragePct !== null ? `${risk.navCoveragePct.toFixed(1)}%` : null;
   const missingList =
     risk.fxMissingTickers.length > 0
       ? `缺少汇率：${risk.fxMissingTickers.join("、")}`
       : `缺少行情：${risk.missingTickers.join(", ") || "行情同步中"}`;
+  const msg =
+    risk.status === "insufficient_coverage"
+      ? `当前行情 NAV 覆盖率仅 ${covPct ?? "不足"}（低于 60% 阈值），已暂停展示组合波动与风险贡献。`
+      : `账本持仓日频行情不足 60 个交易日（${missingList}）。`;
   return (
     <section className="flex flex-wrap items-center justify-between gap-2 border-y border-hairline py-3 text-xs text-ink-muted">
-      <span>账本持仓日频行情不足 60 个交易日（{missingList}）。</span>
-      {risk.navCoveragePct !== null ? (
-        <span className="font-mono tabular-nums">NAV 覆盖率 {risk.navCoveragePct.toFixed(1)}%</span>
-      ) : null}
+      <span>{msg}</span>
+      {covPct ? <span className="font-mono tabular-nums">NAV 覆盖率 {covPct}</span> : null}
     </section>
   );
 }
 
-export function RiskDecompositionSection({ open }: { open: boolean }) {
-  const [risk, setRisk] = useState<PortfolioRiskResponse | null>(null);
+function usePortfolioRisk(open: boolean) {
+  const [state, setState] = useState<{
+    risk: PortfolioRiskResponse | null;
+    loading: boolean;
+    errorMsg: string | null;
+  }>({ risk: null, loading: false, errorMsg: null });
+  const ctrlRef = useRef<AbortController | null>(null);
+
+  const loadRisk = useCallback(async () => {
+    ctrlRef.current?.abort();
+    const ctrl = new AbortController();
+    ctrlRef.current = ctrl;
+    setState((prev) => ({ ...prev, loading: true, errorMsg: null }));
+    const res = await kanonFetch("/api/portfolio/risk", PortfolioRiskResponseSchema, {
+      signal: ctrl.signal,
+    });
+    if (ctrl.signal.aborted) return;
+    setState((prev) =>
+      res.ok
+        ? { risk: res.data, loading: false, errorMsg: null }
+        : { risk: prev.risk, loading: false, errorMsg: res.error },
+    );
+  }, []);
 
   useEffect(() => {
     if (!open) return;
-    const ctrl = new AbortController();
-    void kanonFetch("/api/portfolio/risk", PortfolioRiskResponseSchema, {
-      signal: ctrl.signal,
-    }).then((res) => {
-      if (!ctrl.signal.aborted && res.ok) setRisk(res.data);
-    });
-    return () => ctrl.abort();
-  }, [open]);
+    void loadRisk();
+    return () => ctrlRef.current?.abort();
+  }, [open, loadRisk]);
 
+  return { ...state, retry: () => void loadRisk() };
+}
+
+export function RiskDecompositionSection({ open }: { open: boolean }) {
+  const { risk, loading, errorMsg, retry } = usePortfolioRisk(open);
+
+  if (loading && !risk) {
+    return (
+      <div className="border-y border-hairline py-3 text-xs text-ink-muted">
+        正在计算组合风险分解...
+      </div>
+    );
+  }
+  if (errorMsg && !risk) {
+    return (
+      <div className="flex items-center justify-between gap-2 border-y border-hairline py-3 text-xs text-ink-secondary">
+        <span>{errorMsg}</span>
+        <button
+          type="button"
+          onClick={retry}
+          className="cursor-pointer font-medium text-ink-primary underline underline-offset-4"
+        >
+          重试
+        </button>
+      </div>
+    );
+  }
   if (!risk || risk.status === "empty") return null;
   if (risk.status !== "ready" || risk.basis === "insufficient_history") {
     return <RiskStatusNotice risk={risk} />;

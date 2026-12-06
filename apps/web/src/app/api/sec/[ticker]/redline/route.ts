@@ -24,6 +24,7 @@ import { runBuildRedlineJob } from "../../../_lib/sec-intel-jobs";
 import { scheduleJobOnce } from "../../../internal/jobs/tick/job-once";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const REDLINE_RATE_POLICY = { bucket: "sec_redline", maxRequests: 20, windowMs: 60 * 1000 };
 

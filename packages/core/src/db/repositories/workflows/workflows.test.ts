@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DEFAULT_WORKSPACE_USER_ID } from "../../../contracts/auth-contracts";
 import { createMemoryKanonDb, type KanonDb } from "../../client";
 import { forecastsTable, transactionsTable } from "../../schema";
+import { upsertAlertRule } from "./alert-evaluator-store";
 import {
   buildCatalystIcsFeed,
   createImmutableForecast,
@@ -12,7 +13,6 @@ import {
   listInboxItems,
   markInboxItemRead,
   resolveForecast,
-  upsertAlertRule,
 } from "./inbox-and-forecasts-store";
 import {
   createPortfolioAccount,

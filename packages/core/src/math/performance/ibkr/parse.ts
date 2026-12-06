@@ -114,6 +114,8 @@ function appendParsedRow(
   if (hasCashReport(kind, section, f)) acc.reports.push(f);
 }
 
+const MAX_FLEX_ROWS = 10_000;
+
 function collectRows(rows: Iterable<{ section: string; fields: Fields }>) {
   const acc = {
     trades: [] as Trade[],
@@ -121,7 +123,14 @@ function collectRows(rows: Iterable<{ section: string; fields: Fields }>) {
     positions: [] as Array<{ ticker: string; shares: number }>,
     reports: [] as Fields[],
   };
-  for (const { section, fields } of rows) appendParsedRow(acc, section, fields);
+  let rowCount = 0;
+  for (const { section, fields } of rows) {
+    rowCount += 1;
+    if (rowCount > MAX_FLEX_ROWS) {
+      throw new Error(`Flex report exceeds maximum ${MAX_FLEX_ROWS} rows`);
+    }
+    appendParsedRow(acc, section, fields);
+  }
   if (!acc.trades.length && !acc.positions.length && !acc.reports.length)
     throw new Error("No supported Flex rows");
   return {

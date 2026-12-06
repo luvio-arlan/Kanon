@@ -145,6 +145,8 @@ function createPersistentState(): DbState {
       max: process.env.VERCEL ? 3 : 10,
       idle_timeout: 20,
       connect_timeout: 10,
+      max_lifetime: 1800,
+      connection: { statement_timeout: 15000, lock_timeout: 5000 },
     });
     const db = drizzlePostgres(sqlClient, { schema });
     const initPromise = initExternalPostgres(sqlClient, db).catch(async (err) => {
@@ -154,6 +156,9 @@ function createPersistentState(): DbState {
       throw err;
     });
     return { db, initPromise };
+  }
+  if (process.env.VERCEL_ENV === "production") {
+    throw new Error("DATABASE_URL is required in production.");
   }
 
   const pglite = new PGlite(resolveDataDir());

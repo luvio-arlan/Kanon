@@ -7,12 +7,27 @@ const sections: Record<string, string> = {
 };
 const entities: Record<string, string> = { amp: "&", lt: "<", gt: ">", apos: "'", quot: '"' };
 const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+function fromSafeCodePoint(codePoint: number): string {
+  const disallowedControl =
+    codePoint < 0x20 && codePoint !== 0x09 && codePoint !== 0x0a && codePoint !== 0x0d;
+  const surrogate = codePoint >= 0xd800 && codePoint <= 0xdfff;
+  if (
+    !Number.isInteger(codePoint) ||
+    codePoint <= 0 ||
+    codePoint > 0x10ffff ||
+    disallowedControl ||
+    surrogate
+  ) {
+    throw new Error("Invalid XML entity");
+  }
+  return String.fromCodePoint(codePoint);
+}
 function decode(value: string) {
   return value.replace(/&([^;]*);/g, (_, name: string) => {
     const entity = entities[name];
     if (Object.hasOwn(entities, name) && entity !== undefined) return entity;
-    if (/^#x[\da-f]+$/i.test(name)) return String.fromCodePoint(Number.parseInt(name.slice(2), 16));
-    if (/^#\d+$/.test(name)) return String.fromCodePoint(Number(name.slice(1)));
+    if (/^#x[\da-f]+$/i.test(name)) return fromSafeCodePoint(Number.parseInt(name.slice(2), 16));
+    if (/^#\d+$/.test(name)) return fromSafeCodePoint(Number(name.slice(1)));
     throw new Error("Invalid XML entity");
   });
 }

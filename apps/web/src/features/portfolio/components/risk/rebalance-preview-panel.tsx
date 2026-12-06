@@ -93,6 +93,7 @@ function LegInputRow(p: {
       />
       <Input
         id={`${p.idPrefix}-weight`}
+        aria-label={`${p.label}目标权重百分比`}
         type="number"
         min={0.1}
         max={100}

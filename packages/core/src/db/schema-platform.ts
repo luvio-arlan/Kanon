@@ -81,6 +81,7 @@ export const appErrorEventsTable = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.fingerprint, table.day] }),
+    index("idx_app_error_events_last_seen").on(table.lastSeenAt),
     ...kanonSystemOnlyPolicy("app_error_events"),
   ],
 ).enableRLS();

@@ -102,7 +102,14 @@ export async function saveIntakeExtraction(
       createdAt: now,
       updatedAt: now,
     }));
-    const insertedCands = await tx.insert(intakeCandidatesTable).values(rows).returning();
+    const insertedCands: IntakeCandRow[] = [];
+    for (let i = 0; i < rows.length; i += 500) {
+      const batch = await tx
+        .insert(intakeCandidatesTable)
+        .values(rows.slice(i, i + 500))
+        .returning();
+      insertedCands.push(...batch);
+    }
     return {
       document: mapIntakeDocumentRow(insertedDoc),
       candidates: insertedCands.map(mapIntakeCandidateRow),

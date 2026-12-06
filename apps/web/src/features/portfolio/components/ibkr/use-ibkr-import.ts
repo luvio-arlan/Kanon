@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   apiCommitIbkrImport,
@@ -23,25 +23,43 @@ function parseOptionalCash(raw: string): number | undefined {
 export function useIbkrAccounts(open: boolean) {
   const [accounts, setAccounts] = useState<LedgerAccountSummary[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [accountId, setAccountId] = useState<string>("");
+  const ctrlRef = useRef<AbortController | null>(null);
+  const loadAccounts = useCallback(async () => {
+    ctrlRef.current?.abort();
+    const ctrl = new AbortController();
+    ctrlRef.current = ctrl;
+    setLoadError(false);
+    const list = await apiListPortfolioAccounts(ctrl.signal);
+    if (ctrl.signal.aborted) return;
+    setLoaded(true);
+    if (!list) {
+      setLoadError(true);
+      return;
+    }
+    setAccounts(list);
+    setAccountId((prev) => (list.some((a) => a.id === prev) ? prev : (list[0]?.id ?? "")));
+  }, []);
 
   useEffect(() => {
     if (!open) return;
-    const ctrl = new AbortController();
-    void apiListPortfolioAccounts(ctrl.signal).then((list) => {
-      if (ctrl.signal.aborted) return;
-      setLoaded(true);
-      if (!list) return;
-      setAccounts(list);
-      setAccountId((prev) => (list.some((a) => a.id === prev) ? prev : (list[0]?.id ?? "")));
-    });
-    return () => ctrl.abort();
-  }, [open]);
+    void loadAccounts();
+    return () => ctrlRef.current?.abort();
+  }, [open, loadAccounts]);
 
   const updateCash = (id: string, cashBalance: number) =>
     setAccounts((prev) => prev.map((a) => (a.id === id ? { ...a, cashBalance } : a)));
 
-  return { accounts, loaded, accountId, setAccountId, updateCash };
+  return {
+    accounts,
+    loaded,
+    loadError,
+    accountId,
+    setAccountId,
+    updateCash,
+    retry: () => void loadAccounts(),
+  };
 }
 
 function useIbkrDraft() {

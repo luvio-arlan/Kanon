@@ -49,15 +49,52 @@ function assertNonnegativeCredit(input: RecordTransactionInput, fees: number) {
   }
 }
 
+const MAX_LEDGER_MAGNITUDE = 1e12;
+const MAX_LEDGER_FX = 1e6;
+
+function assertBoundedFinite(
+  value: number,
+  options: {
+    strictPositive?: boolean;
+    max: number;
+    code: "INVALID_QUANTITY" | "INVALID_PRICE" | "INVALID_FEES" | "INVALID_FX";
+    message: string;
+  },
+) {
+  const tooLow = options.strictPositive ? value <= 0 : value < 0;
+  if (!Number.isFinite(value) || tooLow || value > options.max) {
+    throw new LedgerPolicyError(options.code, options.message);
+  }
+}
+
 export function assertValidLedgerNumbers(input: RecordTransactionInput, fees: number) {
-  if (!Number.isFinite(input.quantity) || input.quantity <= 0) {
-    throw new LedgerPolicyError("INVALID_QUANTITY", "成交数量必须为大于 0 的有限数值。");
+  assertBoundedFinite(input.quantity, {
+    strictPositive: true,
+    max: MAX_LEDGER_MAGNITUDE,
+    code: "INVALID_QUANTITY",
+    message: "成交数量必须为大于 0 且在允许范围内的有限数值。",
+  });
+  assertBoundedFinite(input.price, {
+    max: MAX_LEDGER_MAGNITUDE,
+    code: "INVALID_PRICE",
+    message: "成交价格必须为允许范围内的非负有限数值。",
+  });
+  assertBoundedFinite(fees, {
+    max: MAX_LEDGER_MAGNITUDE,
+    code: "INVALID_FEES",
+    message: "手续费必须为允许范围内的非负有限数值。",
+  });
+  if (input.fxToBase !== undefined) {
+    assertBoundedFinite(input.fxToBase, {
+      strictPositive: true,
+      max: MAX_LEDGER_FX,
+      code: "INVALID_FX",
+      message: "汇率必须为允许范围内的正有限数值。",
+    });
   }
-  if (!Number.isFinite(input.price) || input.price < 0) {
-    throw new LedgerPolicyError("INVALID_PRICE", "成交价格必须为非负有限数值。");
-  }
-  if (!Number.isFinite(fees) || fees < 0) {
-    throw new LedgerPolicyError("INVALID_FEES", "手续费必须为非负有限数值。");
+  const notional = input.quantity * input.price * (input.fxToBase ?? 1);
+  if (!Number.isFinite(notional) || !Number.isFinite(notional + fees)) {
+    throw new LedgerPolicyError("INVALID_AMOUNT", "成交名义金额溢出有效范围。");
   }
   if ((input.action === "buy" || input.action === "sell") && input.price <= 0) {
     throw new LedgerPolicyError("INVALID_PRICE", "买卖成交价格必须大于 0。");

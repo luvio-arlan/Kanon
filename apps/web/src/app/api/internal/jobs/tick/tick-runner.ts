@@ -7,6 +7,7 @@ import {
   failJobWithBackoff,
   getAlertEvalCursor,
   getCronHealth,
+  getJobById,
   getJobQueueHealth,
   type QueuedJobRow,
   recordAppErrorEvent,
@@ -27,19 +28,21 @@ import {
 
 const ALERT_EVAL_BUDGET_MS = 15_000;
 const DEFAULT_TICK_BUDGET_MS = 40_000;
+const alertResult = (triggeredCount = 0, claimed = false, completed = false, failed = false) => ({
+  triggeredCount,
+  claimed,
+  completed,
+  failed,
+});
 
 function computeExcludedKindsForBudget(remainingMs: number): string[] {
-  const excluded: string[] = ["evaluate_alerts"];
-  for (const kind of NON_ALERT_JOB_KINDS) {
-    if (estimateJobCostMs(kind) > remainingMs) excluded.push(kind);
-  }
-  return excluded;
+  return [
+    "evaluate_alerts",
+    ...NON_ALERT_JOB_KINDS.filter((k) => estimateJobCostMs(k) > remainingMs),
+  ];
 }
 
-/**
- * Persists a job failure, THEN best-effort telemetry in a separate transaction: an observability write can
- * never roll back the job state machine or abort the tick (V2-3 / G39).
- */
+/** Persists a job failure, THEN best-effort telemetry in a separate transaction (V2-3 / G39). */
 async function recordJobFailure(params: {
   jobId: string;
   code: string;
@@ -87,11 +90,11 @@ async function runSingleJobWithDeadline(
   const signal = AbortSignal.timeout(Math.max(1_000, Math.floor(remainingMs)));
   try {
     const outcome = await runner(job, signal);
-    if (outcome !== "done") {
-      await withSystemDb("cron_tick", (tx) => skipJob(tx, job.id, outcome.skipped, workerId));
-    } else {
-      await withSystemDb("cron_tick", (tx) => completeJob(tx, job.id, workerId));
-    }
+    await withSystemDb("cron_tick", (tx) =>
+      outcome === "done"
+        ? completeJob(tx, job.id, workerId)
+        : skipJob(tx, job.id, outcome.skipped, workerId),
+    );
     return true;
   } catch (err) {
     await recordJobFailure({
@@ -111,9 +114,7 @@ async function drainSyncQueue(params: {
   budgetMs: number;
   runner: JobRunner;
 }) {
-  let claimed = 0;
-  let completed = 0;
-  let failed = 0;
+  let [claimed, completed, failed] = [0, 0, 0];
   const deadline = params.startedAtPerf + params.budgetMs;
   while (true) {
     const remainingMs = deadline - performance.now();
@@ -125,12 +126,11 @@ async function drainSyncQueue(params: {
     );
     if (!job) break;
     claimed += 1;
-    const jobBudget = Math.max(1_000, deadline - performance.now());
     const ok = await runSingleJobWithDeadline(
       job,
       params.workerId,
       params.startedAtPerf,
-      jobBudget,
+      Math.max(1_000, deadline - performance.now()),
       params.runner,
     );
     if (ok) completed += 1;
@@ -139,36 +139,62 @@ async function drainSyncQueue(params: {
   return { claimed, completed, failed };
 }
 
-async function runFinalAlertPhase(
+async function executeClaimedAlertJob(
+  alertJobId: string,
   workerId: string,
   day: string,
+  budgetMs: number,
   startedAtPerf: number,
-): Promise<{ triggeredCount: number; completed: boolean; failed: boolean }> {
-  const [alertJob] = await withSystemDb("cron_tick", (tx) =>
-    claimDueJobs(tx, { workerId, limit: 1, leaseSeconds: 60, onlyKinds: ["evaluate_alerts"] }),
-  );
-  const jobId = alertJob?.id ?? `evaluate_alerts:${day}`;
-  const lockOwner = alertJob ? workerId : undefined;
+) {
   try {
     return await withSystemDb("cron_tick", async (tx) => {
       const cursor = await getAlertEvalCursor(tx, day);
-      const summary = await evaluateAlertRules(tx, {
-        budgetMs: ALERT_EVAL_BUDGET_MS,
-        afterRuleId: cursor,
-      });
+      const summary = await evaluateAlertRules(tx, { budgetMs, afterRuleId: cursor });
+      await setAlertEvalCursor(tx, day, summary.completed ? null : summary.nextCursor);
       if (!summary.completed) {
-        await setAlertEvalCursor(tx, day, summary.nextCursor);
-        await requeueJobForCursor(tx, jobId, lockOwner);
-        return { triggeredCount: summary.triggeredCount, completed: false, failed: false };
+        await requeueJobForCursor(tx, alertJobId, workerId);
+        return alertResult(summary.triggeredCount, true, false, false);
       }
-      await setAlertEvalCursor(tx, day, null);
-      await completeJob(tx, jobId, lockOwner);
-      return { triggeredCount: summary.triggeredCount, completed: true, failed: false };
+      await completeJob(tx, alertJobId, workerId);
+      return alertResult(summary.triggeredCount, true, true, false);
     });
   } catch (err) {
-    await recordJobFailure({ jobId, code: "evaluate_alerts", lockOwner, startedAtPerf, err });
-    return { triggeredCount: 0, completed: false, failed: true };
+    await recordJobFailure({
+      jobId: alertJobId,
+      code: "evaluate_alerts",
+      lockOwner: workerId,
+      startedAtPerf,
+      err,
+    });
+    return alertResult(0, true, false, true);
   }
+}
+
+async function runFinalAlertPhase(workerId: string, day: string, startedAtPerf: number) {
+  const remainingBudgetMs = Math.min(
+    ALERT_EVAL_BUDGET_MS,
+    54_000 - (performance.now() - startedAtPerf),
+  );
+  if (remainingBudgetMs < 1_000) return alertResult();
+  const [alertJob] = await withSystemDb("cron_tick", (tx) =>
+    claimDueJobs(tx, { workerId, limit: 1, leaseSeconds: 60, onlyKinds: ["evaluate_alerts"] }),
+  );
+  if (alertJob)
+    return executeClaimedAlertJob(alertJob.id, workerId, day, remainingBudgetMs, startedAtPerf);
+  const existing = await withSystemDb("cron_tick", (tx) =>
+    getJobById(tx, `evaluate_alerts:${day}`),
+  );
+  if (existing && existing.status !== "done") return alertResult();
+  const triggeredCount = await withSystemDb("cron_tick", async (tx) => {
+    const cursor = await getAlertEvalCursor(tx, day);
+    const summary = await evaluateAlertRules(tx, {
+      budgetMs: remainingBudgetMs,
+      afterRuleId: cursor,
+    });
+    await setAlertEvalCursor(tx, day, summary.completed ? null : summary.nextCursor);
+    return summary.triggeredCount;
+  }).catch(() => 0);
+  return alertResult(triggeredCount);
 }
 
 /** Executes the full heartbeat-bracketed cron tick cycle with per-job AbortSignal deadlines (U0-2). */
@@ -191,7 +217,7 @@ export async function runCronTick(options?: {
   const alertStats = await runFinalAlertPhase(workerId, day, startedAtPerf);
   const completed = syncStats.completed + (alertStats.completed ? 1 : 0);
   const failed = syncStats.failed + (alertStats.failed ? 1 : 0);
-  const claimed = syncStats.claimed + 1;
+  const claimed = syncStats.claimed + (alertStats.claimed ? 1 : 0);
   await withSystemDb("cron_tick", (tx) =>
     recordTickCompleted(tx, { workerId, startedAt: startedIso, claimed, completed, failed }),
   );

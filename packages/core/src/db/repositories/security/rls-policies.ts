@@ -184,3 +184,40 @@ export function kanonRestrictedListPolicies() {
     }),
   ];
 }
+
+export function kanonUsersPolicies() {
+  const sysOrOpen = sql`kanon_rls_is_system() OR kanon_rls_open()`;
+  const selfPred = sql`kanon_rls_is_system() OR kanon_rls_open() OR id = kanon_rls_uid()`;
+  return [
+    pgPolicy("kanon_rls_users_select", { for: "select", using: selfPred }),
+    pgPolicy("kanon_rls_users_insert", { for: "insert", withCheck: sysOrOpen }),
+    pgPolicy("kanon_rls_users_update", { for: "update", using: selfPred, withCheck: selfPred }),
+    pgPolicy("kanon_rls_users_delete", { for: "delete", using: sysOrOpen }),
+  ];
+}
+
+export function kanonOrganizationsPolicies() {
+  const ownerPred = sql`kanon_rls_is_system() OR kanon_rls_open() OR kanon_org_role(id) = 'owner'`;
+  return [
+    pgPolicy("kanon_rls_organizations_select", {
+      for: "select",
+      using: sql`kanon_rls_is_system() OR kanon_rls_open() OR created_by = kanon_rls_uid() OR kanon_org_role(id) IS NOT NULL OR kanon_has_pending_invite(id)`,
+    }),
+    pgPolicy("kanon_rls_organizations_write", {
+      for: "all",
+      using: ownerPred,
+      withCheck: ownerPred,
+    }),
+  ];
+}
+
+export function kanonJobsPolicies() {
+  const sysOrOpen = sql`kanon_rls_is_system() OR kanon_rls_open()`;
+  const ownerPred = sql`kanon_rls_is_system() OR kanon_rls_open() OR owner_user_id = kanon_rls_uid()`;
+  return [
+    pgPolicy("kanon_rls_jobs_select", { for: "select", using: ownerPred }),
+    pgPolicy("kanon_rls_jobs_insert", { for: "insert", withCheck: ownerPred }),
+    pgPolicy("kanon_rls_jobs_update", { for: "update", using: sysOrOpen, withCheck: sysOrOpen }),
+    pgPolicy("kanon_rls_jobs_delete", { for: "delete", using: sysOrOpen }),
+  ];
+}

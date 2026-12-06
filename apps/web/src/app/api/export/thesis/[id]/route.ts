@@ -10,10 +10,13 @@ import {
 } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../../_lib/auth-session";
 import { apiHeaders, jsonError } from "../../../_lib/http";
+import { checkPersistentRateLimit } from "../../../_lib/request-guards";
 import { requireThesisAccess } from "../../../_lib/thesis-guard";
 import { buildXlsxExportResponse } from "./_xlsx-export";
 
 export const dynamic = "force-dynamic";
+
+const EXPORT_RATE_POLICY = { bucket: "export_thesis", maxRequests: 30, windowMs: 60 * 1000 };
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -57,6 +60,13 @@ export async function GET(request: Request, context: RouteContext) {
   const startedAt = performance.now();
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const rateErr = await checkPersistentRateLimit(
+    request,
+    EXPORT_RATE_POLICY,
+    startedAt,
+    auth.user.id,
+  );
+  if (rateErr) return rateErr;
 
   const { id } = await context.params;
   const searchParams = new URL(request.url).searchParams;

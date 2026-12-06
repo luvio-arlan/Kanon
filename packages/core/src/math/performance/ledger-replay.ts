@@ -184,7 +184,16 @@ export function replayLedgerTransactions(params: {
   const lotsByTicker = new Map<string, InternalLot[]>();
   const realizedPnlByTxId = new Map<string, number>();
   for (const tx of sorted) {
-    cash = roundTo(cash + computeTxCashDelta(tx), 4);
+    const delta = computeTxCashDelta(tx);
+    cash = roundTo(cash + delta, 4);
+    if (!Number.isFinite(delta) || !Number.isFinite(cash)) {
+      return {
+        ok: false,
+        code: "INSUFFICIENT_CASH",
+        failDate: tx.tradeDate,
+        message: `交易金额超出有效数值范围：${tx.tradeDate} ${tx.ticker}。`,
+      };
+    }
     const err = processSingleReplayTx(tx, lotsByTicker, params.splitsByTicker, realizedPnlByTxId);
     if (err) return err;
   }

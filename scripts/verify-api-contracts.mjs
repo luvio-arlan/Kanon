@@ -542,6 +542,10 @@ async function verifyAiExportImportAndMcp(createdId, nvdaId, cookieA, cookieB) {
     cookieA,
   );
   assert.equal(pwdChange.status, 200);
+  assert.ok(pwdChange.cookie.includes("kanon_session="));
+  const staleRes = await fetchJson("/api/auth/sessions", {}, cookieA);
+  assert.equal(staleRes.status, 401);
+  cookieA = pwdChange.cookie;
 
   const totpStatus = await fetchJson("/api/auth/totp", {}, cookieA);
   assert.equal(totpStatus.status, 200);
@@ -574,6 +578,13 @@ async function verifyAiExportImportAndMcp(createdId, nvdaId, cookieA, cookieB) {
   });
   assert.equal(mcpInit.status, 200);
   assert.equal(mcpInit.data.result.serverInfo.name, "kanon-research-os");
+
+  const mcpNotif = await fetch(`${BASE}/api/mcp`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${pat}` },
+    body: JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }),
+  });
+  assert.equal(mcpNotif.status, 202);
 
   const mcpTools = await fetchJson("/api/mcp", {
     method: "POST",

@@ -38,8 +38,8 @@ import { getSecSnapshotForUser } from "./sec/user-sec-overrides-store";
 import {
   type BootstrapRestatementMarker,
   buildThesisReadAccessWhere,
-  getThesisAccess,
   loadRestatementsForTicker,
+  resolveThesisAccessFromRow,
   type ThesisAccess,
 } from "./thesis/thesis-access";
 import { fetchSiblingValuations, type ValuationScalarRow } from "./thesis/thesis-lookups";
@@ -141,11 +141,11 @@ async function fetchTargetAndSiblings(db: KanonDb, id: string, userId: string) {
 
 function fetchHydrationWave(
   db: KanonDb,
-  id: string,
-  ticker: string,
+  targetRow: { id: string; userId: string; orgId: string | null; ticker: string },
   userId: string,
   otherIds: readonly string[],
 ) {
+  const { id, ticker } = targetRow;
   return Promise.all([
     db
       .select()
@@ -181,7 +181,7 @@ function fetchHydrationWave(
     getLatestAgentRun(db, id),
     listInboundCrossChecks(db, id, userId),
     listResearchNotes(db, id),
-    getThesisAccess(db, id, userId),
+    resolveThesisAccessFromRow(db, targetRow, userId),
   ]);
 }
 
@@ -193,7 +193,7 @@ export async function loadThesisCanvasBootstrap(
   const [[targetRow], siblingRows, glossary] = await fetchTargetAndSiblings(db, id, userId);
   if (!targetRow) return null;
   const otherIds = siblingRows.map((r) => r.id).filter((sid) => sid !== id);
-  const wave = await fetchHydrationWave(db, id, targetRow.ticker, userId, otherIds);
+  const wave = await fetchHydrationWave(db, targetRow, userId, otherIds);
   const access = wave[14];
   if (!access) return null;
   const targetVal = wave[4][0];

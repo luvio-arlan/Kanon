@@ -82,7 +82,11 @@ function compare(
   ticker?: string,
 ) {
   const tolerance = kind === "position" ? 1e-4 : 0.05;
-  if (Math.abs(expected - actual) > tolerance + 1e-12)
+  const mismatch =
+    !Number.isFinite(expected) ||
+    !Number.isFinite(actual) ||
+    Math.abs(expected - actual) > tolerance + 1e-12;
+  if (mismatch)
     report.discrepancies.push({
       kind,
       expected,

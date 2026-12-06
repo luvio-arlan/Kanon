@@ -12,46 +12,53 @@ export interface ModelPricingSpec {
 
 export const AI_MODEL_REGISTRY: readonly ModelPricingSpec[] = [
   {
-    id: "gemini-2.5-flash",
+    id: "gemini-3.8-flash",
     provider: "gemini",
     tier: "fast",
-    inputUsdPer1M: 0.15,
-    outputUsdPer1M: 0.6,
+    inputUsdPer1M: 0.75,
+    outputUsdPer1M: 3.75,
   },
   {
-    id: "gemini-2.5-pro",
+    id: "gemini-3.5-flash-lite",
+    provider: "gemini",
+    tier: "fast",
+    inputUsdPer1M: 0.1,
+    outputUsdPer1M: 0.4,
+  },
+  {
+    id: "gemini-3.1-pro-preview",
     provider: "gemini",
     tier: "reasoning",
     inputUsdPer1M: 1.25,
     outputUsdPer1M: 10.0,
   },
   {
-    id: "claude-sonnet-4-5",
+    id: "claude-sonnet-4-6",
     provider: "anthropic",
     tier: "fast",
     inputUsdPer1M: 3.0,
     outputUsdPer1M: 15.0,
   },
   {
-    id: "claude-opus-4-1",
+    id: "claude-opus-4-6",
     provider: "anthropic",
     tier: "reasoning",
     inputUsdPer1M: 15.0,
     outputUsdPer1M: 75.0,
   },
   {
-    id: "gpt-4.1-mini",
+    id: "gpt-5-mini",
     provider: "openai",
     tier: "fast",
-    inputUsdPer1M: 0.4,
-    outputUsdPer1M: 1.6,
+    inputUsdPer1M: 0.25,
+    outputUsdPer1M: 2.0,
   },
   {
-    id: "gpt-4.1",
+    id: "gpt-5",
     provider: "openai",
     tier: "reasoning",
-    inputUsdPer1M: 2.0,
-    outputUsdPer1M: 8.0,
+    inputUsdPer1M: 1.25,
+    outputUsdPer1M: 10.0,
   },
   {
     id: "deepseek-chat",
@@ -69,6 +76,17 @@ export const AI_MODEL_REGISTRY: readonly ModelPricingSpec[] = [
   },
 ];
 
+const LEGACY_MODEL_PRICING: Readonly<
+  Record<string, { inputUsdPer1M: number; outputUsdPer1M: number }>
+> = {
+  "gemini-2.5-flash": { inputUsdPer1M: 0.15, outputUsdPer1M: 0.6 },
+  "gemini-2.5-pro": { inputUsdPer1M: 1.25, outputUsdPer1M: 10.0 },
+  "claude-sonnet-4-5": { inputUsdPer1M: 3.0, outputUsdPer1M: 15.0 },
+  "claude-opus-4-1": { inputUsdPer1M: 15.0, outputUsdPer1M: 75.0 },
+  "gpt-4.1-mini": { inputUsdPer1M: 0.4, outputUsdPer1M: 1.6 },
+  "gpt-4.1": { inputUsdPer1M: 2.0, outputUsdPer1M: 8.0 },
+};
+
 export function resolveDefaultModelId(provider: ByokProvider, tier: ModelTier = "fast"): string {
   const match = AI_MODEL_REGISTRY.find((m) => m.provider === provider && m.tier === tier);
   return match?.id ?? getDefaultModelId(provider);
@@ -79,7 +97,8 @@ export function estimateTokenCostUsdOrNull(params: {
   promptTokens: number;
   completionTokens: number;
 }): number | null {
-  const spec = AI_MODEL_REGISTRY.find((m) => m.id === params.modelId);
+  const spec =
+    AI_MODEL_REGISTRY.find((m) => m.id === params.modelId) ?? LEGACY_MODEL_PRICING[params.modelId];
   if (!spec) return null;
   const inRate = spec.inputUsdPer1M;
   const outRate = spec.outputUsdPer1M;

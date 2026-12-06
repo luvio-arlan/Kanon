@@ -1,4 +1,4 @@
-import { planBilingualQuery } from "./query-plan";
+import { type PlannedPeriodRef, planBilingualQuery } from "./query-plan";
 
 export interface SearchableFilingChunk {
   id: string;
@@ -36,7 +36,30 @@ const STOP_WORDS = new Set([
   "had",
 ]);
 
-function tokenizeQuery(text: string): string[] {
+function addCjkBigrams(segment: string, emit: (tok: string) => void): void {
+  const runs = segment.match(/[\u4e00-\u9fff]{2,}/g) ?? [];
+  for (const run of runs) {
+    for (let i = 0; i < run.length - 1; i += 1) {
+      emit(run.slice(i, i + 2));
+    }
+  }
+}
+
+function formatPeriodMarkers(periods: readonly PlannedPeriodRef[]): string[] {
+  const markers = new Set<string>();
+  for (const p of periods) {
+    if (p.fiscalPeriod && p.fiscalYear !== null) {
+      markers.add(`${p.fiscalPeriod}${p.fiscalYear}`);
+      markers.add(`${p.fiscalPeriod} ${p.fiscalYear}`);
+    } else if (p.fiscalPeriod) {
+      markers.add(p.fiscalPeriod);
+    }
+    if (p.fiscalYear !== null) markers.add(String(p.fiscalYear));
+  }
+  return [...markers];
+}
+
+function tokenizeQuery(text: string): { terms: string[]; periods: string[] } {
   const plan = planBilingualQuery(text);
   const tokens = new Set<string>();
   for (const phrase of plan.englishTerms) {
@@ -46,15 +69,19 @@ function tokenizeQuery(text: string): string[] {
   }
   for (const tok of text.toLowerCase().split(/[^a-z0-9\u4e00-\u9fff]+/)) {
     if (tok.length >= 2 && !STOP_WORDS.has(tok)) tokens.add(tok);
+    addCjkBigrams(tok, (bi) => tokens.add(bi));
   }
-  return [...tokens];
+  return { terms: [...tokens], periods: formatPeriodMarkers(plan.periods) };
 }
 
 function tokenizeDocument(text: string): string[] {
-  return text
-    .toLowerCase()
-    .split(/[^a-z0-9\u4e00-\u9fff]+/)
-    .filter((tok) => tok.length >= 2 && !STOP_WORDS.has(tok));
+  const out: string[] = [];
+  for (const tok of text.toLowerCase().split(/[^a-z0-9\u4e00-\u9fff]+/)) {
+    if (tok.length < 2 || STOP_WORDS.has(tok)) continue;
+    out.push(tok);
+    addCjkBigrams(tok, (bi) => out.push(bi));
+  }
+  return out;
 }
 
 function scoreBm25Chunk(
@@ -101,7 +128,7 @@ export function hybridSearchChunks(params: {
   const { query, chunks } = params;
   const topK = Math.max(1, Math.min(25, params.topK ?? 6));
   if (chunks.length === 0) return [];
-  const queryTerms = tokenizeQuery(query);
+  const { terms: queryTerms, periods } = tokenizeQuery(query);
   const tokenizedDocs = chunks.map((c) => tokenizeDocument(c.text));
   const avgLen =
     tokenizedDocs.reduce((acc, d) => acc + d.length, 0) / Math.max(1, tokenizedDocs.length);
@@ -111,10 +138,11 @@ export function hybridSearchChunks(params: {
   }
 
   return chunks
-    .map((chunk, idx) => ({
-      chunk,
-      bm25Score: scoreBm25Chunk(queryTerms, tokenizedDocs[idx] ?? [], avgLen, df, chunks.length),
-    }))
+    .map((chunk, idx) => {
+      let score = scoreBm25Chunk(queryTerms, tokenizedDocs[idx] ?? [], avgLen, df, chunks.length);
+      if (score > 0 && periods.some((p) => chunk.text.toUpperCase().includes(p))) score *= 1.15;
+      return { chunk, bm25Score: score };
+    })
     .filter((s) => s.bm25Score > 0)
     .sort((a, b) => b.bm25Score - a.bm25Score)
     .slice(0, topK)

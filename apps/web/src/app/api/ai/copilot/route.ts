@@ -17,6 +17,7 @@ import { checkPersistentRateLimit, verifySameOrigin } from "../../_lib/request-g
 import { requireThesisAccess } from "../../_lib/thesis-guard";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const COPILOT_RATE_POLICY = { bucket: "ai_copilot", maxRequests: 20, windowMs: 60 * 1000 };
 
@@ -25,6 +26,7 @@ async function executeAndSaveCopilot(params: {
   userId: string;
   action: "earnings_digest" | "red_team" | "investment_memo";
   sourceText?: string;
+  abortSignal?: AbortSignal;
   thesis: NonNullable<Awaited<ReturnType<typeof getThesisById>>>;
   secSnapshot: Awaited<ReturnType<typeof getSecSnapshotForUser>>;
   byok: Awaited<ReturnType<typeof resolveEffectiveByok>>;
@@ -35,6 +37,7 @@ async function executeAndSaveCopilot(params: {
     secSnapshot: params.secSnapshot,
     sourceText: params.sourceText,
     byok: params.byok,
+    abortSignal: params.abortSignal,
   });
   const usageEntry = await buildAiUsageEntry({
     userId: params.userId,
@@ -116,6 +119,7 @@ export async function POST(request: Request) {
     userId: auth.user.id,
     action: parsed.data.action,
     sourceText: parsed.data.sourceText,
+    abortSignal: request.signal,
     thesis: loaded.thesis,
     secSnapshot: loaded.secSnapshot,
     byok: loaded.byok,

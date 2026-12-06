@@ -10,6 +10,7 @@ import {
   commitIbkrFlexImport,
   type KanonDb,
   LedgerPolicyError,
+  listPortfolioAccounts,
   previewIbkrFlexImport,
   reverseIbkrImportBatch,
 } from "@kanon/core/db";
@@ -21,15 +22,16 @@ import { ensureFxCoverage } from "../fx-coverage";
 export const dynamic = "force-dynamic";
 
 type Input = ReturnType<typeof IbkrImportRequestSchema.parse>;
-async function dispatch(tx: KanonDb, userId: string, data: Input) {
+type ParsedFlex = ReturnType<typeof parseIbkrFlexReport>;
+async function dispatch(tx: KanonDb, userId: string, data: Input, parsedReport?: ParsedFlex) {
   switch (data.op) {
     case "commit":
       return IbkrImportCommitResponseSchema.parse(
-        await commitIbkrFlexImport(tx, { ...data, userId }),
+        await commitIbkrFlexImport(tx, { ...data, userId, parsedReport }),
       );
     case "preview":
       return IbkrImportPreviewResponseSchema.parse(
-        await previewIbkrFlexImport(tx, { ...data, userId }),
+        await previewIbkrFlexImport(tx, { ...data, userId, parsedReport }),
       );
     case "reverse_batch":
       return IbkrReverseBatchResponseSchema.parse(
@@ -37,8 +39,16 @@ async function dispatch(tx: KanonDb, userId: string, data: Input) {
       );
   }
 }
-async function prepare(data: Exclude<Input, { op: "reverse_batch" }>) {
-  let parsed: ReturnType<typeof parseIbkrFlexReport>;
+async function prepare(
+  data: Exclude<Input, { op: "reverse_batch" }>,
+  userId: string,
+  withDb: <T>(fn: (tx: KanonDb) => Promise<T>) => Promise<T>,
+): Promise<ParsedFlex> {
+  const accounts = await withDb((tx) => listPortfolioAccounts(tx, userId));
+  if (!accounts.some((a) => a.id === data.accountId)) {
+    throw new LedgerPolicyError("ACCOUNT_NOT_FOUND", "投资组合账户不存在。", 404);
+  }
+  let parsed: ParsedFlex;
   try {
     parsed = parseIbkrFlexReport(data.payload, data.format);
   } catch (err) {
@@ -49,6 +59,7 @@ async function prepare(data: Exclude<Input, { op: "reverse_batch" }>) {
   }
   const first = parsed.trades.map((t) => t.tradeDate).sort()[0];
   if (first) await ensureFxCoverage(ECB_FX_CURRENCIES, first, "/api/portfolio/import-ibkr");
+  return parsed;
 }
 export async function POST(request: Request) {
   const startedAt = performance.now();
@@ -67,8 +78,11 @@ export async function POST(request: Request) {
   const parsed = IbkrImportRequestSchema.safeParse(body.data);
   if (!parsed.success) return jsonError("Invalid import request", 400, startedAt, "INVALID_INPUT");
   try {
-    if (parsed.data.op !== "reverse_batch") await prepare(parsed.data);
-    const result = await auth.withDb((tx) => dispatch(tx, auth.user.id, parsed.data));
+    const parsedReport =
+      parsed.data.op !== "reverse_batch"
+        ? await prepare(parsed.data, auth.user.id, auth.withDb)
+        : undefined;
+    const result = await auth.withDb((tx) => dispatch(tx, auth.user.id, parsed.data, parsedReport));
     return jsonOk(result, startedAt, parsed.data.op === "commit" ? 201 : 200);
   } catch (err) {
     if (err instanceof LedgerPolicyError)

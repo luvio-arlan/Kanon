@@ -4,6 +4,7 @@ import { maskChinaPhone, type PublicUser } from "../../../contracts/auth-contrac
 import { type KanonDb, runInTransaction } from "../../client";
 import { sessionsTable, usersTable } from "../../schema";
 import { hashPassword, hashSessionToken, verifyPassword } from "../auth-crypto";
+import { createUserSession } from "../auth-store";
 
 function toPublicUser(row: typeof usersTable.$inferSelect): PublicUser {
   return {
@@ -35,7 +36,10 @@ export async function changeUserPassword(params: {
   currentPassword: string;
   newPassword: string;
   currentRawToken: string | null;
-}): Promise<{ ok: true; revokedOtherSessions: number } | { ok: false; error: string }> {
+}): Promise<
+  | { ok: true; revokedOtherSessions: number; sessionToken: string; expiresAt: Date }
+  | { ok: false; error: string }
+> {
   const [user] = await params.db
     .select()
     .from(usersTable)
@@ -49,14 +53,27 @@ export async function changeUserPassword(params: {
     return { ok: false, error: "当前密码不正确，请核对后重试。" };
   }
   const nextHash = await hashPassword(params.newPassword);
-  const revokedOtherSessions = await runInTransaction(params.db, async (tx) => {
+  const currentHash = params.currentRawToken ? hashSessionToken(params.currentRawToken) : null;
+  return runInTransaction(params.db, async (tx) => {
     await tx
       .update(usersTable)
       .set({ passwordHash: nextHash, updatedAt: new Date() })
       .where(eq(usersTable.id, params.userId));
-    return revokeOtherUserSessions(tx, params.userId, params.currentRawToken);
+    const deleted = await tx
+      .delete(sessionsTable)
+      .where(eq(sessionsTable.userId, params.userId))
+      .returning();
+    const rotated = await createUserSession(tx, params.userId);
+    const revokedOtherSessions = currentHash
+      ? deleted.filter((r) => r.tokenHash !== currentHash).length
+      : deleted.length;
+    return {
+      ok: true,
+      revokedOtherSessions,
+      sessionToken: rotated.token,
+      expiresAt: rotated.expiresAt,
+    };
   });
-  return { ok: true, revokedOtherSessions };
 }
 
 export async function listUserSessions(

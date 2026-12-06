@@ -1,11 +1,26 @@
-import { lt, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import type { KanonDb } from "../../client";
-import { rateLimitBucketsTable } from "../../schema";
 
 export interface RateLimitCheckResult {
   allowed: boolean;
   count: number;
   retryAfterSec: number;
+}
+
+export async function pruneExpiredRateLimits(
+  db: KanonDb,
+  before = new Date(),
+  limit = 500,
+): Promise<void> {
+  const cutoffIso = before.toISOString();
+  await db.execute(sql`
+    DELETE FROM rate_limit_buckets
+    WHERE bucket_key IN (
+      SELECT bucket_key FROM rate_limit_buckets
+      WHERE reset_at < ${cutoffIso}::timestamptz
+      LIMIT ${limit}
+    )
+  `);
 }
 
 export async function consumePersistentRateLimit(
@@ -43,12 +58,9 @@ export async function consumePersistentRateLimit(
   const retryAfterSec = Math.max(1, Math.ceil((resetAtMs - now.getTime()) / 1000));
 
   if (Math.random() < 0.02) {
-    await db
-      .delete(rateLimitBucketsTable)
-      .where(lt(rateLimitBucketsTable.resetAt, now))
-      .catch((err) => {
-        void err;
-      });
+    await pruneExpiredRateLimits(db, now, 500).catch((err) => {
+      void err;
+    });
   }
 
   return {

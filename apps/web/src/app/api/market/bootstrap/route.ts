@@ -2,11 +2,13 @@ import { fetchMarketQuote, fetchMarketSparkline, fetchSecEdgarSnapshot } from "@
 import { MarketBootstrapResponseSchema, type MarketQuoteSnapshot } from "@kanon/core";
 import { getSecSnapshotForUser, type KanonDb, upsertSecSnapshot } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
-import { jsonError, jsonOk } from "../../_lib/http";
+import { jsonError, jsonOk, resolveRequestId } from "../../_lib/http";
+import { logStructuredApiEvent } from "../../_lib/logger";
 import { parseMarketHeaders } from "../../_lib/market-headers";
 import { checkPersistentRateLimit } from "../../_lib/request-guards";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const BOOTSTRAP_RATE_POLICY = { bucket: "market_bootstrap", maxRequests: 25, windowMs: 60 * 1000 };
 
@@ -50,6 +52,42 @@ async function resolveBootstrapSec(
   return secCached;
 }
 
+async function buildBootstrapPayload(
+  request: Request,
+  auth: Extract<Awaited<ReturnType<typeof requireWorkspaceContext>>, { ok: true }>,
+  rawTicker: string,
+) {
+  const [secLive, quoteRes, secCached, sparkline] = await Promise.all([
+    fetchSecEdgarSnapshot(rawTicker).catch(() => ({
+      ok: false as const,
+      error: "SEC_UPSTREAM_ERROR",
+      errorKind: "transient" as const,
+    })),
+    fetchMarketQuote(rawTicker, { creds: parseMarketHeaders(request) }).catch(() => ({
+      ok: false as const,
+      quote: null,
+    })),
+    auth.withDb((tx) => getSecSnapshotForUser(tx, rawTicker, auth.user.id)),
+    fetchMarketSparkline(rawTicker).catch(() => []),
+  ]);
+  const snapshot = await resolveBootstrapSec(auth.withDb, secLive, secCached);
+  const quote = quoteRes.ok ? quoteRes.quote : null;
+  const latestEps = latestAnnualEps(snapshot?.annuals ?? []);
+  const years = snapshot?.annuals.length ?? 0;
+  return MarketBootstrapResponseSchema.parse({
+    ticker: rawTicker,
+    companyName: snapshot?.entityName || quote?.companyName || "",
+    currentPrice: quote?.effectivePrice ?? null,
+    priceSource: quote?.source ?? "none",
+    latestEps,
+    secYearsCovered: years,
+    secCached: Boolean(snapshot),
+    notice: buildBootstrapNotice(years, latestEps, quote),
+    quote,
+    sparkline: sparkline.length >= 2 ? sparkline : undefined,
+  });
+}
+
 export async function GET(request: Request) {
   const startedAt = performance.now();
   const auth = await requireWorkspaceContext(startedAt);
@@ -62,41 +100,18 @@ export async function GET(request: Request) {
   }
 
   try {
-    const [secLive, quoteRes, secCached, sparkline] = await Promise.all([
-      fetchSecEdgarSnapshot(rawTicker).catch(() => ({
-        ok: false as const,
-        error: "SEC_UPSTREAM_ERROR",
-        errorKind: "transient" as const,
-      })),
-      fetchMarketQuote(rawTicker, { creds: parseMarketHeaders(request) }).catch(() => ({
-        ok: false as const,
-        quote: null,
-      })),
-      auth.withDb((tx) => getSecSnapshotForUser(tx, rawTicker, auth.user.id)),
-      fetchMarketSparkline(rawTicker).catch(() => []),
-    ]);
-    const snapshot = await resolveBootstrapSec(auth.withDb, secLive, secCached);
-    const quote = quoteRes.ok ? quoteRes.quote : null;
-    const latestEps = latestAnnualEps(snapshot?.annuals ?? []);
-    const years = snapshot?.annuals.length ?? 0;
-
-    return jsonOk(
-      MarketBootstrapResponseSchema.parse({
-        ticker: rawTicker,
-        companyName: snapshot?.entityName || quote?.companyName || "",
-        currentPrice: quote?.effectivePrice ?? null,
-        priceSource: quote?.source ?? "none",
-        latestEps,
-        secYearsCovered: years,
-        secCached: Boolean(snapshot),
-        notice: buildBootstrapNotice(years, latestEps, quote),
-        quote,
-        sparkline: sparkline.length >= 2 ? sparkline : undefined,
-      }),
-      startedAt,
-    );
+    return jsonOk(await buildBootstrapPayload(request, auth, rawTicker), startedAt);
   } catch (err) {
-    void err;
+    logStructuredApiEvent({
+      level: "error",
+      requestId: resolveRequestId(),
+      route: "/api/market/bootstrap",
+      status: 500,
+      durationMs: Math.round(performance.now() - startedAt),
+      code: "BOOTSTRAP_FAILED",
+      userId: auth.user.id,
+      message: err instanceof Error ? err.message : String(err),
+    });
     return jsonError("检索标的外部行情失败，请稍后重试。", 500, startedAt, "BOOTSTRAP_FAILED");
   }
 }

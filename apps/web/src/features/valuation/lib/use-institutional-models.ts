@@ -1,14 +1,12 @@
 import {
-  calculateWacc,
   computeLiveModel,
   deriveDefaultLiveDrivers,
-  extractHonestSecBase,
   type LiveModelDriverInputs,
   LiveModelDriverInputsSchema,
   type SecAnnualFinancial,
 } from "@kanon/core";
 import { formatMoney } from "@kanon/ui";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { kanonDownloadFile } from "@/shared/lib/kanon-fetch";
 import {
@@ -16,6 +14,7 @@ import {
   extractLiveInputsFromVersion,
   type LiveModelLocalDraft,
   readLiveModelDraft,
+  resolveDefaultWacc,
   stampDriverProvenance,
   writeLiveModelDraft,
 } from "./live-model-draft";
@@ -45,21 +44,6 @@ const CORE_SCENARIO_KEYS = new Set([
   "terminalEbitMarginPct",
 ]);
 
-function resolveDefaultWacc(annuals: readonly SecAnnualFinancial[], currentPrice: number): number {
-  const base = extractHonestSecBase(annuals);
-  if (!base?.balanceSheetComplete || !Number.isFinite(currentPrice) || currentPrice <= 0) return 9;
-  return calculateWacc({
-    riskFreeRatePct: 4.25,
-    equityRiskPremiumPct: 5,
-    beta: 1.05,
-    preTaxCostOfDebtPct: 5.5,
-    marginalTaxRatePct: 21,
-    // @kanon-marketcap-ok: WACC capital structure market-cap weighting
-    marketCapB: Math.max(1, (base.sharesM * currentPrice) / 1000),
-    totalDebtB: base.debtB,
-  }).waccPct;
-}
-
 const detached = { activeVersionId: null, activeVersionNum: null, reopenedServerFairValue: null };
 
 function buildReopenedDraft(version: SavedModelVersion): LiveModelLocalDraft | null {
@@ -78,45 +62,49 @@ function buildReopenedDraft(version: SavedModelVersion): LiveModelLocalDraft | n
 function useModelArchive(thesisId: string) {
   const [draft, setDraft] = useState<LiveModelLocalDraft | null>(null);
   const [versions, setVersions] = useState<SavedModelVersion[]>([]);
-  const revision = useRef(0);
-  const listRevision = useRef(0);
-  const mountToken = useRef(0);
-  useEffect(() => {
-    const token = ++mountToken.current;
-    setDraft(readLiveModelDraft(thesisId));
-    const initial = listRevision.current;
-    void apiListModelVersions(thesisId).then((rows) => {
-      if (mountToken.current === token && initial === listRevision.current) setVersions(rows);
-    });
-    return () => {
-      mountToken.current++;
-      revision.current++;
-    };
+  const refs = useRef<{
+    rev: number;
+    listRev: number;
+    mount: number;
+    timer: ReturnType<typeof setTimeout> | null;
+    pending: LiveModelLocalDraft | null;
+  }>({ rev: 0, listRev: 0, mount: 0, timer: null, pending: null });
+  const flush = useCallback(() => {
+    if (refs.current.timer) clearTimeout(refs.current.timer);
+    refs.current.timer = null;
+    const next = refs.current.pending;
+    refs.current.pending = null;
+    if (next && !writeLiveModelDraft(thesisId, next)) toast.error("本地草稿未保存");
   }, [thesisId]);
+  useEffect(() => {
+    const token = ++refs.current.mount;
+    setDraft(readLiveModelDraft(thesisId));
+    const initial = refs.current.listRev;
+    void apiListModelVersions(thesisId).then((rows) => {
+      if (refs.current.mount === token && initial === refs.current.listRev) setVersions(rows);
+    });
+    window.addEventListener("pagehide", flush);
+    window.addEventListener("beforeunload", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      window.removeEventListener("beforeunload", flush);
+      flush();
+      refs.current.mount++;
+      refs.current.rev++;
+    };
+  }, [thesisId, flush]);
   function persist(next: LiveModelLocalDraft) {
-    revision.current++;
+    refs.current.rev++;
     setDraft(next);
-    try {
-      writeLiveModelDraft(thesisId, next);
-    } catch (err) {
-      void err;
-      toast.error("本地草稿未保存");
-    }
+    refs.current.pending = next;
+    if (refs.current.timer) clearTimeout(refs.current.timer);
+    refs.current.timer = setTimeout(flush, 80);
   }
   const reopenVersion = (version: SavedModelVersion) => {
     const next = buildReopenedDraft(version);
     if (next) persist(next);
   };
-  return {
-    draft,
-    versions,
-    setVersions,
-    revision,
-    listRevision,
-    mountToken,
-    persist,
-    reopenVersion,
-  };
+  return { draft, versions, setVersions, refs, persist, reopenVersion };
 }
 
 async function applySavedSnapshot(
@@ -126,14 +114,14 @@ async function applySavedSnapshot(
   token: number,
   initial: number,
 ) {
-  if (archive.revision.current === initial) archive.reopenVersion(version);
+  if (archive.refs.current.rev === initial) archive.reopenVersion(version);
   const fv = version.outputs.fairValuePerShare;
   toast.success(
     typeof fv === "number" ? `已保存快照 · 公允价 ${formatMoney(fv, p.currency)}` : "已保存快照",
   );
-  const listToken = ++archive.listRevision.current;
+  const listToken = ++archive.refs.current.listRev;
   const rows = await apiListModelVersions(p.thesisId);
-  if (archive.mountToken.current === token && archive.listRevision.current === listToken) {
+  if (archive.refs.current.mount === token && archive.refs.current.listRev === listToken) {
     archive.setVersions(rows);
   }
 }
@@ -147,21 +135,20 @@ function useSnapshot(
   async function snapshot() {
     if (saving) return;
     setSaving(true);
-    const token = archive.mountToken.current;
-    const initial = archive.revision.current;
+    const { mount: token, rev: initial } = archive.refs.current;
     try {
       await p.onFlushValuationDraft?.();
-      if (archive.mountToken.current !== token) return;
+      if (archive.refs.current.mount !== token) return;
       const res = await apiSaveModelVersion(p.thesisId, {
         label: `${p.ticker} DCF · ${drivers.waccPct}% WACC`,
         modelKind: "live_model",
         liveInputs: stampDriverProvenance(drivers),
       });
-      if (archive.mountToken.current !== token) return;
+      if (archive.refs.current.mount !== token) return;
       if (!res.ok) return void toast.error(res.error);
       await applySavedSnapshot(p, archive, res.version, token, initial);
     } finally {
-      if (archive.mountToken.current === token) setSaving(false);
+      if (archive.refs.current.mount === token) setSaving(false);
     }
   }
   return { saving, snapshot };
@@ -178,6 +165,13 @@ function useModelCalculation(p: InstitutionalModelsPanelProps, draft: LiveModelL
     [secAnnuals, currentPrice, priceAsOf],
   );
   const drivers = draft?.drivers ?? defaults;
+  const driversRef = useRef(drivers);
+  driversRef.current = drivers;
+  const mathDriversKey = JSON.stringify({ ...drivers, assumptionMeta: undefined });
+  const mathDrivers = useMemo(() => {
+    void mathDriversKey;
+    return { ...driversRef.current, assumptionMeta: {} };
+  }, [mathDriversKey]);
   const liveModel = useMemo(
     () =>
       computeLiveModel({
@@ -187,9 +181,9 @@ function useModelCalculation(p: InstitutionalModelsPanelProps, draft: LiveModelL
         currentPrice,
         horizonYears,
         annuals: secAnnuals,
-        drivers,
+        drivers: mathDrivers,
       }),
-    [ticker, sectorTag, currency, currentPrice, horizonYears, secAnnuals, drivers],
+    [ticker, sectorTag, currency, currentPrice, horizonYears, secAnnuals, mathDrivers],
   );
   const band = useMemo(
     () => (liveModel.status === "ready" ? computeValuationBandMetrics(liveModel) : null),

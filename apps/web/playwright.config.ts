@@ -34,6 +34,7 @@ function buildWebServerEnv(): Record<string, string> {
     "DATABASE_URL",
     "OPENAI_API_KEY",
     "ANTHROPIC_API_KEY",
+    "GEMINI_API_KEY",
     "GOOGLE_GENERATIVE_AI_API_KEY",
     "DEEPSEEK_API_KEY",
     "OPENROUTER_API_KEY",

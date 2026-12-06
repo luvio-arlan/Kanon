@@ -109,3 +109,21 @@ it("bounds reverse_batch note length and trims whitespace", () => {
     }),
   ).toMatchObject({ note: "reversing mismatched batch" });
 });
+
+it("rejects XML NUL entities, huge numeric overflows, and excessive row counts", () => {
+  expect(() =>
+    parseIbkrFlexReport(
+      '<FlexStatements><Trade symbol="NVDA" tradeDate="2025-01-02" buySell="BUY" quantity="1" price="10" currency="USD" ibExecID="a&#0;b"/></FlexStatements>',
+    ),
+  ).toThrow(/Invalid XML entity/);
+  expect(() =>
+    parseIbkrFlexReport(
+      '<FlexStatements><CashTransaction type="Deposits/Withdrawals" amount="1e200" dateTime="20250102" currency="USD" transactionID="1"/></FlexStatements>',
+    ),
+  ).toThrow();
+  const row =
+    '<Trade symbol="NVDA" tradeDate="2025-01-02" buySell="BUY" quantity="1" price="10" currency="USD"/>';
+  expect(() =>
+    parseIbkrFlexReport(`<FlexStatements>${row.repeat(10_005)}</FlexStatements>`),
+  ).toThrow(/exceeds maximum/);
+});

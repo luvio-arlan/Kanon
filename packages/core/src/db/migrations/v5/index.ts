@@ -1,6 +1,8 @@
 import { KANON_WAVE_W1_INTAKE_SQL } from "./0044-wave-w1-intake";
 import { KANON_WAVE_W1_EARNINGS_DELTA_SQL } from "./0045-wave-w1-earnings-delta";
 import { KANON_WAVE_W2_IBKR_AND_MCP_SQL } from "./0046-wave-w2-ibkr-and-mcp";
+import { KANON_WAVE_W3_RLS_CLOSURE_SQL } from "./0047-wave-w3-rls-closure";
+import { KANON_WAVE_W3_PERF_INDEXES_SQL } from "./0048-wave-w3-perf-indexes";
 
 export const KANON_V5_MIGRATIONS: ReadonlyArray<{
   id: string;
@@ -24,5 +26,17 @@ export const KANON_V5_MIGRATIONS: ReadonlyArray<{
     description:
       "Wave W2-A/B expand-only ledger entry provenance and tenant-scoped MCP proposals with RLS (44/44)",
     sql: KANON_WAVE_W2_IBKR_AND_MCP_SQL,
+  },
+  {
+    id: "0047_wave_w3_rls_closure",
+    description:
+      "Wave W3 expand-only RLS closure on users, organizations, jobs, login_lockouts, and rate_limit_buckets (49/49)",
+    sql: KANON_WAVE_W3_RLS_CLOSURE_SQL,
+  },
+  {
+    id: "0048_wave_w3_perf_indexes",
+    description:
+      "Wave W3 expand-only composite and partial indexes on audit_log, memberships, warehouse, jobs, alerts, and ledger hot paths",
+    sql: KANON_WAVE_W3_PERF_INDEXES_SQL,
   },
 ];

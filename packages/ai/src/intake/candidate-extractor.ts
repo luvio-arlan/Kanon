@@ -184,6 +184,8 @@ function extractPageCandidates(
   return out;
 }
 
+const MAX_INTAKE_CANDIDATES = 1_000;
+
 function dedupeCandidates(items: IntakeExtractedCandidate[]): IntakeExtractedCandidate[] {
   const seen = new Set<string>();
   const out: IntakeExtractedCandidate[] = [];
@@ -194,6 +196,7 @@ function dedupeCandidates(items: IntakeExtractedCandidate[]): IntakeExtractedCan
     if (seen.has(key)) continue;
     seen.add(key);
     out.push(item);
+    if (out.length >= MAX_INTAKE_CANDIDATES) break;
   }
   return out;
 }

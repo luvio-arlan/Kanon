@@ -69,17 +69,17 @@ Total: **54** API route handlers (`apps/web/src/app/api/**/route.ts`, shared hel
 
 ## 6. Database Schema & RLS Matrix (`packages/core/src/db/`)
 
-Total: **61** Drizzle `pgTable` tables (**44** RLS-protected), **46** expand-only migrations (latest: `0046-wave-w2-ibkr-and-mcp`).
+Total: **61** Drizzle `pgTable` tables (**49** RLS-protected), **48** expand-only migrations (latest: `0048-wave-w3-perf-indexes`).
 
 | Schema File | Tables (`[RLS]` = `enableRLS()`) |
 | :--- | :--- |
 | `packages/core/src/db/schema-decisions.ts` | `decision_snapshots` [RLS], `hypothesis_status_events` [RLS], `earnings_deltas` [RLS] |
-| `packages/core/src/db/schema-enterprise.ts` | `mcp_proposals` [RLS], `organizations`, `memberships` [RLS], `org_invitations` [RLS], `ic_approvals` [RLS], `thesis_comments` [RLS], `audit_log` [RLS], `restricted_list` [RLS] |
-| `packages/core/src/db/schema-extensions.ts` | `glossary_terms`, `users`, `sessions` [RLS], `api_tokens` [RLS], `market_quotes_cache`, `rate_limit_buckets`, `sec_filing_documents_cache`, `user_sec_overrides` [RLS], `user_totp_factors` [RLS], `login_lockouts`, `sec_filings_cache` |
+| `packages/core/src/db/schema-enterprise.ts` | `mcp_proposals` [RLS], `organizations` [RLS], `memberships` [RLS], `org_invitations` [RLS], `ic_approvals` [RLS], `thesis_comments` [RLS], `audit_log` [RLS], `restricted_list` [RLS] |
+| `packages/core/src/db/schema-extensions.ts` | `glossary_terms`, `users` [RLS], `sessions` [RLS], `api_tokens` [RLS], `market_quotes_cache`, `rate_limit_buckets` [RLS], `sec_filing_documents_cache`, `user_sec_overrides` [RLS], `user_totp_factors` [RLS], `login_lockouts` [RLS], `sec_filings_cache` |
 | `packages/core/src/db/schema-intel.ts` | `filing_redlines` [RLS], `segment_reports` [RLS], `segment_lines` [RLS], `guidance_candidates` [RLS], `guidance_commitments` [RLS] |
 | `packages/core/src/db/schema-platform.ts` | `ai_usage` [RLS], `user_ai_credentials` [RLS], `app_error_events` [RLS], `intake_documents` [RLS], `intake_candidates` [RLS] |
-| `packages/core/src/db/schema-warehouse.ts` | `securities`, `fx_rates_daily`, `price_bars_daily`, `corporate_actions`, `filings`, `financial_facts`, `jobs`, `filing_chunks`, `thesis_peers` [RLS], `estimates_snapshots`, `model_versions` [RLS] |
-| `packages/core/src/db/schema-workflows.ts` | `alert_rules` [RLS], `inbox_items` [RLS], `forecasts` [RLS], `calendar_tokens` [RLS], `portfolio_accounts` [RLS], `transactions` [RLS], `lots` [RLS] |
+| `packages/core/src/db/schema-warehouse.ts` | `securities`, `fx_rates_daily`, `price_bars_daily`, `corporate_actions`, `filings`, `financial_facts`, `filing_chunks`, `thesis_peers` [RLS], `estimates_snapshots`, `model_versions` [RLS] |
+| `packages/core/src/db/schema-workflows.ts` | `alert_rules` [RLS], `inbox_items` [RLS], `forecasts` [RLS], `calendar_tokens` [RLS], `portfolio_accounts` [RLS], `transactions` [RLS], `lots` [RLS], `jobs` [RLS] |
 | `packages/core/src/db/schema.ts` | `theses` [RLS], `hypotheses` [RLS], `cross_checks` [RLS], `valuation_scenarios` [RLS], `discipline_entries` [RLS], `research_notes` [RLS], `copilot_outputs` [RLS], `thesis_revisions` [RLS], `quarterly_reviews` [RLS], `agent_runs` [RLS], `thesis_catalysts` [RLS] |
 
 ## 7. Data Repositories (`packages/core/src/db/repositories/`)
@@ -93,13 +93,13 @@ Total: **61** Drizzle `pgTable` tables (**44** RLS-protected), **46** expand-onl
 | `intel` | `packages/core/src/db/repositories/intel/` | `guidance-candidates-store`, `guidance-drafts-store`, `guidance-resolver`, `guidance-store`, `intake-adopt-helpers`, `intake-store`, `redline-store`, `segment-store` |
 | `library` | `packages/core/src/db/repositories/library/` | `research-notes-store` |
 | `market` | `packages/core/src/db/repositories/market/` | `quote-cache-store` |
-| `ops` | `packages/core/src/db/repositories/ops/` | `queue-freshness` |
+| `ops` | `packages/core/src/db/repositories/ops/` | `maintenance-prune`, `queue-freshness` |
 | `portfolio` | `packages/core/src/db/repositories/portfolio/` | `analytics-context-store`, `decision-snapshot-store`, `fx-coverage-store`, `fx-rates-reader`, `hypothesis-events-store`, `ledger-replay-store`, `performance-inputs-store` |
 | `sec` | `packages/core/src/db/repositories/sec/` | `filing-docs-cache-store`, `user-sec-overrides-store` |
 | `security` | `packages/core/src/db/repositories/security/` | `ai-credentials-and-usage-store`, `app-errors-store`, `db-posture`, `login-lockout-store`, `rate-limit-store`, `rls-policies`, `tenant-context`, `totp-and-lockout-store` |
 | `thesis` | `packages/core/src/db/repositories/thesis/` | `archive-extras-restorer`, `inbound-cross-checks`, `price-anchor-writer`, `thesis-access`, `thesis-lookups`, `thesis-starters` |
 | `warehouse` | `packages/core/src/db/repositories/warehouse/` | `facts-pit-store`, `facts-pit-types`, `filing-chunks-store`, `filings-store`, `job-queue-helpers`, `jobs-and-peers-store`, `model-versions-store`, `peers-and-estimates-store`, `price-bars-store`, `securities-and-fx-store`, `valuation-bands-store`, `watchlist-enqueue` |
-| `workflows` | `packages/core/src/db/repositories/workflows/` | `alert-evaluator-store`, `alert-form8k-eval`, `calendar-feed-store`, `downstream-signal-store`, `earnings-delta-store`, `earnings-delta/builders`, `earnings-delta/helpers`, `earnings-delta/tx-helpers`, `ibkr-import-store`, `inbox-and-forecasts-store`, `ledger-fifo-helpers`, `ledger-legacy-confirm`, `ledger-reversal-store`, `portfolio-ledger-store` |
+| `workflows` | `packages/core/src/db/repositories/workflows/` | `alert-evaluator-rules`, `alert-evaluator-store`, `alert-form8k-eval`, `calendar-feed-store`, `downstream-signal-store`, `earnings-delta-store`, `earnings-delta/builders`, `earnings-delta/helpers`, `earnings-delta/tx-helpers`, `ibkr-import-store`, `inbox-and-forecasts-store`, `ledger-fifo-helpers`, `ledger-legacy-confirm`, `ledger-reversal-store`, `portfolio-ledger-store` |
 
 ## 8. Pure Financial Math (`packages/core/src/math/`)
 
@@ -181,4 +181,5 @@ Total: **61** Drizzle `pgTable` tables (**44** RLS-protected), **46** expand-onl
 | `scripts/wave-guards-u.mjs` | G21–G30 — Zero fabricated fallbacks, split basis, chunk retention, entry-export prod callers |
 | `scripts/wave-guards-v.mjs` | G32–G34, G39, G41–G42 — Prod health watch, single-source replay, telemetry isolation, hosted-AI quota, map parity |
 | `scripts/wave-guards-w.mjs` | G43–G46 — User-scoped SEC snapshot reads, no price/22 EPS fallback, live eval & Agent usage metering |
+| `scripts/wave-guards-w3.mjs` | Verification / utility script |
 | `scripts/wave-guards.mjs` | G1–G8 — Client fetch/fallback bans, AST capability-to-method RBAC (G7+) |

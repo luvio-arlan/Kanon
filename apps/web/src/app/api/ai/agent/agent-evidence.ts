@@ -80,6 +80,46 @@ async function loadExtendedEvidence(tx: KanonDb, { thesis, userId }: AgentStream
   return { ...intel, forecasts, ftsChunks };
 }
 
+function buildAgentSearchFts(
+  params: AgentStreamParams,
+  fallbackChunks: Awaited<ReturnType<typeof loadExtendedEvidence>>["ftsChunks"],
+) {
+  return async (query: string) => {
+    const plan = planBilingualQuery(query);
+    if (!plan.tsQuery.trim()) return fallbackChunks;
+    const rows = await params.withDb((tx) =>
+      searchFilingChunksFts(tx, {
+        ticker: params.thesis.ticker,
+        tsQuery: plan.tsQuery,
+        limit: 20,
+      }),
+    );
+    return rows.length > 0 ? rows : fallbackChunks;
+  };
+}
+
+function loadAgentBenchmarks(
+  params: AgentStreamParams,
+  marketQuote: Extract<Awaited<ReturnType<typeof fetchMarketQuote>>, { ok: true }>["quote"] | null,
+  secSnapshot: Awaited<ReturnType<typeof getSecSnapshotForUser>>,
+  marketCreds: ReturnType<typeof parseMarketHeaders>,
+) {
+  return buildMarketBenchmarks({
+    ticker: params.thesis.ticker,
+    currentPrice: marketQuote?.effectivePrice ?? params.thesis.currentPrice,
+    secSnapshot,
+    loadCachedPeers: async (peerTickers) => {
+      const snaps = await params.withDb((tx) =>
+        Promise.all(peerTickers.map((pt) => getSecSnapshotForUser(tx, pt, params.userId))),
+      );
+      const map = new Map<string, NonNullable<(typeof snaps)[number]>>();
+      for (const s of snaps) if (s) map.set(s.ticker.toUpperCase(), s);
+      return map;
+    },
+    creds: marketCreds,
+  }).catch(() => null);
+}
+
 /** Loads DB evidence + live quote + peer benchmarks for one autonomous IC agent run. */
 export async function loadAgentEvidence(params: AgentStreamParams) {
   const marketCreds = parseMarketHeaders(params.request);
@@ -115,19 +155,16 @@ export async function loadAgentEvidence(params: AgentStreamParams) {
     fetchMarketQuote(params.thesis.ticker, { creds: marketCreds }),
   ]);
   const marketQuote = quoteRes.ok ? quoteRes.quote : null;
-  const benchmarks = await buildMarketBenchmarks({
-    ticker: params.thesis.ticker,
-    currentPrice: marketQuote?.effectivePrice ?? params.thesis.currentPrice,
-    secSnapshot: dbBundle.secSnapshot,
-    loadCachedPeers: async (peerTickers) => {
-      const snaps = await params.withDb((tx) =>
-        Promise.all(peerTickers.map((pt) => getSecSnapshotForUser(tx, pt, params.userId))),
-      );
-      const map = new Map<string, NonNullable<(typeof snaps)[number]>>();
-      for (const s of snaps) if (s) map.set(s.ticker.toUpperCase(), s);
-      return map;
-    },
-    creds: marketCreds,
-  }).catch(() => null);
-  return { ...dbBundle, marketQuote, benchmarks };
+  const benchmarks = await loadAgentBenchmarks(
+    params,
+    marketQuote,
+    dbBundle.secSnapshot,
+    marketCreds,
+  );
+  return {
+    ...dbBundle,
+    marketQuote,
+    benchmarks,
+    searchFts: buildAgentSearchFts(params, dbBundle.ftsChunks),
+  };
 }

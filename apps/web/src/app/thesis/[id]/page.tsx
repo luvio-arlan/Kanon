@@ -7,14 +7,19 @@ import {
   RedTeamReportSchema,
   type SavedCopilotOutput,
 } from "@kanon/core";
-import { getThesisIdentity, loadThesisCanvasBootstrap } from "@kanon/core/db";
+import { loadThesisCanvasBootstrap } from "@kanon/core/db";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { cache } from "react";
 import { getServerAuthContext } from "@/app/api/_lib/auth-session";
 import { withUserDb } from "@/app/api/_lib/db-context";
 import { ResearchCanvasShell } from "@/features/thesis";
 
 export const dynamic = "force-dynamic";
+
+const loadCachedCanvasBootstrap = cache((id: string, userId: string) =>
+  withUserDb(userId, (tx) => loadThesisCanvasBootstrap(tx, id, userId)),
+);
 
 interface ThesisPageProps {
   params: Promise<{ id: string }>;
@@ -49,10 +54,9 @@ function hydrateCopilotOutputs(rows: readonly SavedCopilotOutput[]) {
 export async function generateMetadata({ params }: ThesisPageProps): Promise<Metadata> {
   const [{ id }, auth] = await Promise.all([params, getServerAuthContext()]);
   if (!auth.user) return { title: "研究画布 — KANON 卡农" };
-  const userId = auth.user.id;
-  const identity = await withUserDb(userId, (tx) => getThesisIdentity(tx, id, userId));
-  if (!identity) return { title: "研究画布 — KANON 卡农" };
-  return { title: `${identity.ticker} · ${identity.companyName} — KANON 卡农` };
+  const data = await loadCachedCanvasBootstrap(id, auth.user.id);
+  if (!data) return { title: "研究画布 — KANON 卡农" };
+  return { title: `${data.thesis.ticker} · ${data.thesis.companyName} — KANON 卡农` };
 }
 
 export default async function ThesisCanvasPage({ params, searchParams }: ThesisPageProps) {
@@ -63,8 +67,7 @@ export default async function ThesisCanvasPage({ params, searchParams }: ThesisP
     const returnPath = initialStep > 1 ? `/thesis/${id}?step=${initialStep}` : `/thesis/${id}`;
     redirect(`/login?next=${encodeURIComponent(returnPath)}`);
   }
-  const userId = auth.user.id;
-  const data = await withUserDb(userId, (tx) => loadThesisCanvasBootstrap(tx, id, userId));
+  const data = await loadCachedCanvasBootstrap(id, auth.user.id);
   if (!data) {
     notFound();
   }

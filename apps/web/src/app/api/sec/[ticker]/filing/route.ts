@@ -18,6 +18,7 @@ import {
 import { scheduleBackgroundAfterTask } from "../../../internal/jobs/tick/job-once";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const SEC_FILING_RATE_POLICY = {
   bucket: "sec_filing_reader",

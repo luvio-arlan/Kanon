@@ -167,14 +167,17 @@ export async function upsertSecSnapshot(
   return { ...parsed, ticker, ...merged };
 }
 
-const GLOSSARY_CACHE = new WeakMap<KanonDb, GlossaryTerm[]>();
+const GLOSSARY_CACHE_TTL_MS = 5 * 60 * 1000;
+let glossaryCache: { terms: GlossaryTerm[]; expiresAt: number } | null = null;
 
 export async function listGlossaryTerms(db: KanonDb): Promise<GlossaryTerm[]> {
-  const cached = GLOSSARY_CACHE.get(db);
-  if (cached) return [...cached];
+  const now = Date.now();
+  if (glossaryCache && glossaryCache.expiresAt > now) {
+    return [...glossaryCache.terms];
+  }
   const rows = await db.select().from(glossaryTermsTable).orderBy(asc(glossaryTermsTable.term));
   if (rows.length > 0) {
-    GLOSSARY_CACHE.set(db, rows);
+    glossaryCache = { terms: rows, expiresAt: now + GLOSSARY_CACHE_TTL_MS };
   }
   return [...rows];
 }

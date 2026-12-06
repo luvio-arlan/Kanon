@@ -2,13 +2,7 @@ import crypto from "node:crypto";
 import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import type { KanonDb } from "../../bootstrap";
 import { runInTransaction } from "../../client";
-import {
-  membershipsTable,
-  type OrgRole,
-  organizationsTable,
-  thesesTable,
-  usersTable,
-} from "../../schema";
+import { membershipsTable, type OrgRole, organizationsTable, thesesTable } from "../../schema";
 import { assertOrgRetainsOwner, revokePendingInvitationsByInviter } from "./org-invitations-store";
 
 export {
@@ -202,12 +196,16 @@ export async function listOrgMembers(db: KanonDb, orgId: string) {
 }
 
 export async function findUserByPhoneE164(db: KanonDb, phoneE164: string) {
-  const [row] = await db
-    .select({ id: usersTable.id, displayName: usersTable.displayName })
-    .from(usersTable)
-    .where(eq(usersTable.phoneE164, phoneE164))
-    .limit(1);
-  return row ?? null;
+  const res = await db.execute(
+    sql`SELECT id, display_name FROM kanon_find_user_by_phone(${phoneE164})`,
+  );
+  const rows = (Array.isArray(res) ? res : res.rows) as Array<{
+    id?: unknown;
+    display_name?: unknown;
+  }>;
+  const row = rows[0];
+  if (!row?.id) return null;
+  return { id: String(row.id), displayName: String(row.display_name ?? "") };
 }
 
 export async function assignThesisToOrganization(

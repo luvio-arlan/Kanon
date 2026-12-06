@@ -72,6 +72,7 @@ function QuarterPillBar(p: {
           <button
             key={d.id}
             type="button"
+            aria-pressed={selected}
             onClick={() => p.onSelect(d.id)}
             className={cn(
               "inline-flex cursor-pointer items-center gap-1.5 rounded-pill border px-3 py-1 text-xs transition-colors",

@@ -27,6 +27,7 @@ import { checkPersistentRateLimit, verifySameOrigin } from "../../../_lib/reques
 import { requireThesisAccess } from "../../../_lib/thesis-guard";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const ASK_IC_RATE_POLICY = { bucket: "ai_agent_ask", maxRequests: 25, windowMs: 60 * 1000 };
 
@@ -136,6 +137,7 @@ async function runAskAndMeter(params: {
   userId: string;
   question: string;
   sourceText?: string;
+  abortSignal?: AbortSignal;
   withDb: <T>(fn: (tx: KanonDb) => Promise<T>) => Promise<T>;
 }) {
   const reranked = hybridSearchChunks({
@@ -153,6 +155,7 @@ async function runAskAndMeter(params: {
     researchNotes: params.loaded.researchNotes,
     sourceText: params.sourceText,
     byok: params.loaded.byok,
+    abortSignal: params.abortSignal,
   });
   const groundingReport =
     result.engine === "vercel-ai-sdk"
@@ -237,6 +240,7 @@ export async function POST(request: Request) {
     userId: auth.user.id,
     question: parsed.data.question,
     sourceText: parsed.data.sourceText,
+    abortSignal: request.signal,
     withDb: auth.withDb,
   });
   return jsonOk(payload, startedAt);

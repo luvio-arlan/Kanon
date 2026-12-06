@@ -7,7 +7,7 @@ import {
   listUserOrgIds,
   listUserOrgIdsByRoles,
 } from "../enterprise/organizations-and-rls-store";
-import { detectFactRestatements } from "../warehouse/facts-pit-store";
+import { detectRestatementsBatch } from "../warehouse/facts-pit-store";
 import { getSecurityByTicker } from "../warehouse/securities-and-fx-store";
 
 export type ThesisCapability = "read" | "write" | "delete" | "decide" | "comment";
@@ -72,17 +72,11 @@ export function hasThesisCapability(access: ThesisAccess, need: ThesisCapability
  * - Org-shared thesis grants read/comment to all accepted members, write to owner/pm/analyst,
  *   decide to owner/pm, and delete to thesis owner or org owner.
  */
-export async function getThesisAccess(
+export async function resolveThesisAccessFromRow(
   db: KanonDb,
-  id: string,
+  row: { id: string; userId: string; orgId: string | null },
   userId: string,
 ): Promise<ThesisAccess | null> {
-  const [row] = await db
-    .select({ id: thesesTable.id, userId: thesesTable.userId, orgId: thesesTable.orgId })
-    .from(thesesTable)
-    .where(eq(thesesTable.id, id))
-    .limit(1);
-  if (!row) return null;
   const orgId = row.orgId ?? null;
   if (row.userId === userId) {
     const orgRole = orgId ? await getOrgMemberRole(db, orgId, userId) : null;
@@ -116,6 +110,19 @@ export async function getThesisAccess(
   };
 }
 
+export async function getThesisAccess(
+  db: KanonDb,
+  id: string,
+  userId: string,
+): Promise<ThesisAccess | null> {
+  const [row] = await db
+    .select({ id: thesesTable.id, userId: thesesTable.userId, orgId: thesesTable.orgId })
+    .from(thesesTable)
+    .where(eq(thesesTable.id, id))
+    .limit(1);
+  return row ? resolveThesisAccessFromRow(db, row, userId) : null;
+}
+
 export async function assertThesisAccess(
   db: KanonDb,
   id: string,
@@ -147,13 +154,11 @@ export async function loadRestatementsForTicker(
 ): Promise<BootstrapRestatementMarker[]> {
   const sec = await getSecurityByTicker(db, ticker);
   if (!sec) return [];
-  const groups = await Promise.all(
-    RESTATEMENT_CONCEPTS.map((concept) =>
-      detectFactRestatements(db, { securityId: sec.id, concept }),
-    ),
-  );
-  return groups
-    .flat()
+  const rows = await detectRestatementsBatch(db, {
+    securityId: sec.id,
+    concepts: RESTATEMENT_CONCEPTS,
+  });
+  return rows
     .filter((r) => r.kind === "restatement")
     .map((r) => ({
       concept: r.concept,

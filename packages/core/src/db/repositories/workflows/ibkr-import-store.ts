@@ -22,10 +22,14 @@ import {
 } from "./ledger-fifo-helpers";
 
 type Request = ReturnType<typeof IbkrImportRequestSchema.parse>;
-type Params<O extends Request["op"]> = Omit<Extract<Request, { op: O }>, "op"> & { userId: string };
+type ParsedFlex = ReturnType<typeof parseIbkrFlexReport>;
+type Params<O extends Request["op"]> = Omit<Extract<Request, { op: O }>, "op"> & {
+  userId: string;
+  parsedReport?: ParsedFlex;
+};
 type Row = typeof transactionsTable.$inferInsert;
 async function loadPreview(tx: KanonDb, p: Params<"preview">) {
-  const parsed = parseIbkrFlexReport(p.payload, p.format);
+  const parsed = p.parsedReport ?? parseIbkrFlexReport(p.payload, p.format);
   const { account, transactions } = await loadTenantAccountAndTransactions(
     tx,
     p.userId,
@@ -114,6 +118,25 @@ export function commitIbkrFlexImport(db: KanonDb, p: Params<"commit">) {
     return { reconciliation, importBatchId, cashBalance, inserted: rows.length };
   });
 }
+async function clearExternalRefsBatch(
+  tx: KanonDb,
+  accountId: string,
+  userId: string,
+  ids: readonly string[],
+) {
+  for (let i = 0; i < ids.length; i += 500) {
+    await tx
+      .update(transactionsTable)
+      .set({ externalRef: null })
+      .where(
+        and(
+          eq(transactionsTable.accountId, accountId),
+          eq(transactionsTable.userId, userId),
+          inArray(transactionsTable.id, ids.slice(i, i + 500)),
+        ),
+      );
+  }
+}
 export function reverseIbkrImportBatch(db: KanonDb, p: Params<"reverse_batch">) {
   return runInTransaction(db, async (tx) => {
     await lockAccountForUpdate(tx, p.accountId, p.userId);
@@ -139,19 +162,12 @@ export function reverseIbkrImportBatch(db: KanonDb, p: Params<"reverse_batch">) 
         note: p.note ?? "Batch reversal",
       })),
     );
-    await tx
-      .update(transactionsTable)
-      .set({ externalRef: null })
-      .where(
-        and(
-          eq(transactionsTable.accountId, p.accountId),
-          eq(transactionsTable.userId, p.userId),
-          inArray(
-            transactionsTable.id,
-            active.map((t) => t.id),
-          ),
-        ),
-      );
+    await clearExternalRefsBatch(
+      tx,
+      p.accountId,
+      p.userId,
+      active.map((t) => t.id),
+    );
     const { cashBalance } = await replayAndCommitAccountTransaction(tx, {
       ...p,
       asOfDate: todayIsoUtc(),

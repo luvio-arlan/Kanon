@@ -1,10 +1,8 @@
 import crypto from "node:crypto";
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { todayIsoUtc } from "../../../contracts/workflow-contracts";
 import type { KanonDb } from "../../bootstrap";
 import {
-  type AlertRuleKind,
-  alertRulesTable,
   type ForecastKind,
   forecastsTable,
   type InboxSeverity,
@@ -19,93 +17,52 @@ export {
   resolveCalendarTokenUserId,
 } from "./calendar-feed-store";
 
-export async function upsertAlertRule(
-  db: KanonDb,
-  input: {
-    userId: string;
-    thesisId?: string | null;
-    kind: AlertRuleKind;
-    configJson: Record<string, unknown>;
-    enabled?: boolean;
-  },
-) {
-  const thesisId = input.thesisId ?? null;
-  const enabled = input.enabled ?? true;
-  const existingCond = thesisId
-    ? and(
-        eq(alertRulesTable.userId, input.userId),
-        eq(alertRulesTable.thesisId, thesisId),
-        eq(alertRulesTable.kind, input.kind),
-      )
-    : and(
-        eq(alertRulesTable.userId, input.userId),
-        isNull(alertRulesTable.thesisId),
-        eq(alertRulesTable.kind, input.kind),
-      );
-  const [existing] = await db
-    .select({ id: alertRulesTable.id })
-    .from(alertRulesTable)
-    .where(existingCond)
-    .limit(1);
-  if (existing) {
-    await db
-      .update(alertRulesTable)
-      .set({ configJson: input.configJson, enabled })
-      .where(and(eq(alertRulesTable.id, existing.id), eq(alertRulesTable.userId, input.userId)));
-    return existing.id;
-  }
-  const id = `rule_${crypto.randomUUID()}`;
-  await db
-    .insert(alertRulesTable)
-    .values({
-      id,
-      userId: input.userId,
-      thesisId,
-      kind: input.kind,
-      configJson: input.configJson,
-      enabled,
-    })
-    .onConflictDoNothing();
-  return id;
+interface InboxInput {
+  userId: string;
+  thesisId?: string | null;
+  kind: string;
+  severity?: InboxSeverity;
+  title: string;
+  body: string;
+  sourceUrl?: string | null;
 }
 
-export async function listAlertRules(db: KanonDb, userId: string) {
-  return db
-    .select()
-    .from(alertRulesTable)
-    .where(eq(alertRulesTable.userId, userId))
-    .orderBy(desc(alertRulesTable.createdAt));
-}
-
-export async function createInboxItem(
-  db: KanonDb,
-  input: {
-    userId: string;
-    thesisId?: string | null;
-    kind: string;
-    severity?: InboxSeverity;
-    title: string;
-    body: string;
-    sourceUrl?: string | null;
-  },
-) {
-  const id = `ibx_${crypto.randomUUID()}`;
+async function insertInboxRows(db: KanonDb, inputs: readonly InboxInput[]): Promise<string[]> {
+  if (inputs.length === 0) return [];
   const now = new Date();
-  await db
-    .insert(inboxItemsTable)
-    .values({
-      id,
-      userId: input.userId,
-      thesisId: input.thesisId ?? null,
-      kind: input.kind,
-      severity: input.severity ?? "info",
-      title: input.title.trim(),
-      body: input.body.trim(),
-      sourceUrl: input.sourceUrl ?? null,
-      createdAt: now,
-    })
-    .onConflictDoNothing();
-  return id;
+  const ids: string[] = [];
+  for (let i = 0; i < inputs.length; i += 500) {
+    const rows = inputs.slice(i, i + 500).map((input) => {
+      const id = `ibx_${crypto.randomUUID()}`;
+      ids.push(id);
+      return {
+        id,
+        userId: input.userId,
+        thesisId: input.thesisId ?? null,
+        kind: input.kind,
+        severity: input.severity ?? "info",
+        title: input.title.trim(),
+        body: input.body.trim(),
+        sourceUrl: input.sourceUrl ?? null,
+        createdAt: now,
+      };
+    });
+    await db.insert(inboxItemsTable).values(rows).onConflictDoNothing();
+  }
+  return ids;
+}
+
+export async function createInboxItemsBatch(
+  db: KanonDb,
+  inputs: readonly InboxInput[],
+): Promise<number> {
+  const ids = await insertInboxRows(db, inputs);
+  return ids.length;
+}
+
+export async function createInboxItem(db: KanonDb, input: InboxInput): Promise<string> {
+  const [id] = await insertInboxRows(db, [input]);
+  return id ?? "";
 }
 
 export async function listInboxItems(db: KanonDb, userId: string, limit = 50) {
@@ -139,18 +96,17 @@ export async function markAllInboxItemsRead(db: KanonDb, userId: string): Promis
   return updated.length;
 }
 
-export async function createImmutableForecast(
-  db: KanonDb,
-  input: {
-    userId: string;
-    thesisId: string;
-    hypothesisId?: string | null;
-    question: string;
-    forecastKind?: ForecastKind;
-    probabilities: number[];
-    resolveBy: string;
-  },
-) {
+type CreateForecastInput = {
+  userId: string;
+  thesisId: string;
+  hypothesisId?: string | null;
+  question: string;
+  forecastKind?: ForecastKind;
+  probabilities: number[];
+  resolveBy: string;
+};
+
+export async function createImmutableForecast(db: KanonDb, input: CreateForecastInput) {
   const allBounded = input.probabilities.every((p) => Number.isFinite(p) && p >= 0 && p <= 1);
   const sum = input.probabilities.reduce((a, b) => a + b, 0);
   if (input.probabilities.length < 2 || !allBounded || Math.abs(sum - 1) > 0.02) {
@@ -161,27 +117,29 @@ export async function createImmutableForecast(
   }
   const id = `fc_${crypto.randomUUID()}`;
   const lockedAt = new Date();
+  const question = input.question.trim();
   const canonical = JSON.stringify({
     id,
     thesisId: input.thesisId,
-    question: input.question.trim(),
+    question,
     probabilities: input.probabilities,
     resolveBy: input.resolveBy,
     lockedAt: lockedAt.toISOString(),
   });
   const lockedHash = crypto.createHash("sha256").update(canonical).digest("hex");
-  await db.insert(forecastsTable).values({
+  const values = {
     id,
     userId: input.userId,
     thesisId: input.thesisId,
     hypothesisId: input.hypothesisId ?? null,
-    question: input.question.trim(),
+    question,
     forecastKind: input.forecastKind ?? "binary",
     probabilitiesJson: input.probabilities,
     resolveBy: input.resolveBy,
     lockedAt,
     lockedHash,
-  });
+  };
+  await db.insert(forecastsTable).values(values);
   return { id, lockedHash, lockedAt: lockedAt.toISOString() };
 }
 
@@ -229,21 +187,4 @@ export async function listForecasts(db: KanonDb, userId: string, thesisId?: stri
     ? and(eq(forecastsTable.userId, userId), eq(forecastsTable.thesisId, thesisId))
     : eq(forecastsTable.userId, userId);
   return db.select().from(forecastsTable).where(cond).orderBy(desc(forecastsTable.lockedAt));
-}
-
-export async function listEnabledForm8kAlertRecipients(
-  db: KanonDb,
-  thesisIds: readonly string[],
-): Promise<Array<{ userId: string; thesisId: string }>> {
-  if (thesisIds.length === 0) return [];
-  const cond = and(
-    eq(alertRulesTable.kind, "form8k_redflag"),
-    eq(alertRulesTable.enabled, true),
-    inArray(alertRulesTable.thesisId, [...thesisIds]),
-  );
-  const rows = await db
-    .select({ userId: alertRulesTable.userId, thesisId: alertRulesTable.thesisId })
-    .from(alertRulesTable)
-    .where(cond);
-  return rows.filter((r): r is { userId: string; thesisId: string } => Boolean(r.thesisId));
 }

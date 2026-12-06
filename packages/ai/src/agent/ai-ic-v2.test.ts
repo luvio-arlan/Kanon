@@ -30,7 +30,7 @@ describe("AI IC 2.0: Hybrid Retrieval, Claim Grounding, Tools, Redline & Prompt-
     expect(estimateTokenCostUsdOrNull(tokens)).toBeNull();
     expect(estimateTokenCostUsd(tokens)).toBe(0);
   });
-  it("W3.1: fuses BM25 + vector similarity via RRF and builds SEC #:~:text= deep links", () => {
+  it("W3.1: ranks bilingual SEC chunks via BM25 and builds SEC #:~:text= deep links", () => {
     const chunks = [
       {
         id: "c1",
@@ -39,7 +39,6 @@ describe("AI IC 2.0: Hybrid Retrieval, Claim Grounding, Tools, Redline & Prompt-
         paraIndex: 0,
         text: "Export control restrictions on advanced AI accelerators could impact China data center revenue.",
         documentUrl: "https://www.sec.gov/Archives/edgar/data/1045810/nvda-10k.htm",
-        embedding: [0.95, 0.05, 0.0],
       },
       {
         id: "c2",
@@ -48,7 +47,6 @@ describe("AI IC 2.0: Hybrid Retrieval, Claim Grounding, Tools, Redline & Prompt-
         paraIndex: 1,
         text: "Data center gross margin expanded to 75.2% driven by Hopper and Blackwell demand.",
         documentUrl: "https://www.sec.gov/Archives/edgar/data/1045810/nvda-10k.htm",
-        embedding: [0.1, 0.9, 0.0],
       },
     ];
     const hits = hybridSearchChunks({
@@ -159,7 +157,15 @@ describe("AI IC 2.0: Hybrid Retrieval, Claim Grounding, Tools, Redline & Prompt-
     for (const provider of ByokProviderSchema.options) {
       expect(resolveDefaultModelId(provider)).toBe(getDefaultModelId(provider));
     }
-    expect(resolveDefaultModelId("anthropic")).toBe("claude-sonnet-4-5");
+    expect(resolveDefaultModelId("anthropic")).toBe("claude-sonnet-4-6");
+    expect(resolveDefaultModelId("gemini")).toBe("gemini-3.8-flash");
+    expect(
+      estimateTokenCostUsd({
+        modelId: "gemini-3.8-flash",
+        promptTokens: 100_000,
+        completionTokens: 10_000,
+      }),
+    ).toBe(0.1125);
     expect(
       estimateTokenCostUsd({
         modelId: "gemini-2.5-flash",

@@ -121,7 +121,7 @@ describe("KANON PostgreSQL Repository & DDL Parity", () => {
   }
 
   const RLS_STAGE6_PENDING = new Set<string>();
-  const RLS_SYSTEM_EXEMPT = new Set(["jobs"]);
+  const RLS_SYSTEM_EXEMPT = new Set<string>();
   const TENANT_COLUMN_NAMES = new Set([
     "user_id",
     "org_id",
@@ -191,7 +191,7 @@ describe("KANON PostgreSQL Repository & DDL Parity", () => {
         discoveredNames,
       );
     }
-    expect(rlsCoveredTables.size).toBe(44);
+    expect(rlsCoveredTables.size).toBe(49);
     for (const pending of RLS_STAGE6_PENDING) {
       expect(discoveredNames.has(pending), `Stale pending table "${pending}"`).toBe(true);
       expect(rlsCoveredTables.has(pending), `Remove "${pending}" from RLS_STAGE6_PENDING`).toBe(
@@ -234,6 +234,8 @@ describe("KANON PostgreSQL Repository & DDL Parity", () => {
       "kanon_create_organization",
       "kanon_accept_invitation",
       "kanon_ticker_restricted",
+      "kanon_find_user_by_phone",
+      "kanon_has_pending_invite",
     ];
     const pgProcRes = await db.execute(sql`
       SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
@@ -241,7 +243,8 @@ describe("KANON PostgreSQL Repository & DDL Parity", () => {
         'kanon_rls_is_system', 'kanon_rls_uid', 'kanon_rls_open',
         'kanon_thesis_readable', 'kanon_thesis_writable', 'kanon_thesis_deletable',
         'kanon_org_role', 'kanon_audit_chain_tail',
-        'kanon_create_organization', 'kanon_accept_invitation', 'kanon_ticker_restricted'
+        'kanon_create_organization', 'kanon_accept_invitation', 'kanon_ticker_restricted',
+        'kanon_find_user_by_phone', 'kanon_has_pending_invite'
       )
     `);
     const foundFns = new Set(
@@ -583,9 +586,13 @@ describe("KANON PostgreSQL Repository & DDL Parity", () => {
       currentRawToken: reg.sessionToken,
     });
     expect(pwdRes.ok).toBe(true);
-    if (pwdRes.ok) expect(pwdRes.revokedOtherSessions).toBe(1);
-    expect(await getSessionUser(db, secondSess.token)).toBeNull();
-    expect(await revokeOtherUserSessions(db, reg.user.id, reg.sessionToken)).toBe(0);
+    if (pwdRes.ok) {
+      expect(pwdRes.revokedOtherSessions).toBe(1);
+      expect(await getSessionUser(db, reg.sessionToken)).toBeNull();
+      expect(await getSessionUser(db, pwdRes.sessionToken)).not.toBeNull();
+      expect(await getSessionUser(db, secondSess.token)).toBeNull();
+      expect(await revokeOtherUserSessions(db, reg.user.id, pwdRes.sessionToken)).toBe(0);
+    }
 
     const createdPat = await createApiToken(db, reg.user.id, {
       name: "MCP Test",

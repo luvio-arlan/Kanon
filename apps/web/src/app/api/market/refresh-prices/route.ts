@@ -18,6 +18,7 @@ import { parseMarketHeaders } from "../../_lib/market-headers";
 import { checkPersistentRateLimit, verifySameOrigin } from "../../_lib/request-guards";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const REFRESH_RATE_POLICY = { bucket: "market_refresh", maxRequests: 20, windowMs: 60 * 1000 };
 
@@ -38,14 +39,9 @@ function buildRefreshNotice(
 }
 
 async function parseMode(request: Request): Promise<"regular" | "extended"> {
-  try {
-    const raw: unknown = await request.json();
-    const parsed = RefreshPricesRequestSchema.safeParse(raw);
-    return parsed.success ? parsed.data.mode : "regular";
-  } catch (err) {
-    void err;
-    return "regular";
-  }
+  const raw: unknown = await request.json().catch(() => null);
+  const parsed = RefreshPricesRequestSchema.safeParse(raw);
+  return parsed.success ? parsed.data.mode : "regular";
 }
 
 async function applyMarketQuotes(params: {

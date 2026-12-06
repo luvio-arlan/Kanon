@@ -28,7 +28,7 @@
     &nbsp;&nbsp;·&nbsp;&nbsp;
     <a href="./docs/PRD.md">产品白皮书 PRD</a>
     &nbsp;&nbsp;·&nbsp;&nbsp;
-    <a href="./docs/PRODUCT_ARCHITECTURE_V3.md">架构蓝图</a>
+    <a href="./docs/CODEBASE_MAP.md">架构与代码索引</a>
   </p>
   <br />
 

@@ -2,15 +2,20 @@ import { z } from "zod";
 import { normalizeCanonicalTicker, TickerSymbolSchema } from "../../schemas/research";
 import { CurrencyCodeSchema, FxSourceSchema } from "../intel/primitives";
 
+const MAX_IBKR_AMOUNT = 1e12;
+const MAX_IBKR_FX = 1e6;
 const accountId = z.string().trim().min(1);
 const ticker = TickerSymbolSchema.transform(normalizeCanonicalTicker);
-const position = z.object({ ticker, shares: z.number() });
+const position = z.object({
+  ticker,
+  shares: z.number().finite().min(-MAX_IBKR_AMOUNT).max(MAX_IBKR_AMOUNT),
+});
 const report = {
   accountId,
   format: z.enum(["auto", "xml", "csv"]).optional(),
   payload: z.string().min(1).max(2_000_000),
-  expectedEndingCash: z.number().optional(),
-  expectedPositions: z.array(position).optional(),
+  expectedEndingCash: z.number().finite().min(-MAX_IBKR_AMOUNT).max(MAX_IBKR_AMOUNT).optional(),
+  expectedPositions: z.array(position).max(2_000).optional(),
 };
 export const IbkrImportRequestSchema = z.discriminatedUnion("op", [
   z.object({ ...report, op: z.literal("preview") }),
@@ -30,12 +35,12 @@ export const IbkrImportRequestSchema = z.discriminatedUnion("op", [
 export const IbkrParsedTxSchema = z.object({
   ticker,
   action: z.enum(["buy", "sell", "deposit", "withdraw", "dividend"]),
-  quantity: z.number().positive(),
-  price: z.number().positive(),
-  fees: z.number().nonnegative(),
+  quantity: z.number().finite().positive().max(MAX_IBKR_AMOUNT),
+  price: z.number().finite().positive().max(MAX_IBKR_AMOUNT),
+  fees: z.number().finite().nonnegative().max(MAX_IBKR_AMOUNT),
   tradeDate: z.iso.date(),
   tradeCurrency: CurrencyCodeSchema,
-  fxToBase: z.number().positive().nullable(),
+  fxToBase: z.number().finite().positive().max(MAX_IBKR_FX).nullable(),
   externalRef: z.string().min(1),
 });
 const discrepancy = z.object({

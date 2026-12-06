@@ -29,45 +29,42 @@ function sha256Text(text: string): string {
   return crypto.createHash("sha256").update(text.trim()).digest("hex");
 }
 
+const CHUNK_UPSERT_BATCH = 200;
+
 export async function upsertFilingChunks(
   db: KanonDb,
   chunks: readonly FilingChunkInput[],
 ): Promise<number> {
-  for (const c of chunks) {
-    const contentHash = sha256Text(c.text);
-    const [existing] = await db
-      .select({ contentHash: filingChunksTable.contentHash })
-      .from(filingChunksTable)
-      .where(eq(filingChunksTable.id, c.id))
-      .limit(1);
-    if (existing && existing.contentHash === contentHash) continue;
-
+  if (chunks.length === 0) return 0;
+  for (let i = 0; i < chunks.length; i += CHUNK_UPSERT_BATCH) {
+    const batch = chunks.slice(i, i + CHUNK_UPSERT_BATCH).map((c) => ({
+      id: c.id,
+      accession: c.accession,
+      ticker: c.ticker.trim().toUpperCase(),
+      sectionCode: c.sectionCode,
+      paraIndex: c.paraIndex,
+      text: c.text,
+      charStart: c.charStart ?? 0,
+      charEnd: c.charEnd ?? c.text.length,
+      contentHash: sha256Text(c.text),
+      normHash: c.normHash ?? "",
+      extractVersion: c.extractVersion ?? "reader/1",
+      embeddingJson: null,
+    }));
     await db
       .insert(filingChunksTable)
-      .values({
-        id: c.id,
-        accession: c.accession,
-        ticker: c.ticker.trim().toUpperCase(),
-        sectionCode: c.sectionCode,
-        paraIndex: c.paraIndex,
-        text: c.text,
-        charStart: c.charStart ?? 0,
-        charEnd: c.charEnd ?? c.text.length,
-        contentHash,
-        normHash: c.normHash ?? "",
-        extractVersion: c.extractVersion ?? "reader/1",
-        embeddingJson: null,
-      })
+      .values(batch)
       .onConflictDoUpdate({
         target: filingChunksTable.id,
         set: {
-          text: c.text,
-          charStart: c.charStart ?? 0,
-          charEnd: c.charEnd ?? c.text.length,
-          contentHash,
-          normHash: c.normHash ?? "",
-          extractVersion: c.extractVersion ?? "reader/1",
+          text: sql`excluded.text`,
+          charStart: sql`excluded.char_start`,
+          charEnd: sql`excluded.char_end`,
+          contentHash: sql`excluded.content_hash`,
+          normHash: sql`excluded.norm_hash`,
+          extractVersion: sql`excluded.extract_version`,
         },
+        setWhere: sql`${filingChunksTable.contentHash} IS DISTINCT FROM excluded.content_hash`,
       });
   }
   return chunks.length;

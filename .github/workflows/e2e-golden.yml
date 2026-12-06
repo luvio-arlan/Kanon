@@ -13,6 +13,8 @@ on:
     paths:
       - "apps/web/**"
       - "packages/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
       - ".github/workflows/e2e-golden.yml"
   workflow_dispatch:
 
@@ -23,9 +25,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
+        with:
+          version: 12.4.1
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: 24
           cache: "pnpm"
       - run: pnpm install --frozen-lockfile
       - run: pnpm build

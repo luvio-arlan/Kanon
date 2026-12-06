@@ -2,8 +2,13 @@ import { type ApiTokenScope, McpJsonRpcRequestSchema } from "@kanon/core";
 import type { KanonDb } from "@kanon/core/db";
 import { NextResponse } from "next/server";
 import { requireMcpAuthContext } from "../_lib/auth-session";
-import { apiHeaders, jsonOk, readJsonBody } from "../_lib/http";
-import { checkPersistentRateLimit, verifySameOrigin } from "../_lib/request-guards";
+import { apiHeaders, jsonOk, readJsonBody, resolveRequestId } from "../_lib/http";
+import { logStructuredApiEvent } from "../_lib/logger";
+import {
+  checkPersistentRateLimit,
+  checkPrincipalRateLimit,
+  verifySameOrigin,
+} from "../_lib/request-guards";
 import {
   executeMcpToolCall,
   listMcpResources,
@@ -37,8 +42,12 @@ function rpcError(
 
 export async function GET(request: Request) {
   const startedAt = performance.now();
+  const rateErr = await checkPersistentRateLimit(request, MCP_RATE_POLICY, startedAt);
+  if (rateErr) return rateErr;
   const auth = await requireMcpAuthContext(request, startedAt);
   if (!auth.ok) return auth.response;
+  const principalErr = await checkPrincipalRateLimit(auth.user.id, MCP_RATE_POLICY, startedAt);
+  if (principalErr) return principalErr;
 
   return jsonOk(
     {
@@ -69,7 +78,9 @@ async function executeWorkspaceRpcInTx(
   if (method === "tools/call") {
     const name = typeof rpcParams.name === "string" ? rpcParams.name : "";
     const args =
-      rpcParams.arguments && typeof rpcParams.arguments === "object"
+      rpcParams.arguments &&
+      typeof rpcParams.arguments === "object" &&
+      !Array.isArray(rpcParams.arguments)
         ? (rpcParams.arguments as Record<string, unknown>)
         : {};
     const outcome = await executeMcpToolCall(tx, userId, name, args, scope);
@@ -127,14 +138,26 @@ async function dispatchRpcMethod(params: {
       startedAt,
     );
   }
-  if (method === "ping" || method === "notifications/initialized") {
+  if (method === "notifications/initialized" || id === undefined) {
+    return new NextResponse(null, { status: 202, headers: apiHeaders(startedAt) });
+  }
+  if (method === "ping") {
     return rpcSuccess(id, {}, startedAt);
   }
   if (method === "tools/list") {
     return rpcSuccess(id, { tools: MCP_TOOL_DEFINITIONS }, startedAt);
   }
   return dispatchWorkspaceRpc(params).catch((err) => {
-    void err;
+    logStructuredApiEvent({
+      level: "error",
+      requestId: resolveRequestId(),
+      route: "/api/mcp",
+      status: 500,
+      durationMs: Math.round(performance.now() - startedAt),
+      code: "MCP_INTERNAL_ERROR",
+      userId: params.userId,
+      message: err instanceof Error ? err.message : String(err),
+    });
     return rpcError(id, -32603, "Internal server error while executing MCP method.", startedAt);
   });
 }
@@ -147,6 +170,8 @@ export async function POST(request: Request) {
   if (rateErr) return rateErr;
   const auth = await requireMcpAuthContext(request, startedAt);
   if (!auth.ok) return auth.response;
+  const principalErr = await checkPrincipalRateLimit(auth.user.id, MCP_RATE_POLICY, startedAt);
+  if (principalErr) return principalErr;
 
   const body = await readJsonBody(request, startedAt);
   if (!body.ok) return body.response;

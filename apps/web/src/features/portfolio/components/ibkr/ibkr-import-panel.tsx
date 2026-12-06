@@ -44,7 +44,12 @@ function readIbkrFile(file: File | undefined, onText: (text: string) => void) {
     toast.error("文件大小超过 2 MB 上限，请拆分后导入");
     return;
   }
-  void file.text().then(onText);
+  void file
+    .text()
+    .then(onText)
+    .catch(() => {
+      toast.error("读取文件失败，请重试或直接粘贴内容");
+    });
 }
 
 function IbkrImportWorkspace({
@@ -68,6 +73,7 @@ function IbkrImportWorkspace({
         onFileSelected={(file) => readIbkrFile(file, wf.setPayload)}
       />
       <Textarea
+        aria-label="IBKR Flex Query 成交明细原文"
         value={wf.payload}
         onChange={(e) => wf.setPayload(e.target.value)}
         placeholder="粘贴 IBKR Flex Query XML 或 CSV 成交明细..."
@@ -92,13 +98,28 @@ function IbkrImportWorkspace({
 }
 
 export function IbkrImportPanel({ open }: IbkrImportPanelProps) {
-  const { accounts, loaded, accountId, setAccountId, updateCash } = useIbkrAccounts(open);
+  const { accounts, loaded, loadError, accountId, setAccountId, updateCash, retry } =
+    useIbkrAccounts(open);
   const active = accounts.find((a) => a.id === accountId) ?? null;
 
   if (!loaded) {
     return (
       <div className="border-y border-hairline py-4 text-xs text-ink-muted">
         正在加载账本账户...
+      </div>
+    );
+  }
+  if (loadError && accounts.length === 0) {
+    return (
+      <div className="flex items-center justify-between gap-2 border-y border-hairline py-4 text-xs text-ink-secondary">
+        <span>账本账户加载失败。</span>
+        <button
+          type="button"
+          onClick={retry}
+          className="cursor-pointer font-medium text-ink-primary underline underline-offset-4"
+        >
+          重试
+        </button>
       </div>
     );
   }
@@ -111,6 +132,7 @@ export function IbkrImportPanel({ open }: IbkrImportPanelProps) {
   }
   return (
     <IbkrImportWorkspace
+      key={active.id}
       accounts={accounts}
       active={active}
       onSelectAccount={setAccountId}

@@ -3,14 +3,32 @@ const office = "http://schemas.openxmlformats.org/officeDocument/2006/relationsh
 const pkg = "http://schemas.openxmlformats.org/package/2006";
 export const names = ["Assumptions & Base", "FCFF Projection", "Scenarios & Bridge"] as const;
 
-function escapeXml(s: string) {
-  return Array.from(s)
-    .filter((c) => c >= " " || "\n\r\t".includes(c))
-    .join("")
+function stripInvalidXml10Chars(s: string): string {
+  const out: string[] = [];
+  for (const ch of s) {
+    const code = ch.codePointAt(0) ?? 0;
+    const valid =
+      code === 0x09 ||
+      code === 0x0a ||
+      code === 0x0d ||
+      (code >= 0x20 && code <= 0xd7ff) ||
+      (code >= 0xe000 && code <= 0xfffd) ||
+      (code >= 0x10000 && code <= 0x10ffff);
+    if (valid) out.push(ch);
+  }
+  return out.join("");
+}
+
+function escapeXmlEntities(s: string) {
+  return s
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+}
+
+function escapeXml(s: string) {
+  return escapeXmlEntities(stripInvalidXml10Chars(s));
 }
 export function column(i: number): string {
   const letter = String.fromCharCode(65 + (i % 26));
@@ -22,16 +40,18 @@ export function formula(expression: string, value: number) {
 export type Cell = string | number | ReturnType<typeof formula>;
 
 function neutralizeSpreadsheetString(value: string): string {
-  const trimmedStart = value.replace(/^[\s\t\r]+/, "");
+  const trimmedStart = value.replace(/^[\s\t\r\n]+/, "");
   const isStrictNumber = /^-?\d+(?:\.\d+)?$/.test(trimmedStart);
   const formulaRisk =
-    !isStrictNumber && (/^[=+\-@\t\r]/.test(value) || /^[=+\-@]/.test(trimmedStart));
+    !isStrictNumber && (/^[=+\-@\t\r\n|]/.test(value) || /^[=+\-@|]/.test(trimmedStart));
   return formulaRisk ? `'${value}` : value;
 }
 
 function cellXml(ref: string, cell: Cell) {
-  if (typeof cell === "string")
-    return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${escapeXml(neutralizeSpreadsheetString(cell))}</t></is></c>`;
+  if (typeof cell === "string") {
+    const safe = escapeXmlEntities(neutralizeSpreadsheetString(stripInvalidXml10Chars(cell)));
+    return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${safe}</t></is></c>`;
+  }
   if (typeof cell === "number") return `<c r="${ref}"><v>${cell}</v></c>`;
   return `<c r="${ref}"><f>${escapeXml(cell.expression)}</f><v>${cell.value}</v></c>`;
 }

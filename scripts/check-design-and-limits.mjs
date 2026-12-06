@@ -21,6 +21,7 @@ import {
   checkUserScopedSecSnapshot,
   checkW0cIntegrityGuards,
 } from "./wave-guards-w.mjs";
+import { checkWaveGuardsW3 } from "./wave-guards-w3.mjs";
 
 const ROOT = process.cwd();
 const SCAN_DIRS = ["apps", "packages"];
@@ -366,6 +367,7 @@ function main() {
   checkWaveGuardsRs(ROOT, errors);
   checkWaveGuardsU(ROOT, errors);
   checkWaveGuardsV(ROOT, errors);
+  checkWaveGuardsW3(ROOT, errors);
   checkLiveEvalAndUsage(errors);
   checkW0cIntegrityGuards(errors);
   for (const filePath of files) {

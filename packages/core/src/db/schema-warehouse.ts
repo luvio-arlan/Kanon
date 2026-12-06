@@ -15,10 +15,11 @@ import type { FinancialFactDuration } from "../contracts/financial-concepts";
 import { kanonThesisChildPolicies } from "./repositories/security/rls-policies";
 
 export type CorporateActionKind = "split" | "dividend" | "spinoff";
-export type JobStatus = "pending" | "running" | "done" | "failed" | "skipped";
 export type SecuritySecStatus = "active" | "not_registrant";
 export type ThesisPeerRole = "peer" | "customer" | "supplier" | "competitor";
 export type EstimateMetric = "revenue" | "eps" | "ebit" | "fcf";
+
+const tsNow = (col: string) => timestamp(col, { withTimezone: true }).notNull().defaultNow();
 
 export const securitiesTable = pgTable(
   "securities",
@@ -40,10 +41,18 @@ export const securitiesTable = pgTable(
     secStatus: text("sec_status").$type<SecuritySecStatus>().notNull().default("active"),
     listedAt: text("listed_at"),
     delistedAt: text("delisted_at"),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: tsNow("updated_at"),
   },
-  (table) => [uniqueIndex("idx_securities_ticker_exchange").on(table.ticker, table.exchangeMic)],
+  (table) => [
+    uniqueIndex("idx_securities_ticker_exchange").on(table.ticker, table.exchangeMic),
+    index("idx_securities_cik").on(table.cik).where(sql`${table.cik} IS NOT NULL`),
+  ],
 );
+
+const secFk = () =>
+  text("security_id")
+    .notNull()
+    .references(() => securitiesTable.id, { onDelete: "cascade" });
 
 export const fxRatesDailyTable = pgTable(
   "fx_rates_daily",
@@ -60,9 +69,7 @@ export const fxRatesDailyTable = pgTable(
 export const priceBarsDailyTable = pgTable(
   "price_bars_daily",
   {
-    securityId: text("security_id")
-      .notNull()
-      .references(() => securitiesTable.id, { onDelete: "cascade" }),
+    securityId: secFk(),
     barDate: text("bar_date").notNull(),
     open: doublePrecision("open").notNull(),
     high: doublePrecision("high").notNull(),
@@ -75,42 +82,52 @@ export const priceBarsDailyTable = pgTable(
   (table) => [primaryKey({ columns: [table.securityId, table.barDate] })],
 );
 
-export const corporateActionsTable = pgTable("corporate_actions", {
-  id: text("id").primaryKey(),
-  securityId: text("security_id")
-    .notNull()
-    .references(() => securitiesTable.id, { onDelete: "cascade" }),
-  exDate: text("ex_date").notNull(),
-  kind: text("kind").$type<CorporateActionKind>().notNull(),
-  ratio: doublePrecision("ratio"),
-  amount: doublePrecision("amount"),
-  currency: text("currency").notNull().default("USD"),
-});
+export const corporateActionsTable = pgTable(
+  "corporate_actions",
+  {
+    id: text("id").primaryKey(),
+    securityId: secFk(),
+    exDate: text("ex_date").notNull(),
+    kind: text("kind").$type<CorporateActionKind>().notNull(),
+    ratio: doublePrecision("ratio"),
+    amount: doublePrecision("amount"),
+    currency: text("currency").notNull().default("USD"),
+  },
+  (table) => [
+    index("idx_corporate_actions_security_kind_date").on(
+      table.securityId,
+      table.kind,
+      table.exDate,
+    ),
+  ],
+);
 
-export const filingsTable = pgTable("filings", {
-  accession: text("accession").primaryKey(),
-  securityId: text("security_id")
-    .notNull()
-    .references(() => securitiesTable.id, { onDelete: "cascade" }),
-  cik: text("cik").notNull(),
-  form: text("form").notNull(),
-  filedAt: text("filed_at").notNull(),
-  periodEnd: text("period_end"),
-  fiscalYear: integer("fiscal_year"),
-  fiscalPeriod: text("fiscal_period"),
-  items: jsonb("items").$type<string[]>().notNull().default([]),
-  primaryDocUrl: text("primary_doc_url").notNull(),
-  amendsAccession: text("amends_accession"),
-  parseStatus: text("parse_status").notNull().default("pending"),
-});
+export const filingsTable = pgTable(
+  "filings",
+  {
+    accession: text("accession").primaryKey(),
+    securityId: secFk(),
+    cik: text("cik").notNull(),
+    form: text("form").notNull(),
+    filedAt: text("filed_at").notNull(),
+    periodEnd: text("period_end"),
+    fiscalYear: integer("fiscal_year"),
+    fiscalPeriod: text("fiscal_period"),
+    items: jsonb("items").$type<string[]>().notNull().default([]),
+    primaryDocUrl: text("primary_doc_url").notNull(),
+    amendsAccession: text("amends_accession"),
+    parseStatus: text("parse_status").notNull().default("pending"),
+  },
+  (table) => [
+    index("idx_filings_security_form_filed").on(table.securityId, table.form, table.filedAt),
+  ],
+);
 
 export const financialFactsTable = pgTable(
   "financial_facts",
   {
     id: text("id").primaryKey(),
-    securityId: text("security_id")
-      .notNull()
-      .references(() => securitiesTable.id, { onDelete: "cascade" }),
+    securityId: secFk(),
     accession: text("accession")
       .notNull()
       .references(() => filingsTable.accession, { onDelete: "cascade" }),
@@ -136,31 +153,6 @@ export const financialFactsTable = pgTable(
       table.periodEnd,
       table.filedAt,
     ),
-  ],
-);
-
-export const jobsTable = pgTable(
-  "jobs",
-  {
-    id: text("id").primaryKey(),
-    kind: text("kind").notNull(),
-    payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
-    priority: integer("priority").notNull().default(100),
-    ownerUserId: text("owner_user_id"),
-    runAt: timestamp("run_at", { withTimezone: true }).notNull().defaultNow(),
-    attempts: integer("attempts").notNull().default(0),
-    maxAttempts: integer("max_attempts").notNull().default(5),
-    lockedBy: text("locked_by"),
-    lockedUntil: timestamp("locked_until", { withTimezone: true }),
-    lastError: text("last_error"),
-    status: text("status").$type<JobStatus>().notNull().default("pending"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [
-    index("idx_jobs_pending_priority").on(table.status, table.priority, table.runAt),
-    index("idx_jobs_owner_status")
-      .on(table.ownerUserId, table.status)
-      .where(sql`${table.ownerUserId} IS NOT NULL`),
   ],
 );
 
@@ -199,16 +191,14 @@ export const thesisPeersTable = pgTable(
     ticker: text("ticker").notNull(),
     role: text("role").$type<ThesisPeerRole>().notNull().default("peer"),
     addedBy: text("added_by").notNull().default("user"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: tsNow("created_at"),
   },
   () => kanonThesisChildPolicies("thesis_peers"),
 ).enableRLS();
 
 export const estimatesSnapshotsTable = pgTable("estimates_snapshots", {
   id: text("id").primaryKey(),
-  securityId: text("security_id")
-    .notNull()
-    .references(() => securitiesTable.id, { onDelete: "cascade" }),
+  securityId: secFk(),
   provider: text("provider").notNull(),
   metric: text("metric").$type<EstimateMetric>().notNull(),
   fiscalPeriod: text("fiscal_period").notNull(),
@@ -232,7 +222,7 @@ export const modelVersionsTable = pgTable(
     inputsJson: jsonb("inputs_json").$type<Record<string, unknown>>().notNull(),
     outputsJson: jsonb("outputs_json").$type<Record<string, unknown>>().notNull(),
     notes: text("notes").notNull().default(""),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: tsNow("created_at"),
   },
   (table) => [
     uniqueIndex("idx_model_versions_thesis_num").on(table.thesisId, table.versionNum),

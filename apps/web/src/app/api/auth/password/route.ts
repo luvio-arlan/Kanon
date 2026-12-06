@@ -1,6 +1,10 @@
 import { ChangePasswordRequestSchema, ChangePasswordResponseSchema } from "@kanon/core";
 import { changeUserPassword } from "@kanon/core/db";
-import { getRawSessionToken, requireWorkspaceContext } from "../../_lib/auth-session";
+import {
+  getRawSessionToken,
+  requireWorkspaceContext,
+  setSessionCookie,
+} from "../../_lib/auth-session";
 import { formatZodError, jsonError, jsonOk, readJsonBody } from "../../_lib/http";
 import { checkPersistentRateLimit, verifySameOrigin } from "../../_lib/request-guards";
 
@@ -38,11 +42,13 @@ export async function POST(request: Request) {
   if (!res.ok) {
     return jsonError(res.error, 400, startedAt, "PASSWORD_CHANGE_REJECTED");
   }
-  return jsonOk(
+  const response = jsonOk(
     ChangePasswordResponseSchema.parse({
       ok: true,
       revokedOtherSessions: res.revokedOtherSessions,
     }),
     startedAt,
   );
+  setSessionCookie(response, res.sessionToken, res.expiresAt);
+  return response;
 }

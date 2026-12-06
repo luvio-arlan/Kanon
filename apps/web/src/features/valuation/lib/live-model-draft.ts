@@ -1,8 +1,11 @@
 import {
+  calculateWacc,
+  extractHonestSecBase,
   type LiveModelDriverInputs,
   LiveModelDriverInputsSchema,
   type LiveModelReadyResult,
   runValuationMonteCarlo,
+  type SecAnnualFinancial,
   solveMauboussinImpliedCap,
 } from "@kanon/core";
 import { z } from "zod";
@@ -22,7 +25,11 @@ const key = (thesisId: string) => `kanon-draft:${thesisId}:live-model`;
 
 export function clearLiveModelDraft(thesisId: string) {
   if (typeof window === "undefined") return;
-  window.localStorage.removeItem(key(thesisId));
+  try {
+    window.localStorage.removeItem(key(thesisId));
+  } catch (err) {
+    void err;
+  }
 }
 
 export function readLiveModelDraft(thesisId: string): LiveModelLocalDraft | null {
@@ -40,9 +47,33 @@ export function readLiveModelDraft(thesisId: string): LiveModelLocalDraft | null
   return null;
 }
 
-export function writeLiveModelDraft(thesisId: string, draft: LiveModelLocalDraft) {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(key(thesisId), JSON.stringify(draft));
+export function writeLiveModelDraft(thesisId: string, draft: LiveModelLocalDraft): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    window.localStorage.setItem(key(thesisId), JSON.stringify(draft));
+    return true;
+  } catch (err) {
+    void err;
+    return false;
+  }
+}
+
+export function resolveDefaultWacc(
+  annuals: readonly SecAnnualFinancial[],
+  currentPrice: number,
+): number {
+  const base = extractHonestSecBase(annuals);
+  if (!base?.balanceSheetComplete || !Number.isFinite(currentPrice) || currentPrice <= 0) return 9;
+  return calculateWacc({
+    riskFreeRatePct: 4.25,
+    equityRiskPremiumPct: 5,
+    beta: 1.05,
+    preTaxCostOfDebtPct: 5.5,
+    marginalTaxRatePct: 21,
+    // @kanon-marketcap-ok: WACC capital structure market-cap weighting
+    marketCapB: Math.max(1, (base.sharesM * currentPrice) / 1000),
+    totalDebtB: base.debtB,
+  }).waccPct;
 }
 
 export function extractLiveInputsFromVersion(

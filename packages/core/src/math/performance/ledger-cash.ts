@@ -52,24 +52,34 @@ export function computeTxCashDelta(tx: ReplayTxInput): number {
   return (tx.quantity * tx.price - tx.fees) * fx;
 }
 
+function buildCashPathFailure(
+  cash: number,
+  tradeDate: string,
+  isTailOverdraft: boolean,
+): LedgerReplayFailure {
+  const finite = Number.isFinite(cash);
+  const shown = finite ? cash.toFixed(2) : String(cash);
+  return {
+    ok: false,
+    code: isTailOverdraft ? "INSUFFICIENT_CASH" : "CASH_PATH_NEGATIVE",
+    failDate: tradeDate,
+    minCash: finite ? roundTo(cash, 2) : undefined,
+    message: isTailOverdraft
+      ? `零杠杆现金拦截：可用现金不足，严禁产生负现金余额（将降至 $${shown}）。`
+      : `零杠杆资金路径拦截：${tradeDate} 将产生负现金余额 $${shown}（严禁倒填交易造成历史透支）。`,
+  };
+}
+
 /** Validates chronological cash path C_k >= -0.005 across all transactions in O(n) (S0). */
 export function validateFullCashPath(sorted: readonly ReplayTxInput[]): LedgerReplayFailure | null {
   let cash = 0;
   for (let i = 0; i < sorted.length; i += 1) {
     const tx = sorted[i];
     if (!tx) continue;
-    cash = roundTo(cash + computeTxCashDelta(tx), 4);
-    if (cash < -CASH_EPS) {
-      const isTailOverdraft = i === sorted.length - 1;
-      return {
-        ok: false,
-        code: isTailOverdraft ? "INSUFFICIENT_CASH" : "CASH_PATH_NEGATIVE",
-        failDate: tx.tradeDate,
-        minCash: roundTo(cash, 2),
-        message: isTailOverdraft
-          ? `零杠杆现金拦截：可用现金不足，严禁产生负现金余额（将降至 $${cash.toFixed(2)}）。`
-          : `零杠杆资金路径拦截：${tx.tradeDate} 将产生负现金余额 $${cash.toFixed(2)}（严禁倒填交易造成历史透支）。`,
-      };
+    const delta = computeTxCashDelta(tx);
+    cash = roundTo(cash + delta, 4);
+    if (!Number.isFinite(delta) || !Number.isFinite(cash) || cash < -CASH_EPS) {
+      return buildCashPathFailure(cash, tx.tradeDate, i === sorted.length - 1);
     }
   }
   return null;

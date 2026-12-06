@@ -134,6 +134,13 @@ function applyMoveOperator(tok: string, operands: string[], cursor: TextCursor):
   return false;
 }
 
+const MAX_OPERAND_STACK = 256;
+
+function pushOperand(operands: string[], value: string) {
+  if (operands.length >= MAX_OPERAND_STACK) operands.shift();
+  operands.push(value);
+}
+
 function applyOperatorOrOperand(
   tok: string,
   operands: string[],
@@ -153,7 +160,7 @@ function applyOperatorOrOperand(
     operands.length = 0;
     return;
   }
-  operands.push(tok);
+  pushOperand(operands, tok);
 }
 
 function processBlockToken(
@@ -167,22 +174,24 @@ function processBlockToken(
   if (/\s/.test(ch)) return pos + 1;
   if (ch === "(") {
     const lit = readLiteralString(block, pos);
-    operands.push(`S:${literalText(lit.text, cmap)}`);
+    pushOperand(operands, `S:${literalText(lit.text, cmap)}`);
     return lit.end;
   }
   if (ch === "<" && block[pos + 1] === "<") return skipInlineDict(block, pos);
   if (ch === "<") {
     const close = block.indexOf(">", pos + 1);
     if (close < 0) return block.length;
-    operands.push(`S:${decodeHexPayload(block.slice(pos + 1, close), cmap)}`);
+    pushOperand(operands, `S:${decodeHexPayload(block.slice(pos + 1, close), cmap)}`);
     return close + 1;
   }
   if (ch === "[") {
     const end = findArrayEnd(block, pos);
-    operands.push(`A:${block.slice(pos + 1, end)}`);
+    pushOperand(operands, `A:${block.slice(pos + 1, end)}`);
     return end + 1;
   }
-  const tokMatch = /^[^\s()<>[\]/]+/.exec(block.slice(pos));
+  const tokRe = /[^\s()<>[\]/]+/y;
+  tokRe.lastIndex = pos;
+  const tokMatch = tokRe.exec(block);
   if (!tokMatch) return pos + 1;
   applyOperatorOrOperand(tokMatch[0], operands, cursor, cmap);
   return pos + tokMatch[0].length;
@@ -201,14 +210,23 @@ export function extractTextFromPdfContentStream(
     lines: [],
     current: "",
   };
-  for (const m of content.matchAll(/\bBT\b([\s\S]*?)\bET\b/g)) {
-    const block = m[1] ?? "";
+  const btRe = /\bBT\b/g;
+  const etRe = /\bET\b/g;
+  let searchPos = 0;
+  while (searchPos < content.length) {
+    btRe.lastIndex = searchPos;
+    const btMatch = btRe.exec(content);
+    if (!btMatch) break;
+    const start = btMatch.index + btMatch[0].length;
+    etRe.lastIndex = start;
+    const etMatch = etRe.exec(content);
+    if (!etMatch) break;
+    const block = content.slice(start, etMatch.index);
     const operands: string[] = [];
     let pos = 0;
-    while (pos < block.length) {
-      pos = processBlockToken(block, pos, cursor, operands, cursor.cmap);
-    }
+    while (pos < block.length) pos = processBlockToken(block, pos, cursor, operands, cursor.cmap);
     flushCursorLine(cursor);
+    searchPos = etMatch.index + etMatch[0].length;
   }
   return cursor.lines.join("\n").trim();
 }

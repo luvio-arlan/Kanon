@@ -1,4 +1,4 @@
-import { and, asc, eq, lte, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, lte, sql } from "drizzle-orm";
 import type { FinancialFactDuration } from "../../../contracts/financial-concepts";
 import { roundTo } from "../../../math/valuation-scenarios";
 import type { KanonDb } from "../../bootstrap";
@@ -127,7 +127,7 @@ export async function getFactsAsOf(db: KanonDb, params: PitHistoryQuery & { asOf
 }
 
 /** Detects restatements (> `thresholdPct`, default 0.5%) grouped by `(periodEnd, periodStart, duration)` with split normalization. */
-export async function detectFactRestatements(
+export function detectFactRestatements(
   db: KanonDb,
   params: {
     securityId: string;
@@ -136,15 +136,29 @@ export async function detectFactRestatements(
     includeSplitRecasts?: boolean;
   },
 ): Promise<FactRestatement[]> {
-  const needsSplits = isSplitSensitiveConcept(params.concept);
-  const [rows, splitRows] = await Promise.all([
+  return detectRestatementsBatch(db, { ...params, concepts: [params.concept] });
+}
+
+function mapSplitActions(splitRows: ReadonlyArray<{ exDate: string; ratio: number | null }>) {
+  return splitRows.flatMap((s) =>
+    typeof s.ratio === "number" && s.ratio > 0 ? [{ exDate: s.exDate, ratio: s.ratio }] : [],
+  );
+}
+
+async function queryFactsAndSplits(
+  db: KanonDb,
+  securityId: string,
+  concepts: readonly string[],
+  needsSplits: boolean,
+) {
+  return Promise.all([
     db
       .select()
       .from(financialFactsTable)
       .where(
         and(
-          eq(financialFactsTable.securityId, params.securityId),
-          eq(financialFactsTable.concept, params.concept),
+          eq(financialFactsTable.securityId, securityId),
+          inArray(financialFactsTable.concept, [...concepts]),
         ),
       )
       .orderBy(
@@ -158,22 +172,47 @@ export async function detectFactRestatements(
           .from(corporateActionsTable)
           .where(
             and(
-              eq(corporateActionsTable.securityId, params.securityId),
+              eq(corporateActionsTable.securityId, securityId),
               eq(corporateActionsTable.kind, "split"),
             ),
           )
       : Promise.resolve([]),
   ]);
-  const splits = splitRows.flatMap((s) =>
-    typeof s.ratio === "number" && s.ratio > 0 ? [{ exDate: s.exDate, ratio: s.ratio }] : [],
+}
+
+export async function detectRestatementsBatch(
+  db: KanonDb,
+  params: {
+    securityId: string;
+    concepts: readonly string[];
+    thresholdPct?: number;
+    includeSplitRecasts?: boolean;
+  },
+): Promise<FactRestatement[]> {
+  if (params.concepts.length === 0) return [];
+  const needsSplits = params.concepts.some((c) => isSplitSensitiveConcept(c));
+  const [rows, splitRows] = await queryFactsAndSplits(
+    db,
+    params.securityId,
+    params.concepts,
+    needsSplits,
   );
-  return evaluateFactRestatements({
-    concept: params.concept,
-    rows,
-    splits,
-    thresholdPct: params.thresholdPct ?? 0.5,
-    includeSplitRecasts: params.includeSplitRecasts ?? false,
-  });
+  const splits = mapSplitActions(splitRows);
+  const byConcept = new Map<string, typeof rows>();
+  for (const r of rows) {
+    const arr = byConcept.get(r.concept);
+    if (arr) arr.push(r);
+    else byConcept.set(r.concept, [r]);
+  }
+  return params.concepts.flatMap((concept) =>
+    evaluateFactRestatements({
+      concept,
+      rows: byConcept.get(concept) ?? [],
+      splits,
+      thresholdPct: params.thresholdPct ?? 0.5,
+      includeSplitRecasts: params.includeSplitRecasts ?? false,
+    }),
+  );
 }
 
 /** Derives standalone Q4 flow metric from 10-K full-year minus 9M YTD (3Q cumulative). */

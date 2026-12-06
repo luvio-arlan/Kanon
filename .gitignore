@@ -31,5 +31,8 @@ promo-video/*.mp4
 promo-video/_tmp_*
 .vercel
 .env*
+.claude/
+scripts/.claude/
+promo-video/product-film/out/
 apps/web/playwright-report/
 apps/web/test-results/

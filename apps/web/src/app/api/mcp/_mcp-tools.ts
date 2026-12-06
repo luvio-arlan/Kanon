@@ -9,6 +9,7 @@ import {
   calculatePortfolioCalibration,
   calculateResearchReadiness,
   type QuarterlyReview,
+  TickerSymbolSchema,
 } from "@kanon/core";
 import {
   buildServerThesisSnapshot,
@@ -22,15 +23,26 @@ import {
   listQuarterlyReviewsByThesisIds,
   listTheses,
 } from "@kanon/core/db";
+import { z } from "zod";
 import { handleDiffThesisVersions, handleReadDossierAsOf } from "./_mcp-v3-tools";
 import { executeMcpWriteToolCall, isMcpWriteTool } from "./_mcp-write-tools";
 
 export { MCP_TOOL_DEFINITIONS } from "./_mcp-read-schemas";
 
-async function handleThesisDossier(db: KanonDb, userId: string, tickerRaw: string) {
+const SearchExcerptsArgsSchema = z.object({
+  ticker: TickerSymbolSchema,
+  query: z.string().trim().min(1).max(300),
+  limit: z.number().int().min(1).max(8).default(4),
+});
+
+async function handleThesisDossier(
+  db: KanonDb,
+  userId: string,
+  tickerRaw: string,
+): Promise<{ isError?: boolean; payload: unknown }> {
   const ticker = tickerRaw.trim().toUpperCase();
   const match = await getThesisByTicker(db, ticker, userId);
-  if (!match) return { error: `未找到标的 ${ticker} 的研究档案。` };
+  if (!match) return { isError: true, payload: { error: `未找到标的 ${ticker} 的研究档案。` } };
 
   const [secSnapshot, reviews, latestAgentRun, inboundCrossChecks] = await Promise.all([
     getSecSnapshotForUser(db, match.ticker, userId),
@@ -44,18 +56,20 @@ async function handleThesisDossier(db: KanonDb, userId: string, tickerRaw: strin
     secSnapshot?.quarterlies ?? [],
   );
   return {
-    thesis: match,
-    snapshotHash: (await buildServerThesisSnapshot(db, match.id))?.snapshotHash ?? null,
-    readiness: calculateResearchReadiness(match),
-    expectations: calculateImpliedExpectations({
-      summary: match.valuation,
-      trailingEps: secQuality?.latestEps,
-    }),
-    secQuality,
-    secForensics,
-    inboundCrossChecks,
-    quarterlyReviews: reviews,
-    latestAgentBriefing: latestAgentRun?.briefing ?? null,
+    payload: {
+      thesis: match,
+      snapshotHash: (await buildServerThesisSnapshot(db, match.id))?.snapshotHash ?? null,
+      readiness: calculateResearchReadiness(match),
+      expectations: calculateImpliedExpectations({
+        summary: match.valuation,
+        trailingEps: secQuality?.latestEps,
+      }),
+      secQuality,
+      secForensics,
+      inboundCrossChecks,
+      quarterlyReviews: reviews,
+      latestAgentBriefing: latestAgentRun?.briefing ?? null,
+    },
   };
 }
 
@@ -99,29 +113,52 @@ async function handleCatalystsList(db: KanonDb, userId: string, args: Record<str
   return { count: items.length, catalysts: items };
 }
 
-async function handleSecForensics(db: KanonDb, userId: string, tickerRaw: string) {
+async function handleSecForensics(
+  db: KanonDb,
+  userId: string,
+  tickerRaw: string,
+): Promise<{ isError?: boolean; payload: unknown }> {
   const ticker = tickerRaw.trim().toUpperCase();
   const snap = await getSecSnapshotForUser(db, ticker, userId);
-  if (!snap) return { error: `未找到 ${ticker} 的 SEC 财报缓存。` };
+  if (!snap) return { isError: true, payload: { error: `未找到 ${ticker} 的 SEC 财报缓存。` } };
   return {
-    ticker: snap.ticker,
-    entityName: snap.entityName,
-    cik: snap.cik,
-    fetchedAt: snap.fetchedAt,
-    secQuality: analyzeSecQuality(snap.annuals),
-    secForensics: analyzeSecForensics(snap.annuals, snap.quarterlies),
-    recentFilings: snap.filings.slice(0, 6),
+    payload: {
+      ticker: snap.ticker,
+      entityName: snap.entityName,
+      cik: snap.cik,
+      fetchedAt: snap.fetchedAt,
+      secQuality: analyzeSecQuality(snap.annuals),
+      secForensics: analyzeSecForensics(snap.annuals, snap.quarterlies),
+      recentFilings: snap.filings.slice(0, 6),
+    },
   };
 }
 
-async function handleSearchFilingExcerpts(db: KanonDb, args: Record<string, unknown>) {
-  const ticker = typeof args.ticker === "string" ? args.ticker.trim().toUpperCase() : "";
-  const query = typeof args.query === "string" ? args.query.trim() : "";
-  if (!ticker || !query) return { error: "Missing required arguments: ticker, query" };
-  const docs = await listCachedSecFilingDocsByTicker(db, ticker);
-  const limit = typeof args.limit === "number" ? Math.min(8, Math.max(1, args.limit)) : 4;
-  const matches = searchFilingExcerpts({ query, filings: docs, limit });
-  return { ticker, query, cachedDocsCount: docs.length, matches };
+async function handleSearchFilingExcerpts(
+  db: KanonDb,
+  args: Record<string, unknown>,
+): Promise<{ isError?: boolean; payload: unknown }> {
+  const parsed = SearchExcerptsArgsSchema.safeParse(args);
+  if (!parsed.success) {
+    return {
+      isError: true,
+      payload: { error: "Invalid arguments: ticker, query (<=300 chars), limit (1-8)" },
+    };
+  }
+  const docs = await listCachedSecFilingDocsByTicker(db, parsed.data.ticker);
+  const matches = searchFilingExcerpts({
+    query: parsed.data.query,
+    filings: docs,
+    limit: parsed.data.limit,
+  });
+  return {
+    payload: {
+      ticker: parsed.data.ticker,
+      query: parsed.data.query,
+      cachedDocsCount: docs.length,
+      matches,
+    },
+  };
 }
 
 async function handlePortfolioCalibration(db: KanonDb, userId: string) {
@@ -158,15 +195,11 @@ export async function executeMcpToolCall(
   }
   if (name === "list_upcoming_catalysts")
     return { payload: await handleCatalystsList(db, userId, args) };
-  if (name === "search_sec_filing_excerpts")
-    return { payload: await handleSearchFilingExcerpts(db, args) };
+  if (name === "search_sec_filing_excerpts") return handleSearchFilingExcerpts(db, args);
   const ticker = typeof args.ticker === "string" ? args.ticker : "";
   if (!ticker) return { isError: true, payload: { error: "Missing required argument: ticker" } };
-  if (name === "get_thesis_dossier")
-    return { payload: await handleThesisDossier(db, userId, ticker) };
-  if (name === "get_sec_forensics") {
-    return { payload: await handleSecForensics(db, userId, ticker) };
-  }
+  if (name === "get_thesis_dossier") return handleThesisDossier(db, userId, ticker);
+  if (name === "get_sec_forensics") return handleSecForensics(db, userId, ticker);
   return { isError: true, payload: { error: `Unknown MCP tool: ${name}` } };
 }
 
@@ -195,8 +228,9 @@ export async function readMcpResource(db: KanonDb, userId: string, uri: string) 
   }
   const match = /^kanon:\/\/thesis\/([A-Za-z0-9.-]{1,10})$/.exec(uri);
   if (match?.[1]) {
-    const data = await handleThesisDossier(db, userId, match[1]);
-    return { uri, mimeType: "application/json", text: JSON.stringify(data, null, 2) };
+    const res = await handleThesisDossier(db, userId, match[1]);
+    if (res.isError) return null;
+    return { uri, mimeType: "application/json", text: JSON.stringify(res.payload, null, 2) };
   }
   return null;
 }

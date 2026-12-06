@@ -153,15 +153,18 @@ async function runWithModel<TAction extends CopilotAction>(
   model: LanguageModel,
   action: TAction,
   context: string,
+  abortSignal?: AbortSignal,
 ): Promise<{
   data: CopilotPayloadMap[TAction];
   usage: { promptTokens: number; completionTokens: number };
 }> {
+  const deadline = AbortSignal.timeout(COPILOT_TIMEOUT_MS);
   const callOpts = {
     model,
     system: COPILOT_SYSTEM,
     maxOutputTokens: 2000,
-    abortSignal: AbortSignal.timeout(COPILOT_TIMEOUT_MS),
+    maxRetries: 1,
+    abortSignal: abortSignal ? AbortSignal.any([abortSignal, deadline]) : deadline,
   };
   if (action === "earnings_digest") {
     const res = await generateObject({
@@ -193,15 +196,16 @@ export async function runThesisCopilot<TAction extends CopilotAction>(params: {
   secSnapshot: SecSnapshot | null;
   sourceText?: string;
   byok?: ByokCredentials;
+  abortSignal?: AbortSignal;
 }): Promise<CopilotRunResult<TAction>> {
-  const { action, thesis, secSnapshot, sourceText, byok } = params;
+  const { action, thesis, secSnapshot, sourceText, byok, abortSignal } = params;
   const model = resolveByokModel(byok);
   const context = buildContextBrief(thesis, secSnapshot, sourceText);
 
   let fallbackReason: string | undefined;
   if (model) {
     try {
-      const { data, usage } = await runWithModel(model, action, context);
+      const { data, usage } = await runWithModel(model, action, context, abortSignal);
       return { action, engine: "vercel-ai-sdk", data, usage };
     } catch (err) {
       void err;

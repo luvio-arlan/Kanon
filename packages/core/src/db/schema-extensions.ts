@@ -18,7 +18,11 @@ import type {
   SecInsiderSummary,
   SecQuarterlyFinancial,
 } from "../schemas/research";
-import { kanonUserOwnedPolicies } from "./repositories/security/rls-policies";
+import {
+  kanonSystemOnlyPolicy,
+  kanonUserOwnedPolicies,
+  kanonUsersPolicies,
+} from "./repositories/security/rls-policies";
 
 export type ApiTokenScope = "read" | "read_write";
 
@@ -31,16 +35,20 @@ export const glossaryTermsTable = pgTable("glossary_terms", {
   example: text("example").notNull(),
 });
 
-export const usersTable = pgTable("users", {
-  id: text("id").primaryKey(),
-  phoneE164: text("phone_e164").notNull().unique(),
-  displayName: text("display_name").notNull(),
-  passwordHash: text("password_hash").notNull(),
-  role: text("role").$type<UserRole>().notNull().default("member"),
-  lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+export const usersTable = pgTable(
+  "users",
+  {
+    id: text("id").primaryKey(),
+    phoneE164: text("phone_e164").notNull().unique(),
+    displayName: text("display_name").notNull(),
+    passwordHash: text("password_hash").notNull(),
+    role: text("role").$type<UserRole>().notNull().default("member"),
+    lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  () => kanonUsersPolicies(),
+).enableRLS();
 
 export const sessionsTable = pgTable(
   "sessions",
@@ -83,11 +91,15 @@ export const marketQuotesCacheTable = pgTable("market_quotes_cache", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 });
 
-export const rateLimitBucketsTable = pgTable("rate_limit_buckets", {
-  bucketKey: text("bucket_key").primaryKey(),
-  count: integer("count").notNull().default(1),
-  resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
-});
+export const rateLimitBucketsTable = pgTable(
+  "rate_limit_buckets",
+  {
+    bucketKey: text("bucket_key").primaryKey(),
+    count: integer("count").notNull().default(1),
+    resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
+  },
+  () => kanonSystemOnlyPolicy("rate_limit_buckets"),
+).enableRLS();
 
 export const secFilingDocumentsCacheTable = pgTable("sec_filing_documents_cache", {
   accessionNumber: text("accession_number").primaryKey(),
@@ -138,12 +150,16 @@ export const userTotpFactorsTable = pgTable(
   () => kanonUserOwnedPolicies("user_totp_factors"),
 ).enableRLS();
 
-export const loginLockoutsTable = pgTable("login_lockouts", {
-  accountKey: text("account_key").primaryKey(),
-  failedAttempts: integer("failed_attempts").notNull().default(0),
-  lockedUntil: timestamp("locked_until", { withTimezone: true }),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+export const loginLockoutsTable = pgTable(
+  "login_lockouts",
+  {
+    accountKey: text("account_key").primaryKey(),
+    failedAttempts: integer("failed_attempts").notNull().default(0),
+    lockedUntil: timestamp("locked_until", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  () => kanonSystemOnlyPolicy("login_lockouts"),
+).enableRLS();
 
 export const secFilingsCacheTable = pgTable("sec_filings_cache", {
   ticker: text("ticker").primaryKey(),

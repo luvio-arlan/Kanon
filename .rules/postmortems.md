@@ -387,3 +387,15 @@
   3. Enforce `pg_advisory_xact_lock` + `FOR UPDATE` + canonical SHA-256 request digests + immutable `signHistory` on `earnings_deltas` (`0045`, zero leakage of private `forecasts` into org-shared snapshots); load missing rebalance tickers and `-10d` FX history via `loadRebalanceMarketAndFxSupplement`; canonicalize MCP proposal payloads via `canonicalizeJson`; derive aggregate risk status from actual ready blocks and filter reversed trades via `filterActiveReplayTxs`.
   4. Place Wave W1+W2 migrations (`0044`–`0046`) in `packages/core/src/db/migrations/v5/` (`KANON_V5_MIGRATIONS`) and keep `earningsDeltasTable` in `schema-decisions.ts` so every directory stays `<= 12` files and every module stays `<= 250` lines.
 - **Why / Gate**: Mechanically enforced by `pnpm check` (G1–G46, `universal-max-directory-files`, `max-file-lines`, `knip`), 44/44-table RLS parity in `repository.test.ts`, expanded Vitest suites (`intake.test.ts`, `autonomous-ic.test.ts`, `xlsx-model-workbook.test.ts`, `live-model-engine.test.ts`, `earnings-delta.test.ts`, `analytics-context-store.test.ts`, `mcp-proposals-store.test.ts`, `fx-risk-split.test.ts`, `rebalance-preview.test.ts`), 54-route + 12-tool MCP v3 `pnpm test:api`, and 12-spec `pnpm test:e2e`.
+
+### [2026-12-06] Wave W3 Full-Stack Hardening, Full RLS Closure (49 Tables), RAG/Performance & Delivery Cleanup (G47–G51)
+
+- **Mistake**:
+  1. **输入边界与实体解码缺陷**：IBKR Flex 导入缺少 `1e12` / 行数上限与非法 XML 控制字符/代理对过滤，XLSX 导出先 HTML/XML 转义再中和公式前导符导致 `\n`/`|` 等载荷绕过，PDF CMap/操作符与 `intake` 候选提取使用回溯正则且无流式请求体逐块字节上限，`changeUserPassword` 未轮换会话，`proxy/host` 与 IP 提取可受不可信 `X-Forwarded-*` 欺骗，`GET /api/mcp` 缺失限流且通知请求返回非 `202`。
+  2. **系统控制面 RLS 与 Cron 调度空洞**：`users` / `organizations` / `jobs` / `login_lockouts` / `rate_limit_buckets` 仍未开启 RLS，关键查询缺复合/部分索引，Postgres 连接池缺 `statement_timeout`/`lock_timeout` 与 `max_lifetime`，`/api/internal/jobs/tick` 在未领到 `alert_fanout` 时空等且预算计算忽略前期耗时。
+  3. **SSR N+1、过时默认模型与依赖错置**：`GLOSSARY_CACHE` 以事务 `WeakMap<KanonDb>` 为键导致每次请求失效，`/thesis/[id]` 重复读取与 N+1 chunks/restatement/inbox 写入拖慢渲染，多条 AI/SEC 路由未声明 `maxDuration = 60` 且未串联 `AbortSignal`；`zod` 错放进 `apps/web` `devDependencies`，`global-error.tsx` 缺少 CSS，`playwright.config.ts` 未剥离 `GEMINI_API_KEY`，`ci.yml` 未跑 `pnpm eval`，`earnings-poll.yml` 缺密匙静默 `exit 0`。
+- **Correct Pattern**:
+  1. 严格收紧 IBKR / XLSX（先清洗再中和公式前缀后 XML 转义）/ PDF 线性扫描与 `readRequestTextBounded` 流式上限、`changeUserPassword` 会话全清并重签、MCP `202` 通知与结构化工具错误、`KANON_TRUST_PROXY` 开关。
+  2. 通过 `0047` + `0048` 闭环全部 **49 张敏感与租户表**（`kanon_find_user_by_phone` / `kanon_has_pending_invite` / `kanon_guard_users_role_update`）、补齐 17 条热点索引、限制连接超时及分批维护清理，修复 Tick 动态预算与告警分页。
+  3. 导出全部 10 条长路由 `maxDuration = 60`（**G47**），升级默认模型目录与 `AbortSignal.any` + `maxRetries: 1`，消除 `WeakMap<KanonDb>`（**G49**）与 `/thesis/[id]` `React.cache` 重复查询，修复依赖/CI/E2E 清单漂移（**G50**），并通过 `wave-guards-w3` 与 `G47–G51` 形成机器拦截。
+- **Why / Gate**: Mechanically enforced by **G47–G51** (`scripts/wave-guards-w3.mjs` + `scripts/wave-guards-w3.test.mjs` + CI workflows), 49-table fail-closed RLS parity in `repository.test.ts` + `rls-fail-closed.test.ts`, Vitest suites, `pnpm eval`, `pnpm build`, `pnpm test:api`, and `pnpm test:e2e`.

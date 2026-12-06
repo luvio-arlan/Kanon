@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import {
   classifyForm8kItems,
   type ExtractedPitFact,
@@ -8,7 +9,7 @@ import type { SecFilingReaderResponse, SecSnapshot } from "@kanon/core";
 import {
   claimDueJobs,
   completeJob,
-  createInboxItem,
+  createInboxItemsBatch,
   enqueueJob,
   failJobWithBackoff,
   getSecurityByTicker,
@@ -214,14 +215,10 @@ export async function executeAlertFanoutJobInSystemDb(
     const recipients = await listEnabledForm8kAlertRecipients(tx, [
       ...new Set(watchers.map((w) => w.thesisId)),
     ]);
-    let delivered = 0;
-    for (const msg of messages) {
-      for (const r of recipients) {
-        await createInboxItem(tx, { userId: r.userId, thesisId: r.thesisId, ...msg });
-        delivered += 1;
-      }
-    }
-    return delivered;
+    const items = messages.flatMap((msg) =>
+      recipients.map((r) => ({ userId: r.userId, thesisId: r.thesisId, ...msg })),
+    );
+    return createInboxItemsBatch(tx, items);
   });
 }
 
@@ -229,7 +226,7 @@ const FANOUT_JOB_KINDS = ["fanout_8k", "fanout_filing_redflag"] as const;
 
 /** Best-effort inline fan-out drain; claims ONLY fan-out kinds so no other job is ever marked done unrun. */
 export async function drainAlertFanoutJobsBestEffort(maxJobs = 5): Promise<void> {
-  const workerId = `fanout_${Date.now().toString(36)}`;
+  const workerId = `fanout_${Date.now().toString(36)}_${crypto.randomUUID().slice(0, 8)}`;
   for (let i = 0; i < maxJobs; i += 1) {
     const [job] = await withSystemDb("alert_fanout", (tx) =>
       claimDueJobs(tx, { workerId, limit: 1, leaseSeconds: 60, onlyKinds: FANOUT_JOB_KINDS }),

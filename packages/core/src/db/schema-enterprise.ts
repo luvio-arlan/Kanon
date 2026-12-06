@@ -13,6 +13,7 @@ import {
   kanonAuditLogPolicies,
   kanonMcpProposalsPolicies,
   kanonMembershipsPolicies,
+  kanonOrganizationsPolicies,
   kanonOrgInvitationsPolicies,
   kanonRestrictedListPolicies,
   kanonThesisChildPolicies,
@@ -43,13 +44,17 @@ export const mcpProposalsTable = pgTable(
 ).enableRLS();
 export type IcApprovalState = "draft" | "in_review" | "approved" | "rejected" | "archived";
 
-export const organizationsTable = pgTable("organizations", {
-  id: text("id").primaryKey(),
-  name: text("name").notNull(),
-  slug: text("slug").notNull().unique(),
-  createdBy: text("created_by").notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+export const organizationsTable = pgTable(
+  "organizations",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    slug: text("slug").notNull().unique(),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  () => kanonOrganizationsPolicies(),
+).enableRLS();
 
 export const membershipsTable = pgTable(
   "memberships",
@@ -62,7 +67,13 @@ export const membershipsTable = pgTable(
     acceptedAt: timestamp("accepted_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [primaryKey({ columns: [table.orgId, table.userId] }), ...kanonMembershipsPolicies()],
+  (table) => [
+    primaryKey({ columns: [table.orgId, table.userId] }),
+    index("idx_memberships_user_accepted")
+      .on(table.userId, table.orgId, table.role)
+      .where(sql`${table.acceptedAt} IS NOT NULL`),
+    ...kanonMembershipsPolicies(),
+  ],
 ).enableRLS();
 
 export const orgInvitationsTable = pgTable(
@@ -107,6 +118,7 @@ export const icApprovalsTable = pgTable(
     uniqueIndex("idx_ic_approvals_one_in_review")
       .on(table.thesisId)
       .where(sql`${table.state} = 'in_review'`),
+    index("idx_ic_approvals_thesis_created").on(table.thesisId, table.createdAt),
     ...kanonThesisChildPolicies("ic_approvals"),
   ],
 ).enableRLS();
@@ -123,7 +135,10 @@ export const thesisCommentsTable = pgTable(
     resolved: boolean("resolved").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  () => kanonThesisCommentsPolicies(),
+  (table) => [
+    index("idx_thesis_comments_thesis_created").on(table.thesisId, table.createdAt),
+    ...kanonThesisCommentsPolicies(),
+  ],
 ).enableRLS();
 
 export const auditLogTable = pgTable(
@@ -142,6 +157,10 @@ export const auditLogTable = pgTable(
   },
   (table) => [
     index("idx_audit_log_actor_created").on(table.actorUserId, table.createdAt),
+    index("idx_audit_log_chain_tail").on(table.createdAt, table.id),
+    index("idx_audit_log_org_created")
+      .on(table.orgId, table.createdAt)
+      .where(sql`${table.orgId} IS NOT NULL`),
     ...kanonAuditLogPolicies(),
   ],
 ).enableRLS();

@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { and, asc, eq, gte, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { decryptSecretEnvelopeWithMeta, encryptSecretEnvelope } from "../../../security/totp";
 import type { KanonDb } from "../../bootstrap";
 import { aiUsageTable, userAiCredentialsTable } from "../../schema";
@@ -195,24 +195,31 @@ export async function summarizeMonthlyAiUsage(
   userId: string,
   now = new Date(),
 ): Promise<{ calls: number; promptTokens: number; completionTokens: number; costUsd: number }> {
-  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-  const rows = await db
-    .select()
-    .from(aiUsageTable)
-    .where(and(eq(aiUsageTable.userId, userId), gte(aiUsageTable.createdAt, monthStart)));
-  let promptTokens = 0;
-  let completionTokens = 0;
-  let costUsd = 0;
-  for (const r of rows) {
-    promptTokens += r.promptTokens;
-    completionTokens += r.completionTokens;
-    costUsd += r.costUsd;
-  }
+  const monthStartIso = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1),
+  ).toISOString();
+  const res = await db.execute(sql`
+    SELECT
+      COUNT(*)::int AS calls,
+      COALESCE(SUM(prompt_tokens), 0)::bigint AS prompt_tokens,
+      COALESCE(SUM(completion_tokens), 0)::bigint AS completion_tokens,
+      COALESCE(SUM(cost_usd), 0)::double precision AS cost_usd
+    FROM ai_usage
+    WHERE user_id = ${userId} AND created_at >= ${monthStartIso}::timestamptz
+  `);
+  const row = (Array.isArray(res) ? res : res.rows)[0] as
+    | {
+        calls?: unknown;
+        prompt_tokens?: unknown;
+        completion_tokens?: unknown;
+        cost_usd?: unknown;
+      }
+    | undefined;
   return {
-    calls: rows.length,
-    promptTokens,
-    completionTokens,
-    costUsd: Math.round(costUsd * 10_000) / 10_000,
+    calls: Number(row?.calls ?? 0),
+    promptTokens: Number(row?.prompt_tokens ?? 0),
+    completionTokens: Number(row?.completion_tokens ?? 0),
+    costUsd: Math.round(Number(row?.cost_usd ?? 0) * 10_000) / 10_000,
   };
 }
 

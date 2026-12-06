@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { reportClientError } from "@/shared/lib/report-client-error";
+import "./globals.css";
 
 export default function GlobalErrorBoundary({
   error,

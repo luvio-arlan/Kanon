@@ -16,13 +16,17 @@ import {
 } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../../_lib/auth-session";
 import { formatZodError, jsonError, jsonOk, readJsonBody } from "../../../_lib/http";
-import { checkPersistentRateLimit, verifySameOrigin } from "../../../_lib/request-guards";
+import {
+  checkPersistentRateLimit,
+  checkPrincipalRateLimit,
+  verifySameOrigin,
+} from "../../../_lib/request-guards";
 import { requireThesisAccess } from "../../../_lib/thesis-guard";
 
 export const dynamic = "force-dynamic";
 
 const INTAKE_RATE_POLICY = { bucket: "thesis_intake", maxRequests: 30, windowMs: 60 * 1000 };
-const MAX_INTAKE_BODY_BYTES = 5 * 1024 * 1024;
+const MAX_INTAKE_BODY_BYTES = 4 * 1024 * 1024;
 
 function handleIntakeError(err: unknown, startedAt: number): Response {
   if (err instanceof IntakePolicyError) {
@@ -137,9 +141,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (rateErr) return rateErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
-  const userRateErr = await checkPersistentRateLimit(
-    request,
-    { bucket: `thesis_intake_user:${auth.user.id}`, maxRequests: 25, windowMs: 60 * 1000 },
+  const userRateErr = await checkPrincipalRateLimit(
+    auth.user.id,
+    { bucket: "thesis_intake_user", maxRequests: 25, windowMs: 60 * 1000 },
     startedAt,
   );
   if (userRateErr) return userRateErr;

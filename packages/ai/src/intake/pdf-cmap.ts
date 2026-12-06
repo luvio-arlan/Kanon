@@ -38,8 +38,11 @@ export function decodeHexPayload(rawHex: string, cmap: PdfToUnicodeMap): string 
   return out;
 }
 
+const MAX_CMAP_ENTRIES = 65_536;
+
 function addBfCharBlock(map: Map<string, string>, body: string) {
   for (const pair of body.matchAll(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g)) {
+    if (map.size >= MAX_CMAP_ENTRIES) return;
     const key = (pair[1] ?? "").toUpperCase();
     const valHex = (pair[2] ?? "").toUpperCase();
     if (key && valHex) map.set(key, decodeUtf16BeHex(valHex));
@@ -61,6 +64,7 @@ function addBfRangeEntry(map: Map<string, string>, startHex: string, endHex: str
     return;
   const width = startHex.length;
   for (let code = start; code <= end; code += 1) {
+    if (map.size >= MAX_CMAP_ENTRIES) return;
     map.set(
       code.toString(16).toUpperCase().padStart(width, "0"),
       String.fromCodePoint(baseDst + (code - start)),
@@ -68,14 +72,33 @@ function addBfRangeEntry(map: Map<string, string>, startHex: string, endHex: str
   }
 }
 
+function scanKeywordBlocks(
+  src: string,
+  openTag: string,
+  closeTag: string,
+  onBlock: (body: string) => boolean,
+) {
+  let pos = 0;
+  while (pos < src.length) {
+    const start = src.indexOf(openTag, pos);
+    if (start < 0) break;
+    const bodyStart = start + openTag.length;
+    const end = src.indexOf(closeTag, bodyStart);
+    if (end < 0) break;
+    if (!onBlock(src.slice(bodyStart, end))) break;
+    pos = end + closeTag.length;
+  }
+}
+
 export function parseToUnicodeCmap(streamText: string): Map<string, string> {
   const map = new Map<string, string>();
-  for (const blk of streamText.matchAll(/beginbfchar([\s\S]*?)endbfchar/g)) {
-    addBfCharBlock(map, blk[1] ?? "");
-  }
-  for (const blk of streamText.matchAll(/beginbfrange([\s\S]*?)endbfrange/g)) {
-    const body = blk[1] ?? "";
+  scanKeywordBlocks(streamText, "beginbfchar", "endbfchar", (body) => {
+    addBfCharBlock(map, body);
+    return map.size < MAX_CMAP_ENTRIES;
+  });
+  scanKeywordBlocks(streamText, "beginbfrange", "endbfrange", (body) => {
     for (const rng of body.matchAll(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g)) {
+      if (map.size >= MAX_CMAP_ENTRIES) return false;
       addBfRangeEntry(
         map,
         (rng[1] ?? "").toUpperCase(),
@@ -83,7 +106,8 @@ export function parseToUnicodeCmap(streamText: string): Map<string, string> {
         rng[3] ?? "",
       );
     }
-  }
+    return map.size < MAX_CMAP_ENTRIES;
+  });
   return map;
 }
 

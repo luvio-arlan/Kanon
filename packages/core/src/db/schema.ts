@@ -1,6 +1,7 @@
 import {
   boolean,
   doublePrecision,
+  index,
   integer,
   jsonb,
   pgTable,
@@ -55,6 +56,7 @@ export const thesesTable = pgTable(
   },
   (table) => [
     uniqueIndex("idx_theses_user_ticker").on(table.userId, table.ticker),
+    index("idx_theses_ticker_status").on(table.ticker, table.status),
     ...kanonThesesPolicies(),
   ],
 ).enableRLS();

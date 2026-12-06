@@ -25,6 +25,7 @@ interface Objects {
 
 function decodeStream(dict: string, raw: Buffer, remaining: number) {
   if (!dict.includes("/FlateDecode")) return raw;
+  if (remaining <= 0) throw new Error("PDF inflation limit");
   const options = { maxOutputLength: Math.min(10 * 1024 * 1024, remaining) };
   try {
     return inflateSync(raw, options);
@@ -52,33 +53,47 @@ function readStream(
   return decodeStream(dict, bytes.subarray(offset + start, offset + rawEnd), remaining);
 }
 
+function scanPdfObjectBlocks(
+  source: string,
+  onObject: (id: number, body: string, bodyOffset: number) => void,
+) {
+  const headerRe = /(\d+)\s+\d+\s+obj\b/g;
+  let pos = 0;
+  while (pos < source.length) {
+    headerRe.lastIndex = pos;
+    const match = headerRe.exec(source);
+    if (!match) break;
+    const bodyStart = match.index + match[0].length;
+    const endIdx = source.indexOf("endobj", bodyStart);
+    if (endIdx < 0) break;
+    onObject(Number(match[1]), source.slice(bodyStart, endIdx), bodyStart);
+    pos = endIdx + 6;
+  }
+}
+
 function readObjects(bytes: Buffer, source: string): Objects {
   const dicts = new Map<number, string>();
   const streams = new Map<number, Buffer>();
   let remaining = MAX_TOTAL_INFLATED_BYTES;
   let objectCount = 0;
   let streamCount = 0;
-  const pattern = /(\d+)\s+\d+\s+obj\b([\s\S]*?)endobj/g;
-  for (const match of source.matchAll(pattern)) {
-    const id = Number(match[1]);
+  scanPdfObjectBlocks(source, (id, body, bodyOffset) => {
     objectCount += 1;
     if (objectCount > MAX_OBJECTS) throw new Error("PDF object limit");
-    const body = match[2] ?? "";
     const stream = /\bstream(?:\r\n|\r|\n)/.exec(body);
     const dict = body.slice(0, stream?.index ?? body.length);
     dicts.set(id, dict);
     if (!stream) {
       streams.delete(id);
-      continue;
+      return;
     }
     streamCount += 1;
-    if (streamCount > MAX_STREAMS) throw new Error("PDF stream budget");
-    const offset = match.index + match[0].length - 6 - body.length;
-    const decoded = readStream(bytes, body, dict, stream, offset, remaining);
+    if (streamCount > MAX_STREAMS || remaining <= 0) throw new Error("PDF stream budget");
+    const decoded = readStream(bytes, body, dict, stream, bodyOffset, remaining);
     remaining -= decoded.length;
     if (remaining < 0) throw new Error("PDF inflation limit");
     streams.set(id, decoded);
-  }
+  });
   return { dicts, streams, cmaps: new Map() };
 }
 

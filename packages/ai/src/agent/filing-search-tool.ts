@@ -123,7 +123,7 @@ export function searchFilingExcerpts(params: {
 }): FilingExcerptMatch[] {
   const corpus = buildSearchCorpus(params.filings ?? [], params.sourceText, params.researchNotes);
   if (corpus.length === 0) return [];
-  const terms = expandBilingualFinanceQuery(params.query);
+  const terms = expandBilingualFinanceQuery(params.query).slice(0, 32);
   if (terms.length === 0) return [];
 
   const docLens = corpus.map((c) => Math.max(8, tokenizeText(c.text).length));

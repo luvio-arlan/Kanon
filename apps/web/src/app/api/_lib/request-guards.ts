@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import { consumePersistentRateLimit, type KanonDb } from "@kanon/core/db";
 import type { NextResponse } from "next/server";
 import { withSystemDb } from "./db-context";
@@ -25,11 +26,13 @@ function getRateStore(): Map<string, RateBucketState> {
   return globalThis.__kanonRateBuckets;
 }
 
-const SAFE_IP_RE = /^[a-fA-F0-9:.]{2,45}$/;
+const MAX_MEM_RATE_BUCKETS = 10_000;
 
-function sanitizeIp(raw: string | null): string | null {
-  const candidate = raw?.split(",")[0]?.trim() ?? "";
-  return SAFE_IP_RE.test(candidate) ? candidate : null;
+function sanitizeIp(raw: string | null, fromRight = false): string | null {
+  if (!raw) return null;
+  const parts = raw.split(",");
+  const picked = (fromRight ? parts[parts.length - 1] : parts[0])?.trim() ?? "";
+  return isIP(picked) > 0 ? picked : null;
 }
 
 function isTrustedProxyEnv(): boolean {
@@ -37,38 +40,43 @@ function isTrustedProxyEnv(): boolean {
 }
 
 export function extractClientIp(request: Request): string {
-  if (isTrustedProxyEnv()) {
+  if (!isTrustedProxyEnv()) return "local";
+  if (process.env.VERCEL === "1") {
     return (
       sanitizeIp(request.headers.get("x-vercel-forwarded-for")) ??
       sanitizeIp(request.headers.get("x-real-ip")) ??
-      sanitizeIp(request.headers.get("x-forwarded-for")) ??
       "local"
     );
   }
-  return sanitizeIp(request.headers.get("x-real-ip")) ?? "local";
+  return (
+    sanitizeIp(request.headers.get("x-real-ip")) ??
+    sanitizeIp(request.headers.get("x-forwarded-for"), true) ??
+    "local"
+  );
 }
 
 function pruneExpiredBuckets(store: Map<string, RateBucketState>, now: number): void {
-  if (store.size < 500) return;
-  for (const [key, state] of store.entries()) {
-    if (state.resetAt <= now) store.delete(key);
+  if (store.size >= 500) {
+    for (const [key, state] of store.entries()) {
+      if (state.resetAt <= now) store.delete(key);
+    }
+  }
+  while (store.size >= MAX_MEM_RATE_BUCKETS) {
+    const oldest = store.keys().next().value;
+    if (!oldest) break;
+    store.delete(oldest);
   }
 }
 
-export function checkRateLimit(
-  request: Request,
+function checkRateLimitByKey(
+  key: string,
   policy: RateLimitPolicy,
   startedAt: number,
-  extraKey?: string,
 ): NextResponse | null {
   const now = Date.now();
   const store = getRateStore();
   pruneExpiredBuckets(store, now);
-
-  const ip = extractClientIp(request);
-  const key = extraKey ? `${policy.bucket}:${ip}:${extraKey}` : `${policy.bucket}:${ip}`;
   const existing = store.get(key);
-
   if (!existing || existing.resetAt <= now) {
     store.set(key, { count: 1, resetAt: now + policy.windowMs });
     return null;
@@ -88,14 +96,11 @@ export function checkRateLimit(
   return null;
 }
 
-export async function checkPersistentRateLimit(
-  request: Request,
+async function consumeRateBucket(
+  bucketKey: string,
   policy: RateLimitPolicy,
   startedAt: number,
-  extraKey?: string,
 ): Promise<NextResponse | null> {
-  const ip = extractClientIp(request);
-  const bucketKey = extraKey ? `${policy.bucket}:${ip}:${extraKey}` : `${policy.bucket}:${ip}`;
   try {
     const res = await withSystemDb("rate_limit", (tx) =>
       consumePersistentRateLimit(tx, {
@@ -115,12 +120,33 @@ export async function checkPersistentRateLimit(
     return response;
   } catch (err) {
     void err;
-    return checkRateLimit(request, policy, startedAt, extraKey);
+    return checkRateLimitByKey(bucketKey, policy, startedAt);
   }
 }
 
+export async function checkPersistentRateLimit(
+  request: Request,
+  policy: RateLimitPolicy,
+  startedAt: number,
+  extraKey?: string,
+): Promise<NextResponse | null> {
+  const ip = extractClientIp(request);
+  const bucketKey = extraKey ? `${policy.bucket}:${ip}:${extraKey}` : `${policy.bucket}:${ip}`;
+  return consumeRateBucket(bucketKey, policy, startedAt);
+}
+
+export async function checkPrincipalRateLimit(
+  principalId: string,
+  policy: RateLimitPolicy,
+  startedAt: number,
+): Promise<NextResponse | null> {
+  return consumeRateBucket(`${policy.bucket}:principal:${principalId}`, policy, startedAt);
+}
+
 function matchesRequestHost(request: Request): boolean {
-  const rawHost = request.headers.get("x-forwarded-host") || request.headers.get("host") || "";
+  const rawHost = isTrustedProxyEnv()
+    ? request.headers.get("x-forwarded-host") || request.headers.get("host") || ""
+    : request.headers.get("host") || "";
   const host = rawHost.split(",")[0]?.trim() ?? "";
   const candidate = request.headers.get("origin")?.trim() || request.headers.get("referer")?.trim();
   if (!candidate || !host) return true;
@@ -179,17 +205,16 @@ export async function acquireSecGlobalSlot(
 ): Promise<void> {
   for (let attempt = 0; attempt < 6; attempt += 1) {
     if (signal?.aborted) throw signal.reason ?? new Error("Aborted");
-    const epochSec = Math.floor(Date.now() / 1000);
     try {
       const res = dbOverride
         ? await consumePersistentRateLimit(dbOverride, {
-            bucketKey: `sec:global:${epochSec}`,
+            bucketKey: "sec:global",
             maxRequests: maxPerSec,
             windowMs: 1000,
           })
         : await withSystemDb("rate_limit", (tx) =>
             consumePersistentRateLimit(tx, {
-              bucketKey: `sec:global:${epochSec}`,
+              bucketKey: "sec:global",
               maxRequests: maxPerSec,
               windowMs: 1000,
             }),

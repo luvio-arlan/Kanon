@@ -23,8 +23,8 @@ jobs:
           KANON_CRON_SECRET: ${{ secrets.KANON_CRON_SECRET }}
         run: |
           if [ -z "${KANON_CRON_SECRET}" ]; then
-            echo "KANON_CRON_SECRET is not configured; skipping earnings-season poll."
-            exit 0
+            echo "::error::KANON_CRON_SECRET is not configured"
+            exit 1
           fi
           body="$(curl -fsS --max-time 55 -X POST \
             -H "Authorization: Bearer ${KANON_CRON_SECRET}" \

@@ -6,6 +6,7 @@ import {
   pruneStaleFilingChunks,
   type QueuedJobRow,
   resolvePendingGuidanceCommitments,
+  runDatabaseMaintenancePrune,
   upsertFxRates,
 } from "@kanon/core/db";
 import { withSystemDb } from "../../../_lib/db-context";
@@ -114,6 +115,7 @@ const JOB_RUNNERS: Record<string, JobRunner> = {
     await withSystemDb("cron_tick", async (tx) => {
       await pruneStaleFilingChunks(tx);
       await pruneOldAppErrorEvents(tx, 30);
+      await runDatabaseMaintenancePrune(tx);
     });
     return "done";
   },

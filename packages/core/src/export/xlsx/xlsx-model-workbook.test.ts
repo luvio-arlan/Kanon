@@ -309,10 +309,24 @@ it("neutralizes spreadsheet formula injection in untrusted text cells", () => {
     }),
   );
   const sheet1 = parts.get("xl/worksheets/sheet1.xml") ?? "";
-  expect(sheet1).toContain("&apos;".length ? `'=SUM(1,2)` : `'=SUM(1,2)`);
+  expect(sheet1).toContain(`'=SUM(1,2)`);
   expect(sheet1).toContain(`'@Tech`);
   expect(sheet1).toContain(`'=HYPERLINK(&quot;https://evil.example&quot;)`);
   expect(sheet1).toContain(`'+cmd|' /C calc'!A0`);
+
+  const controlParts = extract(
+    buildLiveModelXlsx({
+      ticker: "TEST",
+      companyName: '\u0001=HYPERLINK("https://evil.example")\uD800',
+      sectorTag: "\n=1+1",
+      model: m,
+    }),
+  );
+  const controlSheet1 = controlParts.get("xl/worksheets/sheet1.xml") ?? "";
+  expect(controlSheet1).toContain(`'=HYPERLINK(&quot;https://evil.example&quot;)`);
+  expect(controlSheet1).toContain(`'\n=1+1`);
+  expect(controlSheet1).not.toContain("\u0001");
+  expect(controlSheet1).not.toContain("\uD800");
 });
 
 it("clamps EBIT margin interpolation to terminal margin if B22/B23 are lowered in Excel", () => {

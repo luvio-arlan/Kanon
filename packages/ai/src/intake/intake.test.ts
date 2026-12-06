@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { extractVerifiableDocumentIntake, IntakeAuthorizationError } from "./candidate-extractor";
 import { parseToUnicodeCmap } from "./pdf-cmap";
 import { extractDigitalPdfPages } from "./pdf-extractor";
+import { extractTextFromPdfContentStream } from "./pdf-text-ops";
 
 function buildSyntheticPdf(pageStreams: string[], options?: { compress?: boolean }): Uint8Array {
   const compress = options?.compress ?? true;
@@ -393,4 +394,17 @@ it("normalizes 1Q2025 quarterly labels, skips tagged PDF inline dicts, and suppo
     value: 18_000_000_000,
     status: "ready",
   });
+});
+
+it("handles unclosed PDF delimiters without ReDoS and caps massive ToUnicode CMaps", () => {
+  const startedAt = performance.now();
+  const maliciousContent = "BT ".repeat(15_000);
+  expect(extractTextFromPdfContentStream(maliciousContent, new Map())).toBe("");
+  const maliciousObjPdf = Buffer.from(`%PDF-1.4\n${"1 0 obj ".repeat(10_000)}`, "latin1");
+  expect(extractDigitalPdfPages(maliciousObjPdf)).toMatchObject({ ok: false });
+  expect(performance.now() - startedAt).toBeLessThan(500);
+
+  const rangeLine = "<0000> <0FFF> <0020>\n";
+  const bigCmap = parseToUnicodeCmap(`beginbfrange\n${rangeLine.repeat(30)}\nendbfrange`);
+  expect(bigCmap.size).toBeLessThanOrEqual(65_536);
 });

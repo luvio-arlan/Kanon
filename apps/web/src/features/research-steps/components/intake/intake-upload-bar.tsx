@@ -99,12 +99,14 @@ function UploadHeaderFields(p: {
   return (
     <div className="flex flex-wrap items-center gap-2.5">
       <Input
+        aria-label="文档标题"
         value={p.draft.title}
         onChange={(e) => p.onPatch({ title: e.target.value })}
         placeholder="文档标题（如：2025 年报 / Q1 业绩会）"
         className="h-9 min-w-[220px] flex-1"
       />
       <Input
+        aria-label="文档版本"
         value={p.draft.docVersion}
         onChange={(e) => p.onPatch({ docVersion: e.target.value })}
         placeholder="版本"
@@ -209,6 +211,7 @@ export function IntakeUploadBar({ busy, onExtract, onCancel }: IntakeUploadBarPr
         onTriggerFile={() => fileInputRef.current?.click()}
       />
       <Textarea
+        aria-label="授权文档原文"
         variant="editorial"
         value={draft.text}
         onChange={(e) => patch({ text: e.target.value, pdfBase64: null, fileName: null })}

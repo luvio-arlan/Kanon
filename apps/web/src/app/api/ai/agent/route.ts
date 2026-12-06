@@ -8,12 +8,14 @@ import {
   resolveEffectiveByok,
   validateByokBaseUrl,
 } from "../../_lib/byok-headers";
-import { formatZodError, jsonError, jsonOk, readJsonBody } from "../../_lib/http";
+import { formatZodError, jsonError, jsonOk, readJsonBody, resolveRequestId } from "../../_lib/http";
+import { logStructuredApiEvent } from "../../_lib/logger";
 import { checkPersistentRateLimit, verifySameOrigin } from "../../_lib/request-guards";
 import { requireThesisAccess } from "../../_lib/thesis-guard";
 import { type AgentStreamParams, loadAgentEvidence } from "./agent-evidence";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const AGENT_RATE_POLICY = { bucket: "ai_agent", maxRequests: 15, windowMs: 60 * 1000 };
 const AGENT_STREAM_TIMEOUT_MS = 55_000;
@@ -82,6 +84,32 @@ function closeControllerSafely(controller: ReadableStreamDefaultController<Uint8
   }
 }
 
+async function runAgentStreamSession(params: {
+  streamParams: AgentStreamParams;
+  signal: AbortSignal;
+  enqueue: (chunk: string) => void;
+}) {
+  const meter: AgentMeter = {};
+  try {
+    await pumpAgentEvents(params.streamParams, params.signal, params.enqueue, meter);
+  } catch (err) {
+    logStructuredApiEvent({
+      level: "error",
+      requestId: resolveRequestId(),
+      route: "/api/ai/agent",
+      status: 500,
+      durationMs: 0,
+      code: "AGENT_STREAM_FAILED",
+      userId: params.streamParams.userId,
+      message: err instanceof Error ? err.message : String(err),
+    });
+    params.enqueue(
+      `data: ${JSON.stringify({ type: "error", message: "投研 Agent 执行超时或异常，请稍后重试。" })}\n\n`,
+    );
+  }
+  return meter;
+}
+
 function createAgentSseStream(params: AgentStreamParams) {
   const encoder = new TextEncoder();
   const streamAbort = new AbortController();
@@ -98,8 +126,7 @@ function createAgentSseStream(params: AgentStreamParams) {
         if (closed || streamAbort.signal.aborted) return;
         try {
           controller.enqueue(encoder.encode(chunk));
-        } catch (err) {
-          void err;
+        } catch {
           closed = true;
         }
       };
@@ -109,22 +136,13 @@ function createAgentSseStream(params: AgentStreamParams) {
         streamAbort.signal,
         AbortSignal.timeout(AGENT_STREAM_TIMEOUT_MS),
       ]);
-      const meter: AgentMeter = {};
-      try {
-        await pumpAgentEvents(params, signal, enqueue, meter);
-      } catch (err) {
-        void err;
-        enqueue(
-          `data: ${JSON.stringify({ type: "error", message: "投研 Agent 执行超时或异常，请稍后重试。" })}\n\n`,
-        );
-      } finally {
-        const alreadyClosed = closed;
-        cleanup();
-        if (!alreadyClosed) closeControllerSafely(controller);
-        await persistUsage(params, meter).catch(() =>
-          process.stderr.write("Agent usage persistence failed\n"),
-        );
-      }
+      const meter = await runAgentStreamSession({ streamParams: params, signal, enqueue });
+      const alreadyClosed = closed;
+      cleanup();
+      if (!alreadyClosed) closeControllerSafely(controller);
+      await persistUsage(params, meter).catch(() =>
+        process.stderr.write("Agent usage persistence failed\n"),
+      );
     },
     cancel() {
       streamAbort.abort();

@@ -15,20 +15,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
+        with:
+          version: 12.4.1
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: npx playwright install --with-deps chromium
+      - run: pnpm --filter @kanon/web exec playwright install --with-deps chromium
       - name: Start server and verify DOM truncation matrix
         run: |
           PORT=3141 pnpm --filter @kanon/web start &
           SERVER_PID=$!
           trap "kill $SERVER_PID || true" EXIT
+          READY=0
           for i in $(seq 1 30); do
-            curl -sf http://127.0.0.1:3141/api/health && break
+            if curl -sf http://127.0.0.1:3141/api/health > /dev/null; then
+              READY=1
+              break
+            fi
             sleep 1
           done
-          node scripts/verify-ui-truncation.mjs http://127.0.0.1:3141
+          if [ "$READY" -ne 1 ]; then
+            echo "::error::Server failed to become healthy within 30s"
+            exit 1
+          fi
+          pnpm --filter @kanon/web exec node ../../scripts/verify-ui-truncation.mjs http://127.0.0.1:3141

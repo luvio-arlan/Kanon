@@ -7,12 +7,8 @@ import { upsertFinancialFacts } from "../warehouse/facts-pit-store";
 import { upsertFiling } from "../warehouse/filings-store";
 import { upsertPriceBars } from "../warehouse/price-bars-store";
 import { upsertSecurity } from "../warehouse/securities-and-fx-store";
-import { evaluateAlertRules } from "./alert-evaluator-store";
-import {
-  createImmutableForecast,
-  listInboxItems,
-  upsertAlertRule,
-} from "./inbox-and-forecasts-store";
+import { evaluateAlertRules, upsertAlertRule } from "./alert-evaluator-store";
+import { createImmutableForecast, listInboxItems } from "./inbox-and-forecasts-store";
 
 describe("Alert rule evaluator (Wave K3)", () => {
   let db: KanonDb;

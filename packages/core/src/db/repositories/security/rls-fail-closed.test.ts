@@ -20,11 +20,15 @@ import {
   hypothesesTable,
   icApprovalsTable,
   inboxItemsTable,
+  jobsTable,
+  loginLockoutsTable,
   lotsTable,
   mcpProposalsTable,
   modelVersionsTable,
+  organizationsTable,
   portfolioAccountsTable,
   quarterlyReviewsTable,
+  rateLimitBucketsTable,
   researchNotesTable,
   thesesTable,
   thesisCatalystsTable,
@@ -34,6 +38,7 @@ import {
   transactionsTable,
   userAiCredentialsTable,
   userSecOverridesTable,
+  usersTable,
   valuationScenariosTable,
 } from "../../schema";
 import { registerUser } from "../auth-store";
@@ -45,6 +50,7 @@ import {
   assignThesisToOrganization,
   createOrganization,
   createOrgInvitation,
+  findUserByPhoneE164,
 } from "../enterprise/organizations-and-rls-store";
 import { createResearchNote } from "../library/research-notes-store";
 import { listHypothesisStatusEventsByThesisIds } from "../portfolio/hypothesis-events-store";
@@ -727,5 +733,55 @@ describe("RLS Phase D Fail-Closed Enforcement (PGlite NOBYPASSRLS)", () => {
       return rules.filter((r) => r.id === "ar_s6a_1").length;
     });
     expect(sysCount).toBe(1);
+  });
+
+  it("W3 RLS closure: isolates users, organizations, jobs, lockouts & rate_limit_buckets and blocks role self-escalation", async () => {
+    const owner = await registerInSystem("+8613800009701", "W3Owner");
+    const outsider = await registerInSystem("+8613800009702", "W3Outsider");
+    const org = await withTenantContext(db, owner.id, (tx) =>
+      createOrganization(tx, { name: "W3 Fund", createdBy: owner.id }),
+    );
+    await withTenantContext(db, owner.id, async (tx) => {
+      await tx.insert(jobsTable).values({
+        id: "job_w3_owner_1",
+        kind: "sync_sec",
+        ownerUserId: owner.id,
+        payload: { ticker: "NVDA" },
+      });
+    });
+
+    const foundByPhone = await withTenantContext(db, owner.id, (tx) =>
+      findUserByPhoneE164(tx, "+8613800009702"),
+    );
+    expect(foundByPhone?.id).toBe(outsider.id);
+
+    await withTenantContext(db, outsider.id, async (tx) => {
+      expect(await tx.select().from(usersTable).where(eq(usersTable.id, owner.id))).toHaveLength(0);
+      expect(
+        await tx.select().from(organizationsTable).where(eq(organizationsTable.id, org.id)),
+      ).toHaveLength(0);
+      expect(
+        await tx.select().from(jobsTable).where(eq(jobsTable.id, "job_w3_owner_1")),
+      ).toHaveLength(0);
+      expect(await tx.select().from(loginLockoutsTable)).toHaveLength(0);
+      expect(await tx.select().from(rateLimitBucketsTable)).toHaveLength(0);
+    });
+
+    await expectPgError(
+      withTenantContext(db, outsider.id, async (tx) => {
+        await tx.update(usersTable).set({ role: "demo" }).where(eq(usersTable.id, outsider.id));
+      }),
+      /RLS_FORBIDDEN_ROLE_CHANGE/,
+    );
+    await expectPgError(
+      withTenantContext(db, outsider.id, async (tx) => {
+        await tx.insert(rateLimitBucketsTable).values({
+          bucketKey: "hijack",
+          count: 1,
+          resetAt: new Date(),
+        });
+      }),
+      /row-level security policy/,
+    );
   });
 });
