@@ -24,6 +24,8 @@ function resolveMigrationUrl(): string {
     }
   } catch (err) {
     void err;
+    process.stderr.write("DATABASE_URL_MIGRATE / DATABASE_URL is not a valid postgres:// URL.\n");
+    process.exit(1);
   }
   return url;
 }
