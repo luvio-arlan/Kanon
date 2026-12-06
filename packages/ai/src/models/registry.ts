@@ -74,6 +74,20 @@ export const AI_MODEL_REGISTRY: readonly ModelPricingSpec[] = [
     inputUsdPer1M: 0.55,
     outputUsdPer1M: 2.19,
   },
+  {
+    id: "deepseek-flash",
+    provider: "openai_compatible",
+    tier: "fast",
+    inputUsdPer1M: 0.27,
+    outputUsdPer1M: 1.1,
+  },
+  {
+    id: "deepseek-v4-pro",
+    provider: "openai_compatible",
+    tier: "reasoning",
+    inputUsdPer1M: 0.55,
+    outputUsdPer1M: 2.19,
+  },
 ];
 
 const LEGACY_MODEL_PRICING: Readonly<

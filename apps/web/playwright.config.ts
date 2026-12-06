@@ -30,16 +30,18 @@ function buildWebServerEnv(): Record<string, string> {
   for (const [k, v] of Object.entries(process.env)) {
     if (v !== undefined) env[k] = v;
   }
-  const stripped = [
-    "DATABASE_URL",
+  delete env.DATABASE_URL;
+  const aiStripped = [
     "OPENAI_API_KEY",
+    "KANON_OPENAI_MODEL",
     "ANTHROPIC_API_KEY",
     "GEMINI_API_KEY",
     "GOOGLE_GENERATIVE_AI_API_KEY",
     "DEEPSEEK_API_KEY",
     "OPENROUTER_API_KEY",
   ];
-  for (const k of stripped) delete env[k];
+  for (const k of aiStripped) env[k] = "";
+  env.OPENAI_BASE_URL = "https://api.openai.com/v1";
   const existingNodeOpts = env.NODE_OPTIONS ? `${env.NODE_OPTIONS} ` : "";
   return {
     ...env,

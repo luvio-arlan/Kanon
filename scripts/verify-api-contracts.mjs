@@ -799,6 +799,12 @@ async function main() {
       KANON_DATA_DIR: tmpDir,
       KANON_RLS_ENFORCE_LOCAL: "1",
       CRON_SECRET: "test-cron-secret-wave-u",
+      OPENAI_API_KEY: "",
+      OPENAI_BASE_URL: "https://api.openai.com/v1",
+      KANON_OPENAI_MODEL: "",
+      ANTHROPIC_API_KEY: "",
+      GEMINI_API_KEY: "",
+      DEEPSEEK_API_KEY: "",
     },
     stdio: "pipe",
   });
