@@ -38,6 +38,7 @@ function parseCliArgs() {
 async function openDb(): Promise<{ db: KanonDb; close: () => Promise<void> }> {
   const url = process.env.DATABASE_URL_MIGRATE?.trim();
   if (url) {
+    if (!URL.canParse(url)) fail("DATABASE_URL_MIGRATE is not a valid postgres:// URL.");
     const sqlClient = postgres(url, { prepare: false, max: 1, connect_timeout: 15 });
     return {
       db: drizzlePostgres(sqlClient, { schema }),
