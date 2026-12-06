@@ -69,13 +69,13 @@ Total: **54** API route handlers (`apps/web/src/app/api/**/route.ts`, shared hel
 
 ## 6. Database Schema & RLS Matrix (`packages/core/src/db/`)
 
-Total: **61** Drizzle `pgTable` tables (**49** RLS-protected), **48** expand-only migrations (latest: `0048-wave-w3-perf-indexes`).
+Total: **62** Drizzle `pgTable` tables (**50** RLS-protected), **49** expand-only migrations (latest: `0049-signup-invites`).
 
 | Schema File | Tables (`[RLS]` = `enableRLS()`) |
 | :--- | :--- |
 | `packages/core/src/db/schema-decisions.ts` | `decision_snapshots` [RLS], `hypothesis_status_events` [RLS], `earnings_deltas` [RLS] |
 | `packages/core/src/db/schema-enterprise.ts` | `mcp_proposals` [RLS], `organizations` [RLS], `memberships` [RLS], `org_invitations` [RLS], `ic_approvals` [RLS], `thesis_comments` [RLS], `audit_log` [RLS], `restricted_list` [RLS] |
-| `packages/core/src/db/schema-extensions.ts` | `glossary_terms`, `users` [RLS], `sessions` [RLS], `api_tokens` [RLS], `market_quotes_cache`, `rate_limit_buckets` [RLS], `sec_filing_documents_cache`, `user_sec_overrides` [RLS], `user_totp_factors` [RLS], `login_lockouts` [RLS], `sec_filings_cache` |
+| `packages/core/src/db/schema-extensions.ts` | `glossary_terms`, `users` [RLS], `sessions` [RLS], `api_tokens` [RLS], `market_quotes_cache`, `rate_limit_buckets` [RLS], `sec_filing_documents_cache`, `user_sec_overrides` [RLS], `user_totp_factors` [RLS], `login_lockouts` [RLS], `signup_invites` [RLS], `sec_filings_cache` |
 | `packages/core/src/db/schema-intel.ts` | `filing_redlines` [RLS], `segment_reports` [RLS], `segment_lines` [RLS], `guidance_candidates` [RLS], `guidance_commitments` [RLS] |
 | `packages/core/src/db/schema-platform.ts` | `ai_usage` [RLS], `user_ai_credentials` [RLS], `app_error_events` [RLS], `intake_documents` [RLS], `intake_candidates` [RLS] |
 | `packages/core/src/db/schema-warehouse.ts` | `securities`, `fx_rates_daily`, `price_bars_daily`, `corporate_actions`, `filings`, `financial_facts`, `filing_chunks`, `thesis_peers` [RLS], `estimates_snapshots`, `model_versions` [RLS] |
@@ -96,7 +96,7 @@ Total: **61** Drizzle `pgTable` tables (**49** RLS-protected), **48** expand-onl
 | `ops` | `packages/core/src/db/repositories/ops/` | `maintenance-prune`, `queue-freshness` |
 | `portfolio` | `packages/core/src/db/repositories/portfolio/` | `analytics-context-store`, `decision-snapshot-store`, `fx-coverage-store`, `fx-rates-reader`, `hypothesis-events-store`, `ledger-replay-store`, `performance-inputs-store` |
 | `sec` | `packages/core/src/db/repositories/sec/` | `filing-docs-cache-store`, `user-sec-overrides-store` |
-| `security` | `packages/core/src/db/repositories/security/` | `ai-credentials-and-usage-store`, `app-errors-store`, `db-posture`, `login-lockout-store`, `rate-limit-store`, `rls-policies`, `tenant-context`, `totp-and-lockout-store` |
+| `security` | `packages/core/src/db/repositories/security/` | `ai-credentials-and-usage-store`, `app-errors-store`, `db-posture`, `login-lockout-store`, `rate-limit-store`, `rls-policies`, `signup-invites-store`, `tenant-context`, `totp-and-lockout-store` |
 | `thesis` | `packages/core/src/db/repositories/thesis/` | `archive-extras-restorer`, `inbound-cross-checks`, `price-anchor-writer`, `thesis-access`, `thesis-lookups`, `thesis-starters` |
 | `warehouse` | `packages/core/src/db/repositories/warehouse/` | `facts-pit-store`, `facts-pit-types`, `filing-chunks-store`, `filings-store`, `job-queue-helpers`, `jobs-and-peers-store`, `model-versions-store`, `peers-and-estimates-store`, `price-bars-store`, `securities-and-fx-store`, `valuation-bands-store`, `watchlist-enqueue` |
 | `workflows` | `packages/core/src/db/repositories/workflows/` | `alert-evaluator-rules`, `alert-evaluator-store`, `alert-form8k-eval`, `calendar-feed-store`, `downstream-signal-store`, `earnings-delta-store`, `earnings-delta/builders`, `earnings-delta/helpers`, `earnings-delta/tx-helpers`, `ibkr-import-store`, `inbox-and-forecasts-store`, `ledger-fifo-helpers`, `ledger-legacy-confirm`, `ledger-reversal-store`, `portfolio-ledger-store` |

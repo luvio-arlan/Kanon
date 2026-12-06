@@ -17,6 +17,10 @@
 3. 不做打卡徽章或连击分数游戏化（拒绝虚假安全感）。
 4. 不做社交喊单社区（保持独立思考的安静空间）。
 
+### 访问方式
+
+- **仅限邀请注册**：`KANON_SIGNUP_MODE` 未设置时按 `invite` 处理（fail-closed）。注册须携带单次或限次邀请码（`signup_invites` 只存 SHA-256 哈希，过期、作废、用尽一律拒绝），邀请码在创建账号的同一事务内原子扣减；无邀请码返回 `403 INVITE_REQUIRED`。邀请由 `pnpm invite:create --uses --days --note` 生成，链接 `/register?invite=` 自动预填。
+
 ## 2. 核心投研闭环（v7.0）
 
 `Smart Ticker 智能建档 → Step 1 商业质量评估 & 预期差/逆向推演（支持直达财务事实/隐含预期） → Step 2 可证伪假设 & 机读 KPI 自动校验 & 反向质询 → Step 3 全球 10-K/20-F 财务法证（多币种/ADR/Q4 反推/Form 4 XML/实际有效税率与含或不含商誉 ROIC）/ 全球手动 5Y 录入 / 多季研究资料库 / 原文精读 / 双向产业链互证 → Step 4 四视角估值工作台（三情景严格校验 + 显式 D&A/维护 CapEx 联动经营模型/SOTP + RONIC Reverse-DCF + 同业倍数区间与历史外推） → Step 5 零杠杆硬闸门 / 交易↔持仓原子联动 / 季度复盘 / 演进 Diff / 一页纸 IC Memo → 离散对数效用半凯利、因子簇压力测试与情绪归因/SPY Alpha 校准`
@@ -76,8 +80,8 @@
 - **数据层**：PostgreSQL（支持外部 `DATABASE_URL` 或本地持久化 PGlite）+ Drizzle ORM + 严格 Expand-Only 版本化迁移 + 动态反射 1:1 DDL 校验。
 - **全自动机械门禁（零豁免、零回退）**：
   - `pnpm check`：`Biome` + `tsc --noEmit` + `dependency-cruiser` + AST 规模/安全/数据完整性/审美守卫 **G1–G46**（`<= 250` 行/文件、`<= 50` 行/函数、嵌套 `<= 3`、单目录 `<= 12` 文件、逐 Handler AST CSRF 门禁、递归 Expand-Only 迁移检查、公开样本零 DB 访问、入口零无调用导出、零未校验 JSON 强转、零静默空 `catch`、零客户端 `@kanon/ai`（含子路径）运行时导入、自动代码库索引零漂移校验、租户隔离财务读取 G43、零 `price/22` 捏造 EPS G44、在线评测与 Agent 计量 G45、原始证据边界/IC 完整快照/MCP 安全默认 G46）+ `knip` 死代码清零。
-  - `pnpm test`：Vitest 金融数学 Golden 测试、活体模型 `.xlsx`、文档解析、财报增量变更单、IBKR Flex 导入、跨币种风控与调仓预演、多币种账本/FX 归因/8-K 新闻稿指引候选测试、1:1 动态 DDL 与 44/44 表 RLS 反射校验、零杠杆铁律与 AI/DB 契约测试。
-  - `pnpm test:api`：动态盘点全部 54 个 API 路由与 12 个 MCP v3 工具并在隔离数据库实例（`KANON_RLS_ENFORCE_LOCAL=1`）中端到端校验 HTTP 契约、CSRF、`X-Request-Id`、OCC、MCP 作用域与幂等提案、文档导入、活体模型与冻结快照 `.xlsx`、财报增量变更单、IBKR 导入与调仓预演、跨标的信号联动、不可篡改预测账本、零杠杆多币种 FIFO 账本、IC 审批与 SSR 渲染（含 `/sample/nvda` 免登录公开样本与 `/thesis/[id]/present` 全屏只读演示）。
+  - `pnpm test`：Vitest 金融数学 Golden 测试、活体模型 `.xlsx`、文档解析、财报增量变更单、IBKR Flex 导入、跨币种风控与调仓预演、多币种账本/FX 归因/8-K 新闻稿指引候选测试、1:1 动态 DDL 与 50/50 表 RLS 反射校验、邀请码并发单次消费、零杠杆铁律与 AI/DB 契约测试。
+  - `pnpm test:api`：动态盘点全部 54 个 API 路由与 12 个 MCP v3 工具并在隔离数据库实例（`KANON_RLS_ENFORCE_LOCAL=1`）中端到端校验 HTTP 契约、CSRF、`X-Request-Id`、OCC、MCP 作用域与幂等提案、文档导入、活体模型与冻结快照 `.xlsx`、财报增量变更单、IBKR 导入与调仓预演、跨标的信号联动、不可篡改预测账本、零杠杆多币种 FIFO 账本、IC 审批、邀请制注册（无码 403 / 并发单次邀请码仅一人成功 / 重复手机号回滚邀请用量）与 SSR 渲染（含 `/sample/nvda` 免登录公开样本与 `/thesis/[id]/present` 全屏只读演示）。
   - `pnpm test:e2e`：12 组 Playwright 黄金路径端到端测试（`KANON_RLS_ENFORCE_LOCAL=1`），覆盖活体模型与 `.xlsx` 导出、手录多币种财报、零杠杆账本与组织 RBAC/IC 审批。
   - `pnpm eval`：离线确定性 AI 回归套件（混合 RRF 检索、PGlite GIN FTS 真实召回、逐句数值溯源校验、提示词注入隔离与 10-K 红线差异）。`pnpm eval:live` 额外以四道 Golden 题调用投委会问答，逐题校验答案、模型与 Token；缺少密钥、本地回退或零用量均失败。
-  - `pnpm db:migrate`：基于 PostgreSQL 事务级咨询锁的幂等 Expand-Only 迁移 CLI（已覆盖 `0001`–`0046` 全 46 个版本）。
+  - `pnpm db:migrate`：基于 PostgreSQL 事务级咨询锁的幂等 Expand-Only 迁移 CLI（已覆盖 `0001`–`0049` 全 49 个版本）。

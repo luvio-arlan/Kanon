@@ -9,31 +9,41 @@ import { PhoneField } from "./phone-field";
 export interface RegisterFormProps {
   phoneDigits: string;
   onPhoneChange: (next: string) => void;
+  inviteRequired: boolean;
+  inviteCode: string;
+  onInviteCodeChange: (next: string) => void;
   onSwitchToLogin: () => void;
 }
 
-function DisplayNameLineField(props: {
+function LineField(props: {
+  label: string;
+  hint?: string;
   value: string;
   onChange: (next: string) => void;
   disabled: boolean;
+  maxLength: number;
+  placeholder: string;
+  autoComplete?: string;
 }) {
-  const nameId = useId();
+  const fieldId = useId();
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <label htmlFor={nameId} className="text-xs tracking-wide text-ink-secondary">
-          研究员称呼
+        <label htmlFor={fieldId} className="text-xs tracking-wide text-ink-secondary">
+          {props.label}
         </label>
-        <span className="text-xs text-ink-muted">选填</span>
+        {props.hint ? <span className="text-xs text-ink-muted">{props.hint}</span> : null}
       </div>
       <div className="group relative flex h-12 items-center border-b border-strong transition-colors duration-200 hover:border-ink-primary/40">
         <input
-          id={nameId}
+          id={fieldId}
           value={props.value}
           onChange={(e) => props.onChange(e.target.value)}
-          maxLength={24}
+          maxLength={props.maxLength}
           disabled={props.disabled}
-          placeholder="留空自动命名"
+          placeholder={props.placeholder}
+          autoComplete={props.autoComplete}
+          spellCheck={false}
           className="kanon-input-canvas h-full w-full min-w-0 bg-transparent text-base text-ink-primary placeholder:text-sm placeholder:text-ink-muted/70 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
         />
         <span
@@ -86,42 +96,93 @@ function RegisterSubmitFooter(props: {
   );
 }
 
-export function RegisterForm({ phoneDigits, onPhoneChange, onSwitchToLogin }: RegisterFormProps) {
-  const { draft, updateField, submitting, serverError, canSubmit, onSubmit } =
-    useRegisterState(phoneDigits);
+function PasswordPairFields(props: {
+  password: string;
+  confirmPassword: string;
+  onChange: (key: "password" | "confirmPassword", next: string) => void;
+  disabled: boolean;
+}) {
+  return (
+    <>
+      <PasswordField
+        label="设置密码"
+        value={props.password}
+        onChange={(v) => props.onChange("password", v)}
+        autoComplete="new-password"
+        placeholder="8–24 位，含字母、数字与符号"
+        disabled={props.disabled}
+        showStrength
+      />
+      <PasswordField
+        label="确认密码"
+        value={props.confirmPassword}
+        onChange={(v) => props.onChange("confirmPassword", v)}
+        autoComplete="new-password"
+        placeholder="再次输入密码"
+        disabled={props.disabled}
+        matchTarget={props.password}
+      />
+    </>
+  );
+}
+
+function InviteCodeField(props: {
+  value: string;
+  onChange: (next: string) => void;
+  disabled: boolean;
+}) {
+  return (
+    <LineField
+      label="邀请码"
+      hint={props.value.trim() ? undefined : "仅限邀请"}
+      value={props.value}
+      onChange={props.onChange}
+      disabled={props.disabled}
+      maxLength={64}
+      placeholder="XXXX-XXXX-XXXX-XXXX"
+      autoComplete="off"
+    />
+  );
+}
+
+export function RegisterForm(props: RegisterFormProps) {
+  const { phoneDigits, onPhoneChange, inviteRequired, inviteCode } = props;
+  const { draft, updateField, submitting, serverError, canSubmit, onSubmit } = useRegisterState(
+    phoneDigits,
+    inviteRequired ? inviteCode : null,
+  );
   return (
     <>
       <h1 className="text-3xl font-normal tracking-tight text-ink-primary">开通独立投研空间</h1>
       <form onSubmit={onSubmit} className="space-y-6" noValidate>
+        {inviteRequired ? (
+          <InviteCodeField
+            value={inviteCode}
+            onChange={props.onInviteCodeChange}
+            disabled={submitting}
+          />
+        ) : null}
         <PhoneField value={phoneDigits} onChange={onPhoneChange} disabled={submitting} />
-        <DisplayNameLineField
+        <LineField
+          label="研究员称呼"
+          hint="选填"
           value={draft.displayName}
           onChange={(v) => updateField("displayName", v)}
           disabled={submitting}
+          maxLength={24}
+          placeholder="留空自动命名"
         />
-        <PasswordField
-          label="设置密码"
-          value={draft.password}
-          onChange={(v) => updateField("password", v)}
-          autoComplete="new-password"
-          placeholder="8–24 位，含字母、数字与符号"
+        <PasswordPairFields
+          password={draft.password}
+          confirmPassword={draft.confirmPassword}
+          onChange={updateField}
           disabled={submitting}
-          showStrength
-        />
-        <PasswordField
-          label="确认密码"
-          value={draft.confirmPassword}
-          onChange={(v) => updateField("confirmPassword", v)}
-          autoComplete="new-password"
-          placeholder="再次输入密码"
-          disabled={submitting}
-          matchTarget={draft.password}
         />
         <RegisterSubmitFooter
           serverError={serverError}
           submitting={submitting}
           canSubmit={canSubmit}
-          onSwitchToLogin={onSwitchToLogin}
+          onSwitchToLogin={props.onSwitchToLogin}
         />
       </form>
     </>

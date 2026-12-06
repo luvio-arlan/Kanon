@@ -137,6 +137,8 @@ export const PublicUserSchema = z.object({
 });
 export type PublicUser = z.infer<typeof PublicUserSchema>;
 
+const emptyToUndefined = (val: string | undefined) => (val && val.length > 0 ? val : undefined);
+
 export const RegisterRequestSchema = z
   .object({
     phone: ChinaPhoneInputSchema,
@@ -145,10 +147,11 @@ export const RegisterRequestSchema = z
       .trim()
       .max(24, "称呼不超过 24 个字符。")
       .optional()
-      .transform((val) => (val && val.length > 0 ? val : undefined)),
+      .transform(emptyToUndefined),
     password: PasswordInputSchema,
     confirmPassword: z.string().min(1, "请再次确认密码。"),
     seedStarterWorkspace: z.boolean().default(true),
+    inviteCode: z.string().trim().max(64).optional().transform(emptyToUndefined),
   })
   .refine((data) => data.password === data.confirmPassword, {
     path: ["confirmPassword"],

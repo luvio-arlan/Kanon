@@ -38,6 +38,7 @@ export interface DbHealthStats {
 interface DbState {
   db: KanonDb;
   initPromise: Promise<void>;
+  close: () => Promise<void>;
 }
 
 const MIGRATION_ADVISORY_LOCK_KEY = 720194821;
@@ -155,7 +156,7 @@ function createPersistentState(): DbState {
       });
       throw err;
     });
-    return { db, initPromise };
+    return { db, initPromise, close: () => sqlClient.end({ timeout: 5 }) };
   }
   if (process.env.VERCEL_ENV === "production") {
     throw new Error("DATABASE_URL is required in production.");
@@ -165,7 +166,7 @@ function createPersistentState(): DbState {
   const db = drizzlePglite(pglite, { schema });
   const enforceRls = process.env.KANON_RLS_ENFORCE_LOCAL === "1";
   const initPromise = bootstrapPglite(pglite, db, enforceRls);
-  return { db, initPromise };
+  return { db, initPromise, close: () => pglite.close() };
 }
 
 declare global {
@@ -183,6 +184,13 @@ export async function getKanonDb(): Promise<KanonDb> {
     throw err;
   }
   return globalThis.__kanonDbState.db;
+}
+
+/** Releases the process-wide handle; one-shot CLIs must call it so PGlite drops its data-dir lock. */
+export async function closeKanonDb(): Promise<void> {
+  const state = globalThis.__kanonDbState;
+  globalThis.__kanonDbState = undefined;
+  await state?.close();
 }
 
 export async function pingKanonDb(db: KanonDb): Promise<void> {

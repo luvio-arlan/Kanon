@@ -124,6 +124,7 @@ export {
   consumePersistentRateLimit,
   type RateLimitCheckResult,
 } from "./repositories/security/rate-limit-store";
+export { SignupInviteRejectedError } from "./repositories/security/signup-invites-store";
 export {
   beginTotpEnrollment,
   checkAccountLockout,

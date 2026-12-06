@@ -9,6 +9,8 @@ import { RegisterForm } from "./register-form";
 export interface AuthPortalProps {
   initialMode: AuthMode;
   nextPath?: string;
+  inviteRequired: boolean;
+  initialInviteCode?: string;
 }
 
 const AUTH_PANEL_VARIANTS: Variants = {
@@ -37,10 +39,12 @@ function syncBrowserAuthUrl(nextMode: AuthMode, nextPath?: string) {
     nextMode === "register" ? "注册独立空间 — KANON 卡农" : "登录工作台 — KANON 卡农";
 }
 
-export function AuthPortal({ initialMode, nextPath }: AuthPortalProps) {
+export function AuthPortal(props: AuthPortalProps) {
+  const { initialMode, nextPath } = props;
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [direction, setDirection] = useState<1 | -1>(1);
   const [phoneDigits, setPhoneDigits] = useState("");
+  const [inviteCode, setInviteCode] = useState(props.initialInviteCode ?? "");
 
   function handleModeChange(next: AuthMode) {
     if (next === mode) return;
@@ -72,6 +76,9 @@ export function AuthPortal({ initialMode, nextPath }: AuthPortalProps) {
             <RegisterForm
               phoneDigits={phoneDigits}
               onPhoneChange={setPhoneDigits}
+              inviteRequired={props.inviteRequired}
+              inviteCode={inviteCode}
+              onInviteCodeChange={setInviteCode}
               onSwitchToLogin={() => handleModeChange("login")}
             />
           )}

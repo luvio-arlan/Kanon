@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -18,6 +19,31 @@ const METRICS_FILE = path.join(RUN_DIR, "mock-metrics.json");
 const MOCK_LOADER_URL = pathToFileURL(path.join(WEB_DIR, "e2e/support/mock-upstream.mjs")).href;
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
+const INVITE_FILE = path.join(RUN_DIR, "signup-invite.json");
+if (!fs.existsSync(INVITE_FILE)) {
+  const out = execFileSync(
+    "pnpm",
+    [
+      "--silent",
+      "--filter",
+      "@kanon/core",
+      "invite:create",
+      "--uses",
+      "100",
+      "--days",
+      "1",
+      "--json",
+    ],
+    {
+      cwd: path.resolve(WEB_DIR, "../.."),
+      env: { ...process.env, DATABASE_URL: "", DATABASE_URL_MIGRATE: "", KANON_DATA_DIR: DATA_DIR },
+      encoding: "utf8",
+    },
+  );
+  const line = out.split("\n").find((l) => l.startsWith("{"));
+  if (!line) throw new Error(`invite:create printed no JSON: ${out}`);
+  fs.writeFileSync(INVITE_FILE, line, "utf8");
+}
 if (!fs.existsSync(STATE_FILE)) {
   fs.writeFileSync(STATE_FILE, JSON.stringify({ quotes: {} }), "utf8");
 }
@@ -31,6 +57,7 @@ function buildWebServerEnv(): Record<string, string> {
     if (v !== undefined) env[k] = v;
   }
   delete env.DATABASE_URL;
+  delete env.KANON_SIGNUP_MODE;
   const aiStripped = [
     "OPENAI_API_KEY",
     "KANON_OPENAI_MODEL",

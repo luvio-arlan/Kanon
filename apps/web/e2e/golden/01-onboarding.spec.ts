@@ -1,11 +1,17 @@
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { GOLDEN_ACTORS } from "../support/actors";
 import { AuthUserResponseSchema, parseApiResponse } from "../support/contracts";
-import { patchSharedState } from "../support/fixtures";
+import { patchSharedState, readSignupInviteCode } from "../support/fixtures";
 
 async function fillAndVerifyRegistrationForm(page: Page, context: BrowserContext): Promise<string> {
   await page.goto("/register");
   await expect(page.getByRole("heading", { name: "开通独立投研空间" })).toBeVisible();
+  await expect(page.getByText("仅限邀请")).toBeVisible();
+
+  const inviteCode = readSignupInviteCode();
+  await page.goto(`/register?invite=${encodeURIComponent(inviteCode)}`);
+  await expect(page.getByLabel("邀请码")).toHaveValue(inviteCode);
+  await expect(page.getByText("仅限邀请")).toBeHidden();
 
   await page.getByLabel("手机号").fill(GOLDEN_ACTORS.owner.phone);
   await page.getByLabel("研究员称呼").fill(GOLDEN_ACTORS.owner.displayName);

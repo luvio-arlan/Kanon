@@ -16,6 +16,7 @@ import {
   hashSessionToken,
   verifyPassword,
 } from "./auth-crypto";
+import { consumeSignupInvite, SignupInviteRejectedError } from "./security/signup-invites-store";
 import { provisionStarterWorkspaceForUser } from "./starter-workspace";
 
 export const SESSION_TTL_DAYS = 30;
@@ -61,17 +62,24 @@ export async function createUserSession(
   return { token, expiresAt };
 }
 
+/** With `requireInvite`, the invite is spent in the same transaction as the user insert, so a failed signup never burns a use. */
 export async function registerUser(
   db: KanonDb,
   rawInput: RegisterRequest,
+  options: { requireInvite?: boolean } = {},
 ): Promise<{ user: PublicUser; sessionToken: string; expiresAt: Date }> {
   const parsed = RegisterRequestSchema.parse(rawInput);
+  const inviteCode = parsed.inviteCode;
+  if (options.requireInvite && !inviteCode) throw new SignupInviteRejectedError("INVITE_REQUIRED");
   const passwordHash = await hashPassword(parsed.password);
   const now = new Date();
   const userId = `usr-${crypto.randomUUID().slice(0, 12)}`;
   const displayName = parsed.displayName ?? buildDefaultDisplayName(parsed.phone);
 
   const user = await runInTransaction(db, async (tx) => {
+    if (options.requireInvite && !(await consumeSignupInvite(tx, inviteCode ?? "", now))) {
+      throw new SignupInviteRejectedError("INVITE_INVALID");
+    }
     const [inserted] = await tx
       .insert(usersTable)
       .values({

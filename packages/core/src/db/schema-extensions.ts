@@ -1,5 +1,7 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   doublePrecision,
   integer,
   jsonb,
@@ -159,6 +161,28 @@ export const loginLockoutsTable = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   () => kanonSystemOnlyPolicy("login_lockouts"),
+).enableRLS();
+
+export const signupInvitesTable = pgTable(
+  "signup_invites",
+  {
+    id: text("id").primaryKey(),
+    codeHash: text("code_hash").notNull().unique(),
+    createdBy: text("created_by").notNull(),
+    maxUses: integer("max_uses").notNull().default(1),
+    usedCount: integer("used_count").notNull().default(0),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check(
+      "signup_invites_uses_check",
+      sql`${t.maxUses} > 0 AND ${t.usedCount} >= 0 AND ${t.usedCount} <= ${t.maxUses}`,
+    ),
+    ...kanonSystemOnlyPolicy("signup_invites"),
+  ],
 ).enableRLS();
 
 export const secFilingsCacheTable = pgTable("sec_filings_cache", {

@@ -38,6 +38,12 @@ export function getSharedStatePath(): string {
   return path.join(getRunDir(), "shared-e2e-state.json");
 }
 
+/** Multi-use invite minted by playwright.config.ts before the server boots (signup is invite-only). */
+export function readSignupInviteCode(): string {
+  const raw = JSON.parse(fs.readFileSync(path.join(getRunDir(), "signup-invite.json"), "utf8"));
+  return z.object({ code: z.string().min(1) }).parse(raw).code;
+}
+
 export function readSharedState(): SharedE2eState {
   const p = getSharedStatePath();
   if (!fs.existsSync(p)) return {};

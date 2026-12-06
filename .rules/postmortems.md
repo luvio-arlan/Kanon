@@ -399,3 +399,9 @@
   2. 通过 `0047` + `0048` 闭环全部 **49 张敏感与租户表**（`kanon_find_user_by_phone` / `kanon_has_pending_invite` / `kanon_guard_users_role_update`）、补齐 17 条热点索引、限制连接超时及分批维护清理，修复 Tick 动态预算与告警分页。
   3. 导出全部 10 条长路由 `maxDuration = 60`（**G47**），升级默认模型目录与 `AbortSignal.any` + `maxRetries: 1`，消除 `WeakMap<KanonDb>`（**G49**）与 `/thesis/[id]` `React.cache` 重复查询，修复依赖/CI/E2E 清单漂移（**G50**），并通过 `wave-guards-w3` 与 `G47–G51` 形成机器拦截。
 - **Why / Gate**: Mechanically enforced by **G47–G51** (`scripts/wave-guards-w3.mjs` + `scripts/wave-guards-w3.test.mjs` + CI workflows), 49-table fail-closed RLS parity in `repository.test.ts` + `rls-fail-closed.test.ts`, Vitest suites, `pnpm eval`, `pnpm build`, `pnpm test:api`, and `pnpm test:e2e`.
+
+### [2026-12-06] WP1 · 邀请制注册（`0049` · 50 表 RLS）
+
+- **Mistake**: `POST /api/auth/register` 对任何人开放，与「自用 + 邀请制试用」策略不符；开关若默认放开，漏配环境变量即等于公开注册。
+- **Correct Pattern**: `KANON_SIGNUP_MODE` 仅在显式 `open` 时放开，其余一律按 `invite` 处理（fail-closed）；`signup_invites` 只存 SHA-256 哈希、只允许系统上下文读写；邀请码在 `registerUser` 创建账号的同一事务内以单条条件 `UPDATE … WHERE used_count < max_uses` 原子扣减，失败（含重复手机号）整体回滚、不消耗次数。
+- **Why / Gate**: `signup-invites.test.ts`（过期/作废/用尽/并发单次/回滚/租户不可见）、`repository.test.ts` 50 表 RLS 反射，`pnpm test:api`（无码 403 `INVITE_REQUIRED`、并发单次码仅一人 201）与 `pnpm test:e2e`（邀请链接预填 +「仅限邀请」态）。

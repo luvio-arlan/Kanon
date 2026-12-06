@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -134,7 +134,73 @@ async function fetchJson(urlPath, init, cookieHeader = "") {
   return { status: res.status, data, cookie: extractCookieHeader(res), requestId: reqId };
 }
 
-async function verifyAuthAndIsolation() {
+function mintInvite(dataDir, uses) {
+  const out = execFileSync(
+    "pnpm",
+    [
+      "--silent",
+      "--filter",
+      "@kanon/core",
+      "invite:create",
+      "--uses",
+      String(uses),
+      "--days",
+      "1",
+      "--json",
+    ],
+    {
+      cwd: ROOT,
+      env: { ...process.env, DATABASE_URL_MIGRATE: "", KANON_DATA_DIR: dataDir },
+      encoding: "utf8",
+    },
+  );
+  const line = out.split("\n").find((l) => l.startsWith("{"));
+  assert.ok(line, `invite:create printed no JSON: ${out}`);
+  const invite = JSON.parse(line);
+  assert.match(invite.link, /\/register\?invite=/);
+  return invite.code;
+}
+
+function registerBody(phone, inviteCode, extra = {}) {
+  return JSON.stringify({
+    phone,
+    password: "Kanon2026!",
+    confirmPassword: "Kanon2026!",
+    ...(inviteCode ? { inviteCode } : {}),
+    ...extra,
+  });
+}
+
+async function verifyInviteGate(raceCode) {
+  const noCode = await fetchJson("/api/auth/register", {
+    method: "POST",
+    body: registerBody("137 0013 7001"),
+  });
+  assert.equal(noCode.status, 403);
+  assert.equal(noCode.data.code, "INVITE_REQUIRED");
+
+  const badCode = await fetchJson("/api/auth/register", {
+    method: "POST",
+    body: registerBody("137 0013 7001", "AAAA-BBBB-CCCC-DDDD"),
+  });
+  assert.equal(badCode.status, 403);
+  assert.equal(badCode.data.code, "INVITE_INVALID");
+
+  const race = await Promise.all(
+    ["137 0013 7002", "137 0013 7003"].map((phone) =>
+      fetchJson("/api/auth/register", { method: "POST", body: registerBody(phone, raceCode) }),
+    ),
+  );
+  assert.deepEqual(
+    race.map((r) => r.status).sort(),
+    [201, 403],
+    "WP1: a single-use invite must admit exactly one of two concurrent registrations",
+  );
+  assert.equal(race.find((r) => r.status === 403)?.data.code, "INVITE_INVALID");
+}
+
+async function verifyAuthAndIsolation({ teamCode, raceCode }) {
+  await verifyInviteGate(raceCode);
   const unauthTheses = await fetchJson("/api/theses");
   assert.equal(unauthTheses.status, 401);
   assert.ok(
@@ -154,11 +220,8 @@ async function verifyAuthAndIsolation() {
 
   const regA = await fetchJson("/api/auth/register", {
     method: "POST",
-    body: JSON.stringify({
-      phone: "138 0013 8001",
+    body: registerBody("138 0013 8001", teamCode, {
       displayName: "契约测试员A",
-      password: "Kanon2026!",
-      confirmPassword: "Kanon2026!",
       seedStarterWorkspace: true,
     }),
   });
@@ -168,13 +231,9 @@ async function verifyAuthAndIsolation() {
 
   const dupA = await fetchJson("/api/auth/register", {
     method: "POST",
-    body: JSON.stringify({
-      phone: "+86 138 0013 8001",
-      password: "Kanon2026!",
-      confirmPassword: "Kanon2026!",
-    }),
+    body: registerBody("+86 138 0013 8001", teamCode),
   });
-  assert.equal(dupA.status, 409);
+  assert.equal(dupA.status, 409, "duplicate phone must roll back the spent invite use");
 
   const wrongPwd = await fetchJson("/api/auth/login", {
     method: "POST",
@@ -195,11 +254,8 @@ async function verifyAuthAndIsolation() {
 
   const regB = await fetchJson("/api/auth/register", {
     method: "POST",
-    body: JSON.stringify({
-      phone: "139 0013 9002",
+    body: registerBody("139 0013 9002", teamCode, {
       displayName: "契约测试员B",
-      password: "Kanon2026!",
-      confirmPassword: "Kanon2026!",
       seedStarterWorkspace: false,
     }),
   });
@@ -791,6 +847,7 @@ async function main() {
   );
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "kanon-api-verify-"));
+  const invites = { teamCode: mintInvite(tmpDir, 2), raceCode: mintInvite(tmpDir, 1) };
   const server = spawn("pnpm", ["--filter", "@kanon/web", "start"], {
     cwd: ROOT,
     env: {
@@ -798,6 +855,7 @@ async function main() {
       PORT: String(PORT),
       KANON_DATA_DIR: tmpDir,
       KANON_RLS_ENFORCE_LOCAL: "1",
+      KANON_SIGNUP_MODE: "",
       CRON_SECRET: "test-cron-secret-wave-u",
       OPENAI_API_KEY: "",
       OPENAI_BASE_URL: "https://api.openai.com/v1",
@@ -830,10 +888,14 @@ async function main() {
     assert.equal(loginRes.headers.get("x-frame-options"), "DENY");
     assert.ok(loginRes.headers.get("content-security-policy")?.includes("default-src 'self'"));
     assert.equal(registerRes.status, 200);
+    assert.ok(
+      (await registerRes.text()).includes("仅限邀请"),
+      "WP1: /register must render invite-only state",
+    );
     assert.equal(welcomeRes.status, 307);
     assert.ok(welcomeRes.headers.get("location")?.endsWith("/login"));
 
-    const { cookieA, cookieB } = await verifyAuthAndIsolation();
+    const { cookieA, cookieB } = await verifyAuthAndIsolation(invites);
     const authedHomeRes = await fetch(`${BASE}/`, { headers: { Cookie: cookieA } });
     assert.equal(authedHomeRes.status, 200);
     const { createdId, nvdaId } = await verifyCoreCrudAndDiscipline(cookieA, cookieB);

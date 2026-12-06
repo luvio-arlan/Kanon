@@ -94,3 +94,10 @@ export const McpJsonRpcRequestSchema = z.object({
   params: z.record(z.string(), z.unknown()).optional(),
 });
 export type McpJsonRpcRequest = z.infer<typeof McpJsonRpcRequestSchema>;
+
+export type SignupMode = "invite" | "open";
+
+/** `KANON_SIGNUP_MODE` resolver: anything other than an explicit `open` fails closed to invite-only. */
+export function resolveSignupMode(raw: string | undefined): SignupMode {
+  return raw?.trim().toLowerCase() === "open" ? "open" : "invite";
+}

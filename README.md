@@ -181,7 +181,7 @@ kanon/
 ```
 
 - **五层自动化门禁（`pnpm check`）**：`Biome` 代码与认知复杂度检查 + `TypeScript` 跨包严格类型校验 + `Dependency Cruiser` 架构防腐蚀（含 G31 公开样本零 DB 守卫）+ `AST / Security / Editorial / Optical` 守卫 **G1–G46**（逐 Handler CSRF、递归扩展式迁移、审美与体量、数据完整性与入口零死导出、生产 RLS 姿态巡检、账本口径单一来源、零捏造回落、托管 AI 额度门禁、`docs/CODEBASE_MAP.md` 零漂移校验、租户隔离财务快照 G43、零 `price/22` 捏造 EPS G44、真实在线评测与 Agent 计量 G45、证据边界/IC 快照完整度/MCP 草稿安全默认 G46）+ `Knip` 零死代码检测
-- **确定性验证闭环（`pnpm test` / `pnpm eval` / `pnpm eval:live` / `pnpm test:api` / `pnpm test:e2e`）**：金融估值/活体模型 `.xlsx`/文档解析/财报变更单/IBKR Flex 导入/跨币种风控与调仓预演/TWR+FX 归因/2×2 决策归因黄金单测 + 28 例对抗检索评测与真实在线模型评测 + Drizzle 与 46 条扩展式迁移（`0001`–`0046`）1:1 动态列/索引/44 表全覆盖 RLS 反射校验 + 54 路由与 12 工具 MCP v3 HTTP / CSRF / OCC / `X-Request-Id` / Fail-Closed RLS 实测 + 12 组 Playwright 端到端黄金路径
+- **确定性验证闭环（`pnpm test` / `pnpm eval` / `pnpm eval:live` / `pnpm test:api` / `pnpm test:e2e`）**：金融估值/活体模型 `.xlsx`/文档解析/财报变更单/IBKR Flex 导入/跨币种风控与调仓预演/TWR+FX 归因/2×2 决策归因黄金单测 + 28 例对抗检索评测与真实在线模型评测 + Drizzle 与 49 条扩展式迁移（`0001`–`0049`）1:1 动态列/索引/50 表全覆盖 RLS 反射校验 + 54 路由与 12 工具 MCP v3 HTTP / CSRF / OCC / `X-Request-Id` / Fail-Closed RLS 实测 + 12 组 Playwright 端到端黄金路径
 
 ---
 
@@ -205,6 +205,8 @@ pnpm test
 # 5. 全量生产构建验证
 pnpm build
 ```
+
+注册默认仅限邀请（`KANON_SIGNUP_MODE` 未设置即为 `invite`）：本地可在 `.env.local` 设 `KANON_SIGNUP_MODE=open`，或用 `KANON_DATA_DIR=.data/kanon-pg pnpm invite:create --uses 1 --days 14 --note "<备注>"` 生成邀请码；生产通过 `DATABASE_URL_MIGRATE` 执行同一命令，明文邀请码与注册链接只打印一次，库内仅存哈希。
 
 如需连接生产级 PostgreSQL（如 Neon）或配置默认行情 / AI 模型密钥，可复制 [`.env.example`](./.env.example) 为 `.env.local` 并按需填入；外部数据库建表执行 `pnpm db:push`。部署拓扑与生产说明见 [`deploy/README.md`](./deploy/README.md)。
 

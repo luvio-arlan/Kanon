@@ -3,6 +3,7 @@ import { KANON_WAVE_W1_EARNINGS_DELTA_SQL } from "./0045-wave-w1-earnings-delta"
 import { KANON_WAVE_W2_IBKR_AND_MCP_SQL } from "./0046-wave-w2-ibkr-and-mcp";
 import { KANON_WAVE_W3_RLS_CLOSURE_SQL } from "./0047-wave-w3-rls-closure";
 import { KANON_WAVE_W3_PERF_INDEXES_SQL } from "./0048-wave-w3-perf-indexes";
+import { KANON_SIGNUP_INVITES_SQL } from "./0049-signup-invites";
 
 export const KANON_V5_MIGRATIONS: ReadonlyArray<{
   id: string;
@@ -38,5 +39,11 @@ export const KANON_V5_MIGRATIONS: ReadonlyArray<{
     description:
       "Wave W3 expand-only composite and partial indexes on audit_log, memberships, warehouse, jobs, alerts, and ledger hot paths",
     sql: KANON_WAVE_W3_PERF_INDEXES_SQL,
+  },
+  {
+    id: "0049_signup_invites",
+    description:
+      "WP1 expand-only system-only signup_invites (hash-only codes, atomic single-use consumption) with RLS (50/50)",
+    sql: KANON_SIGNUP_INVITES_SQL,
   },
 ];

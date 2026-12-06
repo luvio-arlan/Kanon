@@ -1,3 +1,4 @@
+import { resolveSignupMode } from "@kanon/core";
 import type { Metadata } from "next";
 import { AuthPortal } from "@/features/auth";
 
@@ -14,5 +15,11 @@ interface LoginPageProps {
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const { next } = await searchParams;
-  return <AuthPortal initialMode="login" nextPath={next} />;
+  return (
+    <AuthPortal
+      initialMode="login"
+      nextPath={next}
+      inviteRequired={resolveSignupMode(process.env.KANON_SIGNUP_MODE) === "invite"}
+    />
+  );
 }

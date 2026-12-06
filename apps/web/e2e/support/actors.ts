@@ -1,5 +1,6 @@
 import type { APIRequestContext, Browser, BrowserContext } from "@playwright/test";
 import { AuthUserResponseSchema, parseApiResponse } from "./contracts";
+import { readSignupInviteCode } from "./fixtures";
 
 export interface ActorCreds {
   phone: string;
@@ -31,6 +32,7 @@ export async function apiRegisterOrLogin(
       password: actor.password,
       confirmPassword: actor.password,
       seedStarterWorkspace,
+      inviteCode: readSignupInviteCode(),
     },
   });
   if (regRes.status() === 201) {
