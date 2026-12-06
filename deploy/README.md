@@ -22,6 +22,7 @@
 
 ```bash
 # 1. Apply expand-only migrations via direct (non-pooler) owner URL before deploy when KANON_RUNTIME_MIGRATIONS=off
+#    (the owner URL is Vercel's DATABASE_URL_UNPOOLED: `npx vercel env pull <tmp> --environment=production`, delete after use)
 DATABASE_URL_MIGRATE="<neon-direct-owner-url>" pnpm db:migrate
 
 # 2. Deploy main app updates to https://app.kanon.hk (always run from repo root, pinned to sin1)
