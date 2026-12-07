@@ -7,7 +7,7 @@
 - **KANON（卡农）** — `Conviction, composed.` / `在噪音里，谱出自己的确定性。`
 - Desktop-first fundamental value-investing OS for serious individual investors & buy-side teams: 5-step guided research canvas, forensic SEC XBRL verification, multi-role IC Agent & red-teaming, dual-engine valuation + Reverse-DCF + 5×5 sensitivity workbench, zero-leverage discipline & quarterly cognitive review, and portfolio risk controls.
 - **Hard Non-Goals**: No live candlestick trading terminal or broker execution, no buy/sell fortune-telling chat, no gamified streaks, no social feed.
-- **Docs**: [docs/CODEBASE_MAP.md](docs/CODEBASE_MAP.md) (auto-generated full index · G42) · [docs/PRD.md](docs/PRD.md) · [docs/STRATEGY.md](docs/STRATEGY.md) · [docs/ROADMAP.md](docs/ROADMAP.md) · [.rules/editorial-craft.md](.rules/editorial-craft.md) · [.rules/postmortems.md](.rules/postmortems.md) · [deploy/README.md](deploy/README.md)
+- **Docs**: [docs/CODEBASE_MAP.md](docs/CODEBASE_MAP.md) (auto-generated full index · G42) · [docs/PRD.md](docs/PRD.md) · [docs/STRATEGY.md](docs/STRATEGY.md) · [docs/ROADMAP.md](docs/ROADMAP.md) · [docs/demo/](docs/demo/DEMO_SCRIPT.md) · [.rules/editorial-craft.md](.rules/editorial-craft.md) · [.rules/postmortems.md](.rules/postmortems.md) · [deploy/README.md](deploy/README.md)
 
 ## 2. Architecture & Instant Codebase Router (Enforced by `.dependency-cruiser.cjs` & G42)
 
@@ -57,12 +57,13 @@ pnpm eval         # 28-case adversarial Golden Eval (bilingual FTS + strict clai
 pnpm eval:live    # Real-model live Golden IC eval (fails fast without API key or on fallback/zero usage; G45)
 pnpm build        # Full Turborepo production build
 pnpm test:api     # Isolated 56-route API + SSR + Auth/MCP v3 (12 tools)/CSRF/RLS contract verification
-pnpm test:e2e     # 14-spec Playwright Golden Path under KANON_RLS_ENFORCE_LOCAL=1 fail-closed RLS
+pnpm test:e2e     # 15-spec Playwright Golden Path under KANON_RLS_ENFORCE_LOCAL=1 fail-closed RLS
 pnpm dev          # Local Next.js dev server (persistent PGlite when DATABASE_URL unset)
 pnpm db:migrate   # Run expand-only migrations via direct DATABASE_URL_MIGRATE (transactional lock; supports --seed)
 pnpm db:push      # Push Drizzle schema to an empty external PostgreSQL only (production uses expand-only KANON_MIGRATIONS)
 pnpm invite:create --uses 1 --days 14 --note "<备注>"  # Mint a signup invite via DATABASE_URL_MIGRATE (or local KANON_DATA_DIR); prints code + link once
 pnpm feedback:export > friction.md                     # Weekly triage: every open 记一笔 note (system context), grouped by route with context
+pnpm demo:seed [--phone 138xxxxxxxx]                    # Demo login + 3 complete dossiers (MU/NVDA/TSM) via DATABASE_URL_MIGRATE or KANON_DATA_DIR; see docs/demo/
 ```
 
 **Mandatory Post-Task Delivery Loop** (execute automatically upon finishing every task without waiting for a separate prompt):

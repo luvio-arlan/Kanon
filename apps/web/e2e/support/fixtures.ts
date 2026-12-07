@@ -44,6 +44,12 @@ export function readSignupInviteCode(): string {
   return z.object({ code: z.string().min(1) }).parse(raw).code;
 }
 
+/** Demo login minted by `pnpm demo:seed --json` in playwright.config.ts (WP4). */
+export function readDemoAccount(): { phone: string; password: string } {
+  const raw = JSON.parse(fs.readFileSync(path.join(getRunDir(), "demo-account.json"), "utf8"));
+  return z.object({ phone: z.string().min(1), password: z.string().min(1) }).parse(raw);
+}
+
 export function readSharedState(): SharedE2eState {
   const p = getSharedStatePath();
   if (!fs.existsSync(p)) return {};

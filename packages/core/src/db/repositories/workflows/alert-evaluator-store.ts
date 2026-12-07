@@ -22,6 +22,8 @@ export interface AlertEvalOptions {
   now?: Date;
   budgetMs?: number;
   afterRuleId?: string | null;
+  /** Evaluates only this tenant's rules (demo seeding); the cron tick leaves it unset. */
+  userId?: string;
 }
 
 function isAlertBudgetExhausted(
@@ -86,7 +88,7 @@ export async function evaluateAlertRules(
     lastRuleId: opts.afterRuleId ?? null,
   };
   while (true) {
-    const rules = await fetchAlertRuleBatch(db, state.lastRuleId);
+    const rules = await fetchAlertRuleBatch(db, state.lastRuleId, opts.userId);
     if (rules.length === 0) break;
     const finishedBatch = await evaluateAlertBatch({
       db,

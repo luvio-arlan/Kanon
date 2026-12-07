@@ -91,6 +91,7 @@ Total: **64** Drizzle `pgTable` tables (**52** RLS-protected), **51** expand-onl
 | `(root)` | `packages/core/src/db/repositories/` | `archive-importer`, `auth-crypto`, `auth-store`, `copilot-store`, `discipline-mutations`, `review-and-agent-store`, `revision-queries`, `starter-workspace`, `thesis-canvas-bootstrap`, `thesis-mutations`, `thesis-queries`, `thesis-step-writers` |
 | `account` | `packages/core/src/db/repositories/account/` | `api-tokens-store`, `profile-and-sessions` |
 | `agent` | `packages/core/src/db/repositories/agent/` | `agent-apply-store` |
+| `demo` | `packages/core/src/db/repositories/demo/` | `demo-workspace` |
 | `discipline` | `packages/core/src/db/repositories/discipline/` | `discipline-alert-eval`, `discipline-decisions-store`, `discipline-tick-context` |
 | `enterprise` | `packages/core/src/db/repositories/enterprise/` | `audit-and-restricted-store`, `ic-and-compliance-store`, `ic-snapshot-hash`, `mcp-proposals-store`, `org-invitations-store`, `organizations-and-rls-store`, `thesis-comments-store` |
 | `intel` | `packages/core/src/db/repositories/intel/` | `guidance-candidates-store`, `guidance-drafts-store`, `guidance-resolver`, `guidance-store`, `intake-adopt-helpers`, `intake-store`, `redline-store`, `segment-store` |
@@ -147,7 +148,9 @@ Total: **64** Drizzle `pgTable` tables (**52** RLS-protected), **51** expand-onl
 | :--- | :--- | :--- |
 | `(root)` | `packages/ai/src/` | `index`, `parse-structured` |
 | `agent` | `packages/ai/src/agent/` | `ask-ic`, `autonomous-ic`, `autonomous/deterministic-tool-wrappers`, `autonomous/evidence-packets`, `deterministic-tools`, `drift-audit-tool`, `filing-search-tool`, `ic-context-packets`, `market-catalyst-tools`, `proposal-grounding`, `run-research-agent`, `tool-registry`, `types` |
+| `cli` | `packages/ai/src/cli/` | `demo-seed-cli` |
 | `copilot` | `packages/ai/src/copilot/` | `grounded-fallback`, `run-copilot`, `safe-provider-fetch` |
+| `demo` | `packages/ai/src/demo/` | `demo-intake`, `seed-demo` |
 | `guidance` | `packages/ai/src/guidance/` | `draft-extractor`, `quote-anchor` |
 | `intake` | `packages/ai/src/intake/` | `candidate-extractor`, `index`, `intake-patterns`, `intake-rules`, `pdf-cmap`, `pdf-extractor`, `pdf-text-ops`, `row-extractor` |
 | `market` | `packages/ai/src/market/` | `bars/providers`, `consensus-and-peers`, `daily-bars`, `finnhub-adapter`, `fmp-adapter`, `fx-ecb`, `peer-catalog`, `polygon-adapter`, `provider-registry`, `quote-client`, `types`, `yahoo-adapter` |

@@ -204,9 +204,10 @@ export async function evaluateSingleRule(
 
 export const ALERT_RULE_PAGE_SIZE = 100;
 
-export function fetchAlertRuleBatch(db: KanonDb, afterRuleId: string | null) {
+export function fetchAlertRuleBatch(db: KanonDb, afterRuleId: string | null, userId?: string) {
   const conds = [eq(alertRulesTable.enabled, true)];
   if (afterRuleId) conds.push(gt(alertRulesTable.id, afterRuleId));
+  if (userId) conds.push(eq(alertRulesTable.userId, userId));
   return db
     .select()
     .from(alertRulesTable)

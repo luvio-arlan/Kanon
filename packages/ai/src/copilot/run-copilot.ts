@@ -196,10 +196,12 @@ export async function runThesisCopilot<TAction extends CopilotAction>(params: {
   secSnapshot: SecSnapshot | null;
   sourceText?: string;
   byok?: ByokCredentials;
+  /** Skips hosted/BYOK models and answers with the grounded local engine (demo seeding). */
+  localOnly?: boolean;
   abortSignal?: AbortSignal;
 }): Promise<CopilotRunResult<TAction>> {
   const { action, thesis, secSnapshot, sourceText, byok, abortSignal } = params;
-  const model = resolveByokModel(byok);
+  const model = params.localOnly ? null : resolveByokModel(byok);
   const context = buildContextBrief(thesis, secSnapshot, sourceText);
 
   let fallbackReason: string | undefined;

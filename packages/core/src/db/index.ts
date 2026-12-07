@@ -1,3 +1,4 @@
+export { failCli, openCliDb } from "./cli/open-cli-db";
 export {
   type DbHealthStats,
   getKanonDb,
@@ -44,6 +45,11 @@ export {
   verifyUserCredentials,
 } from "./repositories/auth-store";
 export { listCopilotOutputs, upsertCopilotOutput } from "./repositories/copilot-store";
+export {
+  createDemoAccount,
+  DemoAccountExistsError,
+  seedDemoWorkspace,
+} from "./repositories/demo/demo-workspace";
 export {
   listDisciplineDecisionsForItems,
   recordDisciplineDecision,

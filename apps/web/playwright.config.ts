@@ -19,31 +19,28 @@ const METRICS_FILE = path.join(RUN_DIR, "mock-metrics.json");
 const MOCK_LOADER_URL = pathToFileURL(path.join(WEB_DIR, "e2e/support/mock-upstream.mjs")).href;
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
-const INVITE_FILE = path.join(RUN_DIR, "signup-invite.json");
-if (!fs.existsSync(INVITE_FILE)) {
-  const out = execFileSync(
-    "pnpm",
-    [
-      "--silent",
-      "--filter",
-      "@kanon/core",
-      "invite:create",
-      "--uses",
-      "100",
-      "--days",
-      "1",
-      "--json",
-    ],
-    {
-      cwd: path.resolve(WEB_DIR, "../.."),
-      env: { ...process.env, DATABASE_URL: "", DATABASE_URL_MIGRATE: "", KANON_DATA_DIR: DATA_DIR },
-      encoding: "utf8",
-    },
-  );
+
+/** Runs an operator CLI against the e2e PGlite before the server boots and stores its `--json` line. */
+function writeCliJsonOnce(file: string, pkg: string, args: string[]) {
+  if (fs.existsSync(file)) return;
+  const out = execFileSync("pnpm", ["--silent", "--filter", pkg, ...args, "--json"], {
+    cwd: path.resolve(WEB_DIR, "../.."),
+    env: { ...process.env, DATABASE_URL: "", DATABASE_URL_MIGRATE: "", KANON_DATA_DIR: DATA_DIR },
+    encoding: "utf8",
+  });
   const line = out.split("\n").find((l) => l.startsWith("{"));
-  if (!line) throw new Error(`invite:create printed no JSON: ${out}`);
-  fs.writeFileSync(INVITE_FILE, line, "utf8");
+  if (!line) throw new Error(`${args[0]} printed no JSON: ${out}`);
+  fs.writeFileSync(file, line, "utf8");
 }
+
+writeCliJsonOnce(path.join(RUN_DIR, "signup-invite.json"), "@kanon/core", [
+  "invite:create",
+  "--uses",
+  "100",
+  "--days",
+  "1",
+]);
+writeCliJsonOnce(path.join(RUN_DIR, "demo-account.json"), "@kanon/ai", ["demo:seed"]);
 if (!fs.existsSync(STATE_FILE)) {
   fs.writeFileSync(STATE_FILE, JSON.stringify({ quotes: {} }), "utf8");
 }

@@ -196,6 +196,8 @@ export async function* streamResearchAgent(
     revisions?: readonly ThesisRevision[];
     marketQuote?: MarketQuoteSnapshot | null;
     byok?: ByokCredentials;
+    /** Skips hosted/BYOK models and synthesizes with the deterministic local engine (demo seeding). */
+    localOnly?: boolean;
     onUsage?: ReportUsage;
     abortSignal?: AbortSignal;
   },
@@ -212,7 +214,7 @@ export async function* streamResearchAgent(
     yield { type: "trace_done", trace };
   }
   const outcome = yield* resolveSynthesisOutcome(
-    resolveByokModel(params.byok),
+    params.localOnly ? null : resolveByokModel(params.byok),
     params,
     traces,
     params.abortSignal,

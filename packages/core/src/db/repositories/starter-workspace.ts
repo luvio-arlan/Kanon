@@ -12,7 +12,7 @@ import { SEED_THESIS_RECORDS } from "../seeds/seed-theses";
 import type { SeedThesisRecord } from "../seeds/seed-types";
 import { appendHypothesisStatusEvent } from "./portfolio/hypothesis-events-store";
 
-function buildUserScopedId(userId: string, baseId: string): string {
+export function buildUserScopedId(userId: string, baseId: string): string {
   const suffix = userId.replace(/[^a-zA-Z0-9]/g, "").slice(-8) || "u";
   return `${baseId}-${suffix}`;
 }
@@ -79,8 +79,12 @@ function mapRecordChildren(
   };
 }
 
-function collectStarterChildren(userId: string, idMap: Map<string, string>) {
-  const mapped = SEED_THESIS_RECORDS.map((item) =>
+function collectStarterChildren(
+  userId: string,
+  idMap: Map<string, string>,
+  records: readonly SeedThesisRecord[],
+) {
+  const mapped = records.map((item) =>
     mapRecordChildren(
       userId,
       idMap.get(item.id) ?? buildUserScopedId(userId, item.id),
@@ -97,7 +101,12 @@ function collectStarterChildren(userId: string, idMap: Map<string, string>) {
   };
 }
 
-export async function provisionStarterWorkspaceForUser(tx: KanonDb, userId: string): Promise<void> {
+/** Provisions user-scoped copies of seed dossiers; a no-op once the user owns any thesis. */
+export async function provisionStarterWorkspaceForUser(
+  tx: KanonDb,
+  userId: string,
+  records: readonly SeedThesisRecord[] = SEED_THESIS_RECORDS,
+): Promise<void> {
   const existing = await tx
     .select({ id: thesesTable.id })
     .from(thesesTable)
@@ -105,13 +114,11 @@ export async function provisionStarterWorkspaceForUser(tx: KanonDb, userId: stri
     .limit(1);
   if (existing.length > 0) return;
 
-  const idMap = new Map(
-    SEED_THESIS_RECORDS.map((item) => [item.id, buildUserScopedId(userId, item.id)]),
-  );
-  const thesisRows = SEED_THESIS_RECORDS.map((item) =>
+  const idMap = new Map(records.map((item) => [item.id, buildUserScopedId(userId, item.id)]));
+  const thesisRows = records.map((item) =>
     buildThesisValues(userId, idMap.get(item.id) ?? buildUserScopedId(userId, item.id), item),
   );
-  const children = collectStarterChildren(userId, idMap);
+  const children = collectStarterChildren(userId, idMap, records);
 
   await tx.insert(thesesTable).values(thesisRows).onConflictDoNothing();
   await Promise.all([

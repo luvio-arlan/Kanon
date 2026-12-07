@@ -21,9 +21,7 @@ export async function resolve(specifier, context, nextResolve) {
   return nextResolve(specifier, context);
 }
 
-if (
-  import.meta.url ===
-  pathToFileURL(path.resolve(process.cwd(), "scripts/ts-resolve-loader.mjs")).href
-) {
+// Self-register only when preloaded via `--import` (core CLIs and `@kanon/ai` demo:seed).
+if (process.execArgv.some((arg) => arg.endsWith("ts-resolve-loader.mjs"))) {
   register(import.meta.url);
 }
