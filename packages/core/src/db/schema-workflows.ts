@@ -21,7 +21,11 @@ export type AlertRuleKind =
   | "kpi_breach"
   | "catalyst_due"
   | "pe_band_breach"
-  | "forecast_due";
+  | "forecast_due"
+  | "irr_ladder_entry"
+  | "kpi_falsified"
+  | "position_limit_breach"
+  | "review_overdue";
 export type InboxSeverity = "critical" | "warn" | "info";
 export type ForecastKind = "binary" | "scenario_3" | "quantile";
 export type LedgerAction = "deposit" | "withdraw" | "buy" | "sell" | "dividend";

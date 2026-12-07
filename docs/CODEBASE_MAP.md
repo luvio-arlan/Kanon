@@ -48,7 +48,7 @@
 
 ## 5. API Route Surface (`apps/web/src/app/api/**/route.ts`)
 
-Total: **55** API route handlers (`apps/web/src/app/api/**/route.ts`, shared helpers in `apps/web/src/app/api/_lib/`).
+Total: **56** API route handlers (`apps/web/src/app/api/**/route.ts`, shared helpers in `apps/web/src/app/api/_lib/`).
 
 | Domain | Endpoints & Methods |
 | :--- | :--- |
@@ -59,7 +59,7 @@ Total: **55** API route handlers (`apps/web/src/app/api/**/route.ts`, shared hel
 | `feedback` | `/api/feedback` (POST) |
 | `health` | `/api/health` (GET) |
 | `import` | `/api/import/thesis` (POST) |
-| `inbox` | `/api/inbox` (GET, POST, PATCH) |
+| `inbox` | `/api/inbox/decisions` (POST) · `/api/inbox` (GET, POST, PATCH) |
 | `internal` | `/api/internal/jobs/tick` (GET, POST) |
 | `market` | `/api/market/benchmarks` (GET) · `/api/market/bootstrap` (GET) · `/api/market/provider-test` (POST) · `/api/market/quotes` (GET) · `/api/market/refresh-prices` (POST) |
 | `mcp` | `/api/mcp/context` (GET) · `/api/mcp` (GET, POST) |
@@ -71,11 +71,11 @@ Total: **55** API route handlers (`apps/web/src/app/api/**/route.ts`, shared hel
 
 ## 6. Database Schema & RLS Matrix (`packages/core/src/db/`)
 
-Total: **63** Drizzle `pgTable` tables (**51** RLS-protected), **50** expand-only migrations (latest: `0050-feedback-notes`).
+Total: **64** Drizzle `pgTable` tables (**52** RLS-protected), **51** expand-only migrations (latest: `0051-discipline-decisions`).
 
 | Schema File | Tables (`[RLS]` = `enableRLS()`) |
 | :--- | :--- |
-| `packages/core/src/db/schema-decisions.ts` | `decision_snapshots` [RLS], `hypothesis_status_events` [RLS], `earnings_deltas` [RLS] |
+| `packages/core/src/db/schema-decisions.ts` | `decision_snapshots` [RLS], `hypothesis_status_events` [RLS], `earnings_deltas` [RLS], `discipline_decisions` [RLS] |
 | `packages/core/src/db/schema-enterprise.ts` | `mcp_proposals` [RLS], `organizations` [RLS], `memberships` [RLS], `org_invitations` [RLS], `ic_approvals` [RLS], `thesis_comments` [RLS], `audit_log` [RLS], `restricted_list` [RLS] |
 | `packages/core/src/db/schema-extensions.ts` | `glossary_terms`, `users` [RLS], `sessions` [RLS], `api_tokens` [RLS], `market_quotes_cache`, `rate_limit_buckets` [RLS], `sec_filing_documents_cache`, `user_sec_overrides` [RLS], `user_totp_factors` [RLS], `login_lockouts` [RLS], `signup_invites` [RLS], `sec_filings_cache` |
 | `packages/core/src/db/schema-intel.ts` | `filing_redlines` [RLS], `segment_reports` [RLS], `segment_lines` [RLS], `guidance_candidates` [RLS], `guidance_commitments` [RLS] |
@@ -91,6 +91,7 @@ Total: **63** Drizzle `pgTable` tables (**51** RLS-protected), **50** expand-onl
 | `(root)` | `packages/core/src/db/repositories/` | `archive-importer`, `auth-crypto`, `auth-store`, `copilot-store`, `discipline-mutations`, `review-and-agent-store`, `revision-queries`, `starter-workspace`, `thesis-canvas-bootstrap`, `thesis-mutations`, `thesis-queries`, `thesis-step-writers` |
 | `account` | `packages/core/src/db/repositories/account/` | `api-tokens-store`, `profile-and-sessions` |
 | `agent` | `packages/core/src/db/repositories/agent/` | `agent-apply-store` |
+| `discipline` | `packages/core/src/db/repositories/discipline/` | `discipline-alert-eval`, `discipline-decisions-store`, `discipline-tick-context` |
 | `enterprise` | `packages/core/src/db/repositories/enterprise/` | `audit-and-restricted-store`, `ic-and-compliance-store`, `ic-snapshot-hash`, `mcp-proposals-store`, `org-invitations-store`, `organizations-and-rls-store`, `thesis-comments-store` |
 | `intel` | `packages/core/src/db/repositories/intel/` | `guidance-candidates-store`, `guidance-drafts-store`, `guidance-resolver`, `guidance-store`, `intake-adopt-helpers`, `intake-store`, `redline-store`, `segment-store` |
 | `library` | `packages/core/src/db/repositories/library/` | `research-notes-store` |
@@ -111,6 +112,7 @@ Total: **63** Drizzle `pgTable` tables (**51** RLS-protected), **50** expand-onl
 | `attribution` | `packages/core/src/math/attribution/` | `beta-pit`, `decision-matrix`, `episodes`, `index`, `pit-judgment` |
 | `calibration` | `packages/core/src/math/calibration/` | `forecast-scoring`, `index`, `performance-attribution` |
 | `dcf` | `packages/core/src/math/dcf/` | `equity-bridge`, `fcff-dcf`, `index`, `live-model-engine`, `live-model-sector`, `reverse-dcf-cap`, `sec-model-base`, `wacc` |
+| `discipline` | `packages/core/src/math/discipline/` | `discipline-gate`, `index`, `irr-ladder-entry`, `kpi-falsified`, `position-limit`, `review-overdue` |
 | `forensics` | `packages/core/src/math/forensics/` | `altman`, `beneish`, `dupont`, `index`, `piotroski` |
 | `guidance` | `packages/core/src/math/guidance/` | `credibility`, `guidance-outcome`, `index`, `period-binding` |
 | `institutional` | `packages/core/src/math/institutional/` | `catalyst-radar`, `cognitive-calibration`, `index`, `peer-comps`, `portfolio-calibration`, `thesis-revision-diff`, `weekly-digest` |
@@ -127,6 +129,7 @@ Total: **63** Drizzle `pgTable` tables (**51** RLS-protected), **50** expand-onl
 | :--- | :--- | :--- |
 | `(root)` | `packages/core/src/contracts/` | `account-contracts`, `ai-contracts`, `api-contracts`, `auth-contracts`, `financial-concepts`, `i18n`, `market-contracts`, `portfolio-contracts`, `provenance`, `sec-filing-contracts`, `workflow-contracts`, `workflow-response-contracts` |
 | `analytics` | `packages/core/src/contracts/analytics/` | `attribution-contracts`, `ibkr-contracts`, `index`, `ledger-contracts`, `performance-contracts`, `rebalance-contracts`, `risk-contracts` |
+| `discipline` | `packages/core/src/contracts/discipline/` | `discipline-contracts`, `index` |
 | `earnings` | `packages/core/src/contracts/earnings/` | `earnings-delta-contracts`, `index` |
 | `intel` | `packages/core/src/contracts/intel/` | `guidance-contracts`, `index`, `intake-contracts`, `primitives`, `redline-contracts`, `segment-contracts` |
 | `model` | `packages/core/src/contracts/model/` | `model-contracts` |
@@ -176,6 +179,7 @@ Total: **63** Drizzle `pgTable` tables (**51** RLS-protected), **50** expand-onl
 | `scripts/verify-api-contracts-live-model.mjs` | Verification / utility script |
 | `scripts/verify-api-contracts-w2.mjs` | Verification / utility script |
 | `scripts/verify-api-contracts.mjs` | 54-route isolated API + SSR + Fail-Closed RLS (`KANON_RLS_ENFORCE_LOCAL=1`) verifier |
+| `scripts/verify-discipline-contracts.mjs` | Verification / utility script |
 | `scripts/verify-feedback-contracts.mjs` | Verification / utility script |
 | `scripts/verify-intake-contracts.mjs` | Verification / utility script |
 | `scripts/verify-manual-financials.mjs` | Verification / utility script |

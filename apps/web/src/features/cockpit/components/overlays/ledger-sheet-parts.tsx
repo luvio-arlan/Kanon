@@ -103,3 +103,33 @@ export function EmptyLedgerState({
     </div>
   );
 }
+
+export function CurrencyConfirmBar({
+  actions,
+}: {
+  actions: { busy: boolean; confirmCurrency: (mode: "as_base" | "infer_by_ticker") => void };
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-hairline bg-canvas/60 px-3 py-2 text-xs">
+      <span className="text-status-warn">账户币种待确认</span>
+      <div className="flex gap-1.5">
+        <Button
+          variant="outline"
+          size="xs"
+          loading={actions.busy}
+          onClick={() => actions.confirmCurrency("as_base")}
+        >
+          <span>按账户币种</span>
+        </Button>
+        <Button
+          variant="outline"
+          size="xs"
+          loading={actions.busy}
+          onClick={() => actions.confirmCurrency("infer_by_ticker")}
+        >
+          <span>按代码推断</span>
+        </Button>
+      </div>
+    </div>
+  );
+}

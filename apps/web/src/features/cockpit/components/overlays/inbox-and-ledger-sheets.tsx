@@ -1,6 +1,6 @@
 "use client";
 
-import type { CurrencyCode, PortfolioPerformanceResponse } from "@kanon/core";
+import type { CurrencyCode, LedgerPrefill, PortfolioPerformanceResponse } from "@kanon/core";
 import { Button, Sheet } from "@kanon/ui";
 import { IconPlus } from "@tabler/icons-react";
 import { useCallback, useEffect, useState } from "react";
@@ -18,8 +18,9 @@ import {
 } from "../../lib/inbox-ledger-api";
 import { ResearchInboxSheet } from "./inbox-sheet";
 import { LedgerPerformanceLine } from "./ledger-performance-line";
-import { EmptyLedgerState, LedgerPositionsList } from "./ledger-sheet-parts";
-import { type LedgerThesisRef, LedgerTxForm } from "./ledger-tx-form";
+import { CurrencyConfirmBar, EmptyLedgerState, LedgerPositionsList } from "./ledger-sheet-parts";
+import type { LedgerThesisRef } from "./ledger-tx-draft";
+import { LedgerTxForm } from "./ledger-tx-form";
 import { LedgerTxHistory } from "./ledger-tx-history";
 
 interface LedgerActions {
@@ -29,42 +30,18 @@ interface LedgerActions {
   confirmCurrency: (mode: "as_base" | "infer_by_ticker") => void;
 }
 
-function CurrencyConfirmBar({ actions }: { actions: LedgerActions }) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-hairline bg-canvas/60 px-3 py-2 text-xs">
-      <span className="text-status-warn">账户币种待确认</span>
-      <div className="flex gap-1.5">
-        <Button
-          variant="outline"
-          size="xs"
-          loading={actions.busy}
-          onClick={() => actions.confirmCurrency("as_base")}
-        >
-          <span>按账户币种</span>
-        </Button>
-        <Button
-          variant="outline"
-          size="xs"
-          loading={actions.busy}
-          onClick={() => actions.confirmCurrency("infer_by_ticker")}
-        >
-          <span>按代码推断</span>
-        </Button>
-      </div>
-    </div>
-  );
-}
-
 function LedgerTxPanel({
   active,
   theses,
   actions,
+  prefill,
 }: {
   active: LedgerAccountRow;
   theses: readonly LedgerThesisRef[];
   actions: LedgerActions;
+  prefill: LedgerPrefill | null;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(prefill !== null);
   const record = async (p: LedgerTxInput) => {
     const res = await actions.record(p);
     if (res.ok) setOpen(false);
@@ -84,6 +61,7 @@ function LedgerTxPanel({
           baseCurrency={active.baseCurrency}
           theses={theses}
           busy={actions.busy}
+          prefill={prefill}
           onSubmit={record}
         />
       ) : null}
@@ -96,11 +74,13 @@ function ActiveLedgerContent({
   perf,
   theses,
   actions,
+  prefill,
 }: {
   active: LedgerAccountRow;
   perf: PortfolioPerformanceResponse | null;
   theses: readonly LedgerThesisRef[];
   actions: LedgerActions;
+  prefill: LedgerPrefill | null;
 }) {
   const currency = active.baseCurrency;
   const positions = <LedgerPositionsList positions={active.positions} currency={currency} />;
@@ -120,7 +100,7 @@ function ActiveLedgerContent({
         cashBalance={active.cashBalance}
         baseCurrency={currency}
       />
-      <LedgerTxPanel active={active} theses={theses} actions={actions} />
+      <LedgerTxPanel active={active} theses={theses} actions={actions} prefill={prefill} />
       {positions}
       <LedgerTxHistory
         transactions={active.transactions}
@@ -188,10 +168,12 @@ function useLedgerActions(active: LedgerAccountRow | undefined, reload: () => vo
 function PortfolioLedgerSheet({
   open,
   theses,
+  prefill,
   onClose,
 }: {
   open: boolean;
   theses: readonly LedgerThesisRef[];
+  prefill: LedgerPrefill | null;
   onClose: () => void;
 }) {
   const { active, perf, reload } = useLedgerSheetData(open);
@@ -201,7 +183,14 @@ function PortfolioLedgerSheet({
       {!active ? (
         <EmptyLedgerState busy={actions.busy} onCreate={create} />
       ) : (
-        <ActiveLedgerContent active={active} perf={perf} theses={theses} actions={actions} />
+        <ActiveLedgerContent
+          key={prefill ? `${prefill.ticker}:${prefill.action}` : "manual"}
+          active={active}
+          perf={perf}
+          theses={theses}
+          actions={actions}
+          prefill={prefill}
+        />
       )}
     </Sheet>
   );
@@ -220,10 +209,26 @@ export function CockpitWorkflowSheets({
   onCloseInbox: () => void;
   onCloseLedger: () => void;
 }) {
+  const [prefill, setPrefill] = useState<LedgerPrefill | null>(null);
   return (
     <>
-      <ResearchInboxSheet open={inboxOpen} onClose={onCloseInbox} />
-      <PortfolioLedgerSheet open={ledgerOpen} theses={theses} onClose={onCloseLedger} />
+      <ResearchInboxSheet
+        open={inboxOpen}
+        onClose={onCloseInbox}
+        onExecuted={(next) => {
+          onCloseInbox();
+          setPrefill(next);
+        }}
+      />
+      <PortfolioLedgerSheet
+        open={ledgerOpen || prefill !== null}
+        theses={theses}
+        prefill={prefill}
+        onClose={() => {
+          setPrefill(null);
+          onCloseLedger();
+        }}
+      />
     </>
   );
 }

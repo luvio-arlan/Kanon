@@ -9,6 +9,7 @@ import {
   verifyWaveW2McpV3,
   verifyWaveW2PortfolioRoutes,
 } from "./verify-api-contracts-w2.mjs";
+import { verifyDisciplineContracts } from "./verify-discipline-contracts.mjs";
 import { verifyFeedbackContracts, verifyFeedbackExport } from "./verify-feedback-contracts.mjs";
 import { verifyIntakeContracts } from "./verify-intake-contracts.mjs";
 import { PRIVATE_FISCAL_YEAR, verifyPrivateManualFacts } from "./verify-manual-financials.mjs";
@@ -39,6 +40,7 @@ const KNOWN_ROUTES = [
   "feedback/route.ts",
   "health/route.ts",
   "import/thesis/route.ts",
+  "inbox/decisions/route.ts",
   "inbox/route.ts",
   "internal/jobs/tick/route.ts",
   "market/benchmarks/route.ts",
@@ -928,6 +930,7 @@ async function main() {
     await verifyHardenedEndpoints({ BASE, fetchJson }, createdId, nvdaId, cookieA, cookieB);
     await verifyIntakeContracts({ fetchJson, nvdaId, cookieA, cookieB });
     await verifyFeedbackContracts({ fetchJson, nvdaId, cookieA, cookieB });
+    await verifyDisciplineContracts({ fetchJson, nvdaId, cookieA, cookieB });
     await verifyAiExportImportAndMcp(createdId, nvdaId, cookieA, cookieB);
     await stopServer(server);
     verifyFeedbackExport({ root: ROOT, dataDir: tmpDir });

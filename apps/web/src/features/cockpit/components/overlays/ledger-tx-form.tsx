@@ -1,87 +1,21 @@
 "use client";
 
-import { inferCurrencyFromTicker } from "@kanon/core";
+import { inferCurrencyFromTicker, type LedgerPrefill } from "@kanon/core";
 import { Button, Input } from "@kanon/ui";
 import { useState } from "react";
 import { toast } from "sonner";
 import type { LedgerMutationResult, LedgerTxInput } from "../../lib/inbox-ledger-api";
-
-type LedgerAction = LedgerTxInput["action"];
-
-const ACTION_LABELS: ReadonlyArray<[LedgerAction, string]> = [
-  ["buy", "买入"],
-  ["sell", "卖出"],
-  ["dividend", "股息"],
-  ["deposit", "入金"],
-  ["withdraw", "出金"],
-];
-
-const CASH_ACTIONS = new Set<LedgerAction>(["deposit", "withdraw"]);
-const AMOUNT_ACTIONS = new Set<LedgerAction>(["deposit", "withdraw", "dividend"]);
-
-interface TxDraft {
-  action: LedgerAction;
-  ticker: string;
-  qty: string;
-  price: string;
-  fees: string;
-  fx: string;
-  tradeDate: string;
-}
-
-export interface LedgerThesisRef {
-  id: string;
-  ticker: string;
-}
-
-function todayDateInput(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function parseOptionalPositive(raw: string): number | undefined | null {
-  if (!raw.trim()) return undefined;
-  const n = Number(raw);
-  return Number.isFinite(n) && n > 0 ? n : null;
-}
-
-function validateDraftNumbers(
-  draft: TxDraft,
-): { qty: number; price: number; fees: number; fx: number | undefined } | string {
-  const qty = Number(draft.qty);
-  const price = AMOUNT_ACTIONS.has(draft.action) ? 1 : Number(draft.price);
-  const fees = draft.fees.trim() ? Number(draft.fees) : 0;
-  const fx = parseOptionalPositive(draft.fx);
-  if (!Number.isFinite(qty) || qty <= 0) return "请输入大于 0 的数量或金额";
-  if (!Number.isFinite(price) || price <= 0) return "请输入大于 0 的成交价";
-  if (!Number.isFinite(fees) || fees < 0) return "手续费不能为负数";
-  if (fx === null) return "汇率必须大于 0";
-  return { qty, price, fees, fx };
-}
-
-function buildPayload(
-  accountId: string,
-  draft: TxDraft,
-  thesisId: string | null,
-): { ok: true; payload: LedgerTxInput } | { ok: false; error: string } {
-  const nums = validateDraftNumbers(draft);
-  if (typeof nums === "string") return { ok: false, error: nums };
-  const ticker = CASH_ACTIONS.has(draft.action) ? "CASH" : draft.ticker.trim().toUpperCase();
-  if (!ticker) return { ok: false, error: "请输入标的代码" };
-  return {
-    ok: true,
-    payload: {
-      accountId,
-      ticker,
-      action: draft.action,
-      quantity: nums.qty,
-      price: nums.price,
-      fees: nums.fees,
-      tradeDate: draft.tradeDate || todayDateInput(),
-      thesisId: ticker === "CASH" ? null : thesisId,
-      ...(nums.fx !== undefined ? { fxToBase: nums.fx } : {}),
-    },
-  };
-}
+import {
+  ACTION_LABELS,
+  AMOUNT_ACTIONS,
+  buildPayload,
+  CASH_ACTIONS,
+  initialDraft,
+  type LedgerAction,
+  type LedgerThesisRef,
+  type TxDraft,
+  todayDateInput,
+} from "./ledger-tx-draft";
 
 function NumberField({
   value,
@@ -183,30 +117,24 @@ function ActionBar({
   );
 }
 
-const EMPTY_DRAFT: TxDraft = {
-  action: "buy",
-  ticker: "",
-  qty: "",
-  price: "",
-  fees: "",
-  fx: "",
-  tradeDate: "",
-};
+interface LedgerTxFormProps {
+  accountId: string;
+  baseCurrency: string;
+  theses: readonly LedgerThesisRef[];
+  busy: boolean;
+  prefill?: LedgerPrefill | null;
+  onSubmit: (p: LedgerTxInput) => Promise<LedgerMutationResult>;
+}
 
 export function LedgerTxForm({
   accountId,
   baseCurrency,
   theses,
   busy,
+  prefill,
   onSubmit,
-}: {
-  accountId: string;
-  baseCurrency: string;
-  theses: readonly LedgerThesisRef[];
-  busy: boolean;
-  onSubmit: (p: LedgerTxInput) => Promise<LedgerMutationResult>;
-}) {
-  const [draft, setDraft] = useState<TxDraft>({ ...EMPTY_DRAFT, tradeDate: todayDateInput() });
+}: LedgerTxFormProps) {
+  const [draft, setDraft] = useState<TxDraft>(() => initialDraft(prefill));
   const [pendingDeviation, setPendingDeviation] = useState<LedgerTxInput | null>(null);
   const linked = theses.find((t) => t.ticker.toUpperCase() === draft.ticker.trim().toUpperCase());
   const patch = (p: Partial<TxDraft>) => {

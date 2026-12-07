@@ -12,7 +12,7 @@
 ## 1. 每个工作包的执行规则
 
 - 开工前读 [AGENTS.md](../AGENTS.md) 和 [CODEBASE_MAP.md](CODEBASE_MAP.md)；完工后执行 AGENTS.md 第 4 节的完整交付循环（check → test → eval → build → test:api → test:e2e → 推送 → 部署 → 验证 `/api/health`）。
-- 新表：在 `packages/core/src/db/migrations/v5/` 追加 expand-only 迁移（下一个编号 `0051`），同步 Drizzle schema、RLS 策略与 `repository.test.ts` 反射校验。
+- 新表：在 `packages/core/src/db/migrations/v5/` 追加 expand-only 迁移（下一个编号 `0052`），同步 Drizzle schema、RLS 策略与 `repository.test.ts` 反射校验。
 - 新 API 路由：会被 `pnpm test:api` 动态盘点；README、AGENTS.md、PRD 中的路由数与表数要同步更新。
 - 合同放在 `packages/core/src/contracts/`，纯数学放在 `packages/core/src/math/`，客户端请求一律走 `kanonFetch`。
 - 一个 WP 一次提交（或一组相关提交），提交后直接推送 main。

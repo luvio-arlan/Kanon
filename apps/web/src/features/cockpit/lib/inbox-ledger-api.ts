@@ -1,11 +1,16 @@
 import {
+  type AlertRuleRowSchema,
   AlertRuleUpsertResponseSchema,
   CalendarRotateResponseSchema,
   type CurrencyCode,
+  type DisciplineDecisionRequest,
+  DisciplineDecisionResponseSchema,
   GenericOkResponseSchema,
+  type InboxItemRowSchema,
   InboxLoadResponseSchema,
   LedgerAccountCreateResponseSchema,
   LedgerAccountListResponseSchema,
+  type LedgerPrefill,
   LedgerTransactionCreateResponseSchema,
   type LedgerTransactionRow,
   type PortfolioPerformanceResponse,
@@ -14,23 +19,8 @@ import {
 import { z } from "zod";
 import { kanonFetch } from "@/shared/lib/kanon-fetch";
 
-export interface InboxItemRow {
-  id: string;
-  thesisId?: string | null;
-  severity: "critical" | "warn" | "info";
-  title: string;
-  body: string;
-  readAt: string | null;
-  createdAt: string;
-}
-
-export interface AlertRuleRow {
-  id: string;
-  thesisId?: string | null;
-  kind: "price_hurdle" | "pe_band_breach" | "forecast_due" | "form8k_redflag";
-  configJson?: Record<string, unknown>;
-  enabled: boolean;
-}
+export type InboxItemRow = z.infer<typeof InboxItemRowSchema>;
+export type AlertRuleRow = z.infer<typeof AlertRuleRowSchema>;
 
 export type LedgerAccountRow = z.infer<typeof LedgerAccountListResponseSchema>["accounts"][number];
 
@@ -62,6 +52,17 @@ export async function apiUpsertAlertRule(input: {
     body: { op: "upsert_rule", ...input },
   });
   return res.ok;
+}
+
+export async function apiRecordDisciplineDecision(
+  input: DisciplineDecisionRequest,
+): Promise<{ ok: true; prefill: LedgerPrefill | null } | { ok: false; error: string }> {
+  const res = await kanonFetch("/api/inbox/decisions", DisciplineDecisionResponseSchema, {
+    method: "POST",
+    body: input,
+    fallbackError: "决策记录失败",
+  });
+  return res.ok ? { ok: true, prefill: res.data.prefill } : { ok: false, error: res.error };
 }
 
 export async function apiRotateCalendarToken(): Promise<string | null> {

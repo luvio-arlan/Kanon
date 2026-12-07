@@ -1,6 +1,8 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -10,6 +12,7 @@ import {
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import type { DisciplineDecision } from "../contracts/discipline/discipline-contracts";
 import {
   EARNINGS_DELTA_FORMULA_VERSION,
   type EarningsComparisonItem,
@@ -137,5 +140,34 @@ export const earningsDeltasTable = pgTable(
       .where(sql`${table.signIdempotencyKey} IS NOT NULL`),
     index("idx_earnings_deltas_thesis_updated").on(table.thesisId, table.updatedAt.desc()),
     ...kanonThesisChildPolicies("earnings_deltas"),
+  ],
+).enableRLS();
+
+/** WP3 append-only answer to a discipline alert (0051); UPDATE / DELETE / TRUNCATE rejected by trigger. */
+export const disciplineDecisionsTable = pgTable(
+  "discipline_decisions",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    inboxItemId: text("inbox_item_id").notNull(),
+    ruleKind: text("rule_kind").notNull(),
+    thesisId: text("thesis_id"),
+    ticker: text("ticker"),
+    alertTitle: text("alert_title").notNull(),
+    decision: text("decision").$type<DisciplineDecision>().notNull(),
+    reason: text("reason").notNull().default(""),
+    priceAtDecision: doublePrecision("price_at_decision"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("idx_discipline_decisions_user_item").on(t.userId, t.inboxItemId),
+    index("idx_discipline_decisions_user_created").on(t.userId, t.createdAt),
+    check("discipline_decisions_decision_check", sql`${t.decision} IN ('executed', 'dismissed')`),
+    check(
+      "discipline_decisions_reason_check",
+      sql`char_length(${t.reason}) <= 500 AND (${t.decision} <> 'dismissed' OR char_length(btrim(${t.reason})) > 0)`,
+    ),
+    pgPolicy("kanon_rls_discipline_decisions_select", { for: "select", using: ownOrSys }),
+    pgPolicy("kanon_rls_discipline_decisions_insert", { for: "insert", withCheck: ownOrSys }),
   ],
 ).enableRLS();

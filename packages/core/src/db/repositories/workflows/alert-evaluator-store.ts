@@ -3,6 +3,7 @@ import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { todayIsoUtc } from "../../../contracts/workflow-contracts";
 import type { KanonDb } from "../../bootstrap";
 import { type AlertRuleKind, alertRulesTable } from "../../schema";
+import { createDisciplineTickCache } from "../discipline/discipline-tick-context";
 import {
   ALERT_RULE_PAGE_SIZE,
   type EvalTickCache,
@@ -58,6 +59,16 @@ async function evaluateAlertBatch(params: {
   return true;
 }
 
+function createEvalTickCache(): EvalTickCache {
+  return {
+    securityByTicker: new Map(),
+    priceByTicker: new Map(),
+    bandByTicker: new Map(),
+    thesisById: new Map(),
+    discipline: createDisciplineTickCache(),
+  };
+}
+
 /** Evaluates enabled alert rules in deterministic `id` order with per-ticker caching & time budget cursor. */
 export async function evaluateAlertRules(
   db: KanonDb,
@@ -68,12 +79,7 @@ export async function evaluateAlertRules(
   const now = opts.now ?? new Date();
   const day = now.toISOString().slice(0, 10) || todayIsoUtc();
   const startedAt = performance.now();
-  const cache: EvalTickCache = {
-    securityByTicker: new Map(),
-    priceByTicker: new Map(),
-    bandByTicker: new Map(),
-    thesisById: new Map(),
-  };
+  const cache = createEvalTickCache();
   const state = {
     evaluatedRules: 0,
     triggeredCount: 0,

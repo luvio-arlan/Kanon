@@ -1,19 +1,31 @@
 import { z } from "zod";
+import { DisciplineDecisionRowSchema } from "./discipline/discipline-contracts";
 
 export const InboxItemRowSchema = z.object({
   id: z.string(),
   thesisId: z.string().nullable().optional(),
+  kind: z.string(),
   severity: z.enum(["critical", "warn", "info"]),
   title: z.string(),
   body: z.string(),
   readAt: z.string().nullable(),
   createdAt: z.string(),
+  decision: DisciplineDecisionRowSchema.nullable().optional(),
 });
 
 export const AlertRuleRowSchema = z.object({
   id: z.string(),
   thesisId: z.string().nullable().optional(),
-  kind: z.enum(["price_hurdle", "pe_band_breach", "forecast_due", "form8k_redflag"]),
+  kind: z.enum([
+    "price_hurdle",
+    "pe_band_breach",
+    "forecast_due",
+    "form8k_redflag",
+    "irr_ladder_entry",
+    "kpi_falsified",
+    "position_limit_breach",
+    "review_overdue",
+  ]),
   configJson: z.record(z.string(), z.unknown()).optional(),
   enabled: z.boolean(),
 });

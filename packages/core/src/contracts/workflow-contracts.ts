@@ -113,6 +113,23 @@ export const AlertRuleUpsertSchema = z.discriminatedUnion("kind", [
     configJson: z.record(z.string(), z.unknown()).default({}),
     enabled: z.boolean().default(true),
   }),
+  z.object({
+    op: z.literal("upsert_rule"),
+    thesisId: z.string().trim().min(1).nullable().optional(),
+    kind: z.enum(["irr_ladder_entry", "kpi_falsified", "position_limit_breach"]),
+    configJson: z.object({}).strict().default({}),
+    enabled: z.boolean().default(true),
+  }),
+  z.object({
+    op: z.literal("upsert_rule"),
+    thesisId: z.string().trim().min(1).nullable().optional(),
+    kind: z.literal("review_overdue"),
+    configJson: z
+      .object({ graceDays: z.number().int().min(1, "宽限天数至少 1 天。").max(120).optional() })
+      .strict()
+      .default({}),
+    enabled: z.boolean().default(true),
+  }),
 ]);
 
 export const InboxPostRequestSchema = z.union([

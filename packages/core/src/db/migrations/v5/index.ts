@@ -5,6 +5,7 @@ import { KANON_WAVE_W3_RLS_CLOSURE_SQL } from "./0047-wave-w3-rls-closure";
 import { KANON_WAVE_W3_PERF_INDEXES_SQL } from "./0048-wave-w3-perf-indexes";
 import { KANON_SIGNUP_INVITES_SQL } from "./0049-signup-invites";
 import { KANON_FEEDBACK_NOTES_SQL } from "./0050-feedback-notes";
+import { KANON_DISCIPLINE_DECISIONS_SQL } from "./0051-discipline-decisions";
 
 export const KANON_V5_MIGRATIONS: ReadonlyArray<{
   id: string;
@@ -52,5 +53,11 @@ export const KANON_V5_MIGRATIONS: ReadonlyArray<{
     description:
       "WP2 expand-only feedback_notes friction log (route + context, open/fixed/wontfix) with user-owned RLS (51/51)",
     sql: KANON_FEEDBACK_NOTES_SQL,
+  },
+  {
+    id: "0051_discipline_decisions",
+    description:
+      "WP3 expand-only append-only discipline_decisions (executed / dismissed + reason) with user-owned select/insert RLS and UPDATE/DELETE/TRUNCATE guard (52/52)",
+    sql: KANON_DISCIPLINE_DECISIONS_SQL,
   },
 ];

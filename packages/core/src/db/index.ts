@@ -45,6 +45,10 @@ export {
 } from "./repositories/auth-store";
 export { listCopilotOutputs, upsertCopilotOutput } from "./repositories/copilot-store";
 export {
+  listDisciplineDecisionsForItems,
+  recordDisciplineDecision,
+} from "./repositories/discipline/discipline-decisions-store";
+export {
   addDisciplineEntry,
   deleteThesis,
   getSecSnapshot,

@@ -1,7 +1,8 @@
 "use client";
 
-import { Badge, Button, formatMoney, Sheet } from "@kanon/ui";
-import { IconBell, IconCalendar, IconCheck, IconChecks, IconDots } from "@tabler/icons-react";
+import type { LedgerPrefill } from "@kanon/core";
+import { Button, Sheet } from "@kanon/ui";
+import { IconCalendar, IconCheck, IconChecks, IconDots } from "@tabler/icons-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -13,6 +14,8 @@ import {
   apiUpsertAlertRule,
   type InboxItemRow,
 } from "../../lib/inbox-ledger-api";
+import { InboxDecisionActions } from "./inbox-decision-actions";
+import { AlertRulesStrip } from "./inbox-rules-strip";
 
 function severityRailClass(severity: InboxItemRow["severity"]): string {
   if (severity === "critical") return "border-l-2 border-l-status-fail";
@@ -23,9 +26,11 @@ function severityRailClass(severity: InboxItemRow["severity"]): string {
 function InboxItemList({
   items,
   onMarkRead,
+  onDecided,
 }: {
   items: readonly InboxItemRow[];
   onMarkRead: (id: string) => void;
+  onDecided: (prefill: LedgerPrefill | null) => void;
 }) {
   if (items.length === 0) {
     return (
@@ -43,7 +48,8 @@ function InboxItemList({
         >
           <div className="min-w-0 space-y-1">
             <div className="font-semibold text-ink-primary">{item.title}</div>
-            <p className="leading-relaxed text-ink-secondary">{item.body}</p>
+            <p className="whitespace-pre-line leading-relaxed text-ink-secondary">{item.body}</p>
+            <InboxDecisionActions item={item} onDecided={onDecided} />
           </div>
           {!item.readAt ? (
             <Button variant="ghost" size="sm" onClick={() => onMarkRead(item.id)}>
@@ -52,68 +58,6 @@ function InboxItemList({
           ) : null}
         </div>
       ))}
-    </div>
-  );
-}
-
-function formatRuleLabel(rule: AlertRuleRow): string {
-  if (rule.kind === "price_hurdle") {
-    const p = Number(rule.configJson?.targetPrice);
-    const dir = rule.configJson?.direction === "above" ? "≥" : "≤";
-    return Number.isFinite(p) && p > 0 ? `价格 ${dir} ${formatMoney(p, "USD")}` : "价格阈值";
-  }
-  if (rule.kind === "pe_band_breach") return "P/E 分位越界";
-  if (rule.kind === "form8k_redflag") return "8-K 重大公告";
-  return "预测到期结算";
-}
-
-function AlertRulesStrip({
-  rules,
-  onToggleRule,
-}: {
-  rules: readonly AlertRuleRow[];
-  onToggleRule: (rule: AlertRuleRow) => void;
-}) {
-  const forecastRule = rules.find((r) => r.kind === "forecast_due");
-  const activeCount = rules.filter((r) => r.enabled).length;
-  return (
-    <div className="space-y-2 rounded-control border border-hairline bg-canvas/40 px-3.5 py-2.5 text-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-ink-secondary">
-          <IconBell size={14} stroke={1.5} className="text-ink-muted" />
-          <span>监控规则</span>
-          <Badge variant="mono">{activeCount} 条生效</Badge>
-        </div>
-        {!forecastRule ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() =>
-              onToggleRule({ id: "", kind: "forecast_due", enabled: false, configJson: {} })
-            }
-          >
-            <span>开启预测到期</span>
-          </Button>
-        ) : null}
-      </div>
-      {rules.length > 0 ? (
-        <div className="divide-y divide-hairline border-t border-hairline pt-1.5">
-          {rules.map((r) => (
-            <div key={r.id} className="flex items-center justify-between gap-2 py-1.5">
-              <span className="truncate font-mono text-ink-secondary tabular-nums">
-                {formatRuleLabel(r)}
-              </span>
-              <button
-                type="button"
-                onClick={() => onToggleRule(r)}
-                className="cursor-pointer font-mono text-xs text-ink-muted hover:text-ink-primary"
-              >
-                {r.enabled ? "●" : "○"}
-              </button>
-            </div>
-          ))}
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -164,10 +108,9 @@ function InboxHeaderBar({
   );
 }
 
-export function ResearchInboxSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+function useInboxData(open: boolean) {
   const [items, setItems] = useState<InboxItemRow[]>([]);
   const [rules, setRules] = useState<AlertRuleRow[]>([]);
-  const [menuOpen, setMenuOpen] = useState(false);
   const reload = useCallback(() => {
     if (!open) return;
     void apiLoadInbox().then((d) => {
@@ -176,6 +119,30 @@ export function ResearchInboxSheet({ open, onClose }: { open: boolean; onClose: 
     });
   }, [open]);
   useEffect(() => reload(), [reload]);
+  const toggleRule = async (existing: AlertRuleRow) => {
+    const ok = await apiUpsertAlertRule({
+      thesisId: existing.thesisId ?? undefined,
+      kind: existing.kind,
+      enabled: !existing.enabled,
+      configJson: existing.configJson ?? {},
+    });
+    if (!ok) return void toast.error("更新规则失败");
+    reload();
+  };
+  return { items, rules, reload, toggleRule };
+}
+
+export function ResearchInboxSheet({
+  open,
+  onClose,
+  onExecuted,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onExecuted: (prefill: LedgerPrefill) => void;
+}) {
+  const { items, rules, reload, toggleRule } = useInboxData(open);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   async function copyRotatedCalendarUrl() {
     const token = await apiRotateCalendarToken();
@@ -183,18 +150,6 @@ export function ResearchInboxSheet({ open, onClose }: { open: boolean; onClose: 
     await navigator.clipboard.writeText(`${window.location.origin}/api/calendar/${token}.ics`);
     setMenuOpen(false);
     toast.success("已签发并复制新的 .ics 订阅地址");
-  }
-
-  async function toggleRule(existing: AlertRuleRow) {
-    const nextEnabled = !existing.enabled;
-    const ok = await apiUpsertAlertRule({
-      thesisId: existing.thesisId ?? undefined,
-      kind: existing.kind,
-      enabled: nextEnabled,
-      configJson: existing.configJson ?? {},
-    });
-    if (!ok) return void toast.error("更新规则失败");
-    reload();
   }
 
   return (
@@ -207,7 +162,11 @@ export function ResearchInboxSheet({ open, onClose }: { open: boolean; onClose: 
           onMarkAll={() => void apiMarkAllInboxRead().then(reload)}
           onRotateCal={() => void copyRotatedCalendarUrl()}
         />
-        <InboxItemList items={items} onMarkRead={(id) => void apiMarkInboxRead(id).then(reload)} />
+        <InboxItemList
+          items={items}
+          onMarkRead={(id) => void apiMarkInboxRead(id).then(reload)}
+          onDecided={(prefill) => (prefill ? onExecuted(prefill) : reload())}
+        />
         <AlertRulesStrip rules={rules} onToggleRule={(r) => void toggleRule(r)} />
       </div>
     </Sheet>

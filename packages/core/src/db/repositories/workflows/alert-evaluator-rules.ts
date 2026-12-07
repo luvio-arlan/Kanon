@@ -2,6 +2,8 @@ import { and, asc, eq, gt, isNull, lte } from "drizzle-orm";
 import type { ValuationBand } from "../../../schemas/v7-research-os";
 import type { KanonDb } from "../../bootstrap";
 import { alertRulesTable, forecastsTable, thesesTable } from "../../schema";
+import { evalDisciplineRule, isDisciplineRuleKind } from "../discipline/discipline-alert-eval";
+import type { DisciplineTickCache } from "../discipline/discipline-tick-context";
 import { assertThesisAccess } from "../thesis/thesis-access";
 import { getLatestPriceBar } from "../warehouse/price-bars-store";
 import { getSecurityByTicker, type SecurityRecord } from "../warehouse/securities-and-fx-store";
@@ -13,6 +15,7 @@ export interface EvalTickCache {
   priceByTicker: Map<string, number>;
   bandByTicker: Map<string, ValuationBand | null>;
   thesisById: Map<string, typeof thesesTable.$inferSelect | null>;
+  discipline: DisciplineTickCache;
 }
 
 async function updateRuleState(
@@ -41,7 +44,7 @@ async function resolveSecurityCached(db: KanonDb, ticker: string, cache: EvalTic
 
 async function resolveLatestPrice(
   db: KanonDb,
-  thesis: typeof thesesTable.$inferSelect,
+  thesis: { ticker: string; currentPrice: number },
   cache: EvalTickCache,
 ): Promise<number> {
   const key = thesis.ticker.trim().toUpperCase();
@@ -178,6 +181,12 @@ export async function evaluateSingleRule(
   cache: EvalTickCache,
 ): Promise<boolean> {
   if (rule.kind === "forecast_due") return evalForecastDueRule(db, rule, day, now);
+  if (isDisciplineRuleKind(rule.kind)) {
+    return evalDisciplineRule(db, rule, day, now, {
+      cache: cache.discipline,
+      resolvePrice: (thesis) => resolveLatestPrice(db, thesis, cache),
+    });
+  }
   if (!rule.thesisId) return false;
   if (!(await assertThesisAccess(db, rule.thesisId, rule.userId, "read"))) return false;
   const thesis = await loadThesisCached(db, rule.thesisId, cache);

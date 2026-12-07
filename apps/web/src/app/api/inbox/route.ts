@@ -5,6 +5,7 @@ import {
   issueCalendarToken,
   type KanonDb,
   listAlertRules,
+  listDisciplineDecisionsForItems,
   listInboxItems,
   markAllInboxItemsRead,
   markInboxItemRead,
@@ -21,14 +22,21 @@ export async function GET() {
   const startedAt = performance.now();
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
-  const [items, rules, calendarConfigured] = await auth.withDb((tx) =>
-    Promise.all([
-      listInboxItems(tx, auth.user.id),
+  const [items, rules, calendarConfigured, decisions] = await auth.withDb(async (tx) => {
+    const rows = await listInboxItems(tx, auth.user.id);
+    return Promise.all([
+      rows,
       listAlertRules(tx, auth.user.id),
       hasCalendarToken(tx, auth.user.id),
-    ]),
-  );
-  return jsonOk({ items, rules, calendarConfigured }, startedAt);
+      listDisciplineDecisionsForItems(
+        tx,
+        auth.user.id,
+        rows.map((r) => r.id),
+      ),
+    ]);
+  });
+  const withDecisions = items.map((i) => ({ ...i, decision: decisions.get(i.id) ?? null }));
+  return jsonOk({ items: withDecisions, rules, calendarConfigured }, startedAt);
 }
 
 async function handleUpsertRulePost(
