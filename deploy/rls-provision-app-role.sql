@@ -22,7 +22,11 @@ GRANT USAGE ON SCHEMA public TO kanon_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO kanon_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO kanon_app;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO kanon_app;
-REVOKE UPDATE, DELETE ON audit_log FROM kanon_app;
+-- audit_log is absent on an empty database (Docker first boot runs this before migrations);
+-- migration 0038 re-applies the same revoke once the table exists.
+SELECT 'REVOKE UPDATE, DELETE ON audit_log FROM kanon_app'
+WHERE to_regclass('public.audit_log') IS NOT NULL
+\gexec
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO kanon_app;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO kanon_app;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO kanon_app;

@@ -1,0 +1,16 @@
+**/node_modules
+**/.next
+**/.turbo
+**/*.tsbuildinfo
+**/coverage
+.git
+.data
+.env
+.env.*
+!.env.example
+**/.env.local
+.vercel
+marketing
+promo-video
+apps/web/playwright-report
+apps/web/test-results

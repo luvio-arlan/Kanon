@@ -1,6 +1,6 @@
 # KANON Production Infrastructure & Deployment Runbook
 
-> Single source of truth for humans and AI agents operating `kanon.hk` (marketing) and `app.kanon.hk` (Next.js 16 app). Never commit secrets, `.env.local`, `.vercel/`, or credentials to this public repository.
+> Single source of truth for humans and AI agents operating `kanon.hk` (marketing) and `app.kanon.hk` (Next.js 16 app). Never commit secrets, `.env.local`, `.vercel/`, or credentials to this public repository. Self-hosted Docker (`docker compose up`, no Vercel/Neon) is documented separately in [SELF_HOST.md](SELF_HOST.md).
 
 ## 1. Live Production Architecture (Active · Zero-ICP · Free Tier)
 

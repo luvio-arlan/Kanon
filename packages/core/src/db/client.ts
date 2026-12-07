@@ -5,6 +5,7 @@ import { sql } from "drizzle-orm";
 import { drizzle as drizzlePglite, PgliteDatabase } from "drizzle-orm/pglite";
 import { drizzle as drizzlePostgres } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
+import { isProductionDeployment } from "../runtime-env";
 import {
   areAllMigrationsApplied,
   isExternalDbBootstrapped,
@@ -158,7 +159,7 @@ function createPersistentState(): DbState {
     });
     return { db, initPromise, close: () => sqlClient.end({ timeout: 5 }) };
   }
-  if (process.env.VERCEL_ENV === "production") {
+  if (isProductionDeployment()) {
     throw new Error("DATABASE_URL is required in production.");
   }
 

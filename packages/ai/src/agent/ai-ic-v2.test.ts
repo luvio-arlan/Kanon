@@ -173,6 +173,14 @@ describe("AI IC 2.0: Hybrid Retrieval, Claim Grounding, Tools, Redline & Prompt-
         completionTokens: 10_000,
       }),
     ).toBe(0.021);
+    expect(resolveDefaultModelId("openai_compatible")).toBe("deepseek-chat");
+    expect(
+      estimateTokenCostUsd({
+        modelId: "qwen-plus",
+        promptTokens: 100_000,
+        completionTokens: 10_000,
+      }),
+    ).toBe(0.052);
   });
 
   it("W3.6 & W3.7: isolates prompt injections and detects 10-K redline edits + material weakness / going concern", () => {

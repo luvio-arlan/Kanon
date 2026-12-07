@@ -1,6 +1,7 @@
 import {
   HealthResponseSchema,
   isCredentialsMasterKeyConfigured,
+  isProductionDeployment,
   parseCronGraceHours,
 } from "@kanon/core";
 import {
@@ -34,7 +35,7 @@ function deriveHealthStatus(input: {
   const cronDegraded =
     input.cronState === "never_ran" || input.cronState === "overrun" || input.cronState === "stale";
   const storageDegraded = input.dbSizePct !== null && input.dbSizePct > 70;
-  const isProd = process.env.VERCEL_ENV === "production";
+  const isProd = isProductionDeployment();
   const rlsDegraded = isProd && (input.bypassRls || !input.rlsFailClosed);
   const dataStale = isProd && input.staleTickers > 0;
   return pendingStale || cronDegraded || storageDegraded || rlsDegraded || dataStale

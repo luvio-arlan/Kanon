@@ -69,7 +69,12 @@ async function applyMigrationBatch(sqlClient: postgres.Sql): Promise<number> {
 async function main() {
   const url = resolveMigrationUrl();
   const shouldSeed = process.argv.includes("--seed");
-  const sqlClient = postgres(url, { prepare: false, max: 1, connect_timeout: 15 });
+  const sqlClient = postgres(url, {
+    prepare: false,
+    max: 1,
+    connect_timeout: 15,
+    onnotice: () => {},
+  });
   try {
     const appliedCount = await applyMigrationBatch(sqlClient);
     if (shouldSeed) {

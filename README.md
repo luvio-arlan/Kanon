@@ -218,6 +218,8 @@ pnpm build
 
 如需连接生产级 PostgreSQL（如 Neon）或配置默认行情 / AI 模型密钥，可复制 [`.env.example`](./.env.example) 为 `.env.local` 并按需填入；外部数据库建表执行 `pnpm db:push`。部署拓扑与生产说明见 [`deploy/README.md`](./deploy/README.md)。
 
+自部署：`cp deploy/self-host.env.example .env` 填好密钥后 `docker compose up -d --build`，一条命令拉起 `postgres:16`、以库属主执行迁移并创建 `NOBYPASSRLS` 的 `kanon_app` 角色、再以该角色启动应用（`KANON_ENV=production`）；不依赖 Vercel 与 Neon。DeepSeek / 通义千问走 OpenAI 兼容接口，配置与在线评测结果见 [`deploy/SELF_HOST.md`](./deploy/SELF_HOST.md)。
+
 ---
 
 <div align="center">

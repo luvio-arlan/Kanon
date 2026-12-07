@@ -1,11 +1,21 @@
+import { fileURLToPath } from "node:url";
 import type { NextConfig } from "next";
 
+const buildSha = process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.KANON_BUILD_SHA ?? "";
+
 const nextConfig: NextConfig = {
+  // Self-hosted Docker image (Dockerfile sets KANON_STANDALONE=1); Vercel builds are unaffected.
+  ...(process.env.KANON_STANDALONE === "1"
+    ? {
+        output: "standalone" as const,
+        outputFileTracingRoot: fileURLToPath(new URL("../..", import.meta.url)),
+      }
+    : {}),
   transpilePackages: ["@kanon/ui", "@kanon/core", "@kanon/ai"],
   serverExternalPackages: ["@electric-sql/pglite", "postgres"],
   reactStrictMode: true,
   env: {
-    NEXT_PUBLIC_KANON_BUILD_ID: (process.env.VERCEL_GIT_COMMIT_SHA ?? "").slice(0, 8) || "local",
+    NEXT_PUBLIC_KANON_BUILD_ID: buildSha.slice(0, 8) || "local",
   },
   compress: true,
   poweredByHeader: false,

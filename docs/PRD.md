@@ -23,6 +23,7 @@
 - **仅限邀请注册**：`KANON_SIGNUP_MODE` 未设置时按 `invite` 处理（fail-closed）。注册须携带单次或限次邀请码（`signup_invites` 只存 SHA-256 哈希，过期、作废、用尽一律拒绝），邀请码在创建账号的同一事务内原子扣减；无邀请码返回 `403 INVITE_REQUIRED`。邀请由 `pnpm invite:create --uses --days --note` 生成，链接 `/register?invite=` 自动预填。
 - **摩擦日志（记一笔）**：命令面板「记一笔」或全局快捷键 `⌘⇧E` 打开单文本框面板，自动附带路由、标的 ID、所在步骤、构建号与视口尺寸，经 `POST /api/feedback`（CSRF、按用户限流、正文 4 KB 上限）写入 `feedback_notes`（open / fixed / wontfix，RLS 按用户隔离）。每周用 `pnpm feedback:export` 在系统上下文导出全部 open 条目，按路由分组生成 Markdown 供分诊。
 - **演示套件**：`pnpm demo:seed [--phone] [--password] [--json]` 创建普通成员演示账号（手机号已注册即失败，不覆盖），写入 MU / NVDA / TSM 三份五步完整档案，并补齐估值、一手资料与指引、文档核验、季度复盘、开放预测、零杠杆台账、纪律规则（仅对该账号评估一次）；IC Agent 记录、一页纸备忘录与反向质询由 `localOnly` 本地确定性引擎生成，不调用外部模型。演示脚本与能力证据见 `docs/demo/`。
+- **自部署（WP6）**：`docker compose up` 拉起 `postgres:16` → 库属主执行 expand-only 迁移 → 以 `NOBYPASSRLS` 的 `kanon_app` 启动应用；`KANON_ENV=production` 与 Vercel 生产同等强制主密钥、禁用开发密钥回退、RLS 健康从严。DeepSeek / 通义千问经 OpenAI 兼容网关接入，DeepSeek 通过 `pnpm eval:live`。见 `deploy/SELF_HOST.md`。
 
 ## 2. 核心投研闭环（v7.0）
 

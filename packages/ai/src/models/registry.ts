@@ -88,6 +88,50 @@ export const AI_MODEL_REGISTRY: readonly ModelPricingSpec[] = [
     inputUsdPer1M: 0.55,
     outputUsdPer1M: 2.19,
   },
+  // Qwen via DashScope OpenAI-compatible mode · Model Studio international list price, lowest
+  // input tier, non-thinking (checked 2026-12-07).
+  {
+    id: "qwen-plus",
+    provider: "openai_compatible",
+    tier: "fast",
+    inputUsdPer1M: 0.4,
+    outputUsdPer1M: 1.2,
+  },
+  {
+    id: "qwen-flash",
+    provider: "openai_compatible",
+    tier: "fast",
+    inputUsdPer1M: 0.05,
+    outputUsdPer1M: 0.4,
+  },
+  {
+    id: "qwen-max",
+    provider: "openai_compatible",
+    tier: "reasoning",
+    inputUsdPer1M: 1.6,
+    outputUsdPer1M: 6.4,
+  },
+  {
+    id: "qwen3.7-plus",
+    provider: "openai_compatible",
+    tier: "fast",
+    inputUsdPer1M: 0.4,
+    outputUsdPer1M: 1.6,
+  },
+  {
+    id: "qwen3.8-flash",
+    provider: "openai_compatible",
+    tier: "fast",
+    inputUsdPer1M: 0.15,
+    outputUsdPer1M: 0.47,
+  },
+  {
+    id: "qwen4-max",
+    provider: "openai_compatible",
+    tier: "reasoning",
+    inputUsdPer1M: 1.5,
+    outputUsdPer1M: 4.5,
+  },
 ];
 
 const LEGACY_MODEL_PRICING: Readonly<

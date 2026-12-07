@@ -50,18 +50,20 @@ describe("W7.4 RFC 6238 TOTP & AES-256-GCM Secret Envelope", () => {
     expect(decryptSecretEnvelope(cipher, { ...ctx, purpose: "totp" })).toBeNull();
     expect(decryptSecretEnvelope("corrupted", ctx)).toBeNull();
 
-    // Production fail-closed when KANON_CREDENTIALS_MASTER_KEY is unset
-    const prevEnv = process.env.VERCEL_ENV;
+    // Production fail-closed (hosted Vercel and self-hosted Docker) when the master key is unset
     const prevKey = process.env.KANON_CREDENTIALS_MASTER_KEY;
-    try {
-      process.env.VERCEL_ENV = "production";
-      delete process.env.KANON_CREDENTIALS_MASTER_KEY;
-      expect(() => encryptSecretEnvelope("secret", ctx)).toThrow(/KANON_CREDENTIALS_MASTER_KEY/);
-    } finally {
-      if (prevEnv === undefined) delete process.env.VERCEL_ENV;
-      else process.env.VERCEL_ENV = prevEnv;
-      if (prevKey === undefined) delete process.env.KANON_CREDENTIALS_MASTER_KEY;
-      else process.env.KANON_CREDENTIALS_MASTER_KEY = prevKey;
+    for (const envName of ["VERCEL_ENV", "KANON_ENV"] as const) {
+      const prevEnv = process.env[envName];
+      try {
+        process.env[envName] = "production";
+        delete process.env.KANON_CREDENTIALS_MASTER_KEY;
+        expect(() => encryptSecretEnvelope("secret", ctx)).toThrow(/KANON_CREDENTIALS_MASTER_KEY/);
+      } finally {
+        if (prevEnv === undefined) delete process.env[envName];
+        else process.env[envName] = prevEnv;
+        if (prevKey === undefined) delete process.env.KANON_CREDENTIALS_MASTER_KEY;
+        else process.env.KANON_CREDENTIALS_MASTER_KEY = prevKey;
+      }
     }
 
     const codes = generateRecoveryCodes(8);

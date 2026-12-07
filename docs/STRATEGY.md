@@ -61,8 +61,8 @@
 
 在有机构明确提出需求之前，只做两件低成本的准备：
 
-- **一键自部署**：Docker 打包，内置 Postgres，不依赖 Vercel 和 Neon。
-- **国产模型验证**：通过已有的 OpenAI 兼容网关，验证 DeepSeek、Qwen 的完整链路，包括 `pnpm eval:live`。
+- **一键自部署**（已完成 2026-12-07）：Docker 打包，内置 Postgres，不依赖 Vercel 和 Neon，见 [deploy/SELF_HOST.md](../deploy/SELF_HOST.md)。
+- **国产模型验证**：DeepSeek 已通过 `pnpm eval:live`（2026-12-07）；Qwen 走同一 OpenAI 兼容路径，价格已登记，有机构需要时再跑在线评测。
 
 A 股数据管线等到有具体机构提出需求时再做。
 

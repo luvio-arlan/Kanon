@@ -147,6 +147,7 @@ export {
   type TsrDecompositionResult,
 } from "./math/valuation-advanced";
 export * from "./math/valuation-scenarios";
+export { isProductionDeployment } from "./runtime-env";
 export {
   type Alignment,
   AlignmentSchema,

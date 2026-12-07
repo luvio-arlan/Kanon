@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { isProductionDeployment } from "../runtime-env";
 
 export type EnvelopePurpose = "totp" | "byok" | "generic";
 
@@ -25,7 +26,7 @@ export function isCredentialsMasterKeyConfigured(): boolean {
 function resolveMasterKeyMaterial(): string {
   const raw = process.env.KANON_CREDENTIALS_MASTER_KEY?.trim() ?? "";
   if (raw.length >= MIN_PROD_MASTER_KEY_LEN) return raw;
-  if (process.env.VERCEL_ENV === "production") {
+  if (isProductionDeployment()) {
     throw new Error("KANON_CREDENTIALS_MASTER_KEY must be configured (>= 16 chars) in production.");
   }
   return raw || LOCAL_DEV_MASTER_KEY;
@@ -56,7 +57,7 @@ function candidateLegacyKeys(): string[] {
   if (primary) keys.push(primary);
   const prev = process.env.KANON_CREDENTIALS_MASTER_KEY_PREV?.trim();
   if (prev && prev !== primary) keys.push(prev);
-  if (process.env.VERCEL_ENV !== "production" && !keys.includes(LOCAL_DEV_MASTER_KEY)) {
+  if (!isProductionDeployment() && !keys.includes(LOCAL_DEV_MASTER_KEY)) {
     keys.push(LOCAL_DEV_MASTER_KEY);
   }
   return keys;

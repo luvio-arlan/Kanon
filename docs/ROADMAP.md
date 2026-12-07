@@ -12,7 +12,7 @@
 ## 1. 每个工作包的执行规则
 
 - 开工前读 [AGENTS.md](../AGENTS.md) 和 [CODEBASE_MAP.md](CODEBASE_MAP.md)；完工后执行 AGENTS.md 第 4 节的完整交付循环（check → test → eval → build → test:api → test:e2e → 推送 → 部署 → 验证 `/api/health`）。
-- 新表：在 `packages/core/src/db/migrations/v5/` 追加 expand-only 迁移（下一个编号 `0052`），同步 Drizzle schema、RLS 策略与 `repository.test.ts` 反射校验。
+- 新表：在 `packages/core/src/db/migrations/v5/` 追加 expand-only 迁移（下一个编号 `0053`），同步 Drizzle schema、RLS 策略与 `repository.test.ts` 反射校验。
 - 新 API 路由：会被 `pnpm test:api` 动态盘点；README、AGENTS.md、PRD 中的路由数与表数要同步更新。
 - 合同放在 `packages/core/src/contracts/`，纯数学放在 `packages/core/src/math/`，客户端请求一律走 `kanonFetch`。
 - 一个 WP 一次提交（或一组相关提交），提交后直接推送 main。
@@ -29,7 +29,7 @@
 
 ## 3. 工作包
 
-### WP1 邀请制注册
+### WP1 邀请制注册（已交付 2026-12-06）
 
 - **现状**：`apps/web/src/app/api/auth/register/route.ts` 开放注册（+86 手机号）。`org_invitations` 只管组织邀请，不管注册。
 - **改动**：
@@ -44,7 +44,7 @@
   - 并发测试：一个单次邀请码同时发起两个注册，只有一个成功。
   - e2e 的注册路径改为使用测试邀请码，或在测试环境设置 `KANON_SIGNUP_MODE=open`。
 
-### WP2 摩擦日志（应用内反馈）
+### WP2 摩擦日志（应用内反馈，已交付 2026-12-06）
 
 - **目的**：创始人自用的摩擦记录和朋友试用的反馈，汇入同一个地方。
 - **改动**：
@@ -54,7 +54,7 @@
   - 脚本 `pnpm feedback:export`：在系统上下文下导出全部 open 状态的条目，生成 Markdown，供每周分诊使用。
 - **验收**：用户只能读写自己的反馈；导出脚本按路由分组，并附带上下文。
 
-### WP3 纪律提醒扩展（自用）
+### WP3 纪律提醒扩展（自用，已交付 2026-12-06）
 
 - **现状**：`alert_rules.kind` 已支持 `price_hurdle`、`pe_band_breach`、`forecast_due`、`form8k_redflag`，配有收件箱（`/api/inbox`）、日历订阅和定时任务（`/api/internal/jobs/tick`）。`kind` 是 text 列，确认没有 CHECK 约束后，新增类型不需要迁移。
 - **新增四类规则**：
@@ -115,7 +115,13 @@
 - **守卫**：新增一条 L1 静态守卫，回测配置的 schema 中禁止出现 `leverage`、`margin`、`short` 等字段。同时把「不提供杠杆策略回测执行」写入 PRD 非目标。
 - **数据授权**：Yahoo 仅限个人使用；Polygon 遵守所购套餐条款；不向第三方再分发原始价格数据。
 
-### WP6 自部署与国产模型
+### WP6 自部署与国产模型（已交付 2026-12-07）
+
+- **交付说明**：
+  - 生产姿态开关从 `VERCEL_ENV` 扩展为 `isProductionDeployment()`（`VERCEL_ENV=production` 或 `KANON_ENV=production`），自部署同样强制主密钥、禁用开发密钥回退、RLS 健康从严。
+  - Compose 三个服务：`db`（首次初始化创建 `kanon_app`）→ `migrate`（库属主 `db:migrate --seed`）→ `app`（`kanon_app` + `KANON_RUNTIME_MIGRATIONS=off`）；同一 `tools` 镜像执行 `invite:create`。
+  - 国产模型：DeepSeek 在线评测 4/4 通过；通义千问已登记价格与接入地址，按创始人决定暂不跑在线评测（同一 OpenAI 兼容路径）。
+  - 验收中发现：IC Agent 综合在 DeepSeek 上被 2400 输出 token 上限截断（实测需 3.6–4.1k），且降级原因一律误报为「超时」。上限提到 6144、提示词限制每字段 200 字，降级原因区分超时 / 超长 / 结构校验失败；修复后连续 3 次成功。
 
 - **自部署**：
   - `next.config` 在 `KANON_STANDALONE=1` 时输出 `standalone`，不影响 Vercel。
