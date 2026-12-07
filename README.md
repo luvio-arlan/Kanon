@@ -180,7 +180,7 @@ kanon/
 └── docs/                  # PRD 白皮书、架构蓝图与 README 样片
 ```
 
-- **五层自动化门禁（`pnpm check`）**：`Biome` 代码与认知复杂度检查 + `TypeScript` 跨包严格类型校验 + `Dependency Cruiser` 架构防腐蚀（含 G31 公开样本零 DB 守卫）+ `AST / Security / Editorial / Optical` 守卫 **G1–G46**（逐 Handler CSRF、递归扩展式迁移、审美与体量、数据完整性与入口零死导出、生产 RLS 姿态巡检、账本口径单一来源、零捏造回落、托管 AI 额度门禁、`docs/CODEBASE_MAP.md` 零漂移校验、租户隔离财务快照 G43、零 `price/22` 捏造 EPS G44、真实在线评测与 Agent 计量 G45、证据边界/IC 快照完整度/MCP 草稿安全默认 G46）+ `Knip` 零死代码检测
+- **五层自动化门禁（`pnpm check`）**：`Biome` 代码与认知复杂度检查 + `TypeScript` 跨包严格类型校验 + `Dependency Cruiser` 架构防腐蚀（含 G31 公开样本零 DB 守卫）+ `AST / Security / Editorial / Optical` 守卫 **G1–G52**（逐 Handler CSRF、递归扩展式迁移、审美与体量、数据完整性与入口零死导出、生产 RLS 姿态巡检、账本口径单一来源、零捏造回落、托管 AI 额度门禁、`docs/CODEBASE_MAP.md` 零漂移校验、租户隔离财务快照 G43、零 `price/22` 捏造 EPS G44、真实在线评测与 Agent 计量 G45、证据边界/IC 快照完整度/MCP 草稿安全默认 G46）+ `Knip` 零死代码检测
 - **确定性验证闭环（`pnpm test` / `pnpm eval` / `pnpm eval:live` / `pnpm test:api` / `pnpm test:e2e`）**：金融估值/活体模型 `.xlsx`/文档解析/财报变更单/IBKR Flex 导入/跨币种风控与调仓预演/TWR+FX 归因/2×2 决策归因黄金单测 + 28 例对抗检索评测与真实在线模型评测 + Drizzle 与 52 条扩展式迁移（`0001`–`0052`）1:1 动态列/索引/53 表全覆盖 RLS 反射校验 + 58 路由与 12 工具 MCP v3 HTTP / CSRF / OCC / `X-Request-Id` / Fail-Closed RLS 实测 + 16 组 Playwright 端到端黄金路径
 
 ---
