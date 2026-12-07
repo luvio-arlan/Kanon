@@ -6,6 +6,7 @@ import { KANON_WAVE_W3_PERF_INDEXES_SQL } from "./0048-wave-w3-perf-indexes";
 import { KANON_SIGNUP_INVITES_SQL } from "./0049-signup-invites";
 import { KANON_FEEDBACK_NOTES_SQL } from "./0050-feedback-notes";
 import { KANON_DISCIPLINE_DECISIONS_SQL } from "./0051-discipline-decisions";
+import { KANON_BACKTEST_RUNS_SQL } from "./0052-backtest-runs";
 
 export const KANON_V5_MIGRATIONS: ReadonlyArray<{
   id: string;
@@ -59,5 +60,11 @@ export const KANON_V5_MIGRATIONS: ReadonlyArray<{
     description:
       "WP3 expand-only append-only discipline_decisions (executed / dismissed + reason) with user-owned select/insert RLS and UPDATE/DELETE/TRUNCATE guard (52/52)",
     sql: KANON_DISCIPLINE_DECISIONS_SQL,
+  },
+  {
+    id: "0052_backtest_runs",
+    description:
+      "WP5 expand-only backtest_runs Strategy Lab history (config, result, per-trial Sharpe for experiment DSR) with user-owned RLS (53/53)",
+    sql: KANON_BACKTEST_RUNS_SQL,
   },
 ];

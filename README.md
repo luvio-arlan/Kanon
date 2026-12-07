@@ -181,7 +181,7 @@ kanon/
 ```
 
 - **五层自动化门禁（`pnpm check`）**：`Biome` 代码与认知复杂度检查 + `TypeScript` 跨包严格类型校验 + `Dependency Cruiser` 架构防腐蚀（含 G31 公开样本零 DB 守卫）+ `AST / Security / Editorial / Optical` 守卫 **G1–G46**（逐 Handler CSRF、递归扩展式迁移、审美与体量、数据完整性与入口零死导出、生产 RLS 姿态巡检、账本口径单一来源、零捏造回落、托管 AI 额度门禁、`docs/CODEBASE_MAP.md` 零漂移校验、租户隔离财务快照 G43、零 `price/22` 捏造 EPS G44、真实在线评测与 Agent 计量 G45、证据边界/IC 快照完整度/MCP 草稿安全默认 G46）+ `Knip` 零死代码检测
-- **确定性验证闭环（`pnpm test` / `pnpm eval` / `pnpm eval:live` / `pnpm test:api` / `pnpm test:e2e`）**：金融估值/活体模型 `.xlsx`/文档解析/财报变更单/IBKR Flex 导入/跨币种风控与调仓预演/TWR+FX 归因/2×2 决策归因黄金单测 + 28 例对抗检索评测与真实在线模型评测 + Drizzle 与 51 条扩展式迁移（`0001`–`0051`）1:1 动态列/索引/52 表全覆盖 RLS 反射校验 + 56 路由与 12 工具 MCP v3 HTTP / CSRF / OCC / `X-Request-Id` / Fail-Closed RLS 实测 + 15 组 Playwright 端到端黄金路径
+- **确定性验证闭环（`pnpm test` / `pnpm eval` / `pnpm eval:live` / `pnpm test:api` / `pnpm test:e2e`）**：金融估值/活体模型 `.xlsx`/文档解析/财报变更单/IBKR Flex 导入/跨币种风控与调仓预演/TWR+FX 归因/2×2 决策归因黄金单测 + 28 例对抗检索评测与真实在线模型评测 + Drizzle 与 52 条扩展式迁移（`0001`–`0052`）1:1 动态列/索引/53 表全覆盖 RLS 反射校验 + 58 路由与 12 工具 MCP v3 HTTP / CSRF / OCC / `X-Request-Id` / Fail-Closed RLS 实测 + 16 组 Playwright 端到端黄金路径
 
 ---
 
@@ -213,6 +213,8 @@ pnpm build
 演示：先停掉 `pnpm dev`，运行 `KANON_DATA_DIR="$PWD/.data/kanon-pg" pnpm demo:seed` 生成演示账号（三份五步完整的研究档案、估值、文档核验、IC Agent 记录、备忘录、季度复盘、零杠杆台账与纪律提醒，AI 记录全部来自本地确定性引擎），手机号与密码只打印一次；生产通过 `DATABASE_URL_MIGRATE` 执行。10 分钟演示脚本见 [`docs/demo/DEMO_SCRIPT.md`](docs/demo/DEMO_SCRIPT.md)，五项能力的代码与测试证据见 [`docs/demo/CASES.md`](docs/demo/CASES.md)。
 
 研究收件箱「开启纪律提醒」后，定时任务按事实推送四类纪律提醒（IRR 买点阶梯、KPI 证伪、单票仓位上限、季度复盘逾期，同一规则对同一标的每日至多一次）；每条提醒只能回答一次：「已执行」打开预填的台账表单（下单仍在券商完成），「忽略」须填理由，决策写入只增不改的 `discipline_decisions`。
+
+侧栏「策略实验室」（`/lab`）用共享日线仓库回测五类零杠杆策略（定投、价值平均、定期再平衡、时点一致估值区间、IRR 阶梯），计入佣金、滑点与分红；每次运行附带 5×5 参数邻域，诚实面板展示 Deflated Sharpe、PBO、walk-forward 与按实验组累计的试验次数；2× 杠杆只作为历史回撤与强平概率的警示镜像，配置中不存在任何杠杆或做空参数。
 
 如需连接生产级 PostgreSQL（如 Neon）或配置默认行情 / AI 模型密钥，可复制 [`.env.example`](./.env.example) 为 `.env.local` 并按需填入；外部数据库建表执行 `pnpm db:push`。部署拓扑与生产说明见 [`deploy/README.md`](./deploy/README.md)。
 

@@ -24,20 +24,20 @@ packages/
 
 > **Need exact file paths?** Read [docs/CODEBASE_MAP.md](docs/CODEBASE_MAP.md) (1 file, always synced with live repo via `pnpm map:update` / G42).
 
-| Looking for…                                                                 | Go straight to                                                                                                                                        |
-| :--------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Web pages (Cockpit, Canvas, Present, Auth, Sample)                           | `apps/web/src/app/{page,thesis/[id],thesis/[id]/present,(auth),sample/[slug]}/page.tsx`                                                               |
-| Frontend UI slices (Cockpit, Steps 1–5, Valuation, Ledger, Settings)         | `apps/web/src/features/{cockpit,thesis,research-steps,valuation,journal,portfolio,ai-settings,auth,glossary,thesis-present}/`                         |
-| Client fetch / autosave / dirty-guard primitives                             | `apps/web/src/shared/{lib/kanon-fetch.ts,hooks/use-thesis-step-draft.ts}`                                                                             |
-| API route handlers (56 routes) & auth/CSRF/RLS wrappers                      | `apps/web/src/app/api/<domain>/route.ts` · shared helpers in `apps/web/src/app/api/_lib/`                                                             |
-| Drizzle tables (52 RLS-protected) & expand-only migrations (`0001`–`0051`)   | `packages/core/src/db/schema*.ts` · `packages/core/src/db/migrations/{,v2,v3,v4,v5}/`                                                                 |
-| DB repositories & RLS policies/helpers                                       | `packages/core/src/db/repositories/{account,agent,discipline,enterprise,intel,library,market,ops,portfolio,sec,security,thesis,warehouse,workflows}/` |
-| Pure financial formulas (Live FCFF, TWR/IBKR, FX, Forensics, Guidance, Risk) | `packages/core/src/math/{attribution,calibration,dcf,discipline,forensics,guidance,institutional,performance,risk,valuation}/`                        |
-| Shared Zod API / AI / Analytics / Earnings / Intel / Model contracts         | `packages/core/src/contracts/` · `packages/core/src/schemas/`                                                                                         |
-| SEC EDGAR XBRL / 8-K press guidance / Document intake / FTS / IC Agent       | `packages/ai/src/{sec,guidance,intake,retrieval,agent,copilot,market}/`                                                                               |
-| Design tokens, HeroUI v3 wrappers & charts                                   | `packages/ui/src/{styles/tokens.css,components,charts,lib/motion.ts}`                                                                                 |
-| Mechanical quality guards (G1–G51) & API contract verifier                   | `scripts/{check-design-and-limits,garden-guards,api-security-guards,wave-guards*,verify-api-contracts}.mjs`                                           |
-| Production deploy, Neon `kanon_app` RLS role & break-glass SQL               | `deploy/{README.md,rls-provision-app-role.sql,rls-verify.sql,rls-break-glass.sql}`                                                                    |
+| Looking for…                                                                 | Go straight to                                                                                                                                            |
+| :--------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web pages (Cockpit, Canvas, Present, Lab, Auth, Sample)                      | `apps/web/src/app/{page,thesis/[id],thesis/[id]/present,lab,(auth),sample/[slug]}/page.tsx`                                                               |
+| Frontend UI slices (Cockpit, Steps 1–5, Valuation, Ledger, Lab, Settings)    | `apps/web/src/features/{cockpit,thesis,research-steps,valuation,journal,portfolio,strategy-lab,ai-settings,auth,glossary,thesis-present}/`                |
+| Client fetch / autosave / dirty-guard primitives                             | `apps/web/src/shared/{lib/kanon-fetch.ts,hooks/use-thesis-step-draft.ts}`                                                                                 |
+| API route handlers (58 routes) & auth/CSRF/RLS wrappers                      | `apps/web/src/app/api/<domain>/route.ts` · shared helpers in `apps/web/src/app/api/_lib/`                                                                 |
+| Drizzle tables (53 RLS-protected) & expand-only migrations (`0001`–`0052`)   | `packages/core/src/db/schema*.ts` · `packages/core/src/db/migrations/{,v2,v3,v4,v5}/`                                                                     |
+| DB repositories & RLS policies/helpers                                       | `packages/core/src/db/repositories/{account,agent,discipline,enterprise,intel,lab,library,market,ops,portfolio,sec,security,thesis,warehouse,workflows}/` |
+| Pure financial formulas (Live FCFF, TWR/IBKR, FX, Forensics, Backtest, Risk) | `packages/core/src/math/{attribution,backtest,calibration,dcf,discipline,forensics,guidance,institutional,performance,risk,valuation}/`                   |
+| Shared Zod API / AI / Analytics / Earnings / Intel / Model contracts         | `packages/core/src/contracts/` · `packages/core/src/schemas/`                                                                                             |
+| SEC EDGAR XBRL / 8-K press guidance / Document intake / FTS / IC Agent       | `packages/ai/src/{sec,guidance,intake,retrieval,agent,copilot,market}/`                                                                                   |
+| Design tokens, HeroUI v3 wrappers & charts                                   | `packages/ui/src/{styles/tokens.css,components,charts,lib/motion.ts}`                                                                                     |
+| Mechanical quality guards (G1–G52) & API contract verifier                   | `scripts/{check-design-and-limits,garden-guards,api-security-guards,wave-guards*,verify-api-contracts}.mjs`                                               |
+| Production deploy, Neon `kanon_app` RLS role & break-glass SQL               | `deploy/{README.md,rls-provision-app-role.sql,rls-verify.sql,rls-break-glass.sql}`                                                                        |
 
 ## 3. Single Source of Truth & Operational Conventions
 
@@ -50,14 +50,14 @@ packages/
 ## 4. Verification Gates & Auto-Delivery Protocol (Single Source of Truth)
 
 ```bash
-pnpm check        # Biome + tsc + depcruise + AST/Garden/Docs guards (G1–G51) + knip (zero-skip, zero-ratchet)
+pnpm check        # Biome + tsc + depcruise + AST/Garden/Docs guards (G1–G52) + knip (zero-skip, zero-ratchet)
 pnpm map:update   # Regenerate docs/CODEBASE_MAP.md (byte-for-byte verified by G42 in pnpm check)
 pnpm test         # Vitest: financial math goldens, dynamic DDL/RLS parity, zero-leverage & AI/API contracts
 pnpm eval         # 28-case adversarial Golden Eval (bilingual FTS + strict claim grounding + refusal)
 pnpm eval:live    # Real-model live Golden IC eval (fails fast without API key or on fallback/zero usage; G45)
 pnpm build        # Full Turborepo production build
-pnpm test:api     # Isolated 56-route API + SSR + Auth/MCP v3 (12 tools)/CSRF/RLS contract verification
-pnpm test:e2e     # 15-spec Playwright Golden Path under KANON_RLS_ENFORCE_LOCAL=1 fail-closed RLS
+pnpm test:api     # Isolated 58-route API + SSR + Auth/MCP v3 (12 tools)/CSRF/RLS contract verification
+pnpm test:e2e     # 16-spec Playwright Golden Path under KANON_RLS_ENFORCE_LOCAL=1 fail-closed RLS
 pnpm dev          # Local Next.js dev server (persistent PGlite when DATABASE_URL unset)
 pnpm db:migrate   # Run expand-only migrations via direct DATABASE_URL_MIGRATE (transactional lock; supports --seed)
 pnpm db:push      # Push Drizzle schema to an empty external PostgreSQL only (production uses expand-only KANON_MIGRATIONS)

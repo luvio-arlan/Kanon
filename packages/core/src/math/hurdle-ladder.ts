@@ -20,6 +20,11 @@ export interface HurdleLadderReport {
 
 const DEFAULT_HURDLES = [10, 15, 20, 25] as const;
 
+/** Highest price that still compounds to `target` at `hurdlePct` a year over `years`. */
+export function hurdleEntryPrice(target: number, hurdlePct: number, years: number): number {
+  return target / (1 + hurdlePct / 100) ** years;
+}
+
 export function calculateHurdleLadder(
   summary: ValuationScenarioSummary,
   hurdles: readonly number[] = DEFAULT_HURDLES,
@@ -29,7 +34,7 @@ export function calculateHurdleLadder(
   const years = Math.max(1, summary.horizonYears);
 
   const rungs: HurdleRung[] = hurdles.map((hurdlePct) => {
-    const entryPrice = roundTo(target / (1 + hurdlePct / 100) ** years, 2);
+    const entryPrice = roundTo(hurdleEntryPrice(target, hurdlePct, years), 2);
     const gapFromCurrentPct = roundTo(((entryPrice - price) / price) * 100, 1);
     return {
       hurdlePct,

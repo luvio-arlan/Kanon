@@ -26,7 +26,7 @@
 
 **做法**
 
-- 52 张业务表全部启用 Postgres RLS；每个请求在事务内绑定 `kanon.current_user_id`，系统任务必须声明审计理由（如 `auth_bootstrap`、`demo_seed`）。本地与 e2e 以非超级用户角色 fail-closed 运行。
+- 53 张业务表全部启用 Postgres RLS；每个请求在事务内绑定 `kanon.current_user_id`，系统任务必须声明审计理由（如 `auth_bootstrap`、`demo_seed`）。本地与 e2e 以非超级用户角色 fail-closed 运行。
 - 每个写接口逐 Handler 做同源 CSRF 校验（AST 门禁），并有持久化限流。
 - 组织 RBAC、IC 审批、合规限制名单（限制名单内的标的禁止买入）、只读观察员。
 - 邀请制注册：只存邀请码哈希，邀请在建号同一事务内原子扣减；纪律决策记录由触发器拒绝 UPDATE / DELETE / TRUNCATE，包括属主角色。
@@ -35,7 +35,7 @@
 **证据**
 
 - 代码：[`rls-policies.ts`](../../packages/core/src/db/repositories/security/rls-policies.ts) · [`tenant-context.ts`](../../packages/core/src/db/repositories/security/tenant-context.ts) · [`api-security-guards.mjs`](../../scripts/api-security-guards.mjs) · [`ic-and-compliance-store.ts`](../../packages/core/src/db/repositories/enterprise/ic-and-compliance-store.ts) · [`signup-invites-store.ts`](../../packages/core/src/db/repositories/security/signup-invites-store.ts) · [`rls-provision-app-role.sql`](../../deploy/rls-provision-app-role.sql)
-- 测试：[`rls-fail-closed.test.ts`](../../packages/core/src/db/repositories/security/rls-fail-closed.test.ts) · [`discipline-decisions.test.ts`](../../packages/core/src/db/repositories/discipline/discipline-decisions.test.ts) · [`repository.test.ts`](../../packages/core/src/db/repository.test.ts)（52/52 表 RLS 反射校验）· e2e [`08-org-invites-rbac`](../../apps/web/e2e/golden/08-org-invites-rbac.spec.ts) · [`10-viewer-readonly`](../../apps/web/e2e/golden/10-viewer-readonly.spec.ts)
+- 测试：[`rls-fail-closed.test.ts`](../../packages/core/src/db/repositories/security/rls-fail-closed.test.ts) · [`discipline-decisions.test.ts`](../../packages/core/src/db/repositories/discipline/discipline-decisions.test.ts) · [`repository.test.ts`](../../packages/core/src/db/repository.test.ts)（53/53 表 RLS 反射校验）· e2e [`08-org-invites-rbac`](../../apps/web/e2e/golden/08-org-invites-rbac.spec.ts) · [`10-viewer-readonly`](../../apps/web/e2e/golden/10-viewer-readonly.spec.ts)
 
 ## 3. 金融数据工程
 
@@ -75,7 +75,7 @@
 
 **做法**
 
-- 所有规则都变成会失败的门禁：G1–G51 AST 与仓库守卫（文件 ≤ 250 行、函数 ≤ 50 行、嵌套 ≤ 3、单目录 ≤ 12 文件、逐 Handler CSRF、客户端禁止运行时导入 `@kanon/ai` 等），每条守卫都有负样本测试证明它真的会拦。
+- 所有规则都变成会失败的门禁：G1–G52 AST 与仓库守卫（文件 ≤ 250 行、函数 ≤ 50 行、嵌套 ≤ 3、单目录 ≤ 12 文件、逐 Handler CSRF、客户端禁止运行时导入 `@kanon/ai` 等），每条守卫都有负样本测试证明它真的会拦。
 - 数据库只做扩展式迁移，并与每个 Drizzle 表 1:1 反射校验；代码库索引 `CODEBASE_MAP.md` 自动生成并逐字节校验（G42）。
 - 重复两次以上的 bug 升级为 L1–L3 守卫，记入事后复盘。
 - 每次交付走同一条循环：check → test → eval → build → test:api → test:e2e → 推送 → 部署 → 线上健康检查。WP4 的验收本身就是一条 e2e：干净数据库上 `pnpm demo:seed` 后，按演示脚本走完主线不出现空态。

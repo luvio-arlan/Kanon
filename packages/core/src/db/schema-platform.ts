@@ -20,7 +20,9 @@ import type {
   IntakeSourceKind,
   IntakeUnit,
 } from "../contracts/intel";
+import type { BacktestConfig, BacktestStrategyKind } from "../contracts/lab";
 import type { FeedbackContext, FeedbackNoteStatus } from "../contracts/ops/feedback-contracts";
+import type { StrategyLabResult } from "../math/backtest";
 import {
   kanonSystemOnlyPolicy,
   kanonThesisChildPolicies,
@@ -159,5 +161,33 @@ export const feedbackNotesTable = pgTable(
     check("feedback_notes_status_check", sql`${t.status} IN ('open', 'fixed', 'wontfix')`),
     check("feedback_notes_body_check", sql`octet_length(${t.body}) BETWEEN 1 AND 4096`),
     ...kanonUserOwnedPolicies("feedback_notes"),
+  ],
+).enableRLS();
+
+/** WP5 Strategy Lab history; prices come from the shared `price_bars_daily` warehouse. */
+export const backtestRunsTable = pgTable(
+  "backtest_runs",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    experimentId: text("experiment_id").notNull(),
+    ticker: text("ticker").notNull(),
+    strategyKind: text("strategy_kind").$type<BacktestStrategyKind>().notNull(),
+    configJson: jsonb("config_json").$type<BacktestConfig>().notNull(),
+    resultJson: jsonb("result_json").$type<StrategyLabResult>().notNull(),
+    trialCount: integer("trial_count").notNull().default(0),
+    trialSharpes: jsonb("trial_sharpes").$type<number[]>().notNull().default([]),
+    priceSource: text("price_source").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_backtest_runs_user_created").on(t.userId, t.createdAt),
+    index("idx_backtest_runs_user_experiment").on(t.userId, t.experimentId, t.createdAt),
+    check("backtest_runs_trial_count_check", sql`${t.trialCount} >= 0`),
+    check(
+      "backtest_runs_strategy_kind_check",
+      sql`${t.strategyKind} IN ('dca', 'value_averaging', 'periodic_rebalance', 'valuation_band', 'thesis_rule')`,
+    ),
+    ...kanonUserOwnedPolicies("backtest_runs"),
   ],
 ).enableRLS();

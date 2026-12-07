@@ -12,6 +12,7 @@ import {
 import { verifyDisciplineContracts } from "./verify-discipline-contracts.mjs";
 import { verifyFeedbackContracts, verifyFeedbackExport } from "./verify-feedback-contracts.mjs";
 import { verifyIntakeContracts } from "./verify-intake-contracts.mjs";
+import { seedLabFixture, verifyLabContracts } from "./verify-lab-contracts.mjs";
 import { PRIVATE_FISCAL_YEAR, verifyPrivateManualFacts } from "./verify-manual-financials.mjs";
 
 const ROOT = process.cwd();
@@ -43,6 +44,8 @@ const KNOWN_ROUTES = [
   "inbox/decisions/route.ts",
   "inbox/route.ts",
   "internal/jobs/tick/route.ts",
+  "lab/backtests/[id]/route.ts",
+  "lab/backtests/route.ts",
   "market/benchmarks/route.ts",
   "market/bootstrap/route.ts",
   "market/provider-test/route.ts",
@@ -873,6 +876,7 @@ async function main() {
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "kanon-api-verify-"));
   const invites = { teamCode: mintInvite(tmpDir, 2), raceCode: mintInvite(tmpDir, 1) };
+  await seedLabFixture(ROOT, tmpDir);
   const server = spawn("pnpm", ["--filter", "@kanon/web", "start"], {
     cwd: ROOT,
     env: {
@@ -931,6 +935,7 @@ async function main() {
     await verifyIntakeContracts({ fetchJson, nvdaId, cookieA, cookieB });
     await verifyFeedbackContracts({ fetchJson, nvdaId, cookieA, cookieB });
     await verifyDisciplineContracts({ fetchJson, nvdaId, cookieA, cookieB });
+    await verifyLabContracts({ fetchJson, cookieA, cookieB });
     await verifyAiExportImportAndMcp(createdId, nvdaId, cookieA, cookieB);
     await stopServer(server);
     verifyFeedbackExport({ root: ROOT, dataDir: tmpDir });

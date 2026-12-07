@@ -423,3 +423,9 @@
 - **Mistake**: 演示依赖临场手工造数，五步画布、文档核验、备忘录与预测账本在新账号上全是空态；若用手写 JSON 冒充 IC Agent 输出，演示的就不是产品本身。另外两处陷阱：`evaluateAlertRules` 的 `triggeredCount` 按规则计数（一条全局规则命中两个标的只记 1），以及 `@kanon/core` 含参数属性，`--experimental-strip-types` 无法加载。
 - **Correct Pattern**: 播种复用产品自身路径：`provisionStarterWorkspaceForUser` 接受档案列表、台账走 `recordPortfolioTransaction`、复盘走 `createQuarterlyReview`、预测只建未来到期的开放预测；IC Agent、备忘录、反向质询由 `streamResearchAgent` / `runThesisCopilot` 的 `localOnly` 本地确定性引擎生成，文档核验走真实 `extractVerifiableDocumentIntake`。纪律规则评估通过 `evaluateAlertRules({ userId })` 只作用于演示账号，绝不触碰其他租户；提醒数以收件箱实际条目计。CLI 位于 `@kanon/ai`，用 `--experimental-transform-types`，共享 core 的 `openCliDb`。
 - **Why / Gate**: `seed-demo.test.ts`（强制 RLS 的内存库：成员可登录、重复手机号拒绝、三份 5/5、每份 IC / 备忘录 / 反向质询均为 `grounded-local` 且无降级原因（环境中放置托管密钥）、文档候选 / 纪要 / 复盘 / 开放预测、零杠杆持仓、提醒数 = 收件箱条目且无买卖措辞、他人租户不可见）与 `pnpm test:e2e` `13-demo-walkthrough.spec.ts`（配置在启动前对 e2e 库运行 `demo:seed --json`，按演示脚本走完主线并断言无空态）。
+
+### [2026-12-07] WP5 · 策略法证实验室（`0052` · 53 表 RLS · 58 路由 · G52）
+
+- **Mistake**: 三处陷阱。① API 合同夹具用的 `LABFX` 恰好是 Yahoo 真实代码，「无行情」探针（2015 窗口）每次都触发实时同步，覆盖了夹具（`'yahoo' !== 'fixture'`）。② 零波动参数变体的 Sharpe 为 `null`，被静默丢弃后试验次数少计（20 → 18），DSR 的 N 被低估。③ 单一随机种子下纯噪声策略族的 PBO 可低至 0.14，用单次结果断言「噪声 PBO 偏高」会随机失败。
+- **Correct Pattern**: 回测只在仓库缺失、覆盖不足 240 根或最新 bar 超过 7 天时才同步，否则只读 `price_bars_daily`，绝不合成价格；夹具序列截止当天。每个跑过的参数组合都计为一次试验，无法定义 Sharpe 时记 0，`experimentTrials` 按实验组累计。噪声 PBO 用 12 个种子的均值判定（≈0.46），技能型策略族 < 0.05。杠杆、融资、保证金与做空在配置 schema 中不存在，2× 仅作为只读镜像。
+- **Why / Gate**: G52 `checkG52BacktestConfigNoLeverage`（扫描 `backtest-config-contracts.ts` 的 AST 键与字面量，附负样本 `wave-guards-lab.test.mjs`）；`honesty.test.ts`（DSR 复现 Bailey & López de Prado 算例、噪声 / 技能 PBO、无前视）；`backtest.test.ts`（定投手算、拆股不变性、分红再投、随机权重零杠杆、schema 拒绝杠杆字段）；`backtest-runs.test.ts`（强制 RLS：PIT 快照、试验累计、跨租户不可见）；`verify-lab-contracts.mjs`（400 / 422 / 201 / 404 合同）；e2e `14-strategy-lab.spec.ts`。

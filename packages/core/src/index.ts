@@ -36,6 +36,7 @@ export type {
 } from "./contracts/financial-concepts";
 export type { KanonLocale, KanonMessageKey } from "./contracts/i18n";
 export * from "./contracts/intel";
+export * from "./contracts/lab";
 export * from "./contracts/market-contracts";
 export * from "./contracts/model/model-contracts";
 export * from "./contracts/ops";
@@ -58,6 +59,7 @@ export {
 } from "./export/formatters";
 export { buildLiveModelXlsx } from "./export/xlsx/xlsx-model-workbook";
 export * from "./math/attribution";
+export * from "./math/backtest";
 export * from "./math/calibration";
 export * from "./math/dcf";
 export * from "./math/forensics";
@@ -66,6 +68,7 @@ export {
   calculateHurdleLadder,
   type HurdleLadderReport,
   type HurdleRung,
+  hurdleEntryPrice,
 } from "./math/hurdle-ladder";
 export {
   calculateImpliedExpectations,

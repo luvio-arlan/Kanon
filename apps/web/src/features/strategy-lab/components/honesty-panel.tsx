@@ -1,0 +1,103 @@
+"use client";
+
+import type { BacktestRun } from "@kanon/core";
+import { Card, HeatGrid, type HeatGridCell, type HeatGridCoord } from "@kanon/ui";
+import { useState } from "react";
+import { AXIS_LABELS } from "../lib/lab-defaults";
+
+type Honesty = BacktestRun["result"]["honesty"];
+type Heatmap = Honesty["sensitivity"];
+
+const fmt = (v: number | null | undefined, digits = 2) =>
+  v === null || v === undefined ? "—" : v.toFixed(digits);
+
+function HonestyFact(p: { label: string; value: string; tone?: "pass" | "fail" }) {
+  const tone =
+    p.tone === "fail"
+      ? "text-status-fail"
+      : p.tone === "pass"
+        ? "text-status-pass"
+        : "text-ink-primary";
+  return (
+    <div className="space-y-1">
+      <div className="text-xs text-ink-muted">{p.label}</div>
+      <div className={`font-mono text-xl font-semibold tabular-nums ${tone}`}>{p.value}</div>
+    </div>
+  );
+}
+
+function sharpeTone(v: number | null): HeatGridCell["tone"] {
+  if (v === null) return "neutral";
+  if (v >= 0.5) return "pass";
+  return v < 0 ? "fail" : "neutral";
+}
+
+function SensitivityHeat(p: {
+  heat: Heatmap;
+  hovered: HeatGridCoord | null;
+  onHover: (c: HeatGridCoord | null) => void;
+}) {
+  const { heat } = p;
+  const rowLabel = AXIS_LABELS[heat.rowKey] ?? heat.rowKey;
+  const colLabel = AXIS_LABELS[heat.colKey] ?? heat.colKey;
+  const cells = heat.sharpe.map((row, r) =>
+    row.map((sharpe, c): HeatGridCell | null =>
+      sharpe === null && heat.cagrPct[r]?.[c] === null
+        ? null
+        : {
+            key: `${r}-${c}`,
+            tone: sharpeTone(sharpe),
+            primary: fmt(sharpe),
+            secondary:
+              heat.cagrPct[r]?.[c] === null ? undefined : `${fmt(heat.cagrPct[r]?.[c], 1)}%`,
+          },
+    ),
+  );
+  return (
+    <HeatGrid
+      corner={`${rowLabel} \\ ${colLabel}`}
+      rowLabels={heat.rows.map(String)}
+      colLabels={heat.cols.map(String)}
+      cells={cells}
+      center={{ r: heat.center[0], c: heat.center[1] }}
+      hovered={p.hovered}
+      onHover={p.onHover}
+    />
+  );
+}
+
+export function HonestyPanel({ run }: { run: BacktestRun }) {
+  const h = run.result.honesty;
+  const dsr = h.deflated?.deflatedSharpe ?? null;
+  const pbo = h.pbo?.pbo ?? null;
+  const mirror = run.result.leverageMirror;
+  const [hovered, setHovered] = useState<HeatGridCoord | null>(null);
+  return (
+    <Card className="space-y-6 p-5" onMouseLeave={() => setHovered(null)}>
+      <h3 className="text-[15px] font-semibold text-ink-primary">诚实面板</h3>
+      <div className="grid grid-cols-2 gap-5 md:grid-cols-4">
+        <HonestyFact
+          label="Deflated Sharpe"
+          value={dsr === null ? "—" : `${(dsr * 100).toFixed(0)}%`}
+          tone={dsr === null ? undefined : dsr >= 0.95 ? "pass" : "fail"}
+        />
+        <HonestyFact
+          label="PBO"
+          value={pbo === null ? "—" : `${(pbo * 100).toFixed(0)}%`}
+          tone={pbo === null ? undefined : pbo <= 0.2 ? "pass" : "fail"}
+        />
+        <HonestyFact label="试验次数" value={String(h.experimentTrials)} />
+        <HonestyFact
+          label="样本外 Sharpe"
+          value={`${fmt(h.walkForward?.outOfSampleSharpe)} / ${fmt(h.walkForward?.inSampleSharpe)}`}
+        />
+      </div>
+      <SensitivityHeat heat={h.sensitivity} hovered={hovered} onHover={setHovered} />
+      <p className="border-t border-hairline pt-4 font-mono text-xs text-status-fail tabular-nums">
+        {mirror.leverage}× 杠杆镜像 · 最大回撤 {mirror.maxDrawdownPct.toFixed(1)}% ·{" "}
+        {mirror.horizonDays} 日内强平概率 {mirror.marginCallProbabilityPct.toFixed(1)}%
+        {mirror.wipedOut ? " · 曾归零" : ""}
+      </p>
+    </Card>
+  );
+}

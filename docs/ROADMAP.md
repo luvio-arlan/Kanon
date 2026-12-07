@@ -78,7 +78,7 @@
   - `docs/demo/CASES.md`：五项能力各一页，分别是幻觉控制、合规权限、金融数据工程、量化素养、工程纪律。每页写问题、做法，以及可以点开的代码和测试证据链接。
 - **验收**：在干净的数据库上运行 `pnpm demo:seed` 后，可以完整走完演示脚本，不出现空态或报错。
 
-### WP5 策略法证实验室
+### WP5 策略法证实验室（已交付 2026-12-07）
 
 - **现状**：
   - 日线数据 `packages/ai/src/market/daily-bars.ts`（Yahoo / Polygon，含拆股和分红）。
@@ -105,7 +105,7 @@
     - 对纯噪声策略族，PBO 显著偏高。
     - 无前视属性测试：基本面在申报日 `filed` 之前不可见。
 - **5b 数据与 API**：
-  - 新表 `price_bars_cache`（按 ticker 和日期缓存，记录数据来源）。
+  - ~~新表 `price_bars_cache`~~：改为复用已有共享仓库 `price_bars_daily`（拆股调整收盘价 + `corporate_actions` 分红），每次运行在 `backtest_runs.price_source` 记录数据来源。
   - 新表 `backtest_runs`：配置、实验组 ID、指标，RLS 按用户隔离。
   - 新路由 `POST /api/lab/backtests`（运行并保存）、`GET /api/lab/backtests/[id]`。
   - 合同放在 `contracts/backtest-contracts.ts`。

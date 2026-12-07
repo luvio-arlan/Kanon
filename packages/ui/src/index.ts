@@ -1,4 +1,8 @@
 export {
+  EquityCurveChart,
+  type EquityCurvePoint,
+} from "./charts/equity-curve-chart";
+export {
   type SecChartDatum,
   SecFinancialChart,
   type SecFinancialChartProps,
@@ -21,6 +25,12 @@ export {
   type AgentThinkingVariant,
 } from "./components/agent/agent-thinking";
 export { ComposerLoader, type ComposerLoaderProps } from "./components/agent/composer-loader";
+export {
+  HeatGrid,
+  type HeatGridCell,
+  type HeatGridCoord,
+  type HeatTone,
+} from "./components/data-display/heat-grid";
 export {
   MarketSessionBadge,
   type MarketSessionBadgeProps,

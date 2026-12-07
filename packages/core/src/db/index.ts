@@ -78,6 +78,17 @@ export {
 export * from "./repositories/intel/redline-store";
 export * from "./repositories/intel/segment-store";
 export {
+  type LoadedBacktestMarket,
+  loadBacktestMarket,
+} from "./repositories/lab/backtest-market-loader";
+export {
+  getBacktestRun,
+  insertBacktestRun,
+  listBacktestRuns,
+  listExperimentTrialSharpes,
+  newExperimentId,
+} from "./repositories/lab/backtest-runs-store";
+export {
   createResearchNote,
   deleteResearchNote,
   listResearchNotes,

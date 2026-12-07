@@ -206,7 +206,7 @@ const SCRIPT_ROLES = {
   "scripts/verify-api-contracts-hardened.mjs":
     "Hardened API contract assertions (G20 health, auth, MCP scopes, ledger, telemetry)",
   "scripts/verify-api-contracts.mjs":
-    "54-route isolated API + SSR + Fail-Closed RLS (`KANON_RLS_ENFORCE_LOCAL=1`) verifier",
+    "58-route isolated API + SSR + Fail-Closed RLS (`KANON_RLS_ENFORCE_LOCAL=1`) verifier",
   "scripts/verify-ui-truncation.mjs":
     "Playwright DOM truncation & overflow verifier across desktop viewports and themes",
   "scripts/wave-guards.mjs":
@@ -217,6 +217,8 @@ const SCRIPT_ROLES = {
     "G21–G30 — Zero fabricated fallbacks, split basis, chunk retention, entry-export prod callers",
   "scripts/wave-guards-v.mjs":
     "G32–G34, G39, G41–G42 — Prod health watch, single-source replay, telemetry isolation, hosted-AI quota, map parity",
+  "scripts/wave-guards-lab.mjs":
+    "G52 — Strategy Lab backtest config schemas carry no leverage, margin, borrowing or short fields",
   "scripts/wave-guards-w.mjs":
     "G43–G46 — User-scoped SEC snapshot reads, no price/22 EPS fallback, live eval & Agent usage metering",
 };

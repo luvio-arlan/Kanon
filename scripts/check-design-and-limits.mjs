@@ -12,6 +12,7 @@ import {
   checkUniversalDirDensity,
 } from "./garden-guards.mjs";
 import { checkWaveGuards } from "./wave-guards.mjs";
+import { checkWaveGuardsLab } from "./wave-guards-lab.mjs";
 import { checkWaveGuardsRs } from "./wave-guards-rs.mjs";
 import { checkWaveGuardsU } from "./wave-guards-u.mjs";
 import { checkWaveGuardsV } from "./wave-guards-v.mjs";
@@ -368,6 +369,7 @@ function main() {
   checkWaveGuardsU(ROOT, errors);
   checkWaveGuardsV(ROOT, errors);
   checkWaveGuardsW3(ROOT, errors);
+  checkWaveGuardsLab(ROOT, errors);
   checkLiveEvalAndUsage(errors);
   checkW0cIntegrityGuards(errors);
   for (const filePath of files) {

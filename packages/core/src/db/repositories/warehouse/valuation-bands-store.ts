@@ -88,7 +88,7 @@ function resolveTtmEpsFromVisible(
   return ttm > 0 ? ttm : null;
 }
 
-function resolvePitEpsAtDate(
+export function resolvePitEpsAtDate(
   barDate: string,
   pitFacts: readonly PitEpsObservation[],
   splits: readonly SplitEventRef[],

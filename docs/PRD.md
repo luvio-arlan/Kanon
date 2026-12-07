@@ -16,6 +16,7 @@
 2. 不做「直接给买卖建议」的算命聊天框（所有 AI 能力均证据优先、人机共审）。
 3. 不做打卡徽章或连击分数游戏化（拒绝虚假安全感）。
 4. 不做社交喊单社区（保持独立思考的安静空间）。
+5. 不提供杠杆策略回测执行：策略实验室的配置中不存在杠杆、融资、保证金或做空参数（L1 守卫 G52），2× 杠杆仅作为只读的历史回撤与强平概率警示镜像。
 
 ### 访问方式
 
@@ -35,6 +36,7 @@
 - **零点击智能建档**：输入代码后失焦即自动识别公司、实时报价、最新 SEC EPS 与 6 个月走势；常用样本与空态一键建档同样先拉取实时报价，绝不使用过期预设价。
 - **组合风控、因子簇压力测试与信号雷达（Attention Radar & Factor Stress）**：聚合已配仓位、现金缓冲、赛道集中度（>35% 提醒）、单票超上限提醒与 HHI 集中度，识别隐藏的**真实因子暴露簇**（AI 算力/半导体、云软件久期、利率敏感、消费周期、地缘/ADR 等）并运行宏观压力情景及**离散三情景对数效用半凯利**资金配置阶梯抽屉。
 - **纪律提醒与不可修改决策记录（WP3）**：研究收件箱一键「开启纪律提醒」，由 `/api/internal/jobs/tick` 评估四类规则（纯函数位于 `math/discipline`）：`irr_ladder_entry` 价格进入 Step 4 IRR 买点阶梯更高一档、`kpi_falsified` Step 2 机读 KPI 证伪翻转为「削弱」、`position_limit_breach` 账本市值单票权重超过档案仓位上限（无汇率即不估算）、`review_overdue` 10-Q/10-K 发布 N 天（默认 14）后仍无季度复盘。规则可绑定单一标的或覆盖全部在研标的，同一规则对同一标的每日至多触发一次，状态持续不重复提醒；文案只陈述事实，不出现买卖建议。每条纪律提醒提供「已执行」（写入决策后打开预填代码与方向的台账表单，下单仍由用户在券商完成）与「忽略」（必须填写理由），经 `POST /api/inbox/decisions` 写入只增不改的 `discipline_decisions`（RLS 仅允许本人查询与插入，触发器拒绝任何角色的 UPDATE/DELETE/TRUNCATE，同一提醒仅一次决策并记录当时价格），供认知校准统计「忽略纪律」的事后结果。
+- **策略法证实验室（WP5，`/lab`）**：`math/backtest` 纯函数日频事件循环（收盘成交、佣金与滑点 bps、拆股、分红可选再投；现金不足不买、无持仓不卖）回测五类零杠杆策略——定投、价值平均、定期再平衡、时点一致 P/E 或 FCF 收益率区间、按用户 IRR 阶梯（目标价 = 退出 P/E × 时点 TTM EPS × 增长，复用 `hurdleEntryPrice`）；基本面快照只在申报日之后可见。指标为现金流中性的 CAGR、波动率、最大回撤、Sharpe、Sortino 与年换手，并与同成本买入持有对照。每次运行同时跑两参数 5×5 邻域，诚实面板给出 Deflated Sharpe（按实验组全部试验计 N 与方差）、CSCV PBO、滚动 walk-forward 样本外 Sharpe 与敏感度热力图（与 Step 4 共用 `HeatGrid`）；2× 杠杆镜像只读展示历史回撤与 252 日强平概率。行情读共享仓库 `price_bars_daily`（缺失、不足或过期才按需同步，绝不合成），运行记录写入用户隔离的 `backtest_runs`（`GET/POST /api/lab/backtests`、`GET /api/lab/backtests/[id]`）。Yahoo 行情仅供个人研究使用，不向第三方再分发原始价格。
 - **仓位纪律编辑器与交易台账联动**：在驾驶舱抽屉与 Step 5 画布内直接管理 `watchlist / starter / core / exited` 仓位角色、当前权重、单票上限与持仓成本；记录 `buy / add / trim` 交易动作时支持原子级自动重算持仓权重与加权成本。
 - **2–3 只标的并排对比抽屉**：从赔率矩阵勾选 2–3 只标的，在宽幅抽屉中同屏对比买点、CAGR、安全边际、赔率比、成熟度、仓位、核心预期差与未来 18 个月争论。
 - **去水分认知校准与 IC 投研周报（Honest Calibration & Weekly Digest）**：零杠杆作为 0/1 硬闸门（不充作虚假加分），基于真实决定的**情绪胜率归因**、**相对 SPY 基准超额 Alpha**、目标价漂移率与季度复盘强化率计算真实投资纪律评分（预测到期 Brier 计分待不可篡改预测账本上线后启用，不以当前价替代到期结局），并一键生成与复制 Markdown 格式周报（`GET /api/portfolio/calibration`）。
@@ -83,8 +85,8 @@
 - **数据层**：PostgreSQL（支持外部 `DATABASE_URL` 或本地持久化 PGlite）+ Drizzle ORM + 严格 Expand-Only 版本化迁移 + 动态反射 1:1 DDL 校验。
 - **全自动机械门禁（零豁免、零回退）**：
   - `pnpm check`：`Biome` + `tsc --noEmit` + `dependency-cruiser` + AST 规模/安全/数据完整性/审美守卫 **G1–G46**（`<= 250` 行/文件、`<= 50` 行/函数、嵌套 `<= 3`、单目录 `<= 12` 文件、逐 Handler AST CSRF 门禁、递归 Expand-Only 迁移检查、公开样本零 DB 访问、入口零无调用导出、零未校验 JSON 强转、零静默空 `catch`、零客户端 `@kanon/ai`（含子路径）运行时导入、自动代码库索引零漂移校验、租户隔离财务读取 G43、零 `price/22` 捏造 EPS G44、在线评测与 Agent 计量 G45、原始证据边界/IC 完整快照/MCP 安全默认 G46）+ `knip` 死代码清零。
-  - `pnpm test`：Vitest 金融数学 Golden 测试、活体模型 `.xlsx`、文档解析、财报增量变更单、IBKR Flex 导入、跨币种风控与调仓预演、多币种账本/FX 归因/8-K 新闻稿指引候选测试、1:1 动态 DDL 与 52/52 表 RLS 反射校验、邀请码并发单次消费、摩擦日志租户隔离与按路由导出、四类纪律提醒纯函数与 tick 集成（同规则同标的每日至多一次）、决策记录不可修改（租户与系统上下文 0 行、属主触发器拒绝 UPDATE/DELETE/TRUNCATE）、演示账号播种（干净库上三份 5/5 档案、AI 记录仅来自本地确定性引擎、租户隔离）、零杠杆铁律与 AI/DB 契约测试。
-  - `pnpm test:api`：动态盘点全部 56 个 API 路由与 12 个 MCP v3 工具并在隔离数据库实例（`KANON_RLS_ENFORCE_LOCAL=1`）中端到端校验 HTTP 契约、CSRF、`X-Request-Id`、OCC、MCP 作用域与幂等提案、文档导入、活体模型与冻结快照 `.xlsx`、财报增量变更单、IBKR 导入与调仓预演、跨标的信号联动、不可篡改预测账本、零杠杆多币种 FIFO 账本、IC 审批、邀请制注册（无码 403 / 并发单次邀请码仅一人成功 / 重复手机号回滚邀请用量）、摩擦日志（CSRF / 4 KB 上限 413 / 按用户限流 / `feedback:export` 按路由分组）、纪律决策（CSRF / 忽略无理由 400 / 跨租户 404 / 重复决策 409 / 已执行回填台账预填）与 SSR 渲染（含 `/sample/nvda` 免登录公开样本与 `/thesis/[id]/present` 全屏只读演示）。
-  - `pnpm test:e2e`：15 组 Playwright 黄金路径端到端测试（`KANON_RLS_ENFORCE_LOCAL=1`），覆盖活体模型与 `.xlsx` 导出、手录多币种财报、零杠杆账本、组织 RBAC/IC 审批、「记一笔」与纪律提醒「已执行 / 忽略」决策闭环，以及 `pnpm demo:seed` 后按演示脚本走完 NVDA 主线不出现空态。
+  - `pnpm test`：Vitest 金融数学 Golden 测试、活体模型 `.xlsx`、文档解析、财报增量变更单、IBKR Flex 导入、跨币种风控与调仓预演、多币种账本/FX 归因/8-K 新闻稿指引候选测试、1:1 动态 DDL 与 53/53 表 RLS 反射校验、邀请码并发单次消费、摩擦日志租户隔离与按路由导出、四类纪律提醒纯函数与 tick 集成（同规则同标的每日至多一次）、决策记录不可修改（租户与系统上下文 0 行、属主触发器拒绝 UPDATE/DELETE/TRUNCATE）、演示账号播种（干净库上三份 5/5 档案、AI 记录仅来自本地确定性引擎、租户隔离）、零杠杆铁律与 AI/DB 契约测试。
+  - `pnpm test:api`：动态盘点全部 58 个 API 路由与 12 个 MCP v3 工具并在隔离数据库实例（`KANON_RLS_ENFORCE_LOCAL=1`）中端到端校验 HTTP 契约、CSRF、`X-Request-Id`、OCC、MCP 作用域与幂等提案、文档导入、活体模型与冻结快照 `.xlsx`、财报增量变更单、IBKR 导入与调仓预演、跨标的信号联动、不可篡改预测账本、零杠杆多币种 FIFO 账本、IC 审批、邀请制注册（无码 403 / 并发单次邀请码仅一人成功 / 重复手机号回滚邀请用量）、摩擦日志（CSRF / 4 KB 上限 413 / 按用户限流 / `feedback:export` 按路由分组）、纪律决策（CSRF / 忽略无理由 400 / 跨租户 404 / 重复决策 409 / 已执行回填台账预填）与 SSR 渲染（含 `/sample/nvda` 免登录公开样本与 `/thesis/[id]/present` 全屏只读演示）。
+  - `pnpm test:e2e`：16 组 Playwright 黄金路径端到端测试（`KANON_RLS_ENFORCE_LOCAL=1`），覆盖活体模型与 `.xlsx` 导出、手录多币种财报、零杠杆账本、组织 RBAC/IC 审批、「记一笔」与纪律提醒「已执行 / 忽略」决策闭环，以及 `pnpm demo:seed` 后按演示脚本走完 NVDA 主线不出现空态。
   - `pnpm eval`：离线确定性 AI 回归套件（混合 RRF 检索、PGlite GIN FTS 真实召回、逐句数值溯源校验、提示词注入隔离与 10-K 红线差异）。`pnpm eval:live` 额外以四道 Golden 题调用投委会问答，逐题校验答案、模型与 Token；缺少密钥、本地回退或零用量均失败。
-  - `pnpm db:migrate`：基于 PostgreSQL 事务级咨询锁的幂等 Expand-Only 迁移 CLI（已覆盖 `0001`–`0051` 全 51 个版本）。
+  - `pnpm db:migrate`：基于 PostgreSQL 事务级咨询锁的幂等 Expand-Only 迁移 CLI（已覆盖 `0001`–`0052` 全 52 个版本）。

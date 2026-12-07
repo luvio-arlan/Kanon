@@ -2,7 +2,13 @@
 
 import type { ThesisDetail } from "@kanon/core";
 import { SidebarNavItem, SidebarSection } from "@kanon/ui";
-import { IconActivityHeartbeat, IconRefresh, IconScale, IconWallet } from "@tabler/icons-react";
+import {
+  IconActivityHeartbeat,
+  IconFlask,
+  IconRefresh,
+  IconScale,
+  IconWallet,
+} from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
 
 export function QuickThesesNav(p: {
@@ -34,6 +40,21 @@ export function QuickThesesNav(p: {
   );
 }
 
+function StrategyLabNavItem(p: { collapsed: boolean; onCloseMobile: () => void }) {
+  const router = useRouter();
+  return (
+    <SidebarNavItem
+      label="策略实验室"
+      icon={<IconFlask size={17} stroke={1.5} />}
+      collapsed={p.collapsed}
+      onClick={() => {
+        p.onCloseMobile();
+        router.push("/lab");
+      }}
+    />
+  );
+}
+
 export function CockpitToolsNav(p: {
   refreshingPrices: boolean;
   collapsed: boolean;
@@ -44,6 +65,10 @@ export function CockpitToolsNav(p: {
   onOpenLedger?: () => void;
 }) {
   const spin = p.refreshingPrices ? "animate-spin text-accent-coral" : undefined;
+  const closeThen = (open: () => void) => () => {
+    p.onCloseMobile();
+    open();
+  };
   return (
     <SidebarSection title="组合风控" collapsed={p.collapsed}>
       {p.onOpenLedger ? (
@@ -61,20 +86,15 @@ export function CockpitToolsNav(p: {
         label="组合压力测试"
         icon={<IconActivityHeartbeat size={17} stroke={1.5} />}
         collapsed={p.collapsed}
-        onClick={() => {
-          p.onCloseMobile();
-          p.onOpenStressTest();
-        }}
+        onClick={closeThen(p.onOpenStressTest)}
       />
       <SidebarNavItem
         label="组合校准与周报"
         icon={<IconScale size={17} stroke={1.5} />}
         collapsed={p.collapsed}
-        onClick={() => {
-          p.onCloseMobile();
-          p.onOpenCalibration();
-        }}
+        onClick={closeThen(p.onOpenCalibration)}
       />
+      <StrategyLabNavItem collapsed={p.collapsed} onCloseMobile={p.onCloseMobile} />
       <SidebarNavItem
         label={p.refreshingPrices ? "校准收盘价中..." : "校准收盘参考价"}
         icon={<IconRefresh size={17} stroke={1.5} className={spin} />}
