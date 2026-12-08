@@ -72,7 +72,7 @@
 
 ### 3.3 自主调工具多角色投委会 Agent（跨语言检索 + SSE 持久化 + 人机共审 Diff）
 
-- 结合 9 项确定性底稿工具 + Vercel AI SDK **自主多步 Tool-Calling 循环（最多 4 步）**，Agent 可按需自主调用 `search_primary_filings`（支持中英金融同义词扩展与 `¶N` 段落坐标，同时检索 10-K/10-Q 与研究资料库）、`inspect_financial_history`、`audit_guidance_credibility` 与 `check_peers_and_consensus`，将完整研究档案与自主取证上下文送入四角色投委会辩论及 **Ask IC 多轮追问**（`POST /api/ai/agent/ask`，支持未核验数值静默预警且严禁模型摘要自证数字；服务端密钥库支持 OpenAI 兼容网关与 Fail-Closed URL 校验，全阶段精准计量 Token 用量）。
+- 结合 9 项确定性底稿工具 + Vercel AI SDK **自主多步 Tool-Calling 循环（最多 4 步）**，Agent 可按需自主调用 `search_primary_filings`（支持中英金融同义词扩展与 `¶N` 段落坐标，同时检索 10-K/10-Q 与研究资料库）、`inspect_financial_history`、`audit_guidance_credibility` 与 `check_peers_and_consensus`，将完整研究档案与自主取证上下文送入四角色投委会辩论及 **Ask IC 多轮追问**（`POST /api/ai/agent/ask`，回答按句拆分逐句核验，未通过的句子以波浪线就地标出，严禁模型摘要自证数字；服务端密钥库支持 OpenAI 兼容网关与 Fail-Closed URL 校验，全阶段精准计量 Token 用量）。
 - 审计结果持久化存储于 PostgreSQL（`agent_runs`，展示诚实的**材料完整度**而非虚拟概率分），通过事务级 `POST /api/ai/agent/apply` 支持单条或一键批量人机共审原子回写 Step 1 / Step 2 / Step 3 / Step 5（含数值溯源校核与 `expectedUpdatedAt` OCC 并发冲突保护）；团队 IC 审批快照覆盖情景概率与估值驱动参数，支持提交人撤回重提。
 
 ## 4. 视觉设计系统与唯一组件库契约

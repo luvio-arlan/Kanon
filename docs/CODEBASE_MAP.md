@@ -164,7 +164,7 @@ Total: **65** Drizzle `pgTable` tables (**53** RLS-protected), **52** expand-onl
 | `retrieval` | `packages/ai/src/retrieval/` | `fin-lexicon`, `hybrid-search`, `query-plan` |
 | `schemas` | `packages/ai/src/schemas/` | `copilot`, `red-team` |
 | `sec` | `packages/ai/src/sec/` | `annuals/extract-maps`, `edgar-annuals`, `edgar-client`, `edgar-quarterlies`, `filing-reader`, `filing-redline`, `filing-text-parser`, `form4-parser`, `form8k-parser`, `pit/pit-facts-extractor`, `press/exhibit-locator`, `press/index`, `press/press-basis-split`, `press/press-guidance-rules`, `press/press-period-context`, `redline/align`, `redline/classify`, `redline/index`, `redline/lexicon`, `redline/normalize`, `redline/pairing`, `redline/primary-doc`, `redline/section-extractor`, `sec-http`, `segments/filing-index`, `segments/index`, `segments/member-labels`, `segments/segment-extract`, `segments/segment-rules`, `segments/xbrl-instance-scan`, `xbrl-balance-helpers`, `xbrl-helpers`, `xbrl-period-utils` |
-| `verification` | `packages/ai/src/verification/` | `citation-relevance`, `claim-verifier`, `cn-number-units`, `index`, `period-binding` |
+| `verification` | `packages/ai/src/verification/` | `citation-relevance`, `claim-verifier`, `cn-number-units`, `index`, `period-binding`, `sentence-claims` |
 
 ## 11. Design System & UI Components (`packages/ui/src/`)
 

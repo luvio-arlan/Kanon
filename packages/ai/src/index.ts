@@ -140,3 +140,4 @@ export {
 } from "./verification/claim-verifier";
 export * from "./verification/cn-number-units";
 export * from "./verification/period-binding";
+export * from "./verification/sentence-claims";

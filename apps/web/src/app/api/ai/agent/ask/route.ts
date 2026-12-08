@@ -3,6 +3,7 @@ import {
   hybridSearchChunks,
   planBilingualQuery,
   searchFilingExcerpts,
+  splitAnswerIntoClaims,
   verifyGroundedClaims,
 } from "@kanon/ai";
 import { AgentAskRequestSchema, analyzeSecForensics, type ThesisDetail } from "@kanon/core";
@@ -37,25 +38,15 @@ function verifyAskResult(
   citations: readonly string[],
   evidenceTexts: ReadonlyMap<string, string>,
 ) {
-  const chunkMap = new Map<string, string>();
-  const claimCitations: string[] = [];
-  for (let i = 0; i < citations.length; i += 1) {
-    const cit = citations[i];
-    if (!cit) continue;
-    const key = `cit-${i}`;
-    claimCitations.push(key);
-    const verifiedText = evidenceTexts.get(cit);
-    if (verifiedText !== undefined) chunkMap.set(key, verifiedText);
-  }
   return verifyGroundedClaims({
-    claims: [{ text: answer, citations: claimCitations }],
+    claims: splitAnswerIntoClaims(answer, citations, evidenceTexts),
     knownConceptFacts: [
       { concept: "price", value: thesis.currentPrice, kind: "scalar" },
       { concept: "target_price", value: thesis.valuation.bear.targetPrice, kind: "scalar" },
       { concept: "target_price", value: thesis.valuation.base.targetPrice, kind: "scalar" },
       { concept: "target_price", value: thesis.valuation.bull.targetPrice, kind: "scalar" },
     ],
-    chunkMap,
+    chunkMap: evidenceTexts,
   });
 }
 

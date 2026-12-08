@@ -3,7 +3,7 @@
 import type { AgentAskResponse } from "@kanon/core";
 import { Button, Input } from "@kanon/ui";
 import { IconSend } from "@tabler/icons-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 const QUICK_PROMPTS = [
   "若毛利率下滑 3pct 对买点的影响？",
@@ -38,15 +38,40 @@ function AskQuickChips({
   );
 }
 
+/** Underlines each sentence that failed numeric grounding, in answer order, with its issues on hover. */
+function markUnverifiedSentences(answer: AgentAskResponse): ReactNode[] {
+  const parts: ReactNode[] = [];
+  let cursor = 0;
+  for (const result of answer.groundingReport?.results ?? []) {
+    const at = result.status === "unverified" ? answer.answer.indexOf(result.text, cursor) : -1;
+    if (at < 0) continue;
+    parts.push(answer.answer.slice(cursor, at));
+    parts.push(
+      <span
+        key={at}
+        title={result.issues.join("；")}
+        className="underline decoration-status-warn decoration-wavy underline-offset-4"
+      >
+        {result.text}
+      </span>,
+    );
+    cursor = at + result.text.length;
+  }
+  parts.push(answer.answer.slice(cursor));
+  return parts;
+}
+
 function AskAnswerBox({ answer }: { answer: AgentAskResponse }) {
   const report = answer.groundingReport;
   const firstIssue = report?.results.find((r) => r.status === "unverified")?.issues[0];
   return (
     <div className="space-y-2 border-t border-hairline pt-3">
-      <p className="whitespace-pre-line text-sm leading-[1.7] text-ink-primary">{answer.answer}</p>
+      <p className="whitespace-pre-line text-sm leading-[1.7] text-ink-primary">
+        {markUnverifiedSentences(answer)}
+      </p>
       {report && report.unverifiedClaims > 0 ? (
         <p className="truncate text-xs text-status-warn" title={firstIssue}>
-          含 {report.unverifiedClaims} 处未通过原文数值核验{firstIssue ? `：${firstIssue}` : ""}
+          含 {report.unverifiedClaims} 句未通过原文数值核验{firstIssue ? `：${firstIssue}` : ""}
         </p>
       ) : null}
       {answer.citations.length > 0 ? (
