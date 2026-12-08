@@ -17,7 +17,7 @@ export interface SensitivityMatrix {
 
 function buildSteps(low: number, mid: number, high: number, decimals: number): number[] {
   const floor = decimals === 0 ? 1 : 0.05;
-  const stepUnit = decimals === 0 ? 1 : 0.01;
+  const stepUnit = 10 ** -decimals;
   const cleanLow = Math.max(floor, Number.isFinite(low) ? low : floor);
   const cleanMid = Math.max(floor, Number.isFinite(mid) ? mid : floor);
   const cleanHigh = Math.max(floor, Number.isFinite(high) ? high : floor);

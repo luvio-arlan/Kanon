@@ -168,7 +168,10 @@ export function DisciplineSignatureStrip(props: {
           onSave={props.onSave}
         />
       </div>
-      {props.blocked ? (
+      {props.canSubmit ? null : (
+        <p className="text-xs text-ink-muted">先写下离场条件，再逐项确认并签字。</p>
+      )}
+      {props.canSubmit && props.blocked ? (
         <div className="flex items-center gap-1.5 text-xs font-medium text-status-fail">
           <IconShieldLock size={14} stroke={1.5} />
           <span>未确认「零杠杆约束」前无法提交仓位记录</span>

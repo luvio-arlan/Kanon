@@ -429,3 +429,9 @@
 - **Mistake**: 三处陷阱。① API 合同夹具用的 `LABFX` 恰好是 Yahoo 真实代码，「无行情」探针（2015 窗口）每次都触发实时同步，覆盖了夹具（`'yahoo' !== 'fixture'`）。② 零波动参数变体的 Sharpe 为 `null`，被静默丢弃后试验次数少计（20 → 18），DSR 的 N 被低估。③ 单一随机种子下纯噪声策略族的 PBO 可低至 0.14，用单次结果断言「噪声 PBO 偏高」会随机失败。
 - **Correct Pattern**: 回测只在仓库缺失、覆盖不足 240 根或最新 bar 超过 7 天时才同步，否则只读 `price_bars_daily`，绝不合成价格；夹具序列截止当天。每个跑过的参数组合都计为一次试验，无法定义 Sharpe 时记 0，`experimentTrials` 按实验组累计。噪声 PBO 用 12 个种子的均值判定（≈0.46），技能型策略族 < 0.05。杠杆、融资、保证金与做空在配置 schema 中不存在，2× 仅作为只读镜像。
 - **Why / Gate**: G52 `checkG52BacktestConfigNoLeverage`（扫描 `backtest-config-contracts.ts` 的 AST 键与字面量，附负样本 `wave-guards-lab.test.mjs`）；`honesty.test.ts`（DSR 复现 Bailey & López de Prado 算例、噪声 / 技能 PBO、无前视）；`backtest.test.ts`（定投手算、拆股不变性、分红再投、随机权重零杠杆、schema 拒绝杠杆字段）；`backtest-runs.test.ts`（强制 RLS：PIT 快照、试验累计、跨租户不可见）；`verify-lab-contracts.mjs`（400 / 422 / 201 / 404 合同）；e2e `14-strategy-lab.spec.ts`。
+
+### [2026-12-07] 新用户走查 · 模板预置不得冒充已完成研究
+
+- **Mistake**: 本机以新用户身份走完「注册 → 建档 → 五步 → IC」，建档后立即显示进度 2/5、MU 安全边际 -102%、「通过初筛」徽章。根因：建档模板的假设带有满格的佐证文字，起始估值用「TTM EPS × 1.38 × 倍数」造出一条增长故事，因此第 2、4 步在用户未动一笔时就判定完成；Step 1 页头只要没有排除项就写「通过初筛」。零杠杆与仓位上限两个开关默认已开，签字等于橡皮图章。三情景完全相等时，5×5 矩阵的 PE 步长（0.01 对 1 位小数取整）塌缩为同一值，触发 React 重复 key。
+- **Correct Pattern**: 模板只提供脚手架，不提供结论：起始估值三情景都按现价与最近年报 EPS 定价（0% 边际，估值步骤保持未完成）；起始假设的佐证为空，第 2 步在用户写下佐证前保持未完成；页头在没有任何「通过」判定时显示「待评估」；纪律开关默认关闭，先写离场条件再逐项确认；SEC 全大写公司名优先取报价源的显示名。矩阵步长取 `10 ** -小数位`。
+- **Why / Gate**: `thesis-starters.test.ts`（三情景等价、边际 < 0.5%、无 EPS 回落 20×、起始佐证为空）；`sensitivity-matrix.test.ts`（bear = base = bull 时坐标轴严格递增）；e2e `06-forecasts-discipline.spec.ts` 先写离场条件并逐项打开两个开关再签字。

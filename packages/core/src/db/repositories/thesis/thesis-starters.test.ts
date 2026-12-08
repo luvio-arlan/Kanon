@@ -1,0 +1,32 @@
+import { describe, expect, it } from "vitest";
+import { calculateValuationScenarios } from "../../../math/valuation-scenarios";
+import { buildStarterHypotheses, buildStarterValuation } from "./thesis-starters";
+
+describe("new-thesis starters never masquerade as finished research", () => {
+  it("prices all three cases at today's multiple, so edge is 0% until the user calibrates", () => {
+    const v = buildStarterValuation("t", 678.12, 7.59);
+    expect(v.bearEps).toBe(v.baseEps);
+    expect(v.baseEps).toBe(v.bullEps);
+    expect(v.bearPe).toBe(v.basePe);
+    expect(v.basePe).toBe(v.bullPe);
+    const summary = calculateValuationScenarios({
+      currentPrice: 678.12,
+      horizonYears: 3,
+      bear: { eps: v.bearEps, peMultiple: v.bearPe, probability: v.bearProb },
+      base: { eps: v.baseEps, peMultiple: v.basePe, probability: v.baseProb },
+      bull: { eps: v.bullEps, peMultiple: v.bullPe, probability: v.bullProb },
+    });
+    expect(Math.abs(summary.base.returnPct)).toBeLessThan(0.5);
+    expect(summary.bear.targetPrice).toBe(summary.bull.targetPrice);
+  });
+
+  it("falls back to a neutral 20× when no reported EPS exists", () => {
+    const v = buildStarterValuation("t", 100);
+    expect(v.baseEps).toBe(5);
+    expect(v.basePe).toBe(20);
+  });
+
+  it("leaves evidence notes blank so step 2 stays open", () => {
+    expect(buildStarterHypotheses("t", "Acme").every((h) => h.note === "")).toBe(true);
+  });
+});

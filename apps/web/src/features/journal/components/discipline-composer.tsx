@@ -21,8 +21,8 @@ interface FormState {
 const initialForm = (price: number, rule?: string | null): FormState => ({
   action: "hold",
   emotion: "calm",
-  noLeverage: true,
-  positionCap: true,
+  noLeverage: false,
+  positionCap: false,
   priceAnchor: price,
   weightDelta: "",
   syncPosition: true,

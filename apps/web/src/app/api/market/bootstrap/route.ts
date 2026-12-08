@@ -20,6 +20,16 @@ function latestAnnualEps(annuals: ReadonlyArray<{ dilutedEps: number | null }>):
   return null;
 }
 
+/** EDGAR entity names are SHOUTING CAPS; prefer the quote vendor's display name, else title-case. */
+function displayCompanyName(secName: string | undefined, quoteName: string | undefined): string {
+  if (quoteName?.trim()) return quoteName.trim();
+  const raw = secName?.trim() ?? "";
+  if (raw === "" || raw !== raw.toUpperCase()) return raw;
+  return raw
+    .toLowerCase()
+    .replace(/(^|[\s(/-])([a-z])/g, (_, sep: string, c: string) => sep + c.toUpperCase());
+}
+
 function buildBootstrapNotice(
   years: number,
   latestEps: number | null,
@@ -76,7 +86,7 @@ async function buildBootstrapPayload(
   const years = snapshot?.annuals.length ?? 0;
   return MarketBootstrapResponseSchema.parse({
     ticker: rawTicker,
-    companyName: snapshot?.entityName || quote?.companyName || "",
+    companyName: displayCompanyName(snapshot?.entityName, quote?.companyName),
     currentPrice: quote?.effectivePrice ?? null,
     priceSource: quote?.source ?? "none",
     latestEps,

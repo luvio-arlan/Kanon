@@ -84,6 +84,14 @@ function DimensionRow(props: {
   );
 }
 
+function describeFilterStatus(status: ThesisStatus, filter: BusinessFilter) {
+  const verdicts = Object.values(filter);
+  if (status === "archived_veto") return { statusText: "已归档", statusTone: "fail" } as const;
+  if (verdicts.includes("veto")) return { statusText: "存在排除项", statusTone: "warn" } as const;
+  if (verdicts.includes("pass")) return { statusText: "通过初筛", statusTone: "pass" } as const;
+  return { statusText: "待评估", statusTone: "default" } as const;
+}
+
 function StepOneMasthead({
   status,
   filter,
@@ -93,9 +101,7 @@ function StepOneMasthead({
   filter: BusinessFilter;
   onJumpToStep?: (step: 1 | 2 | 3 | 4 | 5) => void;
 }) {
-  const hasVeto = Object.values(filter).includes("veto");
-  const statusText = status === "archived_veto" ? "已归档" : hasVeto ? "存在排除项" : "通过初筛";
-  const statusTone = status === "archived_veto" ? "fail" : hasVeto ? "warn" : "pass";
+  const { statusText, statusTone } = describeFilterStatus(status, filter);
 
   return (
     <header className="flex flex-wrap items-center justify-between gap-4 border-b border-hairline pb-4">

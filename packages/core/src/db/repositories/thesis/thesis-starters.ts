@@ -13,60 +13,35 @@ export function buildStarterHypotheses(thesisId: string, companyName: string) {
     note,
   });
   return [
-    mk(
-      0,
-      `${companyName} 核心产品保持份额扩张与定价权`,
-      "核心业务营收增速",
-      "> 15% 同比",
-      "请在财报电话会与 10-K 分部收入中核对量价拆解。",
-    ),
-    mk(
-      1,
-      "毛利率与自由现金流维持护城河水准",
-      "毛利率 / FCF",
-      "不低于近 3 年中枢",
-      "重点观察资本开支转化效率与竞争对手降价压力。",
-    ),
-    mk(
-      2,
-      "管理层资本配置纪律清晰且无盲目并购",
-      "ROIC / 回购节奏",
-      "ROIC > 18%",
-      "核查 10-K 现金流量表中的回购、分红与研发投入比例。",
-    ),
+    mk(0, `${companyName} 核心产品保持份额扩张与定价权`, "核心业务营收增速", "> 15% 同比", ""),
+    mk(1, "毛利率与自由现金流维持护城河水准", "毛利率 / FCF", "不低于近 3 年中枢", ""),
+    mk(2, "管理层资本配置纪律清晰且无盲目并购", "ROIC / 回购节奏", "ROIC > 18%", ""),
   ];
 }
 
+/**
+ * Starter valuation is deliberately neutral: all three cases price the stock where it trades today
+ * (reported EPS × the multiple the market pays), so a new dossier shows 0% edge until the user
+ * calibrates it — never an invented growth story, and never counted as a finished step.
+ */
 export function buildStarterValuation(
   thesisId: string,
   price: number,
   latestSecEps?: number,
   priceHistory?: ReadonlyArray<{ label: string; price: number }>,
 ) {
-  const trailingEps = latestSecEps && latestSecEps > 0 ? latestSecEps : null;
-  const basePe =
-    trailingEps === null ? 20 : Math.min(32, Math.max(14, Math.round(price / trailingEps)));
-  const neutralStarterEps = roundTo(Math.max(0.1, price / basePe), 2);
-  const bearEps =
-    trailingEps === null
-      ? roundTo(Math.max(0.05, neutralStarterEps * 0.8), 2)
-      : roundTo(Math.max(0.05, trailingEps * 0.9), 2);
-  const baseEps =
-    trailingEps === null ? neutralStarterEps : roundTo(Math.max(0.08, trailingEps * 1.38), 2);
-  const bullEps =
-    trailingEps === null
-      ? roundTo(Math.max(0.12, neutralStarterEps * 1.25), 2)
-      : roundTo(Math.max(0.12, trailingEps * 1.8), 2);
+  const eps = latestSecEps && latestSecEps > 0 ? latestSecEps : roundTo(price / 20, 2);
+  const pe = Math.min(500, Math.max(1, roundTo(price / eps, 1)));
   return {
     thesisId,
-    bearEps,
-    bearPe: Math.max(10, basePe - 5),
+    bearEps: eps,
+    bearPe: pe,
     bearProb: 0.25,
-    baseEps,
-    basePe,
+    baseEps: eps,
+    basePe: pe,
     baseProb: 0.5,
-    bullEps,
-    bullPe: Math.min(42, basePe + 5),
+    bullEps: eps,
+    bullPe: pe,
     bullProb: 0.25,
     priceHistory:
       priceHistory && priceHistory.length >= 2
