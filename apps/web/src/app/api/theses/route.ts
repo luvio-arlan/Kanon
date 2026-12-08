@@ -19,8 +19,10 @@ import {
 import { generateRequestId, logStructuredApiEvent } from "../_lib/logger";
 import { checkPersistentRateLimit, verifySameOrigin } from "../_lib/request-guards";
 import { scheduleBackgroundAfterTask } from "../internal/jobs/tick/job-once";
+import { withDraftedStarters } from "./starter-draft";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const MAX_PENDING_JOBS_PER_USER = 50;
 const THESIS_CREATE_RATE_POLICY = {
@@ -103,6 +105,7 @@ async function createThesisWithSyncSchedule(
   data: ReturnType<typeof CreateThesisInputSchema.parse>,
   userId: string,
   startedAt: number,
+  afterCreate?: (thesisId: string) => Promise<void>,
 ) {
   const day = new Date().toISOString().slice(0, 10);
   try {
@@ -128,6 +131,7 @@ async function createThesisWithSyncSchedule(
         "QUEUE_QUOTA_EXCEEDED",
       );
     }
+    await afterCreate?.(outcome.thesis.id);
     if (outcome.shouldRunAfter) scheduleAfterSync(outcome.ticker, day, startedAt);
     return jsonOk({ thesis: outcome.thesis }, startedAt, 201);
   } catch (err) {
@@ -162,5 +166,12 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return jsonError(formatZodError(parsed.error, "标的参数校验失败。"), 400, startedAt, "INVALID");
   }
-  return createThesisWithSyncSchedule(auth.withDb, parsed.data, auth.user.id, startedAt);
+  const drafted = await withDraftedStarters(auth, request, parsed.data, startedAt);
+  return createThesisWithSyncSchedule(
+    auth.withDb,
+    drafted.data,
+    auth.user.id,
+    startedAt,
+    drafted.recordUsage,
+  );
 }

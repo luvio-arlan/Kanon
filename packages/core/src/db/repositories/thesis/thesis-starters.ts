@@ -1,8 +1,12 @@
 import { STARTER_CONVICTION_PREFIX } from "../../../math/research-readiness";
 import { roundTo } from "../../../math/valuation-scenarios";
-import type { CreateThesisInputSchema } from "../../../schemas/research";
+import type { CreateThesisInputSchema, StarterHypothesisDraft } from "../../../schemas/research";
 
-export function buildStarterHypotheses(thesisId: string, companyName: string) {
+export function buildStarterHypotheses(
+  thesisId: string,
+  companyName: string,
+  drafts?: ReadonlyArray<StarterHypothesisDraft>,
+) {
   const mk = (i: number, title: string, metricLabel: string, threshold: string, note: string) => ({
     id: `${thesisId}-h${i + 1}`,
     thesisId,
@@ -13,6 +17,9 @@ export function buildStarterHypotheses(thesisId: string, companyName: string) {
     status: "watching" as const,
     note,
   });
+  if (drafts && drafts.length === 3) {
+    return drafts.map((d, i) => mk(i, d.title, d.metricLabel, d.threshold, ""));
+  }
   return [
     mk(0, `${companyName} 核心产品保持份额扩张与定价权`, "核心业务营收增速", "> 15% 同比", ""),
     mk(1, "毛利率与自由现金流维持护城河水准", "毛利率 / FCF", "不低于近 3 年中枢", ""),

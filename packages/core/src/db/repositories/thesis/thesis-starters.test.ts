@@ -45,4 +45,15 @@ describe("new-thesis starters never masquerade as finished research", () => {
     expect(isStarterConviction(row.convictionSummary)).toBe(true);
     expect(isStarterConviction("HBM 供给紧张支撑 3 年盈利中枢上移")).toBe(false);
   });
+
+  it("uses AI-drafted hypotheses when supplied, still with blank notes", () => {
+    const drafts = [
+      { title: "HBM 供给紧张维持溢价", metricLabel: "DRAM 毛利率", threshold: "> 40%" },
+      { title: "库存周期不再恶化", metricLabel: "库存天数", threshold: "< 120 天" },
+      { title: "资本开支不侵蚀自由现金流", metricLabel: "CapEx / 营收", threshold: "< 35%" },
+    ];
+    const hyps = buildStarterHypotheses("t", "Micron", drafts);
+    expect(hyps.map((h) => h.title)).toEqual(drafts.map((d) => d.title));
+    expect(hyps.every((h) => h.note === "" && h.status === "watching")).toBe(true);
+  });
 });

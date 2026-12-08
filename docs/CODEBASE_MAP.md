@@ -155,7 +155,7 @@ Total: **65** Drizzle `pgTable` tables (**53** RLS-protected), **52** expand-onl
 | `(root)` | `packages/ai/src/` | `index`, `parse-structured` |
 | `agent` | `packages/ai/src/agent/` | `ask-ic`, `autonomous-ic`, `autonomous/deterministic-tool-wrappers`, `autonomous/evidence-packets`, `deterministic-tools`, `drift-audit-tool`, `filing-search-tool`, `ic-context-packets`, `market-catalyst-tools`, `proposal-grounding`, `run-research-agent`, `tool-registry`, `types` |
 | `cli` | `packages/ai/src/cli/` | `demo-seed-cli` |
-| `copilot` | `packages/ai/src/copilot/` | `grounded-fallback`, `run-copilot`, `safe-provider-fetch` |
+| `copilot` | `packages/ai/src/copilot/` | `draft-starter-hypotheses`, `grounded-fallback`, `run-copilot`, `safe-provider-fetch` |
 | `demo` | `packages/ai/src/demo/` | `demo-intake`, `seed-demo` |
 | `guidance` | `packages/ai/src/guidance/` | `draft-extractor`, `quote-anchor` |
 | `intake` | `packages/ai/src/intake/` | `candidate-extractor`, `index`, `intake-patterns`, `intake-rules`, `pdf-cmap`, `pdf-extractor`, `pdf-text-ops`, `row-extractor` |

@@ -198,6 +198,8 @@ export {
   SecQuarterlyFinancialSchema,
   type SecSnapshot,
   SecSnapshotSchema,
+  type StarterHypothesisDraft,
+  StarterHypothesisDraftSchema,
   type ThesisDetail,
   ThesisDetailSchema,
   type ThesisRevision,

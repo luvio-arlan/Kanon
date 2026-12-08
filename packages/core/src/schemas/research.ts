@@ -136,6 +136,13 @@ export function normalizeCanonicalTicker(raw: string): string {
   return raw.trim().toUpperCase().replace(/\./g, "-");
 }
 
+export const StarterHypothesisDraftSchema = z.object({
+  title: z.string().trim().min(1).max(80),
+  metricLabel: z.string().trim().min(1).max(40),
+  threshold: z.string().trim().min(1).max(40),
+});
+export type StarterHypothesisDraft = z.infer<typeof StarterHypothesisDraftSchema>;
+
 export const CreateThesisInputSchema = z.object({
   ticker: TickerSymbolSchema,
   companyName: z.string().trim().min(1).max(60),
@@ -144,6 +151,7 @@ export const CreateThesisInputSchema = z.object({
   convictionSummary: z.string().trim().min(1).max(2000).optional(),
   latestSecEps: z.number().finite().positive().max(MAX_VALUATION_EPS).optional(),
   priceHistory: z.array(SparklinePointSchema).min(2).max(12).optional(),
+  starterHypotheses: z.array(StarterHypothesisDraftSchema).length(3).optional(),
 });
 export type CreateThesisInput = z.input<typeof CreateThesisInputSchema>;
 

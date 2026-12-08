@@ -15,6 +15,7 @@ export {
   type AgentTraceStep,
   AgentTraceStepSchema,
 } from "./agent/types";
+export { draftStarterHypotheses } from "./copilot/draft-starter-hypotheses";
 export {
   type ByokCredentials,
   type CopilotPayloadMap,

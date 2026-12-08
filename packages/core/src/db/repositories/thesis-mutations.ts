@@ -47,7 +47,7 @@ export async function createThesis(
     const nextOrder = existing.reduce((max, row) => Math.max(max, row.indexOrder), 0) + 1;
 
     await tx.insert(thesesTable).values(buildNewThesisRow(id, userId, nextOrder, parsed));
-    const starterHyps = buildStarterHypotheses(id, parsed.companyName);
+    const starterHyps = buildStarterHypotheses(id, parsed.companyName, parsed.starterHypotheses);
     await tx.insert(hypothesesTable).values(starterHyps);
     for (const h of starterHyps) {
       await appendHypothesisStatusEvent(tx, {
