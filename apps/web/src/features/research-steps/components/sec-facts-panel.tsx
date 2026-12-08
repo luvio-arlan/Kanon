@@ -75,7 +75,7 @@ const INSIDER_META: Record<
 > = {
   cluster_buy: { label: "内部人抱团买入", tone: "pass" },
   net_buying: { label: "内部人净买入", tone: "pass" },
-  routine_10b51: { label: "10b5-1 例行减持", tone: "titanium" },
+  routine_10b51: { label: "10b5-1 预设计划减持", tone: "titanium" },
   discretionary_selling: { label: "自主公开市场减持", tone: "warn" },
   neutral: { label: "内部人交易中性", tone: "titanium" },
 };
@@ -84,7 +84,16 @@ function InsiderSignalStrip({ summary }: { summary: SecInsiderSummary }) {
   const meta = INSIDER_META[summary.signal];
   return (
     <div className="flex flex-wrap items-center gap-2 border-t border-hairline bg-canvas/35 px-6 py-2.5 text-xs">
-      <Badge variant={meta.tone}>{meta.label}</Badge>
+      <Badge
+        variant={meta.tone}
+        title={
+          summary.signal === "routine_10b51"
+            ? "10b5-1：内部人按事先备案的交易计划定期卖出，通常不代表看空。"
+            : undefined
+        }
+      >
+        {meta.label}
+      </Badge>
       <span className="font-mono text-ink-secondary tabular-nums">
         买入 {summary.openMarketBuysCount} 笔 (${Math.round(summary.openMarketBuysUsd / 1e3)}K) ·
         卖出 {summary.openMarketSalesCount} 笔 (10b5-1: {summary.routine10b51SalesCount})

@@ -4,6 +4,7 @@ import {
   calculateResearchReadiness,
   getResearchStepMeta,
   type Hypothesis,
+  isStarterConviction,
   type MarketQuoteSnapshot,
   type ResearchReadiness,
   type ThesisDetail,
@@ -92,7 +93,8 @@ function CardIdentityHeader({
 }
 
 function ThesisInsightExcerpt({ thesis }: { thesis: ThesisDetail }) {
-  const excerpt = thesis.convictionSummary.trim() || thesis.hypotheses[0]?.title.trim() || "";
+  const written = isStarterConviction(thesis.convictionSummary) ? "" : thesis.convictionSummary;
+  const excerpt = written.trim() || thesis.hypotheses[0]?.title.trim() || "";
   if (!excerpt) return null;
   return (
     <div className="border-t border-hairline px-6 py-4">

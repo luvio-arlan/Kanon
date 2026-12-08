@@ -98,6 +98,7 @@ export {
 export {
   calculateResearchReadiness,
   getResearchStepMeta,
+  isStarterConviction,
   RESEARCH_STEP_META,
   type ResearchReadiness,
   type ResearchStepId,

@@ -9,6 +9,7 @@ import type {
   ThesisDetail,
   ThesisStatus,
 } from "@kanon/core";
+import { isStarterConviction } from "@kanon/core";
 import { Badge, ButtonGroup, ButtonGroupItem, Card } from "@kanon/ui";
 import { useMemo } from "react";
 import { GlossaryText } from "@/features/glossary";
@@ -18,6 +19,7 @@ import {
   type FilterKey,
   BUSINESS_FILTER_VERDICTS as VERDICTS,
 } from "../lib/business-filter-config";
+import { describeFilterStatus } from "../lib/filter-status";
 import { BusinessFilterNotesCard } from "./business-filter-notes";
 import { SecAnnualsTable } from "./sec-annuals-table";
 import { VariantPerceptionCard } from "./variant-perception-card";
@@ -84,14 +86,6 @@ function DimensionRow(props: {
   );
 }
 
-function describeFilterStatus(status: ThesisStatus, filter: BusinessFilter) {
-  const verdicts = Object.values(filter);
-  if (status === "archived_veto") return { statusText: "已归档", statusTone: "fail" } as const;
-  if (verdicts.includes("veto")) return { statusText: "存在排除项", statusTone: "warn" } as const;
-  if (verdicts.includes("pass")) return { statusText: "通过初筛", statusTone: "pass" } as const;
-  return { statusText: "待评估", statusTone: "default" } as const;
-}
-
 function StepOneMasthead({
   status,
   filter,
@@ -149,19 +143,27 @@ function isStep1Draft(val: unknown): val is Step1Draft {
 
 function useStep1Draft(props: StepBusinessFilterProps) {
   const serverValue = useMemo<Step1Draft>(
-    () => ({ filter: props.thesis.businessFilter, summary: props.thesis.convictionSummary }),
+    () => ({
+      filter: props.thesis.businessFilter,
+      summary: isStarterConviction(props.thesis.convictionSummary)
+        ? ""
+        : props.thesis.convictionSummary,
+    }),
     [props.thesis.businessFilter, props.thesis.convictionSummary],
   );
   return useThesisStepDraft({
     storageKey: `kanon-draft:${props.thesis.id}:step1`,
     serverValue,
     serverVersion: props.thesis.updatedAt,
-    canSaveDraft: (val) => Boolean(val.summary.trim()),
     onSyncChange: props.onSyncChange,
     validateStored: isStep1Draft,
     onSave: (val) =>
       props.onSave(
-        { status: props.thesis.status, convictionSummary: val.summary, businessFilter: val.filter },
+        {
+          status: props.thesis.status,
+          convictionSummary: val.summary.trim() || props.thesis.convictionSummary,
+          businessFilter: val.filter,
+        },
         { silent: true },
       ),
   });

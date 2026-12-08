@@ -2,6 +2,7 @@
 
 import {
   calculateImpliedExpectations,
+  isStarterConviction,
   type MarketQuoteSnapshot,
   type ThesisDetail,
   type ValuationCaseResult,
@@ -164,7 +165,7 @@ function SheetBody({
   const { valuation } = thesis;
   return (
     <div className="space-y-5">
-      {thesis.convictionSummary.trim() ? (
+      {thesis.convictionSummary.trim() && !isStarterConviction(thesis.convictionSummary) ? (
         <div className="rounded-panel bg-titanium-subtle p-4">
           <div className="text-xs font-medium text-ink-muted">核心投资论点</div>
           <p className="mt-1.5 text-sm leading-relaxed text-ink-primary">

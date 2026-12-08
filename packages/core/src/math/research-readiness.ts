@@ -48,10 +48,18 @@ export interface ResearchReadiness {
   ];
 }
 
+/** The one-line prompt written at creation is a to-do, not the user's thesis. */
+export const STARTER_CONVICTION_PREFIX = "待完善 ";
+
+export function isStarterConviction(summary: string): boolean {
+  return summary.trimStart().startsWith(STARTER_CONVICTION_PREFIX);
+}
+
 function evaluateStepFlags(thesis: ThesisDetail) {
   const f = thesis.businessFilter;
   const step1 =
     thesis.convictionSummary.trim().length >= 12 &&
+    !isStarterConviction(thesis.convictionSummary) &&
     [f.recurringRevenue, f.pricingPower, f.capitalReturn, f.governance].includes("pass");
   const step2 =
     thesis.hypotheses.length > 0 &&

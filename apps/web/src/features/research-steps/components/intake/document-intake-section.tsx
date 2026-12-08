@@ -228,6 +228,8 @@ export function DocumentIntakeSection({
         <p className="px-6 py-6 text-xs text-ink-muted sm:px-7">加载文档核验工作台…</p>
       ) : s.state.loadError ? (
         <p className="px-6 py-6 text-xs text-status-warn sm:px-7">{s.state.loadError}</p>
+      ) : s.state.documents.length === 0 ? (
+        <p className="px-6 py-5 text-xs text-ink-muted">导入财报、纪要或研报，核验其中数字。</p>
       ) : (
         <IntakeWorkbenchGrid
           state={s.state}

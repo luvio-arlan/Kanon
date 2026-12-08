@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { isStarterConviction } from "../../../math/research-readiness";
 import { calculateValuationScenarios } from "../../../math/valuation-scenarios";
-import { buildStarterHypotheses, buildStarterValuation } from "./thesis-starters";
+import {
+  buildNewThesisRow,
+  buildStarterHypotheses,
+  buildStarterValuation,
+} from "./thesis-starters";
 
 describe("new-thesis starters never masquerade as finished research", () => {
   it("prices all three cases at today's multiple, so edge is 0% until the user calibrates", () => {
@@ -28,5 +33,16 @@ describe("new-thesis starters never masquerade as finished research", () => {
 
   it("leaves evidence notes blank so step 2 stays open", () => {
     expect(buildStarterHypotheses("t", "Acme").every((h) => h.note === "")).toBe(true);
+  });
+
+  it("recognises the creation prompt as a to-do, never as the user's thesis", () => {
+    const row = buildNewThesisRow("t", "u", 1, {
+      ticker: "MU",
+      companyName: "Micron",
+      sectorTag: "x",
+      currentPrice: 1,
+    } as Parameters<typeof buildNewThesisRow>[3]);
+    expect(isStarterConviction(row.convictionSummary)).toBe(true);
+    expect(isStarterConviction("HBM 供给紧张支撑 3 年盈利中枢上移")).toBe(false);
   });
 });

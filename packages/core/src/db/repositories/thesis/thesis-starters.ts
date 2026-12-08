@@ -1,3 +1,4 @@
+import { STARTER_CONVICTION_PREFIX } from "../../../math/research-readiness";
 import { roundTo } from "../../../math/valuation-scenarios";
 import type { CreateThesisInputSchema } from "../../../schemas/research";
 
@@ -72,7 +73,7 @@ export function buildNewThesisRow(
     horizonYears: 3,
     convictionSummary:
       parsed.convictionSummary ??
-      `待完善 ${parsed.companyName}（${parsed.ticker}）的核心护城河与 3 年盈利驱动逻辑。`,
+      `${STARTER_CONVICTION_PREFIX}${parsed.companyName}（${parsed.ticker}）的核心护城河与 3 年盈利驱动逻辑。`,
     status: "active" as const,
     businessFilter: {
       recurringRevenue: "watch" as const,

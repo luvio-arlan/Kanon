@@ -126,7 +126,7 @@ function ExpectationsRow({ exp, thesisId }: { exp: ImpliedExpectations; thesisId
   return (
     <div className="mt-6 grid grid-cols-2 gap-4 border-t border-hairline pt-5 font-mono tabular-nums sm:grid-cols-4">
       <div className="min-w-0">
-        <div className="font-sans text-xs text-ink-muted">相对中性安全边际</div>
+        <div className="font-sans text-xs text-ink-muted">安全边际 · 现价较目标的折让</div>
         <div className="mt-1 truncate text-lg font-medium text-ink-primary">
           <RollingNumber value={exp.marginOfSafetyPct} suffix="%" decimals={1} />
         </div>
@@ -179,6 +179,7 @@ function BannerHeadline({ summary }: { summary: ValuationScenarioSummary }) {
             decimals={1}
             className="text-5xl font-light leading-none tracking-[-0.045em] text-ink-primary"
           />
+          <span className="font-sans text-xs text-ink-muted">较现价</span>
           <RollingNumber
             value={summary.upsidePct}
             suffix="%"
