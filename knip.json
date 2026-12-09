@@ -10,7 +10,7 @@
       "entry": ["scripts/*.mjs"]
     },
     "apps/web": {
-      "entry": ["e2e/**/*.{ts,mjs}"]
+      "entry": ["e2e/**/*.{ts,mjs}", "playwright.perf.config.ts"]
     }
   }
 }

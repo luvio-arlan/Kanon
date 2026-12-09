@@ -7,7 +7,7 @@
 - **KANON（卡农）** — `Conviction, composed.` / `在噪音里，谱出自己的确定性。`
 - Desktop-first fundamental value-investing OS for serious individual investors & buy-side teams: 5-step guided research canvas, forensic SEC XBRL verification, multi-role IC Agent & red-teaming, dual-engine valuation + Reverse-DCF + 5×5 sensitivity workbench, zero-leverage discipline & quarterly cognitive review, and portfolio risk controls.
 - **Hard Non-Goals**: No live candlestick trading terminal or broker execution, no buy/sell fortune-telling chat, no gamified streaks, no social feed.
-- **Docs**: [docs/CODEBASE_MAP.md](docs/CODEBASE_MAP.md) (auto-generated full index · G42) · [docs/PRD.md](docs/PRD.md) · [docs/STRATEGY.md](docs/STRATEGY.md) · [docs/ROADMAP.md](docs/ROADMAP.md) · [docs/demo/](docs/demo/DEMO_SCRIPT.md) · [.rules/editorial-craft.md](.rules/editorial-craft.md) · [.rules/postmortems.md](.rules/postmortems.md) · [deploy/README.md](deploy/README.md)
+- **Docs**: [docs/CODEBASE_MAP.md](docs/CODEBASE_MAP.md) (auto-generated full index · G42) · [docs/PRD.md](docs/PRD.md) · [docs/STRATEGY.md](docs/STRATEGY.md) · [docs/ROADMAP.md](docs/ROADMAP.md) · [docs/PERF_BASELINE.md](docs/PERF_BASELINE.md) · [docs/demo/](docs/demo/DEMO_SCRIPT.md) · [.rules/editorial-craft.md](.rules/editorial-craft.md) · [.rules/postmortems.md](.rules/postmortems.md) · [deploy/README.md](deploy/README.md)
 
 ## 2. Architecture & Instant Codebase Router (Enforced by `.dependency-cruiser.cjs` & G42)
 
@@ -59,6 +59,7 @@ pnpm eval:live    # Real-model live Golden IC eval (fails fast without API key o
 pnpm build        # Full Turborepo production build
 pnpm test:api     # Isolated 58-route API + SSR + Auth/MCP v3 (12 tools)/CSRF/RLS contract verification
 pnpm test:e2e     # 16-spec Playwright Golden Path under KANON_RLS_ENFORCE_LOCAL=1 fail-closed RLS
+pnpm perf         # Opt-in page-load baseline (KANON_PERF_THROTTLE=1 for 4× CPU + 10 Mbps); compare against docs/PERF_BASELINE.md
 pnpm dev          # Local Next.js dev server (persistent PGlite when DATABASE_URL unset)
 pnpm db:migrate   # Run expand-only migrations via direct DATABASE_URL_MIGRATE (transactional lock; supports --seed)
 pnpm db:push      # Push Drizzle schema to an empty external PostgreSQL only (production uses expand-only KANON_MIGRATIONS)
