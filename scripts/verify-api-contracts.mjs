@@ -99,9 +99,7 @@ async function waitForServer(timeoutMs = 15000) {
     try {
       const res = await fetch(`${BASE}/api/health`);
       if (res.ok) return;
-    } catch {
-      // Server still starting
-    }
+    } catch {}
     await new Promise((r) => setTimeout(r, 200));
   }
   throw new Error(`Next.js server did not become healthy on ${BASE} within ${timeoutMs}ms`);
@@ -845,7 +843,6 @@ async function verifyAiExportImportAndMcp(createdId, nvdaId, cookieA, cookieB) {
   assert.equal(afterLogout.status, 401);
 }
 
-/** Stops the whole `pnpm start` process group so the PGlite dir is free for operator CLIs. */
 async function stopServer(server) {
   if (server.exitCode !== null || server.signalCode !== null) return;
   const exited = new Promise((resolve) => server.once("exit", resolve));

@@ -18,10 +18,6 @@ type TransactionRow = typeof transactionsTable.$inferSelect;
 
 export type AnalyticsTxInput = ReplayTxInput & { thesisId: string | null };
 
-/**
- * The ONLY row → replay-input mapping for portfolio analytics (G33). Performance, risk and attribution must
- * all see identical currency, FX, reversal and opening-balance semantics (V0-3).
- */
 export function toReplayTxInput(t: TransactionRow): AnalyticsTxInput {
   return {
     id: t.id,
@@ -58,11 +54,6 @@ function shiftIsoDays(iso: string, delta: number): string {
   return new Date(Date.parse(`${iso}T00:00:00Z`) + delta * 86_400_000).toISOString().slice(0, 10);
 }
 
-/**
- * Loads one tenant account plus bounded market + FX history for analytics. Legacy accounts flagged
- * `ledger_inconsistent` (or with an unsupported base currency) are never computed: they return
- * `currency_unconfirmed` until the owner confirms currencies (V0-4) — no silent `fx = 1` / USD fallback.
- */
 export async function loadPortfolioAnalyticsContext(
   tx: KanonDb,
   params: { userId: string; accountId: string | null; minHistoryFromDate?: string },
@@ -114,10 +105,6 @@ export async function loadPortfolioAnalyticsContext(
   };
 }
 
-/**
- * Loads missing daily bars, dividends, and FX rates for tickers/currencies introduced by simulated
- * rebalance legs, matching the `-10` day lookback shift used during initial analytics loading.
- */
 export async function loadRebalanceMarketAndFxSupplement(
   tx: KanonDb,
   params: {

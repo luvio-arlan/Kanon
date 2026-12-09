@@ -12,7 +12,6 @@ export const SIGNUP_INVITE_LIMITS = { maxUses: 100, maxDays: 90 } as const;
 
 export type SignupInviteRejection = "INVITE_REQUIRED" | "INVITE_INVALID";
 
-/** Thrown inside the registration transaction so the user insert and invite consumption roll back together. */
 export class SignupInviteRejectedError extends Error {
   readonly code: SignupInviteRejection;
 
@@ -48,7 +47,6 @@ export interface CreateSignupInviteInput {
   now?: Date;
 }
 
-/** Creates an invite and returns the plaintext code exactly once; only its hash is persisted. */
 export async function createSignupInvite(
   db: KanonDb,
   input: CreateSignupInviteInput,
@@ -76,11 +74,6 @@ export async function createSignupInvite(
   return { id, code, expiresAt };
 }
 
-/**
- * Atomically spends one use of a live invite. The row lock taken by the conditional UPDATE
- * serializes concurrent callers, and the re-checked `used_count < max_uses` lets exactly
- * `max_uses` of them through.
- */
 export async function consumeSignupInvite(
   db: KanonDb,
   rawCode: string,

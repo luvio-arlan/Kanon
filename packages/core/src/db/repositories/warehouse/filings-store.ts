@@ -7,10 +7,6 @@ export const PERIODIC_FORMS = ["10-K", "10-K/A", "20-F", "20-F/A", "10-Q", "10-Q
 export type PeriodicForm = (typeof PERIODIC_FORMS)[number];
 export type StoredFilingRow = typeof filingsTable.$inferSelect;
 
-/**
- * Upserts a filing without letting a later low-fidelity writer (e.g. PIT directory URL or empty items)
- * clobber an already-resolved primary document URL, fiscal metadata, or Form 8-K item codes (U0-3).
- */
 export async function upsertFiling(db: KanonDb, input: UpsertFilingInput): Promise<void> {
   await db
     .insert(filingsTable)
@@ -42,7 +38,6 @@ export async function upsertFiling(db: KanonDb, input: UpsertFilingInput): Promi
     });
 }
 
-/** Updates a directory-index primary_doc_url once resolved to the actual HTML filing document (U0-3). */
 export async function updateFilingPrimaryDocUrl(
   db: KanonDb,
   accession: string,
@@ -52,10 +47,6 @@ export async function updateFilingPrimaryDocUrl(
   await db.update(filingsTable).set({ primaryDocUrl }).where(eq(filingsTable.accession, accession));
 }
 
-/**
- * Sole gateway for reading periodic filings (10-K/20-F/10-Q and amendments) without Form 4 / 8-K
- * crowding out older annual/quarterly reports (U0-3 / G22).
- */
 export async function listPeriodicFilingsBySecurity(
   db: KanonDb,
   securityId: string,
@@ -71,10 +62,6 @@ export async function listPeriodicFilingsBySecurity(
     .limit(limit);
 }
 
-/**
- * Picks the target periodic filing preferring original filings over `/A` amendments
- * (e.g. Part III-only 10-K/A) when an original exists for the same period_end (U0-3).
- */
 export function selectPrimaryPeriodicFiling<
   T extends { accession: string; form: string; periodEnd: string | null },
 >(filings: readonly T[], requestedAccession?: string | null): T | null {

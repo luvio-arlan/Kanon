@@ -27,11 +27,6 @@ export function buildStarterHypotheses(
   ];
 }
 
-/**
- * Starter valuation is deliberately neutral: all three cases price the stock where it trades today
- * (reported EPS × the multiple the market pays), so a new dossier shows 0% edge until the user
- * calibrates it — never an invented growth story, and never counted as a finished step.
- */
 export function buildStarterValuation(
   thesisId: string,
   price: number,

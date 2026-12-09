@@ -1,6 +1,11 @@
 "use client";
 
-import { evaluatePasswordStrength, PASSWORD_MAX_LENGTH, type PublicUser } from "@kanon/core";
+import {
+  evaluatePasswordStrength,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_RULE_HINT,
+  type PublicUser,
+} from "@kanon/core";
 import { Badge, Button, Input, SettingsCard, SettingsRow, SettingsSectionLabel } from "@kanon/ui";
 import { IconCheck, IconKey } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
@@ -114,7 +119,7 @@ function PasswordSection() {
             maxLength={PASSWORD_MAX_LENGTH}
             value={f.newPassword}
             onChange={(e) => f.setNewPassword(e.target.value)}
-            placeholder="新密码（8–24位含字母/数字/符号）"
+            placeholder={`新密码（${PASSWORD_RULE_HINT}）`}
           />
           <Input
             type="password"

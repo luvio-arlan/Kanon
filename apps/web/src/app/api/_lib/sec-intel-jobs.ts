@@ -141,7 +141,6 @@ function buildRedlineOutputs(
   });
 }
 
-/** Runs R1 cross-period redline extraction via periodic-only gateway with URL self-healing & streaming bounds (U0-3 / P2-1). */
 export async function runBuildRedlineJob(
   payload: Record<string, unknown>,
   reason: SystemSyncReason = "cron_tick",

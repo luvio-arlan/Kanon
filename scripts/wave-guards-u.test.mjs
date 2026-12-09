@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-/**
- * Adversarial negative + positive tests for Wave U L2 AST/garden guards (G21, G22, G23, G25, G27, G29, G30).
- * Every guard MUST catch >= 3 bypass patterns and MUST NOT false-positive on valid code.
- */
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -32,7 +28,6 @@ function expectClean(fn, label) {
   assert.equal(errors.length, 0, `[${label}] Unexpected guard errors: ${JSON.stringify(errors)}`);
 }
 
-// G21 negative examples (3) + positive
 expectCaught(
   (e) =>
     checkG21NoFabricatedNumericFallbackAst(
@@ -73,7 +68,6 @@ expectClean(
   "G21 clean config default, index narrowing, and zero fill",
 );
 
-// G22 negative examples (3) + positive
 expectCaught(
   (e) =>
     checkG22PeriodicFilingsGatewayAst(
@@ -114,7 +108,6 @@ expectClean(
   "G22 clean listPeriodicFilingsBySecurity",
 );
 
-// G23 negative examples (3) + positive
 expectCaught(
   (e) =>
     checkG23NavSplitBasisAst(
@@ -155,7 +148,6 @@ expectClean(
   "G23 clean split-basis valuation",
 );
 
-// G25 negative examples (3) + positive
 expectCaught(
   (e) =>
     checkG25JobOnceAfterGatewayAst(
@@ -198,7 +190,6 @@ expectClean(
   "G25 clean job-once.ts and section-qualified build_redline key",
 );
 
-// G29 negative examples (3) + positive
 expectCaught(
   (e) =>
     checkG29MoneyCurrencyExplicitAst(
@@ -239,10 +230,8 @@ expectClean(
   "G29 clean template interpolation and formatMoney",
 );
 
-// G27 & G30 temporary workspace adversarial fixtures (3+ negatives + positive)
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "kanon-g27-g30-"));
 try {
-  // G27 neg 1: eval:live contains --offline
   fs.mkdirSync(path.join(tmp, ".github/workflows"), { recursive: true });
   fs.mkdirSync(path.join(tmp, "packages/ai/src/retrieval"), { recursive: true });
   fs.writeFileSync(
@@ -255,7 +244,6 @@ try {
   checkG27EvalProductionPath(tmp, g27Errs);
   assert.equal(g27Errs.length, 3, `G27 expected 3 violations, got: ${JSON.stringify(g27Errs)}`);
 
-  // G27 positive
   fs.writeFileSync(
     path.join(tmp, "package.json"),
     JSON.stringify({ scripts: { "eval:live": "node run.mjs --live" } }),
@@ -270,7 +258,6 @@ try {
   );
   expectClean((e) => checkG27EvalProductionPath(tmp, e), "G27 clean eval config");
 
-  // G30 neg (3): dead exports in core, core/db, ai + positive caller
   fs.mkdirSync(path.join(tmp, "packages/core/src/db"), { recursive: true });
   fs.mkdirSync(path.join(tmp, "packages/ai/src"), { recursive: true });
   fs.mkdirSync(path.join(tmp, "apps/web/src/app"), { recursive: true });

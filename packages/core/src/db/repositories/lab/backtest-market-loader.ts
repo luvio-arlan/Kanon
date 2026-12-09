@@ -9,13 +9,11 @@ import { resolvePitEpsAtDate, type SplitEventRef } from "../warehouse/valuation-
 
 export interface LoadedBacktestMarket {
   market: BacktestMarketData;
-  /** Distinct `price_bars_daily.source` values backing the window, e.g. "yahoo". */
   priceSource: string;
 }
 
 const FCF_CONCEPTS = ["operating_cash_flow", "capex", "diluted_shares"] as const;
 
-/** Latest annual fact per concept visible on `asOf` (filed on or before it). */
 function latestAnnual(facts: readonly PitFinancialFact[], asOf: string): PitFinancialFact | null {
   let best: PitFinancialFact | null = null;
   for (const f of facts) {
@@ -38,7 +36,6 @@ function splitFactorAfter(filedAt: string, splits: readonly SplitEventRef[]): nu
   );
 }
 
-/** FY free cash flow per share (OCF − capex) / diluted shares, on today's split basis. */
 function fcfPerShareAsOf(
   byConcept: Record<(typeof FCF_CONCEPTS)[number], PitFinancialFact[]>,
   asOf: string,
@@ -52,10 +49,6 @@ function fcfPerShareAsOf(
   return (ocf.value - capexValue) / (shares.value * splitFactorAfter(shares.filedAt, splits));
 }
 
-/**
- * One snapshot per filing date: TTM EPS (falls back to FY) and FY FCF per share exactly as they
- * were known on that date. The engine reveals each snapshot only strictly after `filedAt`.
- */
 async function loadPitFundamentals(
   db: KanonDb,
   securityId: string,
@@ -76,10 +69,6 @@ async function loadPitFundamentals(
   }));
 }
 
-/**
- * Warehouse prices are split-adjusted (Yahoo / Polygon `adjusted=true`) with split-adjusted
- * dividends, so the engine gets `splits: []` and per-share fundamentals on the same basis.
- */
 export async function loadBacktestMarket(
   db: KanonDb,
   config: Pick<BacktestConfig, "ticker" | "startDate" | "endDate">,

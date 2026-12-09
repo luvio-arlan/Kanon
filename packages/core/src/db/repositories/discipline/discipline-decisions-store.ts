@@ -10,7 +10,6 @@ import type { KanonDb } from "../../bootstrap";
 import { disciplineDecisionsTable, inboxItemsTable, thesesTable } from "../../schema";
 import { markInboxItemRead } from "../workflows/inbox-and-forecasts-store";
 
-/** Only rules whose discipline itself names the trade direction prefill the ledger action. */
 const PREFILL_ACTION: Readonly<Record<string, LedgerPrefill["action"]>> = {
   irr_ladder_entry: "buy",
   position_limit_breach: "sell",
@@ -30,10 +29,6 @@ async function loadThesisFacts(db: KanonDb, thesisId: string | null) {
   return row ?? null;
 }
 
-/**
- * Appends the tenant's answer to one discipline alert. One decision per alert (unique index); the row
- * can never be edited or removed afterwards (0051 trigger + insert-only RLS).
- */
 export async function recordDisciplineDecision(
   db: KanonDb,
   userId: string,

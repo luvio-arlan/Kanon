@@ -196,7 +196,6 @@ export async function runThesisCopilot<TAction extends CopilotAction>(params: {
   secSnapshot: SecSnapshot | null;
   sourceText?: string;
   byok?: ByokCredentials;
-  /** Skips hosted/BYOK models and answers with the grounded local engine (demo seeding). */
   localOnly?: boolean;
   abortSignal?: AbortSignal;
 }): Promise<CopilotRunResult<TAction>> {

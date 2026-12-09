@@ -144,7 +144,6 @@ async function assertBuyAndThesisGuards(
   }
 }
 
-/** Records a portfolio ledger transaction atomically with S0 deterministic replay and S3 decision snapshot locking. */
 export async function recordPortfolioTransaction(db: KanonDb, input: RecordTransactionInput) {
   const fees = input.fees ?? 0;
   assertValidLedgerNumbers(input, fees);

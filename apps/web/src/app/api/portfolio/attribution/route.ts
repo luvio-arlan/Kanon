@@ -16,10 +16,6 @@ import { jsonOk } from "../../_lib/http";
 
 export const dynamic = "force-dynamic";
 
-/**
- * Decision episodes are measured in each trade's own currency: they grade the security call, not FX.
- * Legacy currency-unconfirmed accounts are never graded (V0-4).
- */
 async function loadAttributionData(tx: KanonDb, userId: string, accountId: string | null) {
   const [ctx, snapshots] = await Promise.all([
     loadPortfolioAnalyticsContext(tx, { userId, accountId }),

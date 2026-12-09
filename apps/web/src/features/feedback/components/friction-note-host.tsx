@@ -10,7 +10,6 @@ const FrictionNoteDialog = dynamic(
   { ssr: false },
 );
 
-/** Mounted once per signed-in surface; opens on ⌘⇧E or the 「记一笔」 palette command. */
 export function FrictionNoteHost() {
   const [open, setOpen] = useState(false);
   const mounted = useHasOpened(open);

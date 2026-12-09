@@ -76,7 +76,6 @@ async function seedWarehouse(db: KanonDb) {
       kind: "dividend",
       amount: 0.5,
     });
-    // Quarterly EPS of 1.25 → TTM 5, first visible after the 2021 10-K filed on 2022-02-15.
     const quarters = [
       ["2021-03-31", "2021-05-01"],
       ["2021-06-30", "2021-08-01"],

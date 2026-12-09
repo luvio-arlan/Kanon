@@ -4,7 +4,6 @@ import { useEffect } from "react";
 import { rememberCockpitSearch } from "@/shared/lib/cockpit-return";
 import { buildCockpitViewSearch, type CockpitViewState } from "./cockpit-view-params";
 
-/** Silently mirrors the active cockpit view into the address bar (zero navigation, zero re-render). */
 export function useCockpitUrlSync({ viewMode, filter, sortBy }: CockpitViewState) {
   useEffect(() => {
     const nextSearch = buildCockpitViewSearch({ viewMode, filter, sortBy });

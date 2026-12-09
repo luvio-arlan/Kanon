@@ -85,7 +85,6 @@ function isSegmentFactCandidate(concept: string): boolean {
   );
 }
 
-/** Parses contexts, currency units, and revenue/profit facts from an XBRL instance XML string (R2). */
 export function scanXbrlInstanceXml(xml: string): ParsedXbrlInstance {
   if (Buffer.byteLength(xml, "utf8") > MAX_XBRL_INSTANCE_BYTES) {
     return {
@@ -136,7 +135,6 @@ async function readBoundedXmlStream(body: ReadableStream<Uint8Array>): Promise<s
   return xml + decoder.decode();
 }
 
-/** Bounded streaming fetch of an XBRL instance XML file via `fetchSecWithRetry` (<= 25 MB, <= 12 s). */
 export async function fetchAndScanXbrlInstance(params: {
   instanceUrl: string;
   fetchImpl?: typeof fetch;

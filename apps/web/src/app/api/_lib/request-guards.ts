@@ -197,7 +197,6 @@ function waitMsWithSignal(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
-/** Distributed SEC fair-access token bucket (<= 8 req/s across all serverless instances). */
 export async function acquireSecGlobalSlot(
   signal?: AbortSignal,
   dbOverride?: KanonDb,

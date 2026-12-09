@@ -215,10 +215,6 @@ async function resolveSingleRow(db: KanonDb, row: GuidanceRow): Promise<boolean>
   return true;
 }
 
-/**
- * System-context daily job resolving both `confirmed` and `superseded` GAAP guidance commitments
- * against earliest-filed current-period PIT SEC facts with EPS split normalization (`pit/2`, U0-6).
- */
 export async function resolvePendingGuidanceCommitments(db: KanonDb): Promise<number> {
   const pending = await db
     .select()

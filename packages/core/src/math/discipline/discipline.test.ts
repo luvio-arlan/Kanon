@@ -19,7 +19,6 @@ function expectFactOnly(signal: DisciplineSignal) {
   expect(`${signal.title}\n${signal.body}`).not.toMatch(ADVICE_RE);
 }
 
-// MU golden: base target $175 over 3Y → rungs 10% $131.48 · 15% $115.07 · 20% $101.27 · 25% $89.60.
 const SUMMARY = calculateValuationScenarios({
   currentPrice: 108,
   horizonYears: 3,

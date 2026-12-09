@@ -66,12 +66,6 @@ export function hasThesisCapability(access: ThesisAccess, need: ThesisCapability
   return access.canComment;
 }
 
-/**
- * Resolves full capability-aware access for a user on a thesis.
- * - Personal thesis owner has all capabilities (including self-attested decide).
- * - Org-shared thesis grants read/comment to all accepted members, write to owner/pm/analyst,
- *   decide to owner/pm, and delete to thesis owner or org owner.
- */
 export async function resolveThesisAccessFromRow(
   db: KanonDb,
   row: { id: string; userId: string; orgId: string | null },
@@ -133,7 +127,6 @@ export async function assertThesisAccess(
   return access ? hasThesisCapability(access, mode) : false;
 }
 
-/** Lightweight tenant/org-scoped identity lookup for page metadata (no child hydration). */
 export async function getThesisIdentity(
   db: KanonDb,
   id: string,

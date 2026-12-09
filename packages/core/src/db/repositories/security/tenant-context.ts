@@ -15,7 +15,6 @@ export type SystemDbReason =
   | "feedback_export"
   | "demo_seed";
 
-/** Runs a callback inside a transaction with Postgres RLS `kanon.current_user_id` and `kanon.request_id` bound locally. */
 export async function withTenantContext<T>(
   db: KanonDb,
   userId: string,
@@ -31,7 +30,6 @@ export async function withTenantContext<T>(
   });
 }
 
-/** Runs a callback inside a transaction with explicit system RLS bypass, audited reason, and `kanon.request_id`. */
 export async function withSystemContext<T>(
   db: KanonDb,
   reason: SystemDbReason,

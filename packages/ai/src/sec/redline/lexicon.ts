@@ -1,5 +1,3 @@
-// lexicon/1
-
 export const CRITICAL_RISK_PHRASES: readonly { label: string; re: RegExp }[] = [
   { label: "material weakness", re: /\bmaterial\s+weakness(?:es)?\b/i },
   { label: "going concern", re: /\b(?:substantial\s+doubt|going\s+concern)\b/i },

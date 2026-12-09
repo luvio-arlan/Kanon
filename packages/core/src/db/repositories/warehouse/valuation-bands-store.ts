@@ -219,10 +219,6 @@ export function evaluateHistoricalValuationBand(params: {
   };
 }
 
-/**
- * Computes real Point-in-Time historical P/E band (P10 / P50 / P90) from split-adjusted daily bars
- * paired strictly with TTM/FY EPS facts where `filedAt <= barDate` (zero look-ahead bias).
- */
 export function computeRealHistoricalValuationBand(params: {
   bars: readonly DailyPriceBar[];
   annuals: readonly SecAnnualFinancial[];

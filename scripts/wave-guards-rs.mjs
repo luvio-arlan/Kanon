@@ -102,7 +102,6 @@ function inspectG6PlusPercentile(node, sf, lines, rel, errors) {
   }
 }
 
-/** G6+: Catches object-literal and ternary numeric fallbacks in valuation UI components. */
 export function checkG6PlusValuationLiteralsAst(rel, content, errors) {
   if (!rel.startsWith("apps/web/src/features/valuation/")) return;
   const sf = parseTs(rel, content);
@@ -140,7 +139,6 @@ function exprReferencesSecUrl(node, secUrlVars, sf) {
   return SEC_HOST_RE.test(node.getText(sf));
 }
 
-/** G13: All HTTP fetches to www.sec.gov / data.sec.gov MUST route through fetchSecWithRetry. */
 export function checkG13SecFetchGatewayAst(rel, content, errors) {
   if (rel === "packages/ai/src/sec/sec-http.ts") return;
   if (
@@ -302,7 +300,6 @@ function inspectG9MemberOrCall(node, sf, rel, errors) {
   }
 }
 
-/** G9: Enforces getKanonDb / withTenantContext / withSystemContext provenance & route context binding. */
 export function checkG9DbProvenanceAst(rel, content, errors) {
   const isWeb = rel.startsWith("apps/web/src/");
   const isRepo = rel.startsWith("packages/core/src/db/repositories/");
@@ -408,7 +405,6 @@ function inspectTxCallbackBody(cbNode, aiImports, sf, rel, errors) {
   walk(cbNode);
 }
 
-/** G10: Bans fetch, after, setTimeout, EventSource, @kanon/ai value calls, and LLM calls inside DB context callbacks. */
 export function checkG10NoNetworkInDbTxAst(rel, content, errors) {
   if (!rel.startsWith("apps/web/src/")) return;
   const sf = parseTs(rel, content);
@@ -489,7 +485,6 @@ function inspectG12Call(node, insideSystemDb, sf, rel, errors, walk) {
   return false;
 }
 
-/** G12: Enforces literal allowlisted reasons on withSystemDb, bans rogue set_config/kanon.system, and gates system-only DB helpers. */
 export function checkG12SystemContextAllowlistAst(rel, content, errors) {
   const sf = parseTs(rel, content);
   if (!isSetConfigAllowedFile(rel)) checkRawSetConfigLiterals(sf, rel, errors);
@@ -533,7 +528,6 @@ function inspectG19PropCall(node, line, lines, rel, errors) {
   }
 }
 
-/** G19: Bans waitForTimeout, setTimeout, waitForLoadState("networkidle"), and unquarantined test.skip/fixme in apps/web/e2e. */
 export function checkG19E2eNoArbitraryWaitAst(rel, content, errors) {
   if (!rel.startsWith("apps/web/e2e/")) return;
   const sf = parseTs(rel, content);
@@ -566,7 +560,6 @@ function isInsideConfirmGuidanceFn(node) {
   return false;
 }
 
-/** G17: Only confirmGuidanceCommitment in guidance-store.ts may write status='confirmed' to guidance_commitments. */
 export function checkG17HitlConfirmOnlyAst(rel, content, errors) {
   if (rel.startsWith("packages/core/src/db/migrations/")) return;
   if (!content.includes("guidanceCommitmentsTable") && !content.includes("guidance_commitments")) {
@@ -601,7 +594,6 @@ export function checkG17HitlConfirmOnlyAst(rel, content, errors) {
   visit(sf);
 }
 
-/** G18: Bans ILIKE/LIKE substring search on filing_chunks.text and removed searchFilingChunksLexical. */
 export function checkG18NoSubstringChunkRetrievalAst(rel, content, errors) {
   if (
     !rel.startsWith("apps/web/src/") &&
@@ -682,7 +674,6 @@ function inspectHypWriteInFunction(fnNode, sf, rel, errors) {
   }
 }
 
-/** G14+: Every repository function/arrow/method mutating hypothesesTable must pair appendHypothesisStatusEvent (zero exemptions). */
 export function checkG14HypothesisEventPairingAst(rel, content, errors) {
   if (!rel.startsWith("packages/core/src/db/repositories/") || HYP_EVENT_EXEMPT_FILES.has(rel)) {
     return;
@@ -700,7 +691,6 @@ export function checkG14HypothesisEventPairingAst(rel, content, errors) {
 
 const IMMUTABLE_TABLES = new Set(["decisionSnapshotsTable", "hypothesisStatusEventsTable"]);
 
-/** G15: Bans UPDATE/DELETE on immutable decision_snapshots and append-only hypothesis_status_events. */
 export function checkG15ImmutableLedgerTablesAst(rel, content, errors) {
   if (rel.startsWith("packages/core/src/db/migrations/")) return;
   const sf = parseTs(rel, content);
@@ -737,7 +727,6 @@ const CLOSE_ONLY_PREFIXES = [
   "apps/web/src/app/api/portfolio/",
 ];
 
-/** G16: Portfolio NAV, risk, and attribution paths must use split-basis consistent `.close` (never `.adjClose`). */
 export function checkG16HoldingsUseCloseOnlyAst(rel, content, errors) {
   if (!CLOSE_ONLY_PREFIXES.some((p) => rel.startsWith(p))) return;
   const sf = parseTs(rel, content);
@@ -759,7 +748,6 @@ export function checkG16HoldingsUseCloseOnlyAst(rel, content, errors) {
   visit(sf);
 }
 
-/** Runs Wave R/S/T AST-level L2 mechanical guards (G6+, G9, G10, G12, G13, G14-G19). */
 export function checkWaveGuardsRs(root, errors) {
   const dirs = ["apps/web/src", "packages/ai/src", "packages/core/src"];
   for (const d of dirs) {

@@ -38,7 +38,6 @@ const UNIT_MULTIPLIER: Record<string, number> = {
   k: 1e3,
 };
 
-// Supports leading `-` / `−` before or after currency (`-$1.2B`, `$-1.2B`) AND accounting parentheses `($1.2B)` / `(1,234)` (P2-3).
 const NUM_WITH_UNIT_RE =
   /(?<![a-zA-Z0-9])(\()?\s*([-−])?\s*[$€£¥]?\s*([-−]?\d+(?:,\d{3})*(?:\.\d+)?)\s*(%|pct|percentage\s+points?|pp\b|个百分点|百分点|个基点|基点|bps|trillion|billion|million|bn|mn|万亿|十亿|千万|百万|十万|亿|万|[TBMK](?![a-zA-Z]))?\s*(\))?/gi;
 
@@ -67,10 +66,6 @@ function parseNumericMatch(m: RegExpExecArray): ParsedNumericToken | null {
   return { raw: m[0].trim(), value, kind, index: m.index ?? 0 };
 }
 
-/**
- * Extracts English + Chinese numeric tokens including accounting parenthesized negatives `(1,234)`,
- * Unicode minus `−`, `percentage points` / `pp`, and Chinese magnitude units (R4 / P2-3).
- */
 export function extractCnAndEnNumbers(text: string): ParsedNumericToken[] {
   const sanitized = sanitizeFormTokens(text);
   const out: ParsedNumericToken[] = [];

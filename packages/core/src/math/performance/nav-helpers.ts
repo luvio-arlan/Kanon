@@ -53,10 +53,6 @@ function applySingleDayTx(
   dayTradeFlowBaseByTicker.set(ticker, (dayTradeFlowBaseByTicker.get(ticker) ?? 0) - proceeds);
 }
 
-/**
- * Applies split-basis-normalized daily transactions to holdings & cash in account base currency.
- * Splits are normalized up front in `split-basis.ts` so the NAV loop NEVER mutates shares on ex-dates (U0-5 / G23).
- */
 export function applyDayTxs(params: {
   dayTxs: readonly ReplayTxInput[];
   holdings: Map<string, HoldingState>;

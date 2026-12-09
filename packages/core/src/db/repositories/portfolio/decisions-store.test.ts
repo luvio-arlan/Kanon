@@ -64,7 +64,6 @@ describe("S0/S3 Database Immutability Triggers, Snapshot Locking & Hypothesis Ev
       initialCash: 50_000,
       noLeverageConfirmed: true,
     });
-    // Cross-tenant thesisId must be rejected with 404 THESIS_NOT_FOUND (Q5-13)
     await expect(
       recordPortfolioTransaction(db, {
         userId: "user-outsider-s3",
@@ -87,17 +86,14 @@ describe("S0/S3 Database Immutability Triggers, Snapshot Locking & Hypothesis Ev
       price: 1,
     });
 
-    // Wrong ticker vs thesisId must be rejected (Q5-13)
     await expect(
       recordPortfolioTransaction(db, { ...common, ticker: "AAPL" }),
     ).rejects.toMatchObject({ code: "THESIS_TICKER_MISMATCH" });
 
-    // Backdated buy before the dated deposit must trigger CASH_PATH_NEGATIVE (S0)
     await expect(
       recordPortfolioTransaction(db, { ...common, tradeDate: "2020-01-01" }),
     ).rejects.toMatchObject({ code: "CASH_PATH_NEGATIVE" });
 
-    // Valid buy locks immutable decision snapshot
     const buy = await recordPortfolioTransaction(db, common);
     expect(buy.snapshotHash).toMatch(/^[a-f0-9]{16}$/);
 
@@ -107,7 +103,6 @@ describe("S0/S3 Database Immutability Triggers, Snapshot Locking & Hypothesis Ev
       isBackfilled: false,
     });
 
-    // Immutability trigger blocks UPDATE and DELETE on decision_snapshots
     await expectDbTriggerRejection(
       db.execute(
         sql`UPDATE decision_snapshots SET snapshot_hash = 'tampered' WHERE transaction_id = ${buy.transactionId}`,

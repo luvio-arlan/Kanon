@@ -64,7 +64,6 @@ describe("multi-currency risk", () => {
       annualizedVolPct: 0,
       portfolioBeta: null,
     });
-    // The benchmark's USD moves exactly offset USD -> EUR exchange-rate moves.
     expect(computeMultiCurrencyRiskSplit(portfolio).baseCurrencyRisk.portfolioBeta).toBeNull();
   });
 

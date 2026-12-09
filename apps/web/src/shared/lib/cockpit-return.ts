@@ -1,6 +1,5 @@
 const COCKPIT_RETURN_KEY = "kanon:cockpit-return-search";
 
-/** Remembers the cockpit view (`?view=&filter=&sort=`) so returning from a thesis lands in place. */
 export function rememberCockpitSearch(search: string): void {
   try {
     if (search) window.sessionStorage.setItem(COCKPIT_RETURN_KEY, search);

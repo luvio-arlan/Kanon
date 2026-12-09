@@ -20,7 +20,6 @@ export interface HeatGridProps {
   corner: string;
   rowLabels: readonly string[];
   colLabels: readonly string[];
-  /** `null` renders an inert dash (parameter pair not runnable). */
   cells: readonly (readonly (HeatGridCell | null)[])[];
   center?: HeatGridCoord;
   hovered: HeatGridCoord | null;
@@ -102,7 +101,6 @@ function HeadRow({
   );
 }
 
-/** Crosshair heat grid shared by the 5×5 valuation matrix and the Strategy Lab sensitivity map. */
 export function HeatGrid(props: HeatGridProps) {
   return (
     <div className="overflow-x-auto">

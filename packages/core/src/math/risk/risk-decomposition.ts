@@ -17,7 +17,6 @@ function dotVec(a: readonly number[], b: readonly number[]): number {
   return acc;
 }
 
-/** Computes Meucci (2009) Effective Number of Bets via PCA eigen-portfolio entropy (S2). */
 export function computeMeucciEnb(
   weights: readonly number[],
   covariance: readonly (readonly number[])[],
@@ -103,7 +102,6 @@ export function decomposePortfolioRisk(params: {
   const n = params.tickers.length;
   const clamped = params.weights.map((w) => Math.max(0, w));
   const wSum = clamped.reduce((s, w) => s + w, 0);
-  // Risk-asset normalized weights for ENH/ENB; actual NAV weights (<= 1, cash var = 0) for sigma_p and beta (U0-9).
   const normW = wSum > 1e-9 ? clamped.map((w) => w / wSum) : clamped;
   const effW = wSum > 1 + 1e-6 ? normW : clamped;
   const sigmaW = Array.from({ length: n }, (_, i) => dotVec(params.covariance[i] ?? [], effW));

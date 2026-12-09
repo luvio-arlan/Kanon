@@ -2,13 +2,9 @@ import { roundTo } from "../valuation-scenarios";
 
 export interface PortfolioRiskInput {
   tickers: readonly string[];
-  /** Portfolio decimal weights (e.g. 0.15 = 15%). */
   weights: readonly number[];
-  /** Daily return covariance matrix (N x N). */
   dailyCovariance: readonly (readonly number[])[];
-  /** Historical daily portfolio returns (decimal). */
   dailyPortfolioReturns: readonly number[];
-  /** Optional daily benchmark returns (decimal) for beta & tracking error. */
   dailyBenchmarkReturns?: readonly number[];
 }
 
@@ -74,10 +70,6 @@ function computeBeta(port: readonly number[], bench?: readonly number[]): number
   return varB > 1e-12 ? roundTo(cov / varB, 2) : null;
 }
 
-/**
- * Computes institutional portfolio risk analytics: annualized vol, MCTR/PCR risk attribution,
- * Effective Number of Bets, Max Drawdown, 95% VaR/CVaR, and benchmark Beta.
- */
 export function calculatePortfolioRiskMetrics(input: PortfolioRiskInput): PortfolioRiskReport {
   const n = input.weights.length;
   const sigmaW = Array.from({ length: n }, (_, i) => {

@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-/**
- * Adversarial negative + positive tests for Wave V L2 guards (G32, G33, G34).
- * Every guard MUST catch >= 3 bypass patterns and MUST NOT false-positive on valid code.
- */
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -49,7 +45,6 @@ const GOOD_WF =
   "on:\n  schedule:\n    - cron: \"17 * * * *\"\n# jq '.status == \"healthy\"' and '.db.bypassRls == false'\n";
 const GOOD_README = "See deploy/rls-provision-app-role.sql\n";
 
-// G32 — 3 negatives + 1 positive
 for (const [label, files] of [
   ["no workflow", { "deploy/README.md": GOOD_README }],
   [
@@ -74,7 +69,6 @@ withTempRepo(
   (root) => expectClean((e) => checkG32LiveHealthPostureWatch(root, e), "G32 clean"),
 );
 
-// G33 — 3 negatives + 1 positive
 const RISK = "apps/web/src/app/api/portfolio/risk/route.ts";
 for (const [label, src] of [
   [
@@ -105,7 +99,6 @@ expectClean(
   "G33 clean",
 );
 
-// G34 — 3 negatives + 1 positive
 const NAV = "packages/core/src/math/performance/nav-helpers.ts";
 for (const [label, rel, src] of [
   ["numeric ternary", NAV, "const fx = tx.fxToBase && tx.fxToBase > 0 ? tx.fxToBase : 1;"],
@@ -136,7 +129,6 @@ expectClean(
   "G34 clean",
 );
 
-// G39 — 3 negatives + 1 positive
 const TICK = "apps/web/src/app/api/internal/jobs/tick/tick-runner.ts";
 for (const [label, src] of [
   [
@@ -168,7 +160,6 @@ expectClean(
   "G39 clean",
 );
 
-// G41 — 3 negatives + 1 positive
 for (const rel of [
   "apps/web/src/app/api/ai/copilot/route.ts",
   "apps/web/src/app/api/ai/agent/route.ts",
@@ -195,7 +186,6 @@ expectClean(
   "G41 clean",
 );
 
-// G42 — 3 negatives + 1 positive
 withTempRepo({ "apps/web/src/app/api/ping/route.ts": "export async function GET() {}" }, (root) =>
   expectCaught(
     (e) => checkG42CodebaseMapParity(root, e),
@@ -219,7 +209,6 @@ withTempRepo({ "apps/web/src/app/api/ping/route.ts": "export async function GET(
   fs.mkdirSync(path.join(root, "docs"), { recursive: true });
   fs.writeFileSync(path.join(root, "docs/CODEBASE_MAP.md"), buildCodebaseMap(root));
   expectClean((e) => checkG42CodebaseMapParity(root, e), "G42 clean");
-  // Adding a new API route without regenerating must immediately fail G42
   fs.mkdirSync(path.join(root, "apps/web/src/app/api/new-route"), { recursive: true });
   fs.writeFileSync(
     path.join(root, "apps/web/src/app/api/new-route/route.ts"),

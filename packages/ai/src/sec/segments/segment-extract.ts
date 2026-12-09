@@ -170,7 +170,6 @@ const makeMissingUnit = (
   lines: [],
 });
 
-/** Extracts and reconciles a single dimensional axis report from a scanned XBRL instance (R2 / U0-7 / P2-2). */
 export function extractAxisReport(params: {
   parsed: ParsedXbrlInstance;
   axis: SegmentAxis;

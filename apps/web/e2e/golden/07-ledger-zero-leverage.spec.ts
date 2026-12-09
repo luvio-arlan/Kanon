@@ -74,8 +74,6 @@ async function verifyBackdatedCashPathRejection(
   accountId: string,
   today: string,
 ) {
-  // Deposit $10,000 today (raising current cash to $18,650), then attempt a $12,000 backdated buy on 2025-01-01
-  // when historical cash was only $10,000 -> MUST be blocked with CASH_PATH_NEGATIVE even though current cash suffices.
   const dep = await req.post("/api/portfolio/ledger", {
     data: {
       op: "record_transaction",

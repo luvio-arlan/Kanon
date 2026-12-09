@@ -61,11 +61,6 @@ function isFactRestatedLater(
   );
 }
 
-/**
- * Binds a target `(FY t, P)` to the earliest-filed original filing `A*` and selects the current
- * reported period via `max(periodEnd)` inside `A*` so comparative prior years in the same 10-K/10-Q
- * never pollute guidance resolution regardless of DB row order (U0-6 / P0-4).
- */
 export function bindPeriodFact(params: {
   facts: readonly PitFactCandidate[];
   concept: string;
@@ -115,10 +110,6 @@ export function bindPeriodFact(params: {
   };
 }
 
-/**
- * Derives standalone Q4 flow metric as `FY(A*_FY) - YTD9M(A*_Q3)` strictly verifying that
- * the FY start aligns with YTD9M start and YTD9M ends before FY end (U0-6).
- */
 export function bindQ4DerivedFact(params: {
   facts: readonly PitFactCandidate[];
   concept: string;
@@ -169,10 +160,6 @@ export function bindQ4DerivedFact(params: {
   };
 }
 
-/**
- * Cumulative split multiplier `S = ∏_{e ∈ (issuedOn, filedAt]} r_e` used to adjust EPS guidance ranges
- * issued before a stock split onto the post-split basis of the actual 10-K/10-Q filing (U0-6).
- */
 export function computeGuidanceEpsSplitFactor(
   issuedOn: string,
   filedAt: string,

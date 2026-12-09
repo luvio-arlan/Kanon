@@ -55,7 +55,6 @@ function TxHistoryRow({
   );
 }
 
-/** Recent ledger rows with an append-only reversal action (original rows are never edited — U1-1). */
 export function LedgerTxHistory({
   transactions,
   baseCurrency,

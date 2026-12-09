@@ -17,7 +17,6 @@ import { normalizeCanonicalTicker } from "../enterprise/ic-and-compliance-store"
 import { LedgerPolicyError } from "../workflows/ledger-fifo-helpers";
 import { toReplayTxInput } from "./analytics-context-store";
 
-/** Loads split corporate actions grouped by canonical ticker for ledger replay (S0). */
 export async function loadSplitsByTickers(
   tx: KanonDb,
   tickers: readonly string[],
@@ -154,11 +153,6 @@ async function insertReplayedTransaction(
   });
 }
 
-/**
- * Atomically validates full cash path + split-normalized FIFO across all account transactions,
- * inserts the new transaction (if any), rebuilds open lots, updates realized_pnl and cash balance (S0).
- * Without `newTx` it re-replays the existing ledger in place (V0-4 currency confirmation).
- */
 export async function replayAndCommitAccountTransaction(
   tx: KanonDb,
   params: { accountId: string; userId: string; newTx?: NewReplayTx; asOfDate: string },

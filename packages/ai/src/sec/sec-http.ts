@@ -10,7 +10,6 @@ export function getSecUserAgent(): string {
   return custom && custom.length >= 8 ? custom : DEFAULT_SEC_USER_AGENT;
 }
 
-/** Registers a process-wide distributed SEC token bucket acquirer (<= 8 req/s across instances). */
 export function registerSecGlobalSlotAcquirer(
   fn: ((signal?: AbortSignal) => Promise<void>) | null,
 ): void {

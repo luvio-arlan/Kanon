@@ -97,7 +97,6 @@ function mapRawJobRow(r: Record<string, unknown>): QueuedJobRow {
   };
 }
 
-/** Atomically claims a specific job by ID if pending/expired so on-demand & cron share one lease (U0-4). */
 export async function claimJobById(
   db: KanonDb,
   params: { jobId: string; workerId: string; leaseSeconds?: number },
@@ -126,7 +125,6 @@ export async function claimDueJobs(
     limit?: number;
     leaseSeconds?: number;
     excludeKinds?: readonly string[];
-    /** Allowlist: when set, ONLY these kinds are claimable (never claim work you cannot run). */
     onlyKinds?: readonly string[];
   },
 ): Promise<QueuedJobRow[]> {

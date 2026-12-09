@@ -81,7 +81,6 @@ function chooseTickerToDrop(
   return bestDropIdx;
 }
 
-/** Greedily drops the single sparsest (or stalest on tie) ticker until the remaining intersection reaches `minDays` (P2-4). */
 function pruneSparseTickers(
   initial: readonly string[],
   retMaps: ReadonlyMap<string, ReadonlyMap<string, number>>,
@@ -129,10 +128,6 @@ function collectEligibleTickers(params: {
   return { retMaps, eligible, missingTickers, extremeReturnDays };
 }
 
-/**
- * Aligns total-return daily returns across holdings using split-basis `.close` + dividends (S2 / G16 / P2-4).
- * Retains extreme tail returns (never silently drops them) and prunes sparse tickers instead of failing the whole portfolio.
- */
 export function buildAlignedDailyReturns(params: {
   tickers: readonly string[];
   barsByTicker: ReadonlyMap<string, readonly CloseBarPoint[]>;

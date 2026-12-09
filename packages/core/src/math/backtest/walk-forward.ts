@@ -7,7 +7,6 @@ export interface WalkForwardFold {
   trainEnd: string;
   testStart: string;
   testEnd: string;
-  /** Index of the config with the best in-sample Sharpe, applied to the next segment. */
   chosen: number;
   inSampleSharpe: number | null;
   outOfSampleSharpe: number | null;
@@ -15,9 +14,7 @@ export interface WalkForwardFold {
 
 export interface WalkForwardReport {
   folds: WalkForwardFold[];
-  /** Mean annualized in-sample Sharpe of the chosen configs. */
   inSampleSharpe: number | null;
-  /** Annualized Sharpe of the stitched out-of-sample returns of the chosen configs. */
   outOfSampleSharpe: number | null;
 }
 
@@ -38,10 +35,6 @@ function pickBest(series: readonly (readonly number[])[], from: number, to: numb
   return { chosen, sharpe: best as number | null };
 }
 
-/**
- * Rolling walk-forward: split the sample into `segments` contiguous blocks, pick the best
- * in-sample config on block k and score it untouched on block k + 1.
- */
 export function walkForward(
   series: readonly (readonly number[])[],
   dates: readonly string[],

@@ -122,11 +122,6 @@ export function kanonMcpProposalsPolicies() {
   ];
 }
 
-/**
- * Append-only audit chain (V2-1 / Stage 6b): actors insert only as themselves; actors read their own rows
- * and org owners read their org's rows. No UPDATE/DELETE policy exists (also REVOKEd from the app role).
- * The global chain tail is read through the definer `kanon_audit_chain_tail()` so RLS never forks the chain.
- */
 export function kanonAuditLogPolicies() {
   return [
     pgPolicy("kanon_rls_audit_log_select", {

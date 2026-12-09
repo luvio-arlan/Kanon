@@ -29,7 +29,6 @@ export class DemoAccountExistsError extends Error {
   }
 }
 
-/** Creates a regular member login for the demo (role `demo` cannot sign in). Run in `auth_bootstrap`. */
 export async function createDemoAccount(
   db: KanonDb,
   input: { phone: string; password: string },
@@ -128,11 +127,6 @@ async function seedDemoLibrary(
   }
 }
 
-/**
- * Fills a fresh demo account: three five-step dossiers (MU, NVDA, TSM), a zero-leverage ledger,
- * one quarterly review, research notes and an open forecast per dossier, and WP3 discipline rules evaluated once for this user only.
- * IC Agent runs are added by the `pnpm demo:seed` CLI, which owns the AI engine.
- */
 export async function seedDemoWorkspace(
   db: KanonDb,
   userId: string,

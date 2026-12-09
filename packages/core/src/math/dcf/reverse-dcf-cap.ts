@@ -1,15 +1,10 @@
 import { roundTo } from "../valuation-scenarios";
 
 export interface MauboussinCapInput {
-  /** Target market enterprise value (or price per share if baseNopat is per share). */
   currentValue: number;
-  /** Trailing NOPAT (or earnings/FCF per share in the same unit as currentValue). */
   baseNopat: number;
-  /** Expected annual NOPAT growth rate during the Competitive Advantage Period (%). */
   growthRatePct: number;
-  /** Return on Incremental Invested Capital during CAP (%). */
   ronicPct: number;
-  /** Cost of capital / hurdle rate (%). */
   waccPct: number;
   maxCapYears?: number;
 }
@@ -22,11 +17,6 @@ export interface MauboussinCapResult {
   exceedsMaxCap: boolean;
 }
 
-/**
- * Evaluates Enterprise Value under Mauboussin's Competitive Advantage Period (CAP) model
- * for `T` years of value-creating reinvestment (RONIC > WACC), followed by steady-state
- * zero-NPV growth (terminal value = NOPAT_{T+1} / WACC).
- */
 export function evaluateValueAtCapYears(
   baseNopat: number,
   g: number,
@@ -53,10 +43,6 @@ export function evaluateValueAtCapYears(
   return pv + terminalVal / (1 + wacc) ** capYears;
 }
 
-/**
- * Solves Mauboussin's implied Competitive Advantage Period (Market-Implied CAP in years)
- * via exact monotone bisection on `evaluateValueAtCapYears`.
- */
 export function solveMauboussinImpliedCap(input: MauboussinCapInput): MauboussinCapResult {
   const wacc = Math.max(0.02, input.waccPct / 100);
   const g = input.growthRatePct / 100;

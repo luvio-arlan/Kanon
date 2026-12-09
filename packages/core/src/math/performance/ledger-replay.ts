@@ -41,7 +41,6 @@ const SAME_DAY_ACTION_RANK: Record<LedgerAction, number> = {
   withdraw: 4,
 };
 
-/** Filters out reversal rows and their reversed target transactions so replay is bit-identical to never recording them (U1-1). */
 export function filterActiveReplayTxs<T extends { id: string; reversesTxId?: string | null }>(
   txs: readonly T[],
 ): T[] {
@@ -52,10 +51,6 @@ export function filterActiveReplayTxs<T extends { id: string; reversesTxId?: str
   return txs.filter((tx) => !tx.reversesTxId && !reversedIds.has(tx.id));
 }
 
-/**
- * Deterministic end-of-day settlement ordering for ledger replay (U0-11 / P2-5):
- * opening balance -> tradeDate -> (deposit/dividend -> sell -> buy -> withdraw) -> createdAt -> id.
- */
 export function sortReplayTxs(txs: readonly ReplayTxInput[]): ReplayTxInput[] {
   return [...filterActiveReplayTxs(txs)].sort(
     (a, b) =>
@@ -171,7 +166,6 @@ function processSingleReplayTx(
   return null;
 }
 
-/** Deterministically replays all account transactions with full cash-path and split-aware FIFO checks (S0). */
 export function replayLedgerTransactions(params: {
   transactions: readonly ReplayTxInput[];
   splitsByTicker: ReadonlyMap<string, readonly SplitActionInput[]>;

@@ -2,7 +2,6 @@ import { templateRoutePath } from "@kanon/core";
 import { z } from "zod";
 import { kanonFetch } from "./kanon-fetch";
 
-/** Short deploy SHA injected at build time (`next.config.ts`), so client errors map to a release. */
 const CLIENT_BUILD_ID = process.env.NEXT_PUBLIC_KANON_BUILD_ID || "local";
 
 const ClientErrorAckSchema = z.object({

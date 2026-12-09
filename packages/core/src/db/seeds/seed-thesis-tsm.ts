@@ -1,6 +1,5 @@
 import type { SeedThesisRecord } from "./seed-types";
 
-/** Third demo dossier; its forensic step reads the TSM 20-F snapshot in `seed-sec-presets.ts`. */
 export const SEED_THESIS_TSM: SeedThesisRecord = {
   id: "thesis-tsm",
   indexOrder: 3,

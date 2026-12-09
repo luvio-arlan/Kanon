@@ -32,7 +32,6 @@ export interface SensitivityHeatmap {
   colKey: string;
   rows: number[];
   cols: number[];
-  /** Annualized Sharpe per cell; null where the parameter pair is not runnable. */
   sharpe: (number | null)[][];
   cagrPct: (number | null)[][];
   center: [number, number];
@@ -44,9 +43,7 @@ export interface StrategyLabResult {
   totals: EngineTotals;
   curve: CurvePoint[];
   honesty: {
-    /** Trials in this run (runnable grid cells). */
     runTrials: number;
-    /** Trials across the whole experiment group, this run included. */
     experimentTrials: number;
     deflated: DeflatedSharpeReport | null;
     pbo: PboReport | null;
@@ -54,7 +51,6 @@ export interface StrategyLabResult {
     sensitivity: SensitivityHeatmap;
   };
   leverageMirror: LeverageMirror;
-  /** Per-period Sharpe of every trial in this run, persisted for experiment-level DSR. */
   trialSharpes: number[];
   coverage: { firstDate: string; lastDate: string; bars: number; dividends: number };
 }
@@ -149,7 +145,6 @@ function roundTotals(t: EngineTotals): EngineTotals {
   };
 }
 
-/** Benchmark: everything invested on day one, nothing traded afterwards except dividends. */
 const BUY_AND_HOLD: BacktestStrategy = {
   kind: "dca",
   contribution: 0,
@@ -166,10 +161,6 @@ function coverageOf(market: BacktestMarketData): StrategyLabResult["coverage"] {
   };
 }
 
-/**
- * Runs the configured strategy plus its 5×5 parameter neighbourhood, then scores the candidate
- * against every trial in the experiment (DSR), across CSCV splits (PBO) and walk-forward.
- */
 export function runStrategyLab(params: {
   config: BacktestConfig;
   market: BacktestMarketData;
@@ -183,7 +174,6 @@ export function runStrategyLab(params: {
   const main = run(market, cfg, cfg.strategy);
   const bench = run(market, { ...cfg, initialCapital: 1 }, BUY_AND_HOLD);
   const grid = runGrid(market, cfg, rf);
-  // A variant that never trades has no defined Sharpe; it is still a trial, scored as no skill.
   const trialSharpes = grid.series.map((s) => periodSharpe(s) ?? 0);
   const allTrials = [...(params.priorTrialSharpes ?? []), ...trialSharpes];
   const mainReturns = main.days.map((d) => d.ret);

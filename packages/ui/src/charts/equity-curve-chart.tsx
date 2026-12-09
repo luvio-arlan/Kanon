@@ -13,7 +13,6 @@ import {
 
 export interface EquityCurvePoint {
   date: string;
-  /** Flow-neutral wealth index, 1 = start. */
   wealth: number;
   benchmarkWealth: number;
 }
@@ -67,7 +66,6 @@ function Legend({ seriesLabel, benchmarkLabel }: Omit<EquityCurveChartProps, "da
   );
 }
 
-/** Strategy vs buy-and-hold on the flow-neutral (TWR) wealth index. */
 export function EquityCurveChart({ data, seriesLabel, benchmarkLabel }: EquityCurveChartProps) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => {

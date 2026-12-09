@@ -144,7 +144,6 @@ export function buildNewReplayTx(
   };
 }
 
-/** Row-locks a tenant account and reports its currency confirmation state (no USD fallback — V0-4). */
 export async function lockAccountRowForUpdate(tx: KanonDb, accountId: string, userId: string) {
   const locked = await tx.execute(sql`
     SELECT id, org_id, base_currency, cash_balance, no_leverage_acknowledged_at, ledger_inconsistent
@@ -177,10 +176,6 @@ export async function lockAccountRowForUpdate(tx: KanonDb, accountId: string, us
   };
 }
 
-/**
- * Row-locks a currency-confirmed tenant account. Accounts flagged `ledger_inconsistent` or carrying an
- * unsupported base currency are rejected with 409 `CURRENCY_UNCONFIRMED` (V0-4).
- */
 export async function lockAccountForUpdate(tx: KanonDb, accountId: string, userId: string) {
   const acct = await lockAccountRowForUpdate(tx, accountId, userId);
   const baseCurrency = acct.baseCurrency;

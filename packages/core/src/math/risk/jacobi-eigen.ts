@@ -1,6 +1,5 @@
 export interface SymmetricEigenResult {
   eigenvalues: number[];
-  /** Columns: eigenvectors[k] is the unit eigenvector corresponding to eigenvalues[k]. */
   eigenvectors: number[][];
   converged: boolean;
 }
@@ -68,10 +67,6 @@ function runCyclicSweep(a: number[][], v: number[][], n: number): number {
   return maxOffDiag;
 }
 
-/**
- * Cyclic-sweep Jacobi eigendecomposition for real symmetric N x N matrices (S2 Meucci ENB / P2-4).
- * Uses full cyclic sweeps (O(N^2) per sweep) and reports explicit convergence status.
- */
 export function jacobiSymmetricEigen(matrix: readonly (readonly number[])[]): SymmetricEigenResult {
   const n = matrix.length;
   if (n === 0) return { eigenvalues: [], eigenvectors: [], converged: true };

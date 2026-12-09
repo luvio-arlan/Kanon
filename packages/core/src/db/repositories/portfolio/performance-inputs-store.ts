@@ -88,7 +88,6 @@ function queryBarsAndActions(tx: KanonDb, secIds: readonly string[], barsFromDat
   ]);
 }
 
-/** Loads split-basis daily closes + corporate actions (splits/dividends) for tickers + SPY (NEVER adjClose — U0-5 / G16). */
 export async function loadUnadjustedMarketDataForTickers(
   tx: KanonDb,
   tickers: readonly string[],
@@ -129,7 +128,6 @@ export async function loadUnadjustedMarketDataForTickers(
   };
 }
 
-/** Loads the primary (or requested) portfolio account and its chronological transactions for a tenant. */
 export async function loadTenantAccountAndTransactions(
   tx: KanonDb,
   userId: string,

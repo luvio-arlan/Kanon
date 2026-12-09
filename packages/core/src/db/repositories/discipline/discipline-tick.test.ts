@@ -35,9 +35,7 @@ describe("WP3 discipline rules through the cron tick evaluator", () => {
     if (!row) throw new Error("seed has no thesis");
     thesis = row;
 
-    // irr_ladder_entry: a $1 last price sits inside every Step 4 hurdle rung.
     await db.update(thesesTable).set({ currentPrice: 1 }).where(eq(thesesTable.id, thesis.id));
-    // kpi_falsified: Step 2 machine rule demands ≥ 99% gross margin; SEC data shows 40%.
     const [hyp] = await db
       .select()
       .from(hypothesesTable)
@@ -49,7 +47,6 @@ describe("WP3 discipline rules through the cron tick evaluator", () => {
       .update(hypothesesTable)
       .set({ kpiRule: { metricKey: "grossMarginPct", operator: ">=", targetValue: 99 } })
       .where(eq(hypothesesTable.id, hyp.id));
-    // review_overdue: 10-Q filed 2027-01-20, nothing reviewed since (seed reviews predate it).
     await upsertSecSnapshot(db, {
       ticker: thesis.ticker,
       cik: "0000000001",
@@ -84,7 +81,6 @@ describe("WP3 discipline rules through the cron tick evaluator", () => {
         },
       ],
     });
-    // position_limit_breach: $5,000 of the name against $5,000 cash → 50% NAV vs the thesis cap.
     const account = await createPortfolioAccount(db, {
       userId: USER,
       name: "WP3",
@@ -105,7 +101,6 @@ describe("WP3 discipline rules through the cron tick evaluator", () => {
     for (const kind of ["irr_ladder_entry", "kpi_falsified", "review_overdue"] as const) {
       await upsertAlertRule(db, { userId: USER, thesisId: thesis.id, kind, configJson: {} });
     }
-    // Global rule (thesis_id NULL): fans out over every active thesis; only the held name breaches.
     await upsertAlertRule(db, { userId: USER, kind: "position_limit_breach", configJson: {} });
   });
 

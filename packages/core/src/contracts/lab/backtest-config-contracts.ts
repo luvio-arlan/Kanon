@@ -2,11 +2,6 @@ import { z } from "zod";
 import { TickerSymbolSchema } from "../../schemas/research";
 import { IsoDateSchema } from "../intel/primitives";
 
-/**
- * WP5 Strategy Lab configuration. Zero-leverage by construction: every object is `.strict()`,
- * weights are capped at 100%, and no key may name leverage, margin, borrowing or shorting
- * (L1 guard `backtest-config-no-leverage` scans this file).
- */
 export const BACKTEST_STRATEGY_KINDS = [
   "dca",
   "value_averaging",
@@ -83,7 +78,6 @@ export type BacktestStrategyOf<K extends BacktestStrategyKind> = Extract<
   { kind: K }
 >;
 
-/** Returns the first semantic problem with a strategy, or null when it is runnable. */
 export function strategyIssue(s: BacktestStrategy): string | null {
   if (s.kind === "valuation_band") {
     if (s.minWeightPct > s.maxWeightPct) return "最低仓位不能高于最高仓位。";

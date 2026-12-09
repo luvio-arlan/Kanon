@@ -1,10 +1,4 @@
 #!/usr/bin/env node
-/**
- * Deterministic AI-native codebase topology generator (`docs/CODEBASE_MAP.md`).
- * Enforced byte-for-byte by G42 (`checkG42CodebaseMapParity` in `scripts/wave-guards-v.mjs`)
- * so any AI agent landing in KANON immediately knows where every route, feature, table,
- * repository, math engine, contract, AI module, UI component, and guard lives.
- */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

@@ -128,10 +128,6 @@ function computeLedoitWolfDelta(
   return Math.max(0, Math.min(1, (piSum - rhoSum) / (gammaSum * t)));
 }
 
-/**
- * Ledoit-Wolf (2004) analytical shrinkage covariance estimator toward the Constant-Correlation target
- * including the exact `ρ` term (`κ = (π − ρ) / γ`, matching `covCor.m`). Returns `null` when `n = 0` or `t < 2` (P2-4 / G21).
- */
 export function estimateShrunkCovariance(
   assetReturnSeries: readonly (readonly number[])[],
 ): ShrunkCovarianceResult | null {

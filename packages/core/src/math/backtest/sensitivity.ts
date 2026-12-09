@@ -17,7 +17,6 @@ const clampAll = (xs: number[], min: number, max: number, decimals: number) =>
     (a, b) => a - b,
   );
 
-/** center ± 2 steps, clamped to the schema range and de-duplicated. */
 const additive =
   (step: number, min: number, max: number, decimals = 1) =>
   (c: number) =>
@@ -28,7 +27,6 @@ const additive =
       decimals,
     );
 
-/** center × {0.5, 0.75, 1, 1.25, 1.5}, clamped and de-duplicated. */
 const scaled =
   (min: number, max: number, decimals = 1) =>
   (c: number) =>
@@ -41,7 +39,6 @@ const scaled =
 
 const EVERY_DAYS: AxisRule = { key: "everyDays", spread: scaled(1, 252, 0) };
 
-/** The two parameters each strategy is most sensitive to; the 5×5 grid counts as 25 trials. */
 const AXES: Record<BacktestStrategyKind, readonly [AxisRule, AxisRule]> = {
   dca: [EVERY_DAYS, { key: "initialInvestPct", spread: additive(25, 0, 100) }],
   value_averaging: [EVERY_DAYS, { key: "targetGrowthPct", spread: additive(2.5, -50, 100) }],
@@ -64,7 +61,6 @@ function numericParam(strategy: BacktestStrategy, key: string): number {
 export interface SensitivityGrid {
   rows: SensitivityAxis;
   cols: SensitivityAxis;
-  /** cells[r][c] is the strategy variant, or null when the combination is not runnable. */
   cells: (BacktestStrategy | null)[][];
 }
 
@@ -81,7 +77,6 @@ export function buildSensitivityGrid(strategy: BacktestStrategy): SensitivityGri
   return { rows, cols, cells };
 }
 
-/** Grid coordinates of the user's own configuration (always present: factor 1 / step 0). */
 export function centerCell(grid: SensitivityGrid, strategy: BacktestStrategy): [number, number] {
   const r = grid.rows.values.indexOf(roundTo(numericParam(strategy, grid.rows.key), 1));
   const c = grid.cols.values.indexOf(roundTo(numericParam(strategy, grid.cols.key), 1));

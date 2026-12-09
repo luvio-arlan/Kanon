@@ -179,7 +179,6 @@ describe("WP3 discipline_decisions (append-only decision loop)", () => {
     });
     expect(systemTouched).toBe(0);
 
-    // Table owner / BYPASSRLS (the migration role) skips RLS entirely — the 0051 trigger still refuses.
     const asOwner = async (stmt: ReturnType<typeof sql>) => {
       try {
         await db.transaction(async (tx) => {

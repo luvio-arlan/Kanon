@@ -48,8 +48,6 @@ function computeGroundTruthSeries(
 
 describe("U0-5 Split-Basis NAV Ground Truth (G23) & Same-Day Settlement (U0-11)", () => {
   it("matches exact ground-truth NAV for NVDA 10:1 pre-split purchase with zero false drawdown", () => {
-    // Deposit $8,600 -> Buy 10 NVDA @ $860 on 2024-05-01 -> 10:1 split on 2024-06-10
-    // Stored Yahoo/Polygon bars are retrospectively split-adjusted: $86 on 2024-05-01, $120 on 2024-06-10
     const splits = new Map([["NVDA", [{ exDate: "2024-06-10", ratio: 10 }]]]);
     const bars = new Map([
       [
@@ -188,7 +186,7 @@ describe("U0-5 Split-Basis NAV Ground Truth (G23) & Same-Day Settlement (U0-11)"
         [
           "NVDA",
           [
-            { barDate: "2024-06-07", close: 1000 }, // un-rebased!
+            { barDate: "2024-06-07", close: 1000 },
             { barDate: "2024-06-10", close: 100 },
           ],
         ],
@@ -227,7 +225,6 @@ describe("U0-5 Split-Basis NAV Ground Truth (G23) & Same-Day Settlement (U0-11)"
           tradeDate: "2026-01-01",
           createdAtMs: 2,
         },
-        // User enters buy BBB BEFORE sell AAA on 2026-02-01 (cash is $0 before sell settles)
         {
           id: "b2",
           ticker: "BBB",

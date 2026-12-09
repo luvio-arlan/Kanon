@@ -20,7 +20,6 @@ function latestAnnualEps(annuals: ReadonlyArray<{ dilutedEps: number | null }>):
   return null;
 }
 
-/** EDGAR entity names are SHOUTING CAPS; prefer the quote vendor's display name, else title-case. */
 function displayCompanyName(secName: string | undefined, quoteName: string | undefined): string {
   if (quoteName?.trim()) return quoteName.trim();
   const raw = secName?.trim() ?? "";

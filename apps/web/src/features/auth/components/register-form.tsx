@@ -1,5 +1,6 @@
 "use client";
 
+import { PASSWORD_RULE_HINT } from "@kanon/core";
 import { IconArrowRight, IconLoader2 } from "@tabler/icons-react";
 import { useId } from "react";
 import { useRegisterState } from "../lib/use-register-state";
@@ -109,7 +110,7 @@ function PasswordPairFields(props: {
         value={props.password}
         onChange={(v) => props.onChange("password", v)}
         autoComplete="new-password"
-        placeholder="8–24 位，含字母、数字与符号"
+        placeholder={PASSWORD_RULE_HINT}
         disabled={props.disabled}
         showStrength
       />

@@ -12,11 +12,6 @@ import {
 type Auth = Extract<Awaited<ReturnType<typeof requireWorkspaceContext>>, { ok: true }>;
 type CreateData = ReturnType<typeof CreateThesisInputSchema.parse>;
 
-/**
- * Asks the user's model (BYOK, else KANON-hosted within quota) for industry-specific starter
- * hypotheses. Never blocks or fails creation: without a key, over quota or on any error the
- * caller keeps the neutral template.
- */
 export async function withDraftedStarters(
   auth: Auth,
   request: Request,

@@ -10,7 +10,6 @@ export type { ExtractedPressGuidanceCandidate } from "./press-guidance-rules";
 
 const MAX_EX99_1_BYTES = 2 * 1024 * 1024;
 
-/** Fetches 8-K EX-99.1 via SEC gateway and extracts anchored guidance candidates (U1-2 / G13). */
 export async function fetchAndExtractPressGuidance(params: {
   cik: string;
   accession: string;

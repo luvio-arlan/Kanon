@@ -33,7 +33,6 @@ function pickInstanceFilename(names: readonly string[]): string | null {
   return insXml ?? null;
 }
 
-/** Reads SEC filing `index.json` via `fetchSecWithRetry` and locates XBRL instance & label linkbase (R2). */
 export async function resolveFilingXbrlUrls(params: {
   cik: string;
   accession: string;

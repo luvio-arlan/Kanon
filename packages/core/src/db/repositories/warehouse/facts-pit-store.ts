@@ -126,7 +126,6 @@ export async function getFactsAsOf(db: KanonDb, params: PitHistoryQuery & { asOf
   return [...latestByPeriod.values()];
 }
 
-/** Detects restatements (> `thresholdPct`, default 0.5%) grouped by `(periodEnd, periodStart, duration)` with split normalization. */
 export function detectFactRestatements(
   db: KanonDb,
   params: {
@@ -215,7 +214,6 @@ export async function detectRestatementsBatch(
   );
 }
 
-/** Derives standalone Q4 flow metric from 10-K full-year minus 9M YTD (3Q cumulative). */
 export function deriveQ4FromAnnualAndYtd(params: {
   annualValue: number;
   nineMonthYtdValue: number;

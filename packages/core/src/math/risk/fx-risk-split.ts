@@ -132,7 +132,6 @@ function weightSum(holdings: readonly Holding[]) {
   return holdings.reduce((sum, h) => sum + h.weightPct, 0);
 }
 
-/** Converts aligned daily local returns into `baseCurrency`; returns null if any holding lacks FX history. */
 export function convertAlignedReturnsToBase(params: {
   holdings: ReadonlyArray<{ ticker: string; tradeCurrency: CurrencyCode }>;
   baseCurrency: CurrencyCode;

@@ -15,7 +15,6 @@ test.describe
       if (!thesisId) throw new Error("Missing nvdaThesisId from chapter 02");
 
       const { context } = await createAuthenticatedContext(browser, baseURL, GOLDEN_ACTORS.owner);
-      // Run tick once first so Yahoo split (10:1 on 2024-06-10) is stored in corporate_actions
       const tickRes = await context.request.post("/api/internal/jobs/tick", {
         headers: { Authorization: `Bearer ${getCronSecret()}` },
       });
@@ -37,7 +36,6 @@ test.describe
       const synced = await parseApiResponse(secRes, SecSyncResponseSchema, "POST /api/sec/NVDA");
       expect(synced.warehouseSynced).toBe(true);
 
-      // Q5-3: Only the 1 real FY2023 revenue restatement is flagged; FY2024 10:1 EPS split recast is excluded
       expect(synced.restatements.length).toBe(1);
       expect(synced.restatements[0]?.concept).toBe("revenue");
       expect(synced.restatements[0]?.kind).toBe("restatement");

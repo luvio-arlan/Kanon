@@ -13,7 +13,6 @@ import {
   type TargetPeriod,
 } from "./press-period-context";
 
-/** Bumped whenever extraction semantics change; stored per candidate so stale rows can be superseded. */
 export const PRESS_RULE_VERSION = 2;
 const MAX_PRESS_LINES = 400;
 
@@ -65,7 +64,6 @@ function inferMetric(sentence: string): { metric: GuidanceMetric; unit: Guidance
   return hit ? { metric: hit[1], unit: hit[2] } : null;
 }
 
-/** Every bound must be backed by a number literally present in the quote (zero-hallucination anchor). */
 function isAnchoredToQuote(quote: string, low: number, high: number): boolean {
   const nums = extractCnAndEnNumbers(quote).map((n) => n.value);
   const tol = (v: number) => Math.max(1e-6, Math.abs(v) * 1e-4);
@@ -105,7 +103,6 @@ function extractSentenceCandidates(params: {
     }));
 }
 
-/** Rule-based, zero-hallucination 8-K Ex-99.1 guidance candidate extractor (U1-2 / V1-1). */
 export function extractPressReleaseGuidanceCandidates(params: {
   accession: string;
   issuedOn: string;

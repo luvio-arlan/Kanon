@@ -21,7 +21,6 @@ function unitConsistentWithQuote(unit: GuidanceDraft["unit"], quote: string): bo
   return /\$|usd|billion|million|b\b|m\b|亿|美元/i.test(quote);
 }
 
-/** Deterministic anchor check: quote must be a verbatim substring of source and match draft bounds/units (R3). */
 export function verifyGuidanceQuoteAnchor(
   sourceText: string,
   draft: GuidanceDraft,

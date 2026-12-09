@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-/**
- * Wave L3 / Guard G10: Playwright DOM truncation & overflow verifier.
- * Checks {1280, 1440, 1920} x {light, dark} viewports against a running KANON server.
- * Usage: node scripts/verify-ui-truncation.mjs [http://127.0.0.1:3141]
- */
 const BASE_URL = process.argv[2] || "http://127.0.0.1:3141";
 const VIEWPORTS = [
   { width: 1024, height: 768 },

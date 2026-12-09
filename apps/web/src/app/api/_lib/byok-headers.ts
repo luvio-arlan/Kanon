@@ -15,10 +15,6 @@ export function parseByokHeaders(request: Request): ByokCredentials | undefined 
   return { provider: parsed.data, apiKey, model, baseUrl };
 }
 
-/**
- * Resolves BYOK credentials from request headers first, then falls back to
- * the user's server-side AES-256-GCM encrypted `user_ai_credentials` vault.
- */
 export async function resolveEffectiveByok(
   db: KanonDb,
   userId: string,
@@ -72,7 +68,6 @@ export interface AiUsageEntry {
   keySource: "byok" | "hosted";
 }
 
-/** Computes AI usage & token cost outside DB transactions so DB writes never import @kanon/ai. */
 export async function buildAiUsageEntry(params: {
   userId: string;
   thesisId: string;
@@ -116,17 +111,12 @@ function hostedDailyLimit(): number {
   return Number.isInteger(raw) && raw >= 0 ? raw : DEFAULT_HOSTED_DAILY_CALLS;
 }
 
-/** True when KANON's own server keys can serve requests that bring no BYOK credential. */
 export function isHostedAiConfigured(): boolean {
   return ["GEMINI_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY"].some((k) =>
     Boolean(process.env[k]?.trim()),
   );
 }
 
-/**
- * Hosted-AI cost gate (V2-2 / G41): requests without BYOK that would spend KANON's server keys are capped
- * at `KANON_HOSTED_AI_DAILY_CALLS` per user per UTC day (0 disables hosted). BYOK is never limited here.
- */
 export async function checkHostedAiQuota(
   withDb: <T>(fn: (tx: KanonDb) => Promise<T>) => Promise<T>,
   userId: string,

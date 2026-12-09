@@ -34,9 +34,6 @@ function buildPreEntryReturnMap(
   return ret;
 }
 
-/**
- * Point-in-time OLS Beta vs SPY strictly using bars with `barDate < openDate` (zero look-ahead) (S3 / G16).
- */
 export function computePitBeta(params: {
   assetBars: readonly CloseBarPoint[];
   assetDividends: readonly CashDividendEvent[];

@@ -49,10 +49,6 @@ function computeIntraCorr(
   return pairs > 0 ? roundTo(sum / pairs, 2) : 1;
 }
 
-/**
- * Average-linkage correlation clustering (Mantegna distance) grouping holdings with avg pairwise rho >= threshold (S2).
- * Flags any multi-asset cluster exceeding `CORRELATED_CLUSTER_CAP_PCT` (35%).
- */
 export function clusterCorrelations(params: {
   tickers: readonly string[];
   weightsPct: readonly number[];

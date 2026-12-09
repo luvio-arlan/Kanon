@@ -164,7 +164,6 @@ export const feedbackNotesTable = pgTable(
   ],
 ).enableRLS();
 
-/** WP5 Strategy Lab history; prices come from the shared `price_bars_daily` warehouse. */
 export const backtestRunsTable = pgTable(
   "backtest_runs",
   {

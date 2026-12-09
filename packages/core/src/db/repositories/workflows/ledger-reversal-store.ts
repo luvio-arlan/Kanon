@@ -40,7 +40,6 @@ async function loadReversibleTx(
   return orig;
 }
 
-/** Appends a single reversing transaction and deterministically replays the entire account (U1-1). */
 export async function reversePortfolioTransaction(
   db: KanonDb,
   input: { accountId: string; userId: string; transactionId: string; note?: string },

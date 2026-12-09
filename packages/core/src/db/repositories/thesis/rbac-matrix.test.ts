@@ -109,7 +109,6 @@ describe("Wave O RBAC Matrix, Invitation Isolation & Queue Resilience", () => {
     await assertCap(analyst.id, "decide", false);
     await assertCap(pm.id, "decide", true);
 
-    // P0-1: viewer & compliance CANNOT write discipline entries or rewrite weight/cost
     for (const actor of [viewer, compliance]) {
       const blocked = await addDisciplineEntry(
         db,
@@ -132,7 +131,6 @@ describe("Wave O RBAC Matrix, Invitation Isolation & Queue Resilience", () => {
     const afterDisc = await getThesisById(db, thesis.id, owner.id);
     expect(afterDisc?.currentWeightPct).toBe(0);
 
-    // P0-2: viewer & compliance CANNOT create quarterly review or overwrite hypothesis statuses
     const hypId = thesis.hypotheses[0]?.id ?? "";
     for (const actor of [viewer, compliance]) {
       const blockedRev = await createQuarterlyReview(
@@ -153,7 +151,6 @@ describe("Wave O RBAC Matrix, Invitation Isolation & Queue Resilience", () => {
     const afterRev = await getThesisById(db, thesis.id, owner.id);
     expect(afterRev?.hypotheses[0]?.status).toBe("watching");
 
-    // P1-1: analyst CAN update thesis step; viewer CANNOT
     const viewerStep = await updateThesisStepChecked(
       db,
       thesis.id,
@@ -169,7 +166,6 @@ describe("Wave O RBAC Matrix, Invitation Isolation & Queue Resilience", () => {
     );
     expect(analystStep.kind).toBe("ok");
 
-    // P1-2: analyst CAN apply agent proposals; viewer CANNOT
     const run = await saveAgentRun(db, {
       thesisId: thesis.id,
       engine: "grounded-local",
@@ -208,7 +204,6 @@ describe("Wave O RBAC Matrix, Invitation Isolation & Queue Resilience", () => {
     });
     expect(applied?.appliedProposalIds).toContain("prop-1");
 
-    // P1-4: PM sees analyst's research notes on shared thesis
     await createResearchNote(db, {
       thesisId: thesis.id,
       userId: analyst.id,
@@ -225,7 +220,6 @@ describe("Wave O RBAC Matrix, Invitation Isolation & Queue Resilience", () => {
     const allNotes = await listResearchNotes(db, thesis.id);
     expect(allNotes.some((n) => n.title === "Analyst Call Note")).toBe(true);
 
-    // P2-1: compliance sees org audit logs
     await addRestrictedTicker(db, {
       orgId: org.id,
       ticker: "BRK.B",
@@ -235,7 +229,6 @@ describe("Wave O RBAC Matrix, Invitation Isolation & Queue Resilience", () => {
     const compLogs = await listAuditLogs(db, compliance.id, 30);
     expect(compLogs.some((l) => l.orgId === org.id)).toBe(true);
 
-    // P1-1: org owner CAN delete an org-shared thesis created by analyst
     const analystThesis = await createThesis(
       db,
       { ticker: "DELX", companyName: "Delete Test", sectorTag: "Tech", currentPrice: 50 },
@@ -260,9 +253,7 @@ describe("Wave O RBAC Matrix, Invitation Isolation & Queue Resilience", () => {
       { ticker: "ICHO", companyName: "IC Handover", sectorTag: "Tech", currentPrice: 90 },
       victim.id,
     );
-    // Submit IC while personal (orgId = null)
     const sub = await submitIcApproval(db, { thesisId: personal.id, submittedBy: victim.id });
-    // Now share thesis to an org
     const org = await withTenantContext(db, victim.id, (tx) =>
       createOrganization(tx, { name: "Handover Org", createdBy: victim.id }),
     );
@@ -272,7 +263,6 @@ describe("Wave O RBAC Matrix, Invitation Isolation & Queue Resilience", () => {
       userId: victim.id,
       orgId: org.id,
     });
-    // P0-3: viewer CANNOT approve, and submitter CANNOT self-approve (org changed -> 409 INVALID_STATE)
     await expect(
       decideIcApproval(db, {
         thesisId: personal.id,
@@ -282,25 +272,21 @@ describe("Wave O RBAC Matrix, Invitation Isolation & Queue Resilience", () => {
       }),
     ).rejects.toThrow(/归属已变更/);
 
-    // P1-11: price refresh alone does NOT stale snapshot; valuation change DOES stale snapshot
     await decideIcApproval(db, {
       thesisId: personal.id,
       approvalId: sub.id,
       decidedBy: victim.id,
       decision: "archived",
     }).catch(() => undefined);
-    // Re-assign back to personal to test self-attestation + stale snapshot
     const personal2 = await createThesis(
       db,
       { ticker: "SNAP", companyName: "Snap Check", sectorTag: "Tech", currentPrice: 100 },
       victim.id,
     );
     const sub2 = await submitIcApproval(db, { thesisId: personal2.id, submittedBy: victim.id });
-    // Duplicate in_review blocked
     await expect(
       submitIcApproval(db, { thesisId: personal2.id, submittedBy: victim.id }),
     ).rejects.toThrow(/已有待审/);
-    // Price refresh only -> still approvable!
     await db.update(thesesTable).set({ currentPrice: 112 }).where(eq(thesesTable.id, personal2.id));
     const okDecision = await decideIcApproval(db, {
       thesisId: personal2.id,
@@ -310,7 +296,6 @@ describe("Wave O RBAC Matrix, Invitation Isolation & Queue Resilience", () => {
     });
     expect(okDecision.selfAttested).toBe(true);
 
-    // Valuation change -> STALE_SNAPSHOT
     const sub3 = await submitIcApproval(db, { thesisId: personal2.id, submittedBy: victim.id });
     await updateThesisStepChecked(
       db,
@@ -336,7 +321,6 @@ describe("Wave O RBAC Matrix, Invitation Isolation & Queue Resilience", () => {
       }),
     ).rejects.toThrow(/已变更/);
 
-    // P0-4: Attacker creates org, invites victim (unaccepted!), restricts NVDA -> victim's personal account buys NVDA freely
     const evilOrg = await withTenantContext(db, attacker.id, (tx) =>
       createOrganization(tx, { name: "Evil Org", createdBy: attacker.id }),
     );
@@ -369,7 +353,6 @@ describe("Wave O RBAC Matrix, Invitation Isolation & Queue Resilience", () => {
     });
     expect(buyRes.cashBalance).toBe(9000);
 
-    // Even after accepting invitation, victim's personal account is STILL unaffected; org-scoped account IS restricted
     await withTenantContext(db, victim.id, (tx) =>
       acceptOrgInvitation(tx, { userId: victim.id, invitationId: inv.id }),
     );
@@ -392,7 +375,6 @@ describe("Wave O RBAC Matrix, Invitation Isolation & Queue Resilience", () => {
       }),
     ).rejects.toThrow(/合规限制名单拦截/);
 
-    // P2-2: last owner cannot demote or remove themselves
     await expect(
       updateOrgMemberRole(db, { orgId: evilOrg.id, userId: attacker.id, role: "analyst" }),
     ).rejects.toThrow(OrgPolicyError);
@@ -402,7 +384,6 @@ describe("Wave O RBAC Matrix, Invitation Isolation & Queue Resilience", () => {
   });
 
   it("enforces P0-5 priority claim(1), idempotent daily enqueue, and batched <=3 upserts for 1,260 bars", async () => {
-    // 1. Priority: evaluate_alerts (priority 10) claimed before 200 bar jobs (priority 50)
     await db.delete(jobsTable);
     const day = "2026-11-27";
     for (let i = 0; i < 40; i += 1) {
@@ -423,12 +404,10 @@ describe("Wave O RBAC Matrix, Invitation Isolation & Queue Resilience", () => {
     expect(claimed).toHaveLength(1);
     expect(claimed[0]?.kind).toBe("evaluate_alerts");
 
-    // 2. Idempotent enqueueWatchlistJobs skips archived theses & deduplicates same ticker/day
     await db.delete(jobsTable);
     const firstCount = await enqueueWatchlistJobs(db, day);
     expect(firstCount).toBeGreaterThan(0);
 
-    // 3. Batch upsert of 1,260 price bars executes <= 3 INSERT statements
     const sec = await upsertSecurity(db, { ticker: "BATCH", name: "Batch Corp" });
     const bars = Array.from({ length: 1260 }, (_, idx) => {
       const dt = new Date(Date.UTC(2021, 0, 1 + idx)).toISOString().slice(0, 10);

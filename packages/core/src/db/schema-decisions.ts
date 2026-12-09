@@ -45,7 +45,6 @@ const ownReadableOrSys = sql`kanon_rls_is_system() OR kanon_rls_open() OR (user_
 const readThesisOrSnapshotOrSys = sql`kanon_rls_is_system() OR kanon_rls_open() OR kanon_thesis_readable(thesis_id) OR EXISTS (SELECT 1 FROM decision_snapshots ds WHERE ds.thesis_id = hypothesis_status_events.thesis_id AND ds.user_id = kanon_rls_uid())`;
 const writeThesisOrSys = sql`kanon_rls_is_system() OR kanon_rls_open() OR kanon_thesis_writable(thesis_id)`;
 
-/** Immutable decision snapshot locked atomically at buy execution (S3). */
 export const decisionSnapshotsTable = pgTable(
   "decision_snapshots",
   {
@@ -71,7 +70,6 @@ export const decisionSnapshotsTable = pgTable(
   ],
 ).enableRLS();
 
-/** Append-only audit log of every hypothesis status transition for PIT attribution (S3). */
 export const hypothesisStatusEventsTable = pgTable(
   "hypothesis_status_events",
   {
@@ -143,7 +141,6 @@ export const earningsDeltasTable = pgTable(
   ],
 ).enableRLS();
 
-/** WP3 append-only answer to a discipline alert (0051); UPDATE / DELETE / TRUNCATE rejected by trigger. */
 export const disciplineDecisionsTable = pgTable(
   "discipline_decisions",
   {

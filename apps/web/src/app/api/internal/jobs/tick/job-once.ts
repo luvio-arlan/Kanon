@@ -21,11 +21,6 @@ export interface ScheduleJobOnceSpec {
   run: (signal: AbortSignal) => Promise<void>;
 }
 
-/**
- * Sole gateway allowed to invoke Next.js `after()` (enforced by G25).
- * Enqueues and atomically leases the job by ID so concurrent page polls and Cron ticks
- * never trigger duplicate downloads or leave failed jobs permanently `pending` (U0-4).
- */
 export async function scheduleJobOnce(spec: ScheduleJobOnceSpec): Promise<{
   claimed: boolean;
   job: QueuedJobRow | null;
@@ -73,7 +68,6 @@ export async function scheduleJobOnce(spec: ScheduleJobOnceSpec): Promise<{
   return { claimed: true, job: claimed };
 }
 
-/** Runs a non-leased best-effort background task via Next.js `after()` with structured warning logs (G25). */
 export function scheduleBackgroundAfterTask(label: string, task: () => Promise<void>): void {
   const startedAt = performance.now();
   const run = async () => {

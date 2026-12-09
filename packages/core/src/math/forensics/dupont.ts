@@ -18,10 +18,6 @@ export interface DuPontResult {
   roePct: number;
 }
 
-/**
- * 5-factor DuPont ROE decomposition:
- * ROE = (NI/EBT) * (EBT/EBIT) * (EBIT/Rev) * (Rev/AvgAssets) * (AvgAssets/AvgEquity).
- */
 export function calculateDuPontDecomposition(input: DuPontInput): DuPontResult {
   const taxBurden = input.pretaxIncome !== 0 ? input.netIncome / input.pretaxIncome : 0;
   const interestBurden = input.ebit !== 0 ? input.pretaxIncome / input.ebit : 0;

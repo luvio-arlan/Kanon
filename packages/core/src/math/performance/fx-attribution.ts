@@ -40,10 +40,6 @@ function findLatestUsdPerUnit(
   return best.usdPerUnit;
 }
 
-/**
- * Resolves cross exchange rate `X_{from -> to}(date) = usdPerUnit(from) / usdPerUnit(to)`.
- * Returns `null` when either leg is missing within the 5-business-day (7-calendar-day) window.
- */
 export function resolveCrossFxRateOnDate(
   fromCurrency: string,
   toCurrency: string,
@@ -59,10 +55,6 @@ export function resolveCrossFxRateOnDate(
   return fromUsd / toUsd;
 }
 
-/**
- * Converts a USD cumulative SPY total-return series (%) into account `baseCurrency`:
- * `1 + R_{SPY,B}(t) = (1 + R_{SPY,USD}(t)) * (X_{USD->B}(t) / X_{USD->B}(0))`.
- */
 export function convertSpyTrSeriesToBase(params: {
   dates: readonly string[];
   spyUsdCumPct: ReadonlyArray<number | null>;
@@ -106,17 +98,11 @@ function decomposeSingleTickerMove(
   const currMv = curr ? curr.shares * curr.localPrice * curr.fxToBase : 0;
   const totalPnl = currMv - prevMv - flowBase;
   if (!prev || !curr) return { local: totalPnl, fx: 0 };
-  // Only shares held across the whole day carry the X_{t-1} → X_t move; shares traded today were
-  // booked at the trade-day rate, so their FX effect is zero by construction (V1-3).
   const heldShares = Math.min(prev.shares, curr.shares);
   const fx = heldShares * curr.localPrice * (curr.fxToBase - prev.fxToBase);
   return { local: totalPnl - fx, fx };
 }
 
-/**
- * Exact additive daily local-price + FX attribution with zero residual (U1-1):
- * `ΔMV_i = q_i * (P_t - P_{t-1}) * X_{t-1} + q_i * P_t * (X_t - X_{t-1})`
- */
 export function accumulateDailyFxAttribution(params: {
   prevByTicker: ReadonlyMap<string, DailyPositionMark>;
   currByTicker: ReadonlyMap<string, DailyPositionMark>;
@@ -200,7 +186,6 @@ function extendMissingGaps(open: OpenGaps, missing: ReadonlySet<string>, day: st
   }
 }
 
-/** Compresses per-day missing-FX currencies into contiguous `[from, to]` spans on the NAV date grid. */
 export function collectFxGaps(
   dates: readonly string[],
   fxMissingByDay: ReadonlyMap<string, ReadonlySet<string>>,

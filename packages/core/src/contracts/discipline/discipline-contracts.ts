@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-/** WP3 discipline alert kinds evaluated by `/api/internal/jobs/tick` (pure math in `math/discipline`). */
 export const DISCIPLINE_RULE_KINDS = [
   "irr_ladder_entry",
   "kpi_falsified",
@@ -9,7 +8,6 @@ export const DISCIPLINE_RULE_KINDS = [
 ] as const;
 export type DisciplineRuleKind = (typeof DISCIPLINE_RULE_KINDS)[number];
 
-/** Inbox alert kinds that carry the 「已执行」/「忽略」 decision loop (forecast_due closes in Step 5). */
 export const DECISION_ELIGIBLE_KINDS = [
   ...DISCIPLINE_RULE_KINDS,
   "price_hurdle",
@@ -39,7 +37,6 @@ export const DisciplineDecisionRequestSchema = z.discriminatedUnion("decision", 
 ]);
 export type DisciplineDecisionRequest = z.infer<typeof DisciplineDecisionRequestSchema>;
 
-/** Ledger form prefill for 「已执行」: the user still places the order at their own broker. */
 export const LedgerPrefillSchema = z.object({
   ticker: z.string(),
   thesisId: z.string().nullable(),

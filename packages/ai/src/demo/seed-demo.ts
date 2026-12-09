@@ -27,7 +27,6 @@ export interface DemoSeedSummary {
 
 type SecSnapshot = Awaited<ReturnType<typeof getSecSnapshotForUser>>;
 
-/** Runs the real IC Agent with the deterministic local engine so the demo never depends on an API key. */
 async function recordLocalIcRun(tx: KanonDb, thesis: ThesisDetail, secSnapshot: SecSnapshot) {
   const [reviews, revisions] = await Promise.all([
     listQuarterlyReviews(tx, thesis.id),
@@ -87,7 +86,6 @@ async function runDemoEngines(tx: KanonDb, thesisId: string, userId: string) {
   return recordLocalIcRun(tx, thesis, secSnapshot);
 }
 
-/** `pnpm demo:seed`: demo login + three complete dossiers + ledger + reviews + discipline + AI records. */
 export async function seedDemoAccount(
   db: KanonDb,
   input: { phone: string; password: string; now?: Date },

@@ -44,6 +44,10 @@ const TYPE_ESCAPE_RE = /\bas\s+(?:any|never|unknown\s+as)\b/;
 const SPRING_LITERAL_RE = /\b(?:stiffness|damping)\s*:/;
 const BLUR_FILTER_MOTION_RE = /\bfilter\s*:\s*["']blur\(/;
 const USER_DB_JARGON_RE = /\bPostgreSQL\b|\bPostgres\b|落库/;
+const CODE_COMMENT_RE = /^\s*(?:\/\/|\/\*|\{\/\*)/;
+const FUNCTIONAL_COMMENT_RE =
+  /@kanon-|biome-ignore|@ts-expect-error|^\s*\/\/\/\s*<reference|[#@]__PURE__|@vite-ignore|@vitest-environment/;
+const HARDCODED_LENGTH_RANGE_RE = /\d{1,3}\s*[–-]\s*\d{1,3}\s*位/;
 const COLLOQUIAL_COPY_RE =
   /事前验尸|商业模式滤镜|商业滤镜|水电煤|死因链条|红队挑刺|红队拷问|苛刻空头|恐慌想割|法证体检|法证排雷|印钞机|烧钱黑洞|拍脑袋|一票否决|真·反向|靠运气/;
 const DASHED_BANNER_RE =
@@ -93,6 +97,34 @@ function checkTextRules(relPath, lines, errors) {
     const line = lines[i] ?? "";
     const lineNo = i + 1;
     checkSingleLine(relPath, line, lineNo, { isTokenSheet, isMotionSource, isTestFile }, errors);
+  }
+}
+
+function checkCommentRule(relPath, line, lineNo, errors) {
+  if (/\.css$|\/migrations\/|next-env\.d\.ts$/.test(relPath)) return;
+  if (!CODE_COMMENT_RE.test(line) || FUNCTIONAL_COMMENT_RE.test(line)) return;
+  addError(
+    errors,
+    relPath,
+    lineNo,
+    "no-code-comments",
+    "Comments are banned. Encode intent in names, types, tests or .rules docs; only pragmas and @kanon-* guard annotations are allowed.",
+  );
+}
+
+function checkCopyContractRules(relPath, line, lineNo, flags, errors) {
+  if (
+    !flags.isTestFile &&
+    /^apps\/web\/src\/features\//.test(relPath) &&
+    HARDCODED_LENGTH_RANGE_RE.test(line)
+  ) {
+    addError(
+      errors,
+      relPath,
+      lineNo,
+      "no-hardcoded-length-copy",
+      "Length rules in copy must derive from @kanon/core contract constants (e.g. PASSWORD_RULE_HINT), never literal ranges like 8–24 位 (.rules/editorial-craft.md §3).",
+    );
   }
 }
 
@@ -226,6 +258,8 @@ function checkSingleLine(relPath, line, lineNo, flags, errors) {
     );
   }
   checkEditorialLineRules(relPath, line, lineNo, flags, errors);
+  checkCopyContractRules(relPath, line, lineNo, flags, errors);
+  checkCommentRule(relPath, line, lineNo, errors);
   checkStepNameSource(relPath, line, lineNo, flags, errors);
   if (flags.isTokenSheet || flags.isTestFile) return;
   checkColorLine(relPath, line, lineNo, errors);

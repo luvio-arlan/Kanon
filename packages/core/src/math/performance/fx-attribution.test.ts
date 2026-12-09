@@ -3,11 +3,6 @@ import { buildPortfolioPerformanceSeries, replayLedgerTransactions } from "./ind
 
 describe("U1-1 · Multi-Currency Ledger, FX Attribution & Transaction Reversal Goldens", () => {
   it("EUR account + NVDA: exact additive local + FX decomposition with EURUSD +5% (zero residual)", () => {
-    // Day 1: EURUSD = 1.00 (1 EUR = 1 USD -> USD/EUR = 1.00). Deposit 1000 EUR, buy 10 NVDA @ $100 (fx=1.00).
-    // Day 2: NVDA rises to $110 (+10%), EURUSD moves to 1.05 (1 EUR = 1.05 USD -> 1 USD = 1/1.05 EUR).
-    // Expected local contribution = 10 * (110 - 100) * 1.00 = +100 EUR.
-    // Expected FX contribution    = 10 * 110 * (1/1.05 - 1.00) = -52.380952... EUR.
-    // Sum = 47.619047... EUR = ΔNAV - netFlow.
     const fxRatesByCurrency = new Map([
       [
         "EUR",
@@ -71,7 +66,6 @@ describe("U1-1 · Multi-Currency Ledger, FX Attribution & Transaction Reversal G
     expect(res.fxContribution).toBeCloseTo(-52.38, 2);
     const totalPnl = (res.totalNav ?? 0) - 1000;
     expect((res.localContribution ?? 0) + (res.fxContribution ?? 0)).toBeCloseTo(totalPnl, 1);
-    // SPY flat in USD -> in EUR dropped by (1/1.05 - 1) = -4.76%
     expect(res.spyTrPct).toBeCloseTo(-4.76, 2);
   });
 

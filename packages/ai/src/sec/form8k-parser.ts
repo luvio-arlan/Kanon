@@ -43,14 +43,12 @@ const ITEM_METADATA: Record<
   },
 };
 
-/** Extracts canonical SEC Form 8-K Item numbers (e.g. `4.02`, `5.02`) from raw SEC metadata or text. */
 export function parseForm8kItemCodes(rawItems: readonly string[] | string): string[] {
   const joined = typeof rawItems === "string" ? rawItems : rawItems.join(" ");
   const matches = joined.match(/\b[1-9]\.\d{2}\b/g) ?? [];
   return [...new Set(matches)];
 }
 
-/** Classifies SEC Form 8-K item codes into structured buy-side red-flag alerts. */
 export function classifyForm8kItems(rawItems: readonly string[] | string): Form8kEventAlert[] {
   const codes = parseForm8kItemCodes(rawItems);
   const alerts: Form8kEventAlert[] = [];

@@ -103,7 +103,6 @@ describe("V0-2 / V0-4 multi-currency ledger honesty (G35)", () => {
       name: "Legacy",
       initialCash: 100_000,
     });
-    // Exact production legacy shape: canonical `0700-HK`, back-filled by 0035 as USD × 1 identity.
     await db.insert(transactionsTable).values({
       id: "tx_legacy_hk",
       accountId,

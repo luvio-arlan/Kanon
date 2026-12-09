@@ -22,7 +22,6 @@ export interface StrategyLabState {
 
 type SetLab = Dispatch<SetStateAction<StrategyLabState>>;
 
-/** Validates locally, runs inside the current experiment (trials accumulate), refreshes history. */
 async function submitRun(state: StrategyLabState, setState: SetLab): Promise<void> {
   const parsed = BacktestConfigSchema.safeParse(state.config);
   if (!parsed.success) {
@@ -63,7 +62,6 @@ async function openSavedRun(id: string, setState: SetLab): Promise<void> {
   );
 }
 
-/** Config draft, the active run and the tenant's history for `/lab`. */
 export function useStrategyLab(initial: { runs: BacktestRunSummary[]; ticker: string }) {
   const [state, setState] = useState<StrategyLabState>(() => ({
     config: defaultConfig(initial.ticker),

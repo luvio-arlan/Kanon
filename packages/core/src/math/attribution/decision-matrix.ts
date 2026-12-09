@@ -154,10 +154,6 @@ function classifySingleEpisode(
   });
 }
 
-/**
- * Classifies investment episodes into the 2x2 Decision x Outcome matrix with honest PIT Beta,
- * explicit outcomeBasis, anti-lookahead import timestamps, and strict snapshot-only hypotheses (U0-8 / G21).
- */
 export function classifyDecisionMatrix(
   params: MatrixContext & { episodes: readonly RawDecisionEpisode[] },
 ): PortfolioAttributionResponse {

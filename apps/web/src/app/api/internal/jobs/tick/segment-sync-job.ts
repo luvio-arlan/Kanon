@@ -89,7 +89,6 @@ async function persistExtractedSegments(
   }
 }
 
-/** Runs R2 XBRL dimensional segment extraction strictly from periodic filings (U0-3 / U0-7). */
 export async function runSyncSegmentsJob(
   payload: Record<string, unknown>,
   reason: SystemSyncReason = "cron_tick",
@@ -167,8 +166,6 @@ async function persistPressGuidanceOutput(
   );
 }
 
-/** Runs R3b 8-K Ex-99.1 press release guidance candidate extraction in 3 phases (U1-2 / G10). */
-/** Press-release guidance extraction; empty outcomes are reported as `skipped` reasons, never silent `done`. */
 export async function runExtractPressGuidanceJob(
   payload: Record<string, unknown>,
   reason: SystemSyncReason = "cron_tick",

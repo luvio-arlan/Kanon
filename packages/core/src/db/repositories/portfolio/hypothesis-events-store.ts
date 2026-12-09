@@ -14,7 +14,6 @@ export interface AppendHypothesisEventInput {
   note?: string;
 }
 
-/** Append-only audit writer paired with every hypothesis status write (S3 / G14 / G15). */
 export async function appendHypothesisStatusEvent(
   tx: KanonDb,
   input: AppendHypothesisEventInput,
@@ -43,7 +42,6 @@ export async function listHypothesisStatusEventsByThesisIds(
     .orderBy(asc(hypothesisStatusEventsTable.recordedAt));
 }
 
-/** Returns the ISO timestamp when migration `0033_decision_snapshots` ran to clamp backfill look-ahead (U0-8 / P1-7). */
 export async function getMigration0033AppliedAt(tx: KanonDb): Promise<string | null> {
   try {
     const res = await tx.execute(

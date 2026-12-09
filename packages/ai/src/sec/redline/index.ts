@@ -123,7 +123,6 @@ function toChunkPayload(indexed: ReturnType<typeof indexParagraphs>) {
   }));
 }
 
-/** Deterministic end-to-end SEC filing cross-period Redline builder (`redline/1`) (R1). */
 export function buildFilingRedline(input: BuildFilingRedlineInput): BuildFilingRedlineOutput {
   const curExt = extractFilingSectionParagraphs({
     rawHtml: input.currentHtml,

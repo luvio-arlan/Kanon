@@ -2,7 +2,6 @@ import type { FeedbackContext } from "@kanon/core";
 
 const FRICTION_NOTE_EVENT = "kanon:friction-note";
 
-/** Global shortcut: ⌘⇧E / Ctrl+Shift+E (free of ⌘K palette, ⌘J agent, ⌘S save). */
 export const FRICTION_NOTE_SHORTCUT = "⌘⇧E";
 
 const BUILD_ID = process.env.NEXT_PUBLIC_KANON_BUILD_ID || "local";
@@ -28,7 +27,6 @@ function readStep(search: string, onCanvas: boolean): number | null {
   return onCanvas ? 1 : null;
 }
 
-/** Context attached to every note: route, thesis, canvas step, build and viewport. */
 export function captureFrictionContext(): { route: string; context: FeedbackContext } {
   const { pathname, search } = window.location;
   const thesisSegment = /^\/thesis\/([^/]+)(\/[^/]+)?/.exec(pathname);

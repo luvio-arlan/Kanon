@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-/**
- * Batch re-encrypts all v1/PREV secret envelopes (user_totp_factors & user_ai_credentials)
- * to the active KANON_CREDENTIALS_MASTER_KEY + KANON_CREDENTIALS_KEY_ID before retiring PREV.
- */
 import crypto from "node:crypto";
 import postgres from "postgres";
 

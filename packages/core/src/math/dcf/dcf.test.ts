@@ -57,8 +57,8 @@ describe("Institutional DCF, WACC, Equity Bridge & Mauboussin CAP (W2.1-W2.2)", 
   it("applies Treasury Stock Method (TSM) dilution and full EV->Equity claims bridge", () => {
     const tsm = calculateTsmOptionDilution(
       [
-        { sharesM: 20, strikePrice: 50 }, // ITM at $100 -> 10M net dilution
-        { sharesM: 10, strikePrice: 120 }, // OTM -> 0 dilution
+        { sharesM: 20, strikePrice: 50 },
+        { sharesM: 10, strikePrice: 120 },
       ],
       100,
     );
@@ -124,7 +124,6 @@ describe("Institutional DCF, WACC, Equity Bridge & Mauboussin CAP (W2.1-W2.2)", 
       }),
     ).toThrow(/WACC/);
 
-    // Damodaran g <= Rf constraint & value-destroying RONIC < WACC support
     expect(() =>
       calculateMultiStageFcffDcf({
         baseRevenueB: 100,

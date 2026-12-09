@@ -172,7 +172,6 @@ describe("engine: zero leverage, zero shorting", () => {
 
 describe("thesis_rule: IRR ladder on a point-in-time target", () => {
   it("buys at the buy rung and exits at the sell rung", () => {
-    // EPS 10 × exit P/E 15 × no growth over 1Y → target 150; 20% rung = 125, 0% rung = 150.
     const b = bars([130, 130, 120, 140, 155, 150]);
     const run = runBacktestEngine({
       market: market(b, {

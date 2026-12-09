@@ -3,7 +3,6 @@ import { hurdleEntryPrice } from "../hurdle-ladder";
 import type { StrategyDay, StrategyDecision, StrategyRunner } from "./types";
 
 const TRADING_DAYS = 252;
-/** valuation_band trades only when the target weight moves at least this far (limits churn). */
 const BAND_TOLERANCE = 0.05;
 
 const isTick = (day: StrategyDay, everyDays: number) => day.index % everyDays === 0;
@@ -40,7 +39,6 @@ function rebalanceRunner(s: BacktestStrategyOf<"periodic_rebalance">): StrategyR
   };
 }
 
-/** P/E (price / TTM EPS) or FCF yield % (FCF per share / price); null when not meaningful. */
 export function valuationMetric(day: StrategyDay, metric: "pe" | "fcf_yield"): number | null {
   const f = day.fundamentals;
   if (!f) return null;
@@ -69,10 +67,6 @@ function valuationBandRunner(s: BacktestStrategyOf<"valuation_band">): StrategyR
   };
 }
 
-/**
- * IRR ladder on a point-in-time target: exit P/E × visible TTM EPS grown over the horizon.
- * Buy to the cap when price is at or below the buy-hurdle rung, exit at or above the sell rung.
- */
 function thesisRuleRunner(s: BacktestStrategyOf<"thesis_rule">): StrategyRunner {
   return {
     contribution: () => 0,

@@ -14,10 +14,6 @@ function resolveFractionDigits(iso: string, scale?: MoneyScale, explicit?: numbe
   return iso === "JPY" ? 0 : 2;
 }
 
-/**
- * Formats a monetary value with an explicit ISO currency symbol via `Intl.NumberFormat`
- * so non-USD figures are never rendered with a misleading dollar sign (U0-7 / G29).
- */
 export function formatMoney(
   value: number | null | undefined,
   currency: string | null | undefined = "USD",

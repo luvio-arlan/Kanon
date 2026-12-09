@@ -33,7 +33,6 @@ describe("S3 Decision x Outcome 2x2 Attribution & PIT Beta", () => {
     });
     expect(betaBefore).toBeCloseTo(1.5, 1);
 
-    // Mutate bars ON and AFTER openDate wildly — PIT Beta MUST stay bit-identical
     const mutatedAsset = assetBars.map((b) =>
       b.barDate >= openDate ? { ...b, close: b.close * (b.barDate.endsWith("1") ? 2.5 : 0.4) } : b,
     );
@@ -216,7 +215,6 @@ describe("S3 Decision x Outcome 2x2 Attribution & PIT Beta", () => {
           toStatus: "validated",
           recordedAt: "2025-01-20T00:00:00Z",
         },
-        // Post-close invalidation MUST NOT retroactively change closed th-skill episode!
         {
           thesisId: "th-skill",
           hypothesisId: "hyp-1",

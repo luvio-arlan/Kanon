@@ -27,7 +27,6 @@ async function writeChainedAuditRow(
 ): Promise<string> {
   await tx.execute(sql`SELECT pg_advisory_xact_lock(${AUDIT_CHAIN_LOCK_KEY})`);
   const id = `aud_${crypto.randomUUID()}`;
-  // Global tail via definer: tenant RLS on audit_log must never fork the hash chain (Stage 6b).
   const tailRes = await tx.execute(sql`SELECT kanon_audit_chain_tail() AS h`);
   const tailRow = (Array.isArray(tailRes) ? tailRes : tailRes.rows)[0] as
     | { h?: unknown }

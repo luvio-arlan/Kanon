@@ -88,7 +88,6 @@ const EMPTY_DRAFT: TxDraft = {
   tradeDate: "",
 };
 
-/** 「已执行」 from a discipline alert opens the form with the alert's ticker (and rule-defined side). */
 export function initialDraft(prefill?: LedgerPrefill | null): TxDraft {
   const base = { ...EMPTY_DRAFT, tradeDate: todayDateInput() };
   if (!prefill) return base;

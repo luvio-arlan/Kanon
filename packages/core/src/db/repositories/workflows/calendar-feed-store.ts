@@ -38,7 +38,6 @@ function escapeIcsText(raw: string): string {
     .replace(/;/g, "\\;");
 }
 
-/** Folds a single ICS content line at <= 75 UTF-8 octets per RFC 5545 Section 3.1. */
 export function foldIcsLine(line: string, maxOctets = 75): string {
   const encoder = new TextEncoder();
   if (encoder.encode(line).length <= maxOctets) return line;
@@ -69,7 +68,6 @@ function formatIcsUtcStamp(date: Date): string {
     .replace(/\.\d{3}Z$/, "Z");
 }
 
-/** Resolves the owner userId for a hashed calendar subscription token (system context). */
 export async function resolveCalendarTokenUserId(
   db: KanonDb,
   token: string,
@@ -85,7 +83,6 @@ export async function resolveCalendarTokenUserId(
   return tok?.userId ?? null;
 }
 
-/** Builds an RFC 5545 `.ics` calendar feed for an authenticated/resolved user inside tenant context. */
 export async function buildCatalystIcsFeedForUser(db: KanonDb, userId: string): Promise<string> {
   const accessWhere = await buildThesisReadAccessWhere(db, userId);
   const rows = await db
@@ -125,7 +122,6 @@ export async function buildCatalystIcsFeedForUser(db: KanonDb, userId: string): 
   return `${lines.join("\r\n")}\r\n`;
 }
 
-/** Builds an RFC 5545 `.ics` calendar feed of explicitly dated catalysts across personal + org theses. */
 export async function buildCatalystIcsFeed(db: KanonDb, token: string): Promise<string | null> {
   const userId = await resolveCalendarTokenUserId(db, token);
   if (!userId) return null;

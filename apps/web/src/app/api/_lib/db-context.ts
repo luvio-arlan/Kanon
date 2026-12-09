@@ -6,7 +6,6 @@ import {
   withTenantContext,
 } from "@kanon/core/db";
 
-/** Runs DB work inside a transaction bound to the authenticated tenant (`kanon.current_user_id` & `kanon.request_id`). */
 export async function withUserDb<T>(
   userId: string,
   fn: (tx: KanonDb) => Promise<T>,
@@ -16,7 +15,6 @@ export async function withUserDb<T>(
   return withTenantContext(db, userId, fn, requestId);
 }
 
-/** Runs DB work inside a transaction with explicit system RLS bypass, audited reason, and `kanon.request_id`. */
 export async function withSystemDb<T>(
   reason: SystemDbReason,
   fn: (tx: KanonDb) => Promise<T>,

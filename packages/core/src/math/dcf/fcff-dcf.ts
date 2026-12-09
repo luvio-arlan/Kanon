@@ -13,7 +13,6 @@ export interface MultiStageFcffInput {
   salesToCapitalRatio: number;
   terminalRonicPct: number;
   waccPct: number;
-  /** Optional risk-free rate (%) ceiling: enforces Damodaran constraint g_terminal <= Rf. */
   riskFreeRatePct?: number;
   midYearConvention?: boolean;
   cashAndStInvestmentsB: number;
@@ -112,10 +111,6 @@ function explicitGrowth(input: MultiStageFcffInput, isFade: boolean, progress: n
     : input.initialRevenueGrowthPct;
 }
 
-/**
- * Damodaran value-driver 3-stage FCFF DCF with reinvestment linked to sales-to-capital
- * during explicit forecast and Gordon Growth with RONIC-constrained reinvestment at terminal.
- */
 function assertDcfGrowthConstraints(input: MultiStageFcffInput, wacc: number, gTerm: number) {
   if (wacc <= gTerm + 0.005) {
     throw new Error("WACC 必须高于永续增长率至少 0.50%，否则终值无收敛解。");

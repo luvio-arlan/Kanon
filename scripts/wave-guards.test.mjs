@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-/**
- * Adversarial negative-example tests for L2 AST guards G1–G8.
- * Every known bypass pattern MUST be caught; if any guard weakens, CI turns red immediately.
- */
 import assert from "node:assert/strict";
 import {
   checkG1ClientNetworkAst,
@@ -21,7 +17,6 @@ function expectCaught(fn, expectedRule, label) {
   );
 }
 
-// G1 negative examples (aliased fetch, bracket access, .call, XHR, EventSource, sendBeacon)
 expectCaught(
   (e) => checkG1ClientNetworkAst("apps/web/src/features/a.ts", "const f = fetch; f('/api/x');", e),
   "G1-no-raw-fetch-in-features",
@@ -51,7 +46,6 @@ expectCaught(
   "G1 EventSource",
 );
 
-// G2 negative examples (Number, parseFloat, unary +)
 expectCaught(
   (e) =>
     checkG2ApiNumberParseAst("apps/web/src/app/api/x/route.ts", "const v = Number(data.qty);", e),
@@ -79,7 +73,6 @@ expectCaught(
   "G2 unary + searchParams",
 );
 
-// G4 negative examples (aliased table, userTotpFactorsTable, missing tenant filter)
 const sampleTenantTables = new Set(["thesesTable", "userTotpFactorsTable", "lotsTable"]);
 expectCaught(
   (e) =>
@@ -115,7 +108,6 @@ expectCaught(
   "G4 lotsTable without tenant key",
 );
 
-// G5 negative example (2 writes outside runInTransaction)
 expectCaught(
   (e) =>
     checkRepoAst(
@@ -128,7 +120,6 @@ expectCaught(
   "G5 two writes outside runInTransaction",
 );
 
-// G6 negative examples (0 fallback, magic 18/20 fallback, circular price * shares)
 expectCaught(
   (e) =>
     checkG6FinancialHonestyAst(
@@ -160,7 +151,6 @@ expectCaught(
   "G6 circular price*shares FCF synthesis",
 );
 
-// G7+ & G8 negative + positive examples
 expectCaught(
   (e) =>
     checkG7ApiCapabilityGuard(

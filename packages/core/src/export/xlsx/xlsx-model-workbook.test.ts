@@ -7,7 +7,6 @@ import {
 } from "../../math/dcf/live-model-engine";
 import { buildLiveModelXlsx } from "./xlsx-model-workbook";
 
-// Walk the central directory independently; compare each entry to its local header and payload.
 function extract(bytes: Uint8Array) {
   const zip = Buffer.from(bytes),
     end = zip.length - 22;
@@ -337,6 +336,5 @@ it("clamps EBIT margin interpolation to terminal margin if B22/B23 are lowered i
     xml = xml.replace(new RegExp(`(<c r="${ref}"><v>)[^<]+`), `$1${v}`);
   parts.set(path, xml);
   const read = calculator(parse(parts));
-  // Year 10 (column L) must clamp at terminal EBIT margin (32%), never overshoot past 32%
   expect(read(`${names[1]}!L5`)).toBeCloseTo(32, 6);
 });

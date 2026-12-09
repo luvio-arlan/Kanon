@@ -27,11 +27,6 @@ export interface LedgerReplayFailure {
   minCash?: number;
 }
 
-/**
- * Trade-currency → account-base multiplier. Absent `fxToBase` means the trade is already in base currency:
- * persisted rows always carry an explicit rate (`chk_tx_fx`), and legacy NULL-rate accounts are gated upstream
- * as `currency_unconfirmed` (V0-4). A present-but-invalid rate throws instead of silently becoming 1.
- */
 export function resolveTxFxToBase(tx: Pick<ReplayTxInput, "id" | "fxToBase">): number {
   if (tx.fxToBase === null || tx.fxToBase === undefined) return 1;
   if (!Number.isFinite(tx.fxToBase) || tx.fxToBase <= 0) {
@@ -40,7 +35,6 @@ export function resolveTxFxToBase(tx: Pick<ReplayTxInput, "id" | "fxToBase">): n
   return tx.fxToBase;
 }
 
-/** Computes net cash delta in account base currency for a single transaction (U1-1). */
 export function computeTxCashDelta(tx: ReplayTxInput): number {
   const fx = resolveTxFxToBase(tx);
   if (tx.action === "deposit" || tx.action === "dividend") {
@@ -70,7 +64,6 @@ function buildCashPathFailure(
   };
 }
 
-/** Validates chronological cash path C_k >= -0.005 across all transactions in O(n) (S0). */
 export function validateFullCashPath(sorted: readonly ReplayTxInput[]): LedgerReplayFailure | null {
   let cash = 0;
   for (let i = 0; i < sorted.length; i += 1) {

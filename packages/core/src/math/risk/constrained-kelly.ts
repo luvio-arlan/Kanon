@@ -2,13 +2,9 @@ import { roundTo } from "../valuation-scenarios";
 
 export interface ConstrainedKellyInput {
   tickers: readonly string[];
-  /** Annualized expected excess returns (decimal, e.g. 0.12 = 12%). */
   expectedExcessReturns: readonly number[];
-  /** Annualized covariance matrix (N x N). */
   annualCovariance: readonly (readonly number[])[];
-  /** Per-name weight ceiling (decimal, default 0.20). */
   maxSingleWeight?: number;
-  /** Fraction of full Kelly to apply (default 0.5 for Half-Kelly). */
   kellyFraction?: number;
 }
 
@@ -55,10 +51,6 @@ function summarizeKellyPortfolio(
   };
 }
 
-/**
- * Long-only, zero-leverage constrained multi-asset Kelly optimizer (W6.3).
- * Maximizes U(w) = mu^T w - (1 / (2 * f)) w^T Sigma w subject to 0 <= w_i <= maxSingleWeight, sum(w) <= 1.
- */
 export function solveConstrainedMultiAssetKelly(
   input: ConstrainedKellyInput,
 ): ConstrainedKellyResult {

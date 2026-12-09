@@ -11,10 +11,6 @@ export interface KpiFalsifiedInput {
   previousKey: string | null;
 }
 
-/**
- * Re-runs every Step 2 machine-readable KPI rule against the latest SEC data. Key = sorted ids of
- * hypotheses whose rule currently fails; fires only when a hypothesis newly flips to 「削弱」.
- */
 export function evaluateKpiFalsified(input: KpiFalsifiedInput): DisciplineSignal {
   const failing = input.hypotheses.flatMap((h) => {
     const evaluation = evaluateHypothesisKpi(h, input.annuals, input.quarterlies);

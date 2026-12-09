@@ -27,10 +27,6 @@ export type HealthFreshness = z.infer<typeof HealthFreshnessSchema>;
 
 const ID_SEGMENT_RE = /^(?=.*\d)[A-Za-z0-9_-]{6,}$|^[A-Za-z0-9_-]{24,}$/;
 
-/**
- * Collapses identifier-like path segments (`/thesis/th_8f3a…` → `/thesis/[id]`) so telemetry stores route
- * templates, never per-record identifiers, and fingerprint cardinality stays bounded (V2-3).
- */
 export function templateRoutePath(raw: string): string {
   const path = raw.split(/[?#]/)[0] ?? "/";
   const tpl = path

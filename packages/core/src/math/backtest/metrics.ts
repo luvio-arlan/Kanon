@@ -11,7 +11,6 @@ export interface BacktestMetrics {
   maxDrawdownPct: number | null;
   sharpe: number | null;
   sortino: number | null;
-  /** Annualized one-way turnover: traded notional / 2 / average NAV / years. */
   turnoverPct: number | null;
   totalReturnPct: number | null;
   finalNav: number;
@@ -22,7 +21,6 @@ export function dailyRiskFree(riskFreeRatePct: number): number {
   return (1 + riskFreeRatePct / 100) ** (1 / TRADING_DAYS_PER_YEAR) - 1;
 }
 
-/** Flow-neutral wealth index (starts at 1) compounded from the daily returns. */
 export function wealthIndex(returns: readonly number[]): number[] {
   let w = 1;
   return returns.map((r) => {
@@ -42,7 +40,6 @@ function sortino(returns: readonly number[], rf: number): number | null {
 
 const round2 = (v: number | null) => (v === null || !Number.isFinite(v) ? null : roundTo(v, 2));
 
-/** CAGR / volatility / Sharpe / Sortino / drawdown on the flow-neutral TWR series. */
 export function computeBacktestMetrics(run: EngineRun, riskFreeRatePct: number): BacktestMetrics {
   const returns = run.days.map((d) => d.ret);
   const wealth = wealthIndex(returns);

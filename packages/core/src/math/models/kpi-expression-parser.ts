@@ -1,8 +1,3 @@
-/**
- * Safe zero-eval recursive-descent KPI expression parser & evaluator (W2.5).
- * Supports arithmetic (+, -, *, /, unary -), comparisons (>=, <=, >, <, ==, !=),
- * logical (&&, ||), parentheses, variables, and abs/min/max helpers.
- */
 type TokenKind = "num" | "id" | "op" | "lparen" | "rparen" | "comma" | "eof";
 interface Token {
   kind: TokenKind;

@@ -38,7 +38,6 @@ function AskQuickChips({
   );
 }
 
-/** Underlines each sentence that failed numeric grounding, in answer order, with its issues on hover. */
 function markUnverifiedSentences(answer: AgentAskResponse): ReactNode[] {
   const parts: ReactNode[] = [];
   let cursor = 0;

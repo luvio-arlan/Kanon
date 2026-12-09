@@ -88,7 +88,6 @@ describe("Wave W0 Remediation (Q5-1..Q5-12 & Migration 0026)", () => {
     const org = await withTenantContext(db, ownerA.id, (tx) =>
       createOrganization(tx, { name: "Vault Capital", createdBy: ownerA.id }),
     );
-    // Q5-1: update_role on non-member returns false and does NOT insert a membership row
     expect(
       await updateOrgMemberRole(db, {
         orgId: org.id,
@@ -103,7 +102,6 @@ describe("Wave W0 Remediation (Q5-1..Q5-12 & Migration 0026)", () => {
       .where(eq(membershipsTable.userId, outsider.id));
     expect(outsiderRows).toHaveLength(0);
 
-    // Add ownerB legitimately via invite -> accept
     const invB = await createOrgInvitation(db, {
       orgId: org.id,
       inviteeUserId: ownerB.id,
@@ -114,7 +112,6 @@ describe("Wave W0 Remediation (Q5-1..Q5-12 & Migration 0026)", () => {
       acceptOrgInvitation(tx, { userId: ownerB.id, invitationId: invB.id }),
     );
 
-    // Q5-2a: ownerA invites sockpuppet as owner, then ownerB removes ownerA -> accept fails with 409
     const evilInv = await createOrgInvitation(db, {
       orgId: org.id,
       inviteeUserId: sockpuppet.id,
@@ -130,7 +127,6 @@ describe("Wave W0 Remediation (Q5-1..Q5-12 & Migration 0026)", () => {
       ),
     ).rejects.toMatchObject({ code: "INVALID_INVITATION", status: 409 });
 
-    // Q5-1: update_role on removed member returns false
     expect(
       await updateOrgMemberRole(db, {
         orgId: org.id,
@@ -140,7 +136,6 @@ describe("Wave W0 Remediation (Q5-1..Q5-12 & Migration 0026)", () => {
       }),
     ).toBe(false);
 
-    // Q5-2b: explicit revoke_invite blocks acceptance and appends org.revoke_invite audit log
     const manualInv = await createOrgInvitation(db, {
       orgId: org.id,
       inviteeUserId: outsider.id,
@@ -164,7 +159,6 @@ describe("Wave W0 Remediation (Q5-1..Q5-12 & Migration 0026)", () => {
       true,
     );
 
-    // Q5-2c: former owner demoted to viewer has pending invitations revoked in same tx
     const invA2 = await createOrgInvitation(db, {
       orgId: org.id,
       inviteeUserId: ownerA.id,
@@ -194,7 +188,6 @@ describe("Wave W0 Remediation (Q5-1..Q5-12 & Migration 0026)", () => {
       ),
     ).rejects.toMatchObject({ code: "INVALID_INVITATION", status: 409 });
 
-    // Last owner demotion still throws 409 LAST_OWNER_PROTECTED
     await expect(
       updateOrgMemberRole(db, { orgId: org.id, userId: ownerB.id, role: "viewer" }),
     ).rejects.toThrow(OrgPolicyError);
@@ -225,7 +218,6 @@ describe("Wave W0 Remediation (Q5-1..Q5-12 & Migration 0026)", () => {
       kind: "split",
       ratio: 10,
     });
-    // Pure 10:1 split recast: $11.93 -> $1.193
     await upsertFinancialFacts(db, [
       {
         id: "f-eps-1",
@@ -251,7 +243,6 @@ describe("Wave W0 Remediation (Q5-1..Q5-12 & Migration 0026)", () => {
         value: 1.193,
         filedAt: "2025-02-26",
       },
-      // Q3 3-month vs 9-month YTD sharing same periodEnd -> NOT a restatement
       {
         id: "f-rev-q3",
         securityId: nvda.id,
@@ -276,7 +267,6 @@ describe("Wave W0 Remediation (Q5-1..Q5-12 & Migration 0026)", () => {
         value: 91_000_000_000,
         filedAt: "2024-11-20",
       },
-      // Split + real restatement: $10.00 pre-split -> $0.80 post-split (-20% after 10:1 normalization)
       {
         id: "f-beps-1",
         securityId: nvda.id,
@@ -377,7 +367,6 @@ describe("Wave W0 Remediation (Q5-1..Q5-12 & Migration 0026)", () => {
     const actions = await listCorporateActions(db, sec.id);
     expect(actions.some((a) => a.kind === "dividend" && a.amount === 0.5)).toBe(true);
 
-    // Q5-8 enqueueJob returns inserted boolean; Q5-5 excludeKinds keeps alerts after syncs
     await db.delete(jobsTable);
     const first = await enqueueJob(db, {
       id: "sync_daily_bars:REBASE:2026-11-29",
@@ -403,7 +392,6 @@ describe("Wave W0 Remediation (Q5-1..Q5-12 & Migration 0026)", () => {
     });
     expect(syncClaim[0]?.kind).toBe("sync_daily_bars");
 
-    // Q5-10: non-SEC ticker skipped cleanly and not re-enqueued; health remains non-pending
     await markSecuritySecStatus(db, "0700.HK", "not_registrant");
     const hkJob = await enqueueJob(db, {
       id: "sync_sec:0700.HK:2026-11-29",
@@ -414,9 +402,8 @@ describe("Wave W0 Remediation (Q5-1..Q5-12 & Migration 0026)", () => {
     const health = await getJobQueueHealth(db);
     expect(health.skipped).toBeGreaterThanOrEqual(1);
 
-    // Sunday enqueueWatchlistJobs sets forceFullRebase: true
     await db.delete(jobsTable);
-    await enqueueWatchlistJobs(db, "2026-11-29"); // 2026-11-29 is Sunday
+    await enqueueWatchlistJobs(db, "2026-11-29");
     const sundayBars = await db
       .select()
       .from(jobsTable)
@@ -424,7 +411,6 @@ describe("Wave W0 Remediation (Q5-1..Q5-12 & Migration 0026)", () => {
     expect(sundayBars.length).toBeGreaterThan(0);
     expect(sundayBars[0]?.payload.forceFullRebase).toBe(true);
 
-    // Q5-5: cursor paging across multiple alert rules without duplicate deliveries
     const u = await reg("+8613900010009", "AlertCursorUser");
     const t1 = await createThesis(
       db,
@@ -464,7 +450,6 @@ describe("Wave W0 Remediation (Q5-1..Q5-12 & Migration 0026)", () => {
     const inbox = await listInboxItems(db, u.id);
     expect(inbox.filter((i) => i.kind === "price_hurdle")).toHaveLength(2);
 
-    // Q5-8: global SEC token bucket caps at 8 requests per epoch second across instances
     const bucketKey = `sec:global:test-${Date.now()}`;
     const results = await Promise.all(
       Array.from({ length: 12 }, () =>
@@ -475,7 +460,6 @@ describe("Wave W0 Remediation (Q5-1..Q5-12 & Migration 0026)", () => {
   });
 
   it("Q5-6, Q5-12 & 0026: honest null SOTP, atomic jsonb_set agent apply, nullable draft catalysts & opening cash ledger", async () => {
-    // Q5-6: incomplete multiples or non-positive shares -> null targets
     const nullSotp = calculateSotpValuation({
       segments: [
         {
@@ -516,7 +500,6 @@ describe("Wave W0 Remediation (Q5-1..Q5-12 & Migration 0026)", () => {
     });
     expect(zeroSharesSotp.baseTargetPrice).toBeNull();
 
-    // Q5-12: targeted jsonb_set preserves sibling businessFilter keys & creates nullable draft catalyst
     const owner = await reg("+8613900010011", "ApplyOwner");
     const viewer = await reg("+8613900010012", "ApplyViewer");
     const org = await withTenantContext(db, owner.id, (tx) =>
@@ -582,7 +565,6 @@ describe("Wave W0 Remediation (Q5-1..Q5-12 & Migration 0026)", () => {
       },
     });
     expect(await getAgentRunThesisId(db, savedRun.id)).toBe(thesis.id);
-    // Viewer cannot apply
     expect(
       await applyAgentProposalsAtomic(db, {
         runId: savedRun.id,
@@ -590,7 +572,6 @@ describe("Wave W0 Remediation (Q5-1..Q5-12 & Migration 0026)", () => {
         userId: viewer.id,
       }),
     ).toBeNull();
-    // Owner apply updates preMortem without clobbering consensusView & creates nullable catalyst draft
     const applied = await applyAgentProposalsAtomic(db, {
       runId: savedRun.id,
       proposalIds: ["prop-pm", "prop-cat"],
@@ -607,7 +588,6 @@ describe("Wave W0 Remediation (Q5-1..Q5-12 & Migration 0026)", () => {
     expect(cat?.direction).toBeNull();
     expect(cat?.dateLabel).toBe("");
 
-    // Migration 0026 + createPortfolioAccount writes opening deposit transaction
     const acct = await createPortfolioAccount(db, {
       userId: owner.id,
       name: "Opening Cash Test",

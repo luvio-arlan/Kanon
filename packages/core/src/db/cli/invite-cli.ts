@@ -4,11 +4,6 @@ import { createSignupInvite } from "../repositories/security/signup-invites-stor
 import { withSystemContext } from "../repositories/security/tenant-context";
 import { failCli, openCliDb } from "./open-cli-db";
 
-/**
- * `pnpm invite:create --uses 1 --days 14 --note "<备注>"`
- * Writes through DATABASE_URL_MIGRATE (production) or the local PGlite at KANON_DATA_DIR,
- * and prints the plaintext code and signup link exactly once.
- */
 function parseCliArgs() {
   const { values } = parseArgs({
     options: {

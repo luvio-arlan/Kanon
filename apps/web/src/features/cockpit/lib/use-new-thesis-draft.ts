@@ -96,7 +96,6 @@ export function useNewThesisDraft(
     resolver.resolveTicker(draft.ticker, (info) =>
       setDraft((prev) => mergeBootstrapInfo(prev, info)),
     );
-  /** Zero-click identification: resolve once when the ticker field loses focus. */
   const handleTickerBlur = () => {
     if (!draft.ticker.trim() || resolver.isResolved(draft.ticker) || resolver.bootstrapping) return;
     void handleBootstrap();

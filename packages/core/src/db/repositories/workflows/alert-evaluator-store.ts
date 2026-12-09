@@ -22,7 +22,6 @@ export interface AlertEvalOptions {
   now?: Date;
   budgetMs?: number;
   afterRuleId?: string | null;
-  /** Evaluates only this tenant's rules (demo seeding); the cron tick leaves it unset. */
   userId?: string;
 }
 
@@ -71,7 +70,6 @@ function createEvalTickCache(): EvalTickCache {
   };
 }
 
-/** Evaluates enabled alert rules in deterministic `id` order with per-ticker caching & time budget cursor. */
 export async function evaluateAlertRules(
   db: KanonDb,
   nowOrOptions: Date | AlertEvalOptions = new Date(),

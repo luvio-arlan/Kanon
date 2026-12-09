@@ -15,8 +15,8 @@ describe("Forecast Scoring, Murphy Decomposition & Performance Attribution (W5.1
   it("computes proper multi-class Brier, log loss, and Murphy reliability/resolution/uncertainty", () => {
     expect(calculateMultiClassBrierScore([])).toBeNull();
     const brier = calculateMultiClassBrierScore([
-      { probabilities: [0.2, 0.6, 0.2], outcomeIndex: 1 }, // (0.2)^2 + (-0.4)^2 + (0.2)^2 = 0.24
-      { probabilities: [0.1, 0.8, 0.1], outcomeIndex: 1 }, // 0.01 + 0.04 + 0.01 = 0.06
+      { probabilities: [0.2, 0.6, 0.2], outcomeIndex: 1 },
+      { probabilities: [0.1, 0.8, 0.1], outcomeIndex: 1 },
     ]);
     expect(brier).toBeCloseTo(0.15, 4);
     const logLoss = calculateLogLoss([{ probabilities: [0.2, 0.8], outcomeIndex: 1 }]);

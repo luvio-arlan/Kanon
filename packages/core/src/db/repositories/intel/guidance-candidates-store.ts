@@ -52,10 +52,6 @@ function toCandidateRow(r: UpsertGuidanceCandidateInput) {
   };
 }
 
-/**
- * Idempotently writes public security-level 8-K Ex-99.1 guidance candidates (U1-2). A higher
- * `ruleVersion` supersedes the stored values in place and clears any retraction (V1-1).
- */
 export async function upsertGuidanceCandidates(
   db: KanonDb,
   rows: readonly UpsertGuidanceCandidateInput[],
@@ -94,7 +90,6 @@ export async function upsertGuidanceCandidates(
   return written;
 }
 
-/** Lists recent unadopted 8-K Ex-99.1 guidance candidates for a thesis's security (U1-2). */
 export async function listUnadoptedGuidanceCandidates(
   db: KanonDb,
   thesisId: string,
@@ -186,10 +181,6 @@ async function loadUnadoptedCandidateOrThrow(
   return cand;
 }
 
-/**
- * Adopts a public 8-K press-release candidate into the user's thesis as `draft_ai` (never `confirmed` — G17).
- * Rejects duplicate adoption for the same `(thesisId, candidateId)` with 409 `ALREADY_ADOPTED`.
- */
 export async function adoptGuidanceCandidate(
   db: KanonDb,
   params: { thesisId: string; userId: string; candidateId: string },

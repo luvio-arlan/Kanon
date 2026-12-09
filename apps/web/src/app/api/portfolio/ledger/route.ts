@@ -22,7 +22,6 @@ export const dynamic = "force-dynamic";
 
 type LedgerPostRequest = ReturnType<typeof LedgerPostRequestSchema.parse>;
 
-/** Earliest date whose ECB rates this mutation may need, so coverage is ensured before the tenant tx. */
 async function fxCoverageFromDate(
   data: LedgerPostRequest,
   withDb: <T>(fn: (tx: KanonDb) => Promise<T>) => Promise<T>,
@@ -74,7 +73,6 @@ async function handleCreateAccount(
   return jsonOk({ account }, startedAt, 201);
 }
 
-/** Executes one non-create ledger mutation; returns the response payload and HTTP status. */
 async function runLedgerMutation(
   db: KanonDb,
   userId: string,

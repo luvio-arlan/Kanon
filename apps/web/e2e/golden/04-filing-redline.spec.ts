@@ -15,7 +15,6 @@ test.describe
       if (!thesisId) throw new Error("Missing nvdaThesisId from chapter 02");
 
       const { context } = await createAuthenticatedContext(browser, baseURL, GOLDEN_ACTORS.owner);
-      // Poll redline endpoint until background build completes (202 pending -> 200 ready)
       await expect
         .poll(
           async () => {

@@ -163,7 +163,6 @@ export interface FxRateInput {
 
 const FX_UPSERT_BATCH = 500;
 
-/** Batched idempotent FX upsert (500 rows/statement) so multi-year ECB backfills stay within one serverless budget. */
 export async function upsertFxRates(db: KanonDb, rates: readonly FxRateInput[]): Promise<number> {
   const rows = rates
     .filter((r) => Number.isFinite(r.usdPerUnit) && r.usdPerUnit > 0)
@@ -190,7 +189,6 @@ export async function upsertFxRates(db: KanonDb, rates: readonly FxRateInput[]):
   return rows.length;
 }
 
-/** Balance sheet items convert at period-end (latest rate on or before `asOfDate`). */
 export async function getPeriodEndFxRate(
   db: KanonDb,
   currency: string,
@@ -208,7 +206,6 @@ export async function getPeriodEndFxRate(
   return { usdPerUnit: row.usdPerUnit, rateDate: row.rateDate, source: row.source };
 }
 
-/** Flow items (income/cashflow) convert at period-average daily FX between [start, end]. */
 export async function getPeriodAverageFxRate(
   db: KanonDb,
   currency: string,

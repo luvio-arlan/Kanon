@@ -3,7 +3,6 @@ import { roundTo } from "../valuation-scenarios";
 import type { CashDividendEvent } from "./benchmark-tr";
 import type { ReplayTxInput } from "./ledger-replay";
 
-/** Detects corporate-action cash dividends where the account held shares on ex-date without a matching dividend tx (S1). */
 export function detectUnrecordedDividends(params: {
   transactions: readonly ReplayTxInput[];
   dividendsByTicker: ReadonlyMap<string, readonly CashDividendEvent[]>;

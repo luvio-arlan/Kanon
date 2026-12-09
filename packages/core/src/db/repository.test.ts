@@ -362,7 +362,6 @@ describe("KANON PostgreSQL Repository & DDL Parity", () => {
     expect(revisions.length).toBeGreaterThanOrEqual(5);
     expect(revisions[0]?.step).toBe("cross_checks");
 
-    // Consecutive auto-saves on the same step within the coalesce window update in place
     await updateThesisStep(db, created.id, {
       step: "catalysts",
       catalysts: [

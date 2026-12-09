@@ -20,7 +20,6 @@ const ALL_MAX_ROUTES = [
   "apps/web/src/app/api/internal/jobs/tick/route.ts",
 ];
 
-// G47 positive + negative
 const validRoutes = Object.fromEntries(
   ALL_MAX_ROUTES.map((r) => [r, "export const maxDuration = 60;"]),
 );
@@ -35,7 +34,6 @@ checkG47MaxDuration(
 );
 assert.equal(err47Neg.length, 1);
 
-// G48 positive + negative (XLSX order, ReDoS regex, non-finite check)
 const err48Pos = [];
 checkG48ParserAndExportSafety(
   {
@@ -62,7 +60,6 @@ checkG48ParserAndExportSafety(
 );
 assert.equal(err48Neg.length, 3);
 
-// G49 positive + negative
 const err49Pos = [];
 checkG49NoWeakMapOrSwallowedRouteErr(
   {
@@ -85,7 +82,6 @@ checkG49NoWeakMapOrSwallowedRouteErr(
 );
 assert.equal(err49Neg.length, 2);
 
-// G50 positive + negative
 const CRON_ENV_VAR = `$` + `{CRON_SECRET:-}`;
 const validParity = {
   ".github/workflows/ci.yml": "run: pnpm check && pnpm test && pnpm eval",
@@ -114,7 +110,6 @@ checkG50CiAndRuntimeParity(
 );
 assert.equal(err50Neg.length, 5);
 
-// G51 positive + negative
 const err51Pos = [];
 checkG51AllSensitiveTablesRls(
   "const RLS_SYSTEM_EXEMPT = new Set<string>(); const RLS_STAGE6_PENDING = new Set<string>(); expect(rlsCoveredTables.size).toBe(49);",

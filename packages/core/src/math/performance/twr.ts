@@ -37,7 +37,6 @@ function computeModifiedDietzPct(points: readonly DailyNavFlowPoint[]): number |
   return roundTo(((last.nav - v0 - sumFlows) / denom) * 100, 2);
 }
 
-/** Daily TWR sub-period return with same-day inflows at start of day; shared by FX contribution linking. */
 function computeDayReturn(prev: DailyNavFlowPoint, curr: DailyNavFlowPoint): number | null {
   const denom = prev.nav + Math.max(0, curr.netFlow);
   if (denom <= 0.01) return null;
@@ -45,7 +44,6 @@ function computeDayReturn(prev: DailyNavFlowPoint, curr: DailyNavFlowPoint): num
   return Number.isFinite(dayRet) && dayRet > -1 ? dayRet : null;
 }
 
-/** Computes daily chained Time-Weighted Return (TWR) and Modified Dietz return (S1). */
 export function computeDailyTwr(points: readonly DailyNavFlowPoint[]): TwrResult {
   if (points.length === 0) {
     return {
@@ -81,11 +79,6 @@ export function computeDailyTwr(points: readonly DailyNavFlowPoint[]): TwrResult
   };
 }
 
-/**
- * Carino-linked split of chained TWR into FX and local contributions (V1-3).
- * Per day: `c_fx,t = ΔFX_t / (NAV_{t-1} + F_t⁺)`, `c_loc,t = r_t − c_fx,t` (prices, dividends, fees);
- * `k_t = ln(1+r_t)/r_t`, `K = ln(1+R)/R`, `C = Σ (k_t / K) · c_t`, so `C_loc + C_fx = TWR` exactly.
- */
 export function linkFxContributionCarino(
   points: readonly DailyNavFlowPoint[],
   dailyFxBase: readonly number[],

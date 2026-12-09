@@ -235,7 +235,6 @@ function buildNvdaCompanyFacts() {
       filed: "2025-02-26",
     },
   ];
-  // FY2024 EPS: $11.93 pre-split -> $1.193 post 10:1 split (MUST NOT be flagged as restatement!)
   const eps = [
     {
       start: "2023-01-30",

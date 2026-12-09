@@ -30,7 +30,6 @@ export const NON_ALERT_JOB_KINDS = [
   "noop",
 ] as const;
 
-/** Estimated execution budget per job kind (ms) used to prevent mid-job Vercel 60s kills (U0-2). */
 export const JOB_COST_MS: Readonly<Record<string, number>> = {
   sync_fx_rates: 12_000,
   sync_daily_bars: 6_000,
@@ -121,7 +120,6 @@ const JOB_RUNNERS: Record<string, JobRunner> = {
   },
 };
 
-/** Dispatches a single non-alert background job with an AbortSignal deadline (U0-2). */
 export async function executeNonAlertJob(
   job: QueuedJobRow,
   signal: AbortSignal,

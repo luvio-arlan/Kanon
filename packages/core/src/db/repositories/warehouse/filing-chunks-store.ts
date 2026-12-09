@@ -70,7 +70,6 @@ export async function upsertFilingChunks(
   return chunks.length;
 }
 
-/** Upserts full-section filing chunks with `norm_hash` and `extract_version = 'sections/1'` (R1/R4). */
 export async function upsertSectionChunks(
   db: KanonDb,
   chunks: readonly (FilingChunkInput & { normHash: string })[],
@@ -81,10 +80,6 @@ export async function upsertSectionChunks(
   );
 }
 
-/**
- * Full-text search over `filing_chunks` using the exact expression matching `idx_filing_chunks_fts`
- * (`to_tsvector('english', text)` + `websearch_to_tsquery`). Replaces substring `ILIKE` retrieval (R4 / G18).
- */
 export async function searchFilingChunksFts(
   db: KanonDb,
   params: {

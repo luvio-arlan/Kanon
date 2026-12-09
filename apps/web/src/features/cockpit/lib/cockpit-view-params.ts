@@ -23,7 +23,6 @@ function pickAllowed<T extends string>(raw: unknown, allowed: readonly T[], fall
   return allowed.find((item) => item === value) ?? fallback;
 }
 
-/** Whitelisted `?view=&filter=&sort=` parsing so cockpit views survive reloads & back navigation. */
 export function parseCockpitViewState(params: RawSearchParams): CockpitViewState {
   return {
     viewMode: pickAllowed(params.view, VIEW_MODES, DEFAULT_COCKPIT_VIEW.viewMode),

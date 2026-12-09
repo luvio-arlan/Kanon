@@ -182,10 +182,6 @@ function buildReadyResponse(p: ReadyPerfArgs): PortfolioPerformanceResponse {
   };
 }
 
-/**
- * Builds daily NAV, TWR, Modified Dietz, Max Drawdown, FX attribution, and base-currency SPY comparison
- * on a unified latest split-adjusted close-bar basis (never `.adjClose` — U0-5 / U1-1 / G16 / G23).
- */
 export function buildPortfolioPerformanceSeries(
   input: PerformanceSeriesInput,
 ): PortfolioPerformanceResponse {

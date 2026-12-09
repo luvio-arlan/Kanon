@@ -136,7 +136,6 @@ describe("R1 Filing Redline Engine", () => {
     expect(kinds.has("hedging_up")).toBe(true);
     expect(kinds.has("definition_change")).toBe(true);
 
-    // Oversized HTML returns too_large cleanly (>12 MB)
     const huge = `<html><body>${"x".repeat(12_600_000)}</body></html>`;
     const hugeOut = buildFilingRedline({
       ticker: "NVDA",

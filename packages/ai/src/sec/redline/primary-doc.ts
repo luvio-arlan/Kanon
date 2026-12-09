@@ -57,10 +57,6 @@ async function searchPaginatedFiles(
   return null;
 }
 
-/**
- * Resolves a directory-style EDGAR filing URL (`.../000104581024000029/`) to its primary HTML document
- * by scanning `data.sec.gov/submissions/CIK{cik}.json` and paginated `filings.files` (U0-3).
- */
 export async function resolvePrimaryDocUrl(
   cik: string,
   accession: string,
@@ -88,7 +84,6 @@ export async function resolvePrimaryDocUrl(
   );
 }
 
-/** Streams a response text body with a hard byte ceiling so >12MB bank 10-Ks never exhaust memory (P2-1). */
 export async function readBoundedTextStream(
   res: Response,
   maxBytes: number,

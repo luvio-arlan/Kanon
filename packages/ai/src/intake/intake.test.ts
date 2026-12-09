@@ -213,7 +213,6 @@ describe("Wave W1-A Verifiable Document Intake (Pure TS PDF + Candidate Extracto
       }
     }
 
-    // Local extraction without outbound LLM still succeeds deterministically
     const localOnly = extractVerifiableDocumentIntake({
       title: "Local Only HKEX Filing",
       sourceKind: "filing_text",

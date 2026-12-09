@@ -12,7 +12,6 @@ const ECB_SERIES_URL =
   "https://data-api.ecb.europa.eu/service/data/EXR/D.USD+HKD+CNY+GBP+JPY.EUR.SP00.A?format=csvdata";
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Builds the ECB SDMX CSV URL: bounded `startPeriod`/`endPeriod` history backfill, else the latest 15 observations. */
 export function buildEcbFxUrl(range?: { startPeriod?: string; endPeriod?: string }): string {
   const start = range?.startPeriod;
   if (!start || !ISO_DATE_RE.test(start)) return `${ECB_SERIES_URL}&lastNObservations=15`;
@@ -23,7 +22,6 @@ export function buildEcbFxUrl(range?: { startPeriod?: string; endPeriod?: string
 
 const SUPPORTED_ECB_CODES = new Set(["USD", "HKD", "CNY", "GBP", "JPY"]);
 
-/** Non-USD account/trade currencies resolvable from ECB reference rates (EUR is the ECB base). */
 export const ECB_FX_CURRENCIES = ["EUR", "HKD", "CNY", "GBP", "JPY"] as const;
 
 function parseSingleEcbLine(
@@ -61,7 +59,6 @@ function parseEcbCsvRows(csv: string): Map<string, Map<string, number>> {
   return byDate;
 }
 
-/** Converts ECB EUR-based reference rates (`C per EUR`) into `usdPerUnit` for USD/EUR/HKD/CNY/GBP/JPY. */
 export function convertEcbCsvToUsdPerUnit(csv: string): EcbFxRateRow[] {
   const byDate = parseEcbCsvRows(csv);
   const out: EcbFxRateRow[] = [];
@@ -97,10 +94,6 @@ export function convertEcbCsvToUsdPerUnit(csv: string): EcbFxRateRow[] {
   return out;
 }
 
-/**
- * Fetches ECB reference FX rates (independent of the SEC gateway). With `startPeriod` it backfills the
- * full bounded history (V0-2); without it, only the latest 15 observations for the daily cron.
- */
 export async function fetchEcbReferenceFxRates(options?: {
   fetchImpl?: typeof fetch;
   signal?: AbortSignal;

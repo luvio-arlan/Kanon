@@ -47,7 +47,6 @@ export async function verifyWaveW2McpV3({
 }) {
   const today = new Date().toISOString().slice(0, 10);
 
-  // 1. read_dossier_as_of (read scope + historical cutoff + tenant isolation)
   const asOfNow = await callMcpTool(fetchJson, pat, 401, "read_dossier_as_of", {
     ticker: "NVDA",
     asOfDate: today,
@@ -79,7 +78,6 @@ export async function verifyWaveW2McpV3({
   });
   assert.equal(crossTenantAsOf.isError, true, "Tenant B must not read Tenant A dossier via MCP");
 
-  // 2. diff_thesis_versions (read scope + structured diff + cross-thesis IDOR blocked)
   const [avgoRevs, nvdaRevs] = await Promise.all([
     fetchJson(`/api/theses/${createdId}/revisions`, {}, cookieA),
     fetchJson(`/api/theses/${nvdaId}/revisions`, {}, cookieA),
@@ -112,7 +110,6 @@ export async function verifyWaveW2McpV3({
   assert.equal(crossRevDiff.isError, true);
   assert.equal(crossRevDiff.payload.code, "REVISION_NOT_FOUND");
 
-  // 3. submit_versioned_proposal (read scope blocked, idempotency, stale snapshot, zero live mutation)
   const dossier = await callMcpTool(fetchJson, pat, 406, "get_thesis_dossier", { ticker: "AVGO" });
   assert.equal(dossier.isError, false);
   const snapHash = dossier.payload.snapshotHash;
@@ -182,7 +179,6 @@ export async function verifyWaveW2McpV3({
   assert.equal(alteredReplay.isError, true);
   assert.equal(alteredReplay.payload.code, "IDEMPOTENCY_CONFLICT");
 
-  // Mutate AVGO so snapshot hash changes -> old baseSnapshotHash must fail with STALE_SNAPSHOT
   const mutated = await fetchJson(
     `/api/theses/${createdId}`,
     {
@@ -299,13 +295,11 @@ export async function verifyWaveW2DownstreamSignal({
 }
 
 export async function verifyWaveW2PortfolioRoutes({ fetchJson, cookieA, cookieB }) {
-  // 1. Risk split fields present
   const riskRes = await fetchJson("/api/portfolio/risk", {}, cookieA);
   assert.equal(riskRes.status, 200);
   assert.ok(riskRes.data.localSecurityRisk && riskRes.data.baseCurrencyRisk);
   assert.ok("navCoveragePct" in riskRes.data);
 
-  // 2. IBKR Flex Import: 401, CSRF 403, preview, unbalanced 409, commit, dedupe, cross-tenant 404, reverse_batch
   const ibkrUnauth = await fetchJson("/api/portfolio/import-ibkr", {
     method: "POST",
     body: JSON.stringify({ op: "preview", accountId: "x", payload: IBKR_SAMPLE_XML }),
@@ -416,7 +410,6 @@ export async function verifyWaveW2PortfolioRoutes({ fetchJson, cookieA, cookieB 
   );
   assert.equal(crossTenantReverse.status, 404);
 
-  // 3. Rebalance Preview (401, CSRF 403, zero DB writes, honest riskDelta omission)
   const rebUnauth = await fetchJson("/api/portfolio/rebalance", {
     method: "POST",
     body: JSON.stringify({ trades: [{ ticker: "NVDA", side: "trim", deltaWeightPct: 5 }] }),
@@ -463,7 +456,6 @@ export async function verifyWaveW2PortfolioRoutes({ fetchJson, cookieA, cookieB 
     "Rebalance preview must perform zero writes to portfolio ledger",
   );
 
-  // 4. Reverse IBKR batch + double-reversal 409
   const revRes = await fetchJson(
     "/api/portfolio/import-ibkr",
     {

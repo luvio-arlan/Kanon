@@ -125,7 +125,6 @@ function extractLineValueB(
   return valB === null ? { abort: true } : { valB };
 }
 
-/** Maps reconciled SEC segment lines to SOTP segments with strictly null multiples (R2). */
 export function mapSegmentsToSotp(input: MapSegmentsToSotpInput): SotpSegment[] {
   const metricLabel = input.mode === "revenue" ? "营收" : "EBIT";
   const picked: Array<{ line: SegmentLine; valB: number }> = [];

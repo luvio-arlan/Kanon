@@ -79,7 +79,6 @@ export const LedgerTransactionRequestSchema = z
     }
   });
 
-/** One-shot legacy-account currency confirmation that clears `ledger_inconsistent` (V0-4). */
 export const LedgerConfirmLegacyCurrencyRequestSchema = z.object({
   op: z.literal("confirm_legacy_currency"),
   accountId: z.string().trim().min(1, "缺少账户 ID。"),

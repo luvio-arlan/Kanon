@@ -30,7 +30,6 @@ export interface EquityBridgeResult {
   fairValuePerShare: number;
 }
 
-/** Treasury Stock Method (TSM) net dilution for in-the-money employee stock options. */
 export function calculateTsmOptionDilution(
   optionGrants: readonly OptionTranche[],
   sharePrice: number,
@@ -46,11 +45,6 @@ export function calculateTsmOptionDilution(
   return roundTo(netDilution, 3);
 }
 
-/**
- * Full Enterprise Value -> Equity Value -> Diluted Per-Share Value bridge.
- * Includes operating leases, preferred equity, minority interest, non-operating assets,
- * RSU overhang, convertibles, and TSM option dilution.
- */
 export function calculateEquityBridge(input: EquityBridgeInput): EquityBridgeResult {
   const leases = Math.max(0, input.operatingLeaseLiabilitiesB ?? 0);
   const preferred = Math.max(0, input.preferredStockB ?? 0);

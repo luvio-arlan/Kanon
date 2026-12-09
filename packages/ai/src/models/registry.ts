@@ -88,8 +88,6 @@ export const AI_MODEL_REGISTRY: readonly ModelPricingSpec[] = [
     inputUsdPer1M: 0.55,
     outputUsdPer1M: 2.19,
   },
-  // Qwen via DashScope OpenAI-compatible mode · Model Studio international list price, lowest
-  // input tier, non-thinking (checked 2026-12-07).
   {
     id: "qwen-plus",
     provider: "openai_compatible",

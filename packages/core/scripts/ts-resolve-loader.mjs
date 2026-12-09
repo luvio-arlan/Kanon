@@ -1,8 +1,3 @@
-/**
- * Minimal Node ESM loader hook that resolves extensionless relative TypeScript imports
- * (`./foo` -> `./foo.ts` or `./foo/index.ts`) so `pnpm db:migrate` runs natively under
- * Node >= 22 `--experimental-strip-types` with zero external runtime dependencies.
- */
 import fs from "node:fs";
 import { register } from "node:module";
 import path from "node:path";
@@ -21,7 +16,6 @@ export async function resolve(specifier, context, nextResolve) {
   return nextResolve(specifier, context);
 }
 
-// Self-register only when preloaded via `--import` (core CLIs and `@kanon/ai` demo:seed).
 if (process.execArgv.some((arg) => arg.endsWith("ts-resolve-loader.mjs"))) {
   register(import.meta.url);
 }

@@ -58,7 +58,6 @@ export const PortfolioRiskResponseSchema = z.object({
   localSecurityRisk: RiskBreakdownBlockSchema,
   baseCurrencyRisk: RiskBreakdownBlockSchema,
   missingTickers: z.array(z.string()),
-  /** Holdings excluded because no ECB rate converts them into the account base currency (V0-3). */
   fxMissingTickers: z.array(z.string()).default([]),
 });
 export type PortfolioRiskResponse = z.infer<typeof PortfolioRiskResponseSchema>;

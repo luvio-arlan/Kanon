@@ -80,7 +80,6 @@ function inferNearbyConcept(text: string, index: number, radius = 32): string | 
   return matchClosestCue(after, false);
 }
 
-/** Extracts normalized English/Chinese numbers with nearby concept & fiscal period tags (R4). */
 export function extractNormalizedNumbers(text: string, fromCitedChunk = false): NormalizedNumber[] {
   const sanitized = sanitizeFormTokens(text);
   const radius = fromCitedChunk ? 64 : 32;
@@ -107,8 +106,6 @@ function checkNumberAgainstPool(
   let sawValueMatch = false;
   for (const cand of pool) {
     if (cand.kind !== target.kind || !isWithinTolerance(target, cand)) continue;
-    // R4 strict concept binding: if claim has concept, candidate must carry the SAME concept
-    // (either structured fact or within ±64 chars inside the cited chunk).
     if (target.concept !== null && cand.concept !== target.concept) continue;
     sawValueMatch = true;
     if (periodsCompatible(target.period, cand.period)) return "ok";
@@ -151,14 +148,6 @@ function verifySingleClaim(
   };
 }
 
-/**
- * Upgraded deterministic claim grounding verifier (R4):
- * - 0 claims -> `groundingRatePct: null` (never 100%)
- * - Period-bound numeric checks (`FY2023` != `FY2024`)
- * - Bilingual citation relevance (>= 2 shared content words)
- * - Chinese magnitude & bps units
- * - No untagged global fact pool bypass
- */
 export function verifyGroundedClaims(params: {
   claims: readonly GroundedClaimInput[];
   knownFactValues?: readonly number[];

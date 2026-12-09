@@ -89,7 +89,6 @@ function extractLocalCandidates(sourceText: string): GuidanceDraft[] {
   return candidates.slice(0, 12);
 }
 
-/** Validates raw candidate drafts against `GuidanceDraftSchema` and verbatim `verifyGuidanceQuoteAnchor` (R3). */
 export function filterAnchoredGuidanceDrafts(
   sourceText: string,
   rawDrafts: readonly unknown[],
@@ -107,7 +106,6 @@ export function filterAnchoredGuidanceDrafts(
   return { accepted, rejectedCount };
 }
 
-/** Extracts anchored management guidance drafts from a research note or transcript excerpt (R3). */
 export function extractGuidanceDraftsFromText(sourceText: string): GuidanceDraftExtractionResult {
   const raw = extractLocalCandidates(sourceText);
   const { accepted, rejectedCount } = filterAnchoredGuidanceDrafts(sourceText, raw);

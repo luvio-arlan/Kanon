@@ -40,7 +40,6 @@ function extractContentWords(text: string): Set<string> {
   return words;
 }
 
-/** Verifies claim shares >= 2 content words (after bilingual expansion) with a cited chunk (R4). */
 export function countSharedContentWords(claimText: string, chunkText: string): number {
   const claimWords = extractContentWords(claimText);
   const chunkWords = extractContentWords(chunkText);

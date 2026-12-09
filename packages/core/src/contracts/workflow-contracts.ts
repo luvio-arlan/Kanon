@@ -19,7 +19,6 @@ export const SubmitVersionedProposalArgsSchema = z.object({
   idempotencyKey: z.string().trim().min(4).max(120),
   proposal: McpVersionedProposalPayloadSchema,
 });
-/** Max allowed trade date using UTC+14 so UTC+8 early-morning entries are never rejected (U0-11 / P2-5). */
 export const maxTradeDateIsoUtc14 = () =>
   new Date(Date.now() + 14 * 3600 * 1000).toISOString().slice(0, 10);
 

@@ -169,10 +169,6 @@ function collectSpecFromNamespace(
   }
 }
 
-/**
- * Extracts per-fact Point-in-Time records directly from SEC companyfacts payload,
- * preserving each fact's true `accn`, `filed`, `periodEnd`, `duration`, and matched `xbrlTag`.
- */
 export function extractPitFactsFromCompanyFacts(
   facts: SecFactsPayload | undefined,
   norm: CurrencyNormalization,

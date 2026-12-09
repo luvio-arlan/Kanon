@@ -187,7 +187,6 @@ export async function getKanonDb(): Promise<KanonDb> {
   return globalThis.__kanonDbState.db;
 }
 
-/** Releases the process-wide handle; one-shot CLIs must call it so PGlite drops its data-dir lock. */
 export async function closeKanonDb(): Promise<void> {
   const state = globalThis.__kanonDbState;
   globalThis.__kanonDbState = undefined;

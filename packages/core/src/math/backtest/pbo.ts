@@ -1,8 +1,3 @@
-/**
- * Probability of Backtest Overfitting via Combinatorially Symmetric Cross-Validation
- * (Bailey, Borwein, López de Prado & Zhu 2017). Input: one daily-return series per trial config.
- */
-
 interface BlockStats {
   n: number;
   sum: number;
@@ -10,7 +5,6 @@ interface BlockStats {
 }
 
 export interface PboReport {
-  /** Share of IS/OOS splits where the in-sample winner ranks at or below the OOS median. */
   pbo: number;
   combinations: number;
   blocks: number;
@@ -47,7 +41,6 @@ function sharpeOf(stats: readonly BlockStats[], picks: readonly number[]): numbe
   return variance > 1e-18 ? m / Math.sqrt(variance) : Number.NEGATIVE_INFINITY;
 }
 
-/** All size-k subsets of {0..n-1}, in lexicographic order. */
 export function combinations(n: number, k: number): number[][] {
   const out: number[][] = [];
   const walk = (start: number, acc: number[]) => {
@@ -67,7 +60,6 @@ function argmax(xs: readonly number[]): number {
   return best;
 }
 
-/** Relative OOS rank ω ∈ (0, 1) of config `pick`, ties counted half. */
 function relativeRank(oos: readonly number[], pick: number): number {
   const v = oos[pick] ?? 0;
   let below = 0;

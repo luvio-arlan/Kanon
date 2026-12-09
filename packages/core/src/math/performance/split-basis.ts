@@ -1,10 +1,6 @@
 import type { CloseBarPoint } from "./benchmark-tr";
 import type { ReplayTxInput, SplitActionInput } from "./ledger-replay";
 
-/**
- * Computes the cumulative split factor `F(d) = ∏_{e_k > d} r_k` mapping a historical date `d`
- * onto the latest split-adjusted close-bar basis used by Yahoo & Polygon (U0-5 / G23).
- */
 export function computeSplitBasisFactor(
   tradeDate: string,
   splits: readonly SplitActionInput[],
@@ -18,10 +14,6 @@ export function computeSplitBasisFactor(
   return factor;
 }
 
-/**
- * Normalizes buy/sell transactions onto the latest split basis (`q̃ = q * F(d)`, `p̃ = p / F(d)`)
- * while preserving exact cash flows (`q̃ * p̃ = q * p`) so NAV never double-counts splits (U0-5 / G23).
- */
 export function normalizeTxToBasis(
   tx: ReplayTxInput,
   splitsByTicker: ReadonlyMap<string, readonly SplitActionInput[]>,
@@ -39,7 +31,6 @@ export function normalizeTxToBasis(
   };
 }
 
-/** Normalizes all transactions in a ledger onto the latest split-adjusted bar basis (U0-5). */
 export function normalizeTransactionsToSplitBasis(
   transactions: readonly ReplayTxInput[],
   splitsByTicker: ReadonlyMap<string, readonly SplitActionInput[]>,
@@ -74,10 +65,6 @@ function hasCliffAtSplit(bars: readonly CloseBarPoint[], split: SplitActionInput
   return Math.abs(logJump - logSplit) < Math.abs(logJump) * 0.5 && Math.abs(logJump) > 0.25;
 }
 
-/**
- * Detects tickers whose stored daily bars exhibit an un-rebased price cliff on a known split exDate
- * so performance can honestly report `rebase_pending` and enqueue `backfill_bars` (U0-5).
- */
 export function detectSplitRebaseCliffs(
   barsByTicker: ReadonlyMap<string, readonly CloseBarPoint[]>,
   splitsByTicker: ReadonlyMap<string, readonly SplitActionInput[]>,

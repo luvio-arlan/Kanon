@@ -50,7 +50,6 @@ export async function notifyLinkedDownstreamTheses(
       }),
     );
   }
-  // createInboxItem returns its candidate ID even when the daily unique key suppressed the insert.
   const inserted = await tx
     .select({ thesisId: inboxItemsTable.thesisId })
     .from(inboxItemsTable)

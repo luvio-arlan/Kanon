@@ -50,7 +50,6 @@ describe("R3 Guidance Scoring & Credibility", () => {
       scoreGuidanceOutcome({ metric: "revenue", unit: "usd", low: 100, high: 110, actual: 95 })
         .outcome,
     ).toBe("miss");
-    // Operating expenses lower than guided = beat; CapEx is neutral (deviation either way = miss)
     expect(
       scoreGuidanceOutcome({
         metric: "operating_expenses",

@@ -10,7 +10,6 @@ import { generateRequestId, logStructuredApiEvent } from "../../_lib/logger";
 import { runSyncDailyBarsForTicker } from "../../_lib/on-demand-sync";
 
 const SYNC_TIMEOUT_MS = 15_000;
-/** Same depth the daily-bars sync treats as "has history" (≈ one trading year). */
 const MIN_WAREHOUSE_BARS = 240;
 const STALE_AFTER_MS = 7 * 86_400_000;
 
@@ -42,11 +41,6 @@ async function syncBarsBestEffort(ticker: string, startedAt: number): Promise<vo
   }
 }
 
-/**
- * Reads the shared `price_bars_daily` warehouse. Only when the ticker's history is missing, thin or
- * stale does it run the same on-demand Yahoo / Polygon sync the thesis flow uses (a window outside
- * existing coverage cannot be fixed by syncing). Never synthesizes bars.
- */
 export async function loadLabMarket(
   withDb: <T>(fn: (tx: KanonDb) => Promise<T>) => Promise<T>,
   config: BacktestConfig,

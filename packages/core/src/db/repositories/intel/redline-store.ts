@@ -119,10 +119,6 @@ export async function upsertFilingRedline(
     });
 }
 
-/**
- * Retains recent 3 annual + 6 quarterly periodic filings, recent 8 Form 8-K/6-K filings,
- * and every accession referenced by `filing_redlines` or `guidance_commitments` (U0-1 / G24).
- */
 export async function pruneStaleFilingChunks(db: KanonDb): Promise<number> {
   const res = await db.execute(sql`
     WITH periodic AS (

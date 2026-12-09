@@ -22,7 +22,6 @@ async function persistAlertRuleToggle(rule: AlertToggleConfig, enabled: boolean)
   return res.ok;
 }
 
-/** Minimal 14px in-place Swiss Editorial bell toggle for alert rules (zero chrome/popups). */
 export function AlertBellToggle({
   rule,
   initialEnabled = false,

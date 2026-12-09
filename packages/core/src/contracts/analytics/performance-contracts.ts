@@ -26,7 +26,6 @@ export const UnrecordedDividendSchema = z.object({
 });
 export type UnrecordedDividend = z.infer<typeof UnrecordedDividendSchema>;
 
-/** Contiguous date span with no ECB reference rate for `currency` (V0-2): metrics stay `null`, never interpolated. */
 export const FxGapSchema = z.object({
   currency: CurrencyCodeSchema,
   from: IsoDateSchema,

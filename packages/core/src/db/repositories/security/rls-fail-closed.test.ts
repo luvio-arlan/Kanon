@@ -119,7 +119,6 @@ describe("RLS Phase D Fail-Closed Enforcement (PGlite NOBYPASSRLS)", () => {
     const analyst = await registerInSystem("+8613800009003", "Analyst");
     const viewer = await registerInSystem("+8613800009004", "Viewer");
 
-    // 1. No context: SELECT returns 0 rows, INSERT violates RLS
     const unauthTheses = await db.select({ id: thesesTable.id }).from(thesesTable);
     expect(unauthTheses).toHaveLength(0);
     await expectPgError(
@@ -134,7 +133,6 @@ describe("RLS Phase D Fail-Closed Enforcement (PGlite NOBYPASSRLS)", () => {
       /row-level security policy/,
     );
 
-    // Seed all 21 protected tables under userA tenant context
     const seeded = await withTenantContext(db, userA.id, async (tx) => {
       const thesis = await createThesis(
         tx,
@@ -317,7 +315,6 @@ describe("RLS Phase D Fail-Closed Enforcement (PGlite NOBYPASSRLS)", () => {
       return { thesis, noteId: note.id, commentId, proposal };
     });
 
-    // 2. Tenant B sees ZERO rows across ALL 21 protected tables
     const protectedTables = [
       thesesTable,
       portfolioAccountsTable,
@@ -349,7 +346,6 @@ describe("RLS Phase D Fail-Closed Enforcement (PGlite NOBYPASSRLS)", () => {
       }
     });
 
-    // Share thesis to an org with analyst & viewer
     await expectPgError(
       withTenantContext(db, userB.id, async (tx) => {
         await tx
@@ -386,7 +382,6 @@ describe("RLS Phase D Fail-Closed Enforcement (PGlite NOBYPASSRLS)", () => {
       acceptOrgInvitation(tx, { userId: viewer.id, invitationId: org.invViewerId }),
     );
 
-    // 3. Viewer: SELECT visible; UPDATE 0 rows; INSERT throws RLS error on child tables
     await withTenantContext(db, viewer.id, async (tx) => {
       const visibleHyps = await tx
         .select()
@@ -431,7 +426,6 @@ describe("RLS Phase D Fail-Closed Enforcement (PGlite NOBYPASSRLS)", () => {
       /row-level security policy/,
     );
 
-    // 4. Analyst: child table write succeeds; DELETE on owner's thesis affects 0 rows
     await withTenantContext(db, analyst.id, async (tx) => {
       const upd = await tx
         .update(hypothesesTable)
@@ -447,7 +441,6 @@ describe("RLS Phase D Fail-Closed Enforcement (PGlite NOBYPASSRLS)", () => {
       expect(del).toHaveLength(0);
     });
 
-    // 5. research_notes / thesis_comments: non-author UPDATE/DELETE affects 0 rows; viewer CAN comment
     await withTenantContext(db, analyst.id, async (tx) => {
       const updNote = await tx
         .update(researchNotesTable)
@@ -477,7 +470,6 @@ describe("RLS Phase D Fail-Closed Enforcement (PGlite NOBYPASSRLS)", () => {
     );
     expect(viewerCommentId).toBeTruthy();
 
-    // 6. System context updates prices across all tenants
     const tenantBThesis = await withTenantContext(db, userB.id, (tx) =>
       createThesis(
         tx,
@@ -503,7 +495,6 @@ describe("RLS Phase D Fail-Closed Enforcement (PGlite NOBYPASSRLS)", () => {
     expect(aAfter[0]?.p).toBe(123.45);
     expect(bAfter[0]?.p).toBe(123.45);
 
-    // 7. Fail-closed backfill under system context sees all rows (> 0)
     const backfillCount = await withSystemContext(db, "migration_seed", async (tx) => {
       const res = await tx.execute(sql`SELECT count(*)::int AS cnt FROM hypotheses`);
       const rows = (Array.isArray(res) ? res : res.rows) as Array<Record<string, unknown>>;
@@ -511,7 +502,6 @@ describe("RLS Phase D Fail-Closed Enforcement (PGlite NOBYPASSRLS)", () => {
     });
     expect(backfillCount).toBeGreaterThan(0);
 
-    // 8. Sequential transactions on same connection never bleed kanon.current_user_id
     const uidInA = await withTenantContext(db, userA.id, async (tx) => {
       const r = await tx.execute(sql`SELECT current_setting('kanon.current_user_id', true) AS u`);
       return String(((Array.isArray(r) ? r : r.rows)[0] as Record<string, unknown>).u ?? "");
@@ -535,7 +525,6 @@ describe("RLS Phase D Fail-Closed Enforcement (PGlite NOBYPASSRLS)", () => {
     expect(uidInB).toBe(userB.id);
     expect(uidOutside).toBe("");
 
-    // Confirm audit_log append-only privilege revocation on kanon_app_local
     await expectPgError(
       db.execute(sql`DELETE FROM audit_log WHERE id = 'nonexistent'`),
       /permission denied/,
@@ -609,7 +598,6 @@ describe("RLS Phase D Fail-Closed Enforcement (PGlite NOBYPASSRLS)", () => {
         },
         holder.id,
       );
-      // Delete the thesis! Under G26 the snapshot holder MUST STILL read hypothesis_status_events.
       await deleteThesis(tx, th.id, holder.id);
       return th.id;
     });

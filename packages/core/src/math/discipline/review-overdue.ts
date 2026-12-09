@@ -13,7 +13,6 @@ export interface EarningsFilingRef {
 export interface ReviewOverdueInput {
   ticker: string;
   filings: readonly EarningsFilingRef[];
-  /** ISO date (YYYY-MM-DD) of the most recent quarterly review, or null when none exists. */
   lastReviewDate: string | null;
   today: string;
   graceDays: number;
@@ -39,10 +38,6 @@ export function latestEarningsFiling(
   return latest;
 }
 
-/**
- * Overdue = latest 10-Q/10-K (or 20-F/40-F) filed more than `graceDays` ago with no quarterly review on
- * or after its filing date. Key = that filing's accession, so each earnings release alerts once.
- */
 export function evaluateReviewOverdue(input: ReviewOverdueInput): DisciplineSignal {
   const filing = latestEarningsFiling(input.filings, input.today);
   if (!filing) return quietSignal(null);

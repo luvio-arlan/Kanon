@@ -10,10 +10,6 @@ export interface CashDividendEvent {
   amount: number;
 }
 
-/**
- * Builds a dividend-reinvested Total Return Index strictly from unadjusted `close` + `corporate_actions` dividends
- * (NEVER `.adjClose` — enforced by G16) (S1).
- */
 export function buildTotalReturnIndex(
   bars: readonly CloseBarPoint[],
   dividends: readonly CashDividendEvent[],
@@ -41,7 +37,6 @@ export function buildTotalReturnIndex(
   return index;
 }
 
-/** Computes cumulative percentage return of a total-return index rebased to `startDate`. */
 export function rebaseTotalReturnPct(
   trIndex: ReadonlyMap<string, number>,
   dates: readonly string[],

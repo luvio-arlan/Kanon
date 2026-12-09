@@ -30,7 +30,6 @@ import {
   persistExtractedPitFacts,
 } from "./sec-pit-sync";
 
-/** Only recent earnings releases carry live guidance; older ones would just starve the daily tick. */
 const PRESS_GUIDANCE_WINDOW_DAYS = 120;
 const isoDaysAgo = (days: number) =>
   new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
@@ -67,7 +66,6 @@ export function prepareSecSnapshotCommit(snapshot: SecSnapshot): PreparedSecComm
   return { snapshot, filingItemsByAcc, pressReleases, fanout8kJobs };
 }
 
-/** Runs red-flag scan OUTSIDE DB transactions (G10 compliant). */
 export function prepareFilingDocChunks(doc: SecFilingReaderResponse) {
   const chunks = doc.sections.flatMap((sec) =>
     sec.paragraphs.map((text, idx) => ({
@@ -158,7 +156,6 @@ async function persistWarehouseData(
   await enqueuePostCommitJobs(tx, prepared);
 }
 
-/** Q5-11 atomic commit: writes security + filings + PIT facts + jobs FIRST and snapshot LAST. */
 export async function commitSecSnapshotAndWarehouseAtomic(
   db: KanonDb,
   prepared: PreparedSecCommit,
@@ -170,7 +167,6 @@ export async function commitSecSnapshotAndWarehouseAtomic(
   });
 }
 
-/** Persists filing chunks and enqueues `fanout_filing_redflag:<accession>` (priority 20). */
 export async function persistFilingDocChunksAndEnqueueFanout(
   db: KanonDb,
   doc: SecFilingReaderResponse,
@@ -201,7 +197,6 @@ export async function persistFilingDocChunksAndEnqueueFanout(
   return enq.inserted;
 }
 
-/** Executes a `fanout_8k` or `fanout_filing_redflag` job inside `alert_fanout` system context. */
 export async function executeAlertFanoutJobInSystemDb(
   kind: "fanout_8k" | "fanout_filing_redflag",
   payload: Record<string, unknown>,
@@ -224,7 +219,6 @@ export async function executeAlertFanoutJobInSystemDb(
 
 const FANOUT_JOB_KINDS = ["fanout_8k", "fanout_filing_redflag"] as const;
 
-/** Best-effort inline fan-out drain; claims ONLY fan-out kinds so no other job is ever marked done unrun. */
 export async function drainAlertFanoutJobsBestEffort(maxJobs = 5): Promise<void> {
   const workerId = `fanout_${Date.now().toString(36)}_${crypto.randomUUID().slice(0, 8)}`;
   for (let i = 0; i < maxJobs; i += 1) {

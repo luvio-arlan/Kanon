@@ -11,10 +11,6 @@ const EX99_1_TYPE_CELL_RE = /<td[^>]*>\s*EX-99\.1\s*<\/td>/i;
 const HREF_RE = /href="([^"]+\.html?)"/i;
 const EX99_1_NAME_RE = /ex[-_]?99[-_.]?0?1(?!\d)[^/]*\.html?$/i;
 
-/**
- * Picks the EX-99.1 document from an EDGAR `{accession}-index.html` filing index by its Type column.
- * Issuers name exhibits freely (NVDA: `q3fy27pr.htm`), so file names are never trusted first (V1-1).
- */
 export function findEx991InFilingIndex(indexHtml: string): string | null {
   for (const row of indexHtml.split(/<tr/i)) {
     if (!EX99_1_TYPE_CELL_RE.test(row)) continue;
@@ -36,7 +32,6 @@ async function locateViaDirectoryNames(dirUrl: string, signal?: AbortSignal) {
   return parsed.data.directory.item.map((i) => i.name).find((n) => EX99_1_NAME_RE.test(n)) ?? null;
 }
 
-/** Resolves the EX-99.1 earnings press release URL from an 8-K accession via the SEC gateway (G13). */
 export async function locateEx991DocumentUrl(params: {
   cik: string;
   accession: string;

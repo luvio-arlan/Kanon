@@ -108,12 +108,10 @@ describe("V2-1 Stage 6b RLS: all 7 auth/audit/org tables (40/40 coverage, G40)",
     const analyst = await register("+8613800006006", "OrgAnalyst");
     const outsider = await register("+8613800006007", "OrgOutsider");
 
-    // No tenant context (kanon_rls_uid() IS NULL) MUST fail closed (SQL 3-valued logic guard)
     await expect(
       createOrganization(db, { name: "NoCtxOrg", createdBy: owner.id }),
     ).rejects.toThrow();
 
-    // Impersonated org creation must fail inside definer
     await expect(
       withTenantContext(db, outsider.id, (tx) =>
         createOrganization(tx, { name: "SpoofOrg", createdBy: owner.id }),
@@ -132,7 +130,6 @@ describe("V2-1 Stage 6b RLS: all 7 auth/audit/org tables (40/40 coverage, G40)",
       }),
     );
 
-    // Outsider cannot see org members or invitations, nor self-promote to owner
     const outsiderView = await withTenantContext(db, outsider.id, async (tx) => ({
       members: await tx.select().from(membershipsTable),
       invites: await tx.select().from(orgInvitationsTable),
@@ -152,7 +149,6 @@ describe("V2-1 Stage 6b RLS: all 7 auth/audit/org tables (40/40 coverage, G40)",
       }),
     ).rejects.toThrow();
 
-    // Invitee cannot directly UPDATE org_invitations to escalate role to owner
     const tampered = await withTenantContext(db, analyst.id, (tx) =>
       tx
         .update(orgInvitationsTable)
@@ -162,12 +158,10 @@ describe("V2-1 Stage 6b RLS: all 7 auth/audit/org tables (40/40 coverage, G40)",
     );
     expect(tampered).toHaveLength(0);
 
-    // No tenant context (kanon_rls_uid() IS NULL) MUST fail closed on invitation acceptance
     await expect(
       acceptOrgInvitation(db, { userId: analyst.id, invitationId: inv.id }),
     ).rejects.toThrow(/不属于当前登录账号/);
 
-    // Accepting via definer succeeds with the original invited role
     const accepted = await withTenantContext(db, analyst.id, (tx) =>
       acceptOrgInvitation(tx, { userId: analyst.id, invitationId: inv.id }),
     );
@@ -177,7 +171,6 @@ describe("V2-1 Stage 6b RLS: all 7 auth/audit/org tables (40/40 coverage, G40)",
     );
     expect(membersSeenByAnalyst).toHaveLength(2);
 
-    // Compliance restricted_list: analyst cannot write, owner can; former member stays restricted (fail-closed)
     await expect(
       withTenantContext(db, analyst.id, (tx) =>
         addRestrictedTicker(tx, {

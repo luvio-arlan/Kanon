@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { BacktestConfigSchema } from "./backtest-config-contracts";
 
-/** WP5 `/api/lab/backtests` wire contracts. Config lives in `backtest-config-contracts.ts` (G52). */
 export const ExperimentIdSchema = z.string().regex(/^exp_[A-Za-z0-9-]{8,64}$/, "实验组 ID 无效。");
 
 export const BacktestRunRequestSchema = z
@@ -117,7 +116,6 @@ export const BacktestRunSchema = z.object({
   createdAt: z.string(),
   config: BacktestConfigSchema,
   result: StrategyLabResultSchema,
-  /** Price provenance recorded with the run (warehouse `price_bars_daily.source`). */
   priceSource: z.string(),
 });
 export type BacktestRun = z.infer<typeof BacktestRunSchema>;

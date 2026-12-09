@@ -130,7 +130,6 @@ export async function apiBootstrapTicker(
   return res.data;
 }
 
-/** Presets carry curated copy only; price, EPS & sparkline are always refreshed live before use. */
 export function mergeLiveIntoPreset(
   preset: NewThesisDraft,
   info: MarketBootstrapResponse | null,

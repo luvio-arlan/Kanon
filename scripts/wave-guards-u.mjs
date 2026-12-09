@@ -84,7 +84,6 @@ function checkG21Node(node, sf, rel, errors) {
   else if (ts.isCallExpression(node)) checkG21FillCall(node, sf, rel, errors);
 }
 
-/** G21: Bans fabricated numeric fallbacks (?? nonZero, || num on id/call, .fill(nonZero)). */
 export function checkG21NoFabricatedNumericFallbackAst(rel, content, errors) {
   if (!G21_PREFIXES.some((p) => rel.startsWith(p))) return;
   const sf = parseTs(rel, content);
@@ -107,7 +106,6 @@ const G22_SLICE_PERSIST_PREFIXES = [
   "apps/web/src/app/api/internal/jobs/tick/",
 ];
 
-/** G22: Bans raw listFilingsBySecurity in periodic-filing routes/stores and snapshot.filings.slice(0, N). */
 export function checkG22PeriodicFilingsGatewayAst(rel, content, errors) {
   const checkListBan = G22_BANNED_LIST_PREFIXES.some((p) => rel.startsWith(p));
   const checkSliceBan = G22_SLICE_PERSIST_PREFIXES.some((p) => rel.startsWith(p));
@@ -138,7 +136,6 @@ export function checkG22PeriodicFilingsGatewayAst(rel, content, errors) {
   visit(sf);
 }
 
-/** G23 (AST): Bans share-multiplication inside nav-*.ts (split-basis close consistency). */
 export function checkG23NavSplitBasisAst(rel, content, errors) {
   if (!/^packages\/core\/src\/math\/performance\/nav-.*\.ts$/.test(rel)) return;
   const sf = parseTs(rel, content);
@@ -204,7 +201,6 @@ function checkAfterImport(rel, sf, node, errors) {
   }
 }
 
-/** G25: Restricts next/server after() to tick/job-once.ts and requires section in build_redline job ids. */
 export function checkG25JobOnceAfterGatewayAst(rel, content, errors) {
   const sf = parseTs(rel, content);
   const checkAfter = rel.startsWith("apps/web/src/") && rel !== JOB_ONCE_FILE;
@@ -216,7 +212,6 @@ export function checkG25JobOnceAfterGatewayAst(rel, content, errors) {
   visit(sf);
 }
 
-/** G27: Ensures eval:live does not pass --offline, nightly runs eval:live, and retrieval tests exercise searchFilingChunksFts. */
 export function checkG27EvalProductionPath(root, errors) {
   const pkgPath = path.join(root, "package.json");
   const wfPath = path.join(root, ".github/workflows/golden-eval-nightly.yml");
@@ -261,7 +256,6 @@ function hasRawDollarMoneyText(text) {
   return /\$\d/.test(text) || /\(\$(?:B|M)?\)/.test(text) || /\$\s*$/.test(text);
 }
 
-/** G29: Bans literal '$' currency formatting in portfolio/overlay/driver UI; enforce formatMoney(value, currency). */
 export function checkG29MoneyCurrencyExplicitAst(rel, content, errors) {
   if (!G29_PREFIXES.some((p) => rel.startsWith(p))) return;
   const sf = parseTs(rel, content);
@@ -372,7 +366,6 @@ function checkEntryExportsUsed(root, entryRel, ctx, errors) {
   }
 }
 
-/** G30: Checks entry-point exported functions in @kanon/core, @kanon/core/db, @kanon/ai have >= 1 non-test caller. */
 export function checkG30EntryExportProdCallers(root, errors, opts = {}) {
   const entryList = opts.entryFiles ?? ENTRY_FILES;
   const prodFiles = [];
@@ -392,7 +385,6 @@ export function checkG30EntryExportProdCallers(root, errors, opts = {}) {
   }
 }
 
-/** Runs Wave U mechanical L2 guards (G21, G22, G23-AST, G25, G27, G29, G30). */
 export function checkWaveGuardsU(root, errors) {
   const files = [];
   for (const dir of ["apps", "packages"]) {

@@ -16,7 +16,6 @@ function unitValues(sentence: string, unit: GuidanceUnit): number[] {
     .filter((v) => Number.isFinite(v) && v > 0 && !(unit !== "pct" && v >= 1990 && v <= 2100));
 }
 
-/** `± N%` widens a USD point multiplicatively; `± N basis points` widens a percentage additively. */
 function tolerance(sentence: string, unit: GuidanceUnit): (v: number) => [number, number] {
   const pct = sentence.match(/(?:plus\s+or\s+minus|\+\/-|±)\s*(\d+(?:\.\d+)?)\s*%/i);
   const bps = sentence.match(
@@ -66,11 +65,6 @@ function dualBasisBounds(
     : null;
 }
 
-/**
- * Splits a guidance sentence into per-basis bounds. "GAAP and non-GAAP … A and B, respectively" yields two
- * candidates; a shared range ("between 71.0% and 72.0%") applies to both; anything unpairable is dropped,
- * never merged into one wider range (V1-1 / P1-3).
- */
 export function extractBasisBounds(sentence: string, unit: GuidanceUnit): BasisBounds[] | null {
   const values = unitValues(sentence, unit);
   const widen = tolerance(sentence, unit);

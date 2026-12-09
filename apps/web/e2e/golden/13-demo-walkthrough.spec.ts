@@ -20,7 +20,6 @@ async function loginAsDemo(page: Page) {
   await page.getByRole("button", { name: "进入工作台" }).click();
 }
 
-/** Steps 3–4 of the script: forensic evidence, document verification and Reverse-DCF. */
 async function walkEvidenceAndValuation(page: Page, thesisPath: string) {
   await openStep(page, thesisPath, 3);
   await expect(page.getByText("FY2026 10-K 关键数字摘录")).toBeVisible();
@@ -31,7 +30,6 @@ async function walkEvidenceAndValuation(page: Page, thesisPath: string) {
   await expect(page.getByText("反向折现现金流（Reverse DCF）")).toBeVisible();
 }
 
-/** Steps 5–6 of the script: IC Agent record, quarterly review, IC memo and the present view. */
 async function walkIcAndMemo(page: Page, thesisPath: string) {
   await page.getByRole("button", { name: "打开投研 Agent" }).click();
   await expect(
@@ -48,7 +46,6 @@ async function walkIcAndMemo(page: Page, thesisPath: string) {
   await expect(page.getByText("核心预期差").first()).toBeVisible();
 }
 
-/** WP4 acceptance: after `pnpm demo:seed` on a clean DB, docs/demo/DEMO_SCRIPT.md runs end to end. */
 test.describe
   .serial("13 · Demo walkthrough (pnpm demo:seed)", () => {
     test("walks the NVDA demo line without empty states", async ({ page }) => {

@@ -42,7 +42,6 @@ function computeExcludedKindsForBudget(remainingMs: number): string[] {
   ];
 }
 
-/** Persists a job failure, THEN best-effort telemetry in a separate transaction (V2-3 / G39). */
 async function recordJobFailure(params: {
   jobId: string;
   code: string;
@@ -197,7 +196,6 @@ async function runFinalAlertPhase(workerId: string, day: string, startedAtPerf: 
   return alertResult(triggeredCount);
 }
 
-/** Executes the full heartbeat-bracketed cron tick cycle with per-job AbortSignal deadlines (U0-2). */
 export async function runCronTick(options?: {
   budgetMs?: number;
   runner?: JobRunner;

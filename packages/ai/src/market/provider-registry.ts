@@ -32,10 +32,6 @@ function resolveConfiguredProvider(creds?: MarketAdapterCredentials): MarketProv
   return "auto";
 }
 
-/**
- * Builds the ordered provider chain without silently falling back to Yahoo when an explicit
- * commercial provider is configured (U1-3).
- */
 function buildAdapterChain(creds?: MarketAdapterCredentials): MarketDataAdapter[] {
   const pref = resolveConfiguredProvider(creds);
   if (pref !== "auto") {

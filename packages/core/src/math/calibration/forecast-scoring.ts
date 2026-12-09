@@ -1,9 +1,7 @@
 import { roundTo } from "../valuation-scenarios";
 
 export interface ResolvedMultiClassForecast {
-  /** Probability distribution across K mutually exclusive outcomes (must sum ~1). */
   probabilities: readonly number[];
-  /** Zero-based index of the outcome that actually materialized. */
   outcomeIndex: number;
 }
 
@@ -41,10 +39,6 @@ export interface ProcessOutcomeMatrix {
   total: number;
 }
 
-/**
- * Multi-class proper Brier score: (1/N) * sum_t sum_k (p_{t,k} - o_{t,k})^2.
- * Returns null if zero resolved forecasts exist (never fabricated).
- */
 export function calculateMultiClassBrierScore(
   forecasts: readonly ResolvedMultiClassForecast[],
 ): number | null {
@@ -69,7 +63,6 @@ export function calculateMultiClassBrierScore(
   return roundTo(total / valid.length, 4);
 }
 
-/** Proper logarithmic scoring rule (log loss). Lower is better. */
 export function calculateLogLoss(forecasts: readonly ResolvedMultiClassForecast[]): number | null {
   const valid = forecasts.filter(
     (f) =>
@@ -87,10 +80,6 @@ export function calculateLogLoss(forecasts: readonly ResolvedMultiClassForecast[
   return roundTo(total / valid.length, 4);
 }
 
-/**
- * Murphy (1973) Brier Score decomposition: Brier = Reliability - Resolution + Uncertainty,
- * paired with 10%-wide calibration curve buckets.
- */
 export function calculateMurphyDecomposition(
   forecasts: readonly ResolvedBinaryForecast[],
 ): MurphyDecomposition | null {
@@ -138,7 +127,6 @@ export function calculateMurphyDecomposition(
   };
 }
 
-/** 2x2 Decision Process vs Outcome attribution matrix (Annie Duke / Michael Mauboussin). */
 export function classifyProcessOutcomeMatrix(
   items: readonly ProcessOutcomeItem[],
 ): ProcessOutcomeMatrix {

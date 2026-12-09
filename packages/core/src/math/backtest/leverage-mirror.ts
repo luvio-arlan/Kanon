@@ -1,9 +1,5 @@
 import { roundTo } from "../valuation-scenarios";
 
-/**
- * Warning-only mirror: what the same return stream would have done at 2× leverage. These are
- * fixed constants, never inputs — the lab cannot be configured to run a levered strategy.
- */
 export const MIRROR_LEVERAGE = 2;
 export const MIRROR_MAINTENANCE_PCT = 25;
 export const MIRROR_HORIZON_DAYS = 252;
@@ -12,13 +8,9 @@ export interface LeverageMirror {
   leverage: number;
   maintenancePct: number;
   horizonDays: number;
-  /** Max drawdown of the daily-rebalanced 2× path, financed at the risk-free rate. */
   maxDrawdownPct: number;
-  /** Underlying drop from entry that triggers a margin call on a static 2× position. */
   marginCallDropPct: number;
-  /** Share of historical entry days whose position hit that drop within the horizon. */
   marginCallProbabilityPct: number;
-  /** Whether the 2× path was wiped out (equity ≤ 0) at least once. */
   wipedOut: boolean;
 }
 
@@ -36,7 +28,6 @@ function leveredDrawdown(returns: readonly number[], rfDaily: number) {
   return { maxDd, wipedOut };
 }
 
-/** Static L× position: margin call when equity / position ≤ m, i.e. drop ≥ (1 − Lm)/(L − Lm). */
 function marginCallDrop(): number {
   const l = MIRROR_LEVERAGE;
   const m = MIRROR_MAINTENANCE_PCT / 100;

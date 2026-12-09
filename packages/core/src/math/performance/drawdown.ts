@@ -8,7 +8,6 @@ export interface DrawdownSummary {
   perDayDrawdownPct: Array<number | null>;
 }
 
-/** Computes Max Drawdown strictly on the flow-neutral TWR wealth index (S1). */
 export function computeMaxDrawdown(
   points: readonly { date: string; twrCumPct: number | null }[],
 ): DrawdownSummary {

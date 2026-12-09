@@ -16,7 +16,6 @@ export interface ResearchStepMeta {
   short: string;
 }
 
-/** Single source of truth for the five-step canvas naming across cockpit, rail, ribbon & commands. */
 export const RESEARCH_STEP_META: readonly [
   ResearchStepMeta,
   ResearchStepMeta,
@@ -48,7 +47,6 @@ export interface ResearchReadiness {
   ];
 }
 
-/** The one-line prompt written at creation is a to-do, not the user's thesis. */
 export const STARTER_CONVICTION_PREFIX = "待完善 ";
 
 export function isStarterConviction(summary: string): boolean {

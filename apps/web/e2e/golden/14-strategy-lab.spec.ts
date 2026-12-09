@@ -52,7 +52,6 @@ test.describe
 
       await page.getByRole("tab", { name: "估值区间" }).click();
       await expect(page.getByLabel("低估线")).toBeVisible();
-      // Zero leverage: a weight above 100% never leaves the browser.
       let posted = false;
       page.on("request", (req) => {
         if (req.url().endsWith("/api/lab/backtests") && req.method() === "POST") posted = true;

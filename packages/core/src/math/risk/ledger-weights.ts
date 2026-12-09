@@ -93,11 +93,6 @@ function resolveTickerFxToBase(params: {
   return out;
 }
 
-/**
- * Computes real split-basis NAV weights (`w_i = q̃_i * P̃_{i,T} / NAV_T`, `w_cash = cash_T / NAV_T`)
- * directly from a tenant's own ledger transactions, marked into the account base currency at the as-of
- * ECB cross rate; holdings with no rate land in `fxMissingTickers` instead of a fabricated 1:1 (U0-9 / V0-3).
- */
 export function computeLedgerPortfolioWeights(params: {
   transactions: readonly ReplayTxInput[];
   splitsByTicker: ReadonlyMap<string, readonly SplitActionInput[]>;

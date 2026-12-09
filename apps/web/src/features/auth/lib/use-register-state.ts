@@ -1,6 +1,6 @@
 "use client";
 
-import { evaluatePasswordStrength, normalizeChinaPhone } from "@kanon/core";
+import { evaluatePasswordStrength, normalizeChinaPhone, PASSWORD_RULE_HINT } from "@kanon/core";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 import { registerAccount } from "./auth-api";
@@ -11,9 +11,8 @@ export interface RegisterFormDraft {
   confirmPassword: string;
 }
 
-const INCOMPLETE_FORM_ERROR = "请填写有效 +86 手机号，并设置含字母、数字与符号的 8–24 位密码。";
+const INCOMPLETE_FORM_ERROR = `请填写有效 +86 手机号，并设置密码（${PASSWORD_RULE_HINT}）。`;
 
-/** `inviteCode` is `null` when signup is open; otherwise the invite field's current value. */
 export function useRegisterState(phoneDigits: string, inviteCode: string | null) {
   const [draft, setDraft] = useState<RegisterFormDraft>({
     displayName: "",

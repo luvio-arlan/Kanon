@@ -32,7 +32,6 @@ describe("pnpm demo:seed on a clean database", () => {
   const asDemo = <T>(fn: (tx: KanonDb) => Promise<T>) => withTenantContext(db, summary.userId, fn);
 
   beforeAll(async () => {
-    // A hosted key in the environment must not be used: demo records come from the local engine.
     vi.stubEnv("OPENAI_API_KEY", "sk-demo-should-not-be-called");
     const mem = await createMemoryKanonDb({ enforceRls: true });
     db = mem.db;

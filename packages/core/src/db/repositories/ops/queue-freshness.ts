@@ -11,11 +11,6 @@ function firstRow(res: unknown): Record<string, unknown> | undefined {
   )[0];
 }
 
-/**
- * Falsifiable data freshness (V1-5 / G38): counts researched tickers whose latest daily bar is older than
- * 7 calendar days, and cron jobs superseded in the last 48h. `supersede` keeps `backlog` at zero, so
- * starvation is only visible here — never through queue length.
- */
 export async function getQueueFreshness(db: KanonDb): Promise<HealthFreshness> {
   const [stale, superseded] = await Promise.all([
     db.execute(sql`

@@ -38,7 +38,6 @@ function pushErr(errors, file, rule, message) {
   errors.push(`${file}: [${rule}] ${message}`);
 }
 
-/** G47: Long-running AI, SEC, market & cron routes must export maxDuration. */
 export function checkG47MaxDuration(filesByRelPath, errors) {
   for (const relPath of MAX_DURATION_ROUTES) {
     const content = filesByRelPath[relPath] ?? "";
@@ -92,14 +91,12 @@ function checkG48File(norm, content, errors) {
   }
 }
 
-/** G48: XLSX sanitization ordering, linear-time PDF/IBKR scans, and finite ledger math. */
 export function checkG48ParserAndExportSafety(sourceMap, errors) {
   for (const [relPath, content] of Object.entries(sourceMap)) {
     checkG48File(relPath.replaceAll("\\", "/"), content, errors);
   }
 }
 
-/** G49: No transaction-keyed WeakMap in DB layer and no swallowed `void err;` in API routes. */
 export function checkG49NoWeakMapOrSwallowedRouteErr(sourceMap, errors) {
   for (const [relPath, content] of Object.entries(sourceMap)) {
     const norm = relPath.replaceAll("\\", "/");
@@ -126,7 +123,6 @@ export function checkG49NoWeakMapOrSwallowedRouteErr(sourceMap, errors) {
   }
 }
 
-/** G50: CI workflows, Next.js dependency manifest, Playwright env isolation, and global error CSS. */
 export function checkG50CiAndRuntimeParity(filesByRelPath, errors) {
   const ci = filesByRelPath[".github/workflows/ci.yml"] ?? "";
   if (!ci.includes("pnpm eval")) {
@@ -176,7 +172,6 @@ export function checkG50CiAndRuntimeParity(filesByRelPath, errors) {
   }
 }
 
-/** G51: All sensitive system and tenant tables must be protected under PostgreSQL RLS. */
 export function checkG51AllSensitiveTablesRls(repoTestSource, errors) {
   const exemptEmpty = /RLS_SYSTEM_EXEMPT\s*=\s*new\s+Set(?:<string>)?\(\s*\)/.test(repoTestSource);
   const pendingEmpty = /RLS_STAGE6_PENDING\s*=\s*new\s+Set(?:<string>)?\(\s*\)/.test(

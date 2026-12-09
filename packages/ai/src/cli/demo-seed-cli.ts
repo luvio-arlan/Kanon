@@ -3,11 +3,6 @@ import { parseArgs } from "node:util";
 import { failCli, openCliDb } from "@kanon/core/db";
 import { seedDemoAccount } from "../demo/seed-demo";
 
-/**
- * `pnpm demo:seed [--phone 13800000001] [--password <pw>] [--json]`
- * Writes through DATABASE_URL_MIGRATE (production) or the local PGlite at KANON_DATA_DIR and prints
- * the demo login once. Without --password a random one is generated.
- */
 function parseCliArgs() {
   const { values } = parseArgs({
     options: {

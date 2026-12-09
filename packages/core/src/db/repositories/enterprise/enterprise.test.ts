@@ -78,13 +78,11 @@ describe("Enterprise Teams, Capability RBAC, IC Approval, Restricted List & Appe
     await joinOrg(org.id, "user-pm", "user-comp", "compliance");
     expect((await listUserOrganizations(db, "user-analyst"))[0]?.role).toBe("analyst");
 
-    // Capability RBAC separation of duties: analyst cannot restrict tickers, compliance cannot approve IC
     expect(hasOrgCapability("analyst", "compliance.restrict")).toBe(false);
     expect(hasOrgCapability("compliance", "compliance.restrict")).toBe(true);
     expect(hasOrgCapability("compliance", "ic.decide")).toBe(false);
     expect(hasOrgCapability("pm", "ic.decide")).toBe(true);
 
-    // Bind thesis-nvda to org so server derives orgId authoritatively
     await db.update(thesesTable).set({ orgId: org.id }).where(eq(thesesTable.id, "thesis-nvda"));
 
     const withdraw = (approvalId: string) =>
@@ -106,7 +104,6 @@ describe("Enterprise Teams, Capability RBAC, IC Approval, Restricted List & Appe
     expect(submitted.state).toBe("in_review");
     expect(submitted.orgId).toBe(org.id);
 
-    // Cross-thesis IDOR MUST fail with NOT_FOUND
     await expect(
       decideIcApproval(db, {
         thesisId: "thesis-mu",
@@ -116,7 +113,6 @@ describe("Enterprise Teams, Capability RBAC, IC Approval, Restricted List & Appe
       }),
     ).rejects.toThrow(/不属于当前标的/);
 
-    // Analyst CANNOT approve IC memo
     await expect(
       decideIcApproval(db, {
         thesisId: "thesis-nvda",
@@ -126,7 +122,6 @@ describe("Enterprise Teams, Capability RBAC, IC Approval, Restricted List & Appe
       }),
     ).rejects.toThrow(/权限不足/);
 
-    // Owner/PM CAN approve another member's submission
     const approved = await decideIcApproval(db, {
       thesisId: "thesis-nvda",
       approvalId: submitted.id,
@@ -138,7 +133,6 @@ describe("Enterprise Teams, Capability RBAC, IC Approval, Restricted List & Appe
     expect(approved.state).toBe("approved");
     expect((await listIcApprovals(db, "thesis-nvda"))[0]?.state).toBe("approved");
 
-    // State machine: approved -> approved MUST fail
     await expect(
       decideIcApproval(db, {
         thesisId: "thesis-nvda",
@@ -148,7 +142,6 @@ describe("Enterprise Teams, Capability RBAC, IC Approval, Restricted List & Appe
       }),
     ).rejects.toThrow(/仅待审记录可表决/);
 
-    // Maker-checker: PM submitting cannot self-approve in org mode
     const pmSub = await submitIcApproval(db, {
       thesisId: "thesis-nvda",
       submittedBy: "user-pm",
@@ -193,7 +186,6 @@ describe("Enterprise Teams, Capability RBAC, IC Approval, Restricted List & Appe
     expect(logs[0]?.entryHash).toHaveLength(64);
     expect(logs[0]?.prevHash).toHaveLength(64);
 
-    // DB trigger MUST block UPDATE, DELETE, and TRUNCATE on audit_log!
     await expect(
       db.update(auditLogTable).set({ action: "tampered" }).where(eq(auditLogTable.id, logId)),
     ).rejects.toThrow();

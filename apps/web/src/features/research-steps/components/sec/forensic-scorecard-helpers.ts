@@ -16,10 +16,6 @@ export interface VerifiedBalance {
   ppeNet: number | null;
 }
 
-/**
- * Strictly reads real SEC XBRL balance sheet lines with zero synthesis.
- * Enforces accounting identity gate: |Assets - (Liabilities + Equity)| / Assets <= 1%.
- */
 export function readVerifiedBalance(row: SecAnnualFinancial): VerifiedBalance | null {
   if (
     row.totalAssets == null ||

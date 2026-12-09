@@ -73,13 +73,6 @@ function matchQuarterPrior(
   return pickBestCandidate(sameQuarter);
 }
 
-/**
- * Selects a strictly comparable prior filing (R1):
- * - 10-K FY t -> 10-K FY t-1 (original preferred over /A)
- * - 20-F FY t -> 20-F FY t-1
- * - 10-Q FY t Qn (MD&A) -> 10-Q FY t-1 Qn (never cross-pairs with 10-K)
- * - 10-Q (Risk Factors) -> immediately preceding 10-Q or 10-K
- */
 export function findComparablePriorFiling(params: {
   target: ComparableFilingCandidate;
   filings: readonly ComparableFilingCandidate[];

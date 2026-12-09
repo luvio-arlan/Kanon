@@ -2,7 +2,6 @@ import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 
-/** WP5 Strategy Lab config contracts: the only schemas a backtest can be configured through. */
 export const BACKTEST_CONFIG_FILES = [
   "packages/core/src/contracts/lab/backtest-config-contracts.ts",
 ];
@@ -21,7 +20,6 @@ function nameText(name) {
   return null;
 }
 
-/** Collects every object key and string literal that could name a levered / short field. */
 function findLeverageTerms(source) {
   const sf = ts.createSourceFile("config.ts", source, ts.ScriptTarget.Latest, true);
   const hits = [];
@@ -43,7 +41,6 @@ function findLeverageTerms(source) {
   return hits;
 }
 
-/** G52: backtest config schemas may never carry leverage, margin, borrowing or short fields. */
 export function checkG52BacktestConfigNoLeverage(filesByRelPath, errors) {
   for (const rel of BACKTEST_CONFIG_FILES) {
     const source = filesByRelPath[rel];

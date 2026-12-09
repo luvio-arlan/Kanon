@@ -209,7 +209,6 @@ function toUnmatchedChanges(
   return out;
 }
 
-/** Deterministic two-stage paragraph alignment (norm_hash multiset -> numbers_only -> Jaccard shingles + word diff). */
 export function alignSectionParagraphs(
   curr: readonly IndexedParagraph[],
   prev: readonly IndexedParagraph[],

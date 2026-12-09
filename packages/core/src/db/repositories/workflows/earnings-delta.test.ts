@@ -102,7 +102,6 @@ describe("Earnings Delta Change Order Store & Fail-Closed RLS", () => {
     expect(open1.delta.revisions).toHaveLength(1);
     const frozenSnapshot = open1.delta.preSnapshot;
 
-    // Sign press_release stage first
     const signed1 = await signEarningsDelta(db, {
       thesisId: thesis.id,
       userId: user.id,
@@ -118,7 +117,6 @@ describe("Earnings Delta Change Order Store & Fail-Closed RLS", () => {
     expect(signed1.delta.verdict).toBe("maintain");
     expect(signed1.delta.replayHash).toMatch(/^[a-f0-9]{64}$/);
 
-    // Same-stage revision after sign must reject with 409 ALREADY_SIGNED
     await expect(
       openOrUpdateEarningsDelta(db, {
         thesisId: thesis.id,
@@ -135,7 +133,6 @@ describe("Earnings Delta Change Order Store & Fail-Closed RLS", () => {
       }),
     ).rejects.toMatchObject({ code: "ALREADY_SIGNED", status: 409 });
 
-    // Higher stage: filing_10q_10k reopens the SAME event and preserves preSnapshot verbatim
     const open2 = await openOrUpdateEarningsDelta(db, {
       thesisId: thesis.id,
       userId: user.id,
@@ -160,7 +157,6 @@ describe("Earnings Delta Change Order Store & Fail-Closed RLS", () => {
     expect(open2.delta.verdict).toBeNull();
     expect(open2.delta.replayHash).toBeNull();
 
-    // Higher stage: restatement keeps same event and appends 3rd revision
     const open3 = await openOrUpdateEarningsDelta(db, {
       thesisId: thesis.id,
       userId: user.id,
@@ -324,7 +320,6 @@ describe("Earnings Delta Change Order Store & Fail-Closed RLS", () => {
     const refreshedThesis = await getThesisById(db, thesis.id);
     expect(refreshedThesis?.hypotheses.find((h) => h.id === hyp.id)?.status).toBe("validated");
 
-    // Signing with a DIFFERENT idempotencyKey on already signed delta rejects with 409
     await expect(
       signEarningsDelta(db, {
         thesisId: thesis.id,
@@ -581,7 +576,6 @@ describe("Earnings Delta Change Order Store & Fail-Closed RLS", () => {
     expect(reopened.delta.signHistory).toHaveLength(1);
     expect(reopened.delta.signHistory[0]?.replayHash).toBe(signedPr.delta.replayHash);
 
-    // Retrying old press-release sign key returns replay WITHOUT signing the reopened 10-Q
     const replayedOldSign = await signEarningsDelta(db, {
       thesisId: thesis.id,
       userId: user.id,
@@ -591,7 +585,6 @@ describe("Earnings Delta Change Order Store & Fail-Closed RLS", () => {
     expect(replayedOldSign.delta.status).toBe("open");
     expect(replayedOldSign.delta.signHistory).toHaveLength(1);
 
-    // Stale expectedRevisionCount (1 vs actual 2) throws 409 STALE_REVISION
     await expect(
       signEarningsDelta(db, {
         thesisId: thesis.id,
@@ -607,7 +600,6 @@ describe("Earnings Delta Change Order Store & Fail-Closed RLS", () => {
       }),
     ).rejects.toMatchObject({ code: "STALE_REVISION", status: 409 });
 
-    // Lower-stage (press_release after filing_10q_10k) throws 409 INVALID_STAGE
     await expect(
       openOrUpdateEarningsDelta(db, {
         thesisId: thesis.id,
@@ -660,7 +652,6 @@ describe("Earnings Delta Change Order Store & Fail-Closed RLS", () => {
     });
     expect(open1.delta.comparisons).toHaveLength(1);
 
-    // Same open idempotencyKey with different summary -> 409 IDEMPOTENCY_CONFLICT
     await expect(
       openOrUpdateEarningsDelta(db, {
         thesisId: thesis.id,
@@ -677,7 +668,6 @@ describe("Earnings Delta Change Order Store & Fail-Closed RLS", () => {
       }),
     ).rejects.toMatchObject({ code: "IDEMPOTENCY_CONFLICT", status: 409 });
 
-    // Omitted comparisons retains existing comparisons
     const retained = await openOrUpdateEarningsDelta(db, {
       thesisId: thesis.id,
       userId: user.id,
@@ -693,7 +683,6 @@ describe("Earnings Delta Change Order Store & Fail-Closed RLS", () => {
     });
     expect(retained.delta.comparisons).toHaveLength(1);
 
-    // Explicit comparisons: [] clears comparisons
     const cleared = await openOrUpdateEarningsDelta(db, {
       thesisId: thesis.id,
       userId: user.id,
@@ -722,7 +711,6 @@ describe("Earnings Delta Change Order Store & Fail-Closed RLS", () => {
       }),
     });
 
-    // Same sign idempotencyKey with different verdict/rationale -> 409 IDEMPOTENCY_CONFLICT
     await expect(
       signEarningsDelta(db, {
         thesisId: thesis.id,
@@ -768,7 +756,6 @@ describe("Earnings Delta Change Order Store & Fail-Closed RLS", () => {
       }),
     });
 
-    // Unknown hypothesisId -> 400 INVALID_HYPOTHESIS
     await expect(
       signEarningsDelta(db, {
         thesisId: thesis.id,
@@ -797,7 +784,6 @@ describe("Earnings Delta Change Order Store & Fail-Closed RLS", () => {
       }),
     ).rejects.toMatchObject({ code: "INVALID_HYPOTHESIS", status: 400 });
 
-    // Duplicate hypothesisId -> 400 INVALID_HYPOTHESIS
     await expect(
       signEarningsDelta(db, {
         thesisId: thesis.id,
@@ -822,7 +808,6 @@ describe("Earnings Delta Change Order Store & Fail-Closed RLS", () => {
       }),
     ).rejects.toMatchObject({ code: "INVALID_HYPOTHESIS", status: 400 });
 
-    // Empty evidence preserves existing note
     const signed = await signEarningsDelta(db, {
       thesisId: thesis.id,
       userId: user.id,
@@ -910,7 +895,6 @@ describe("Earnings Delta Change Order Store & Fail-Closed RLS", () => {
     expect(audits).toHaveLength(1);
     expect(eventsAfter.length - eventsBefore.length).toBe(1);
 
-    // Concurrent different keys -> 1 succeeds, 1 rejects with ALREADY_SIGNED
     const d2 = await openOrUpdateEarningsDelta(db, {
       thesisId: thesis.id,
       userId: user.id,
@@ -1043,7 +1027,6 @@ describe("Earnings Delta Fail-Closed RLS Isolation (PGlite NOBYPASSRLS)", () => 
       acceptOrgInvitation(tx, { userId: analyst.id, invitationId: seeded.invAnalystId }),
     );
 
-    // Tenant B sees 0 rows and cannot insert or update
     await withTenantContext(db, tenantB.id, async (tx) => {
       const rows = await tx.select().from(earningsDeltasTable);
       expect(rows).toHaveLength(0);
@@ -1083,7 +1066,6 @@ describe("Earnings Delta Fail-Closed RLS Isolation (PGlite NOBYPASSRLS)", () => 
       }),
     ).rejects.toThrow();
 
-    // Org viewer: SELECT succeeds, UPDATE affects 0 rows, INSERT blocked by RLS
     await withTenantContext(db, viewer.id, async (tx) => {
       const rows = await listEarningsDeltas(tx, seeded.thesisId);
       expect(rows).toHaveLength(1);
@@ -1123,7 +1105,6 @@ describe("Earnings Delta Fail-Closed RLS Isolation (PGlite NOBYPASSRLS)", () => 
       }),
     ).rejects.toThrow();
 
-    // Org analyst: UPDATE existing event and INSERT new period both succeed
     const analystUpdated = await withTenantContext(db, analyst.id, (tx) =>
       openOrUpdateEarningsDelta(tx, {
         thesisId: seeded.thesisId,
@@ -1242,7 +1223,6 @@ describe("Earnings Delta Fail-Closed RLS Isolation (PGlite NOBYPASSRLS)", () => 
       "OWNER_SECRET_PRIVATE_FORECAST_DO_NOT_LEAK",
     );
 
-    // Org analyst reading the delta sees the exact same thesis-level guidance and zero private forecast leakage
     const analystListed = await withTenantContext(db, analyst.id, (tx) =>
       listEarningsDeltas(tx, seeded.thesisId),
     );

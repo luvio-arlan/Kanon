@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 
-/** WP2 friction log: POST /api/feedback contract (auth, CSRF, 4 KB ceiling, strict body, rate limit). */
-
 const CONTEXT = {
   thesisId: null,
   step: null,
@@ -52,7 +50,6 @@ export async function verifyFeedbackContracts({ fetchJson, nvdaId, cookieA, cook
   assert.equal(saw429, true, "WP2: feedback must be rate-limited per user");
 }
 
-/** Runs `pnpm feedback:export` against the stopped server's PGlite dir; asserts grouping + context. */
 export function verifyFeedbackExport({ root, dataDir }) {
   const md = execFileSync("pnpm", ["--silent", "--filter", "@kanon/core", "feedback:export"], {
     cwd: root,

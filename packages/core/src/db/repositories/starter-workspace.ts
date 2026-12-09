@@ -101,7 +101,6 @@ function collectStarterChildren(
   };
 }
 
-/** Provisions user-scoped copies of seed dossiers; a no-op once the user owns any thesis. */
 export async function provisionStarterWorkspaceForUser(
   tx: KanonDb,
   userId: string,

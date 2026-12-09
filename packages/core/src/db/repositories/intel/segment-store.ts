@@ -179,7 +179,6 @@ async function hydrateSegmentReport(
   };
 }
 
-/** Point-in-time query returning the latest filed segment reports per periodEnd (R2 / U0-7). */
 export async function listLatestSegmentReportsBySecurity(
   db: KanonDb,
   params: {

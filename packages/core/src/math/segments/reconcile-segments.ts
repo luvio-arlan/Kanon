@@ -55,7 +55,6 @@ function buildEarlyReconcile(
   };
 }
 
-/** Deterministic revenue & operating income reconciliation gate for dimensional SEC segment reports (R2). */
 export function reconcileSegmentReport(input: ReconcileSegmentInput): ReconcileSegmentOutput {
   if (input.lines.length === 0) return buildEarlyReconcile("no_dimensional_data", null);
   const segmentLines = input.lines.filter((l) => l.kind === "segment");

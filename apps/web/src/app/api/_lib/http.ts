@@ -8,7 +8,6 @@ interface ValidationIssueLike {
 
 const VALID_REQUEST_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
 
-/** Validates inbound `x-request-id` (8–64 safe chars) or generates a fresh request id (U3-1). */
 export function resolveRequestId(request?: Request): string {
   const raw = request?.headers.get("x-request-id")?.trim();
   if (raw && VALID_REQUEST_ID_RE.test(raw)) return raw;

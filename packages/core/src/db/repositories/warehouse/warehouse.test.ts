@@ -130,7 +130,6 @@ describe("Point-in-Time Data Warehouse (Stage 1: W1.1-W1.7)", () => {
       annuals: [],
       pitEpsFacts: [
         { periodEnd: "2024-06-30", filedAt: "2024-07-30", duration: "annual", value: 12 },
-        // Future fact filed AFTER all bars — MUST be ignored by PIT filter!
         { periodEnd: "2025-06-30", filedAt: "2025-07-30", duration: "annual", value: 24 },
       ],
       currentPrice: 420,
@@ -155,7 +154,6 @@ describe("Point-in-Time Data Warehouse (Stage 1: W1.1-W1.7)", () => {
       computeRealHistoricalValuationBand({ bars: stored, annuals: [annual], currentPrice: 420 }),
     ).toBeNull();
 
-    // Partial security upsert MUST NOT wipe CIK, ADR ratio, or currency (S1-2)
     const tsm = await upsertSecurity(db, {
       ticker: "TSM",
       exchangeMic: "XNYS",
@@ -329,7 +327,6 @@ describe("Point-in-Time Data Warehouse (Stage 1: W1.1-W1.7)", () => {
     expect(hits).toHaveLength(1);
     expect(hits[0]?.id).toBe("chk-1");
 
-    // Verify GIN index idx_filing_chunks_fts is usable by PostgreSQL planner (R4)
     const planText = await db.transaction(async (tx) => {
       await tx.execute(sql`SET LOCAL enable_seqscan = off`);
       const explained = await tx.execute(sql`

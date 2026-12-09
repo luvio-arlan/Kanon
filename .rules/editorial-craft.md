@@ -37,7 +37,7 @@
 
 - **浏览器自动填充去蓝底** `[css-autofill-hygiene]`：`packages/ui/src/styles/editorial.css` 必须统一覆盖 `:-webkit-autofill` / `:autofill`（使用 `--autofill-bg` 与 `--ink-primary` 语义变量），所有透明画布下划线输入框必须挂载 `.kanon-input-canvas`，确保浅色暖白与深色暗夜下均彻底消除浏览器默认蓝底。
 - **密码输入框强制截断** `[bounded-password-input]`：所有密码 `<input>` 必须声明 `maxLength={PASSWORD_MAX_LENGTH}`（并在 `onChange` 中同步截断），杜绝超长输入溢出下划线框。
-- **强密码统一契约**（`auth-contracts.test.ts` 校验）：长度 `8–64` 位（对齐 NIST 800-63B），必须同时包含 **英文字母 + 数字 + 符号**，前后端 Zod 与实时强度条共享单一真源。
+- **强密码统一契约**（`auth-contracts.test.ts` 校验）：长度 `8–64` 位（对齐 NIST 800-63B），必须同时包含 **英文字母 + 数字 + 符号**，前后端 Zod 与实时强度条共享单一真源。界面文案只引用 `PASSWORD_RULE_HINT`，严禁手写长度区间 `[no-hardcoded-length-copy]`。
 
 ## 4. 官网与 SVG 光学精度（Optical Motion Precision）
 

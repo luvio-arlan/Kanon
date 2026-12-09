@@ -76,7 +76,6 @@ it("reverses a funded batch as one unit and rejects a second reversal", async ()
     await expect(
       reverseIbkrImportBatch(db, { ...p, importBatchId: "absent" }),
     ).rejects.toMatchObject({ code: "BATCH_NOT_FOUND" });
-    // After atomic reversal, re-importing the same Flex report succeeds cleanly instead of permanently dropping reversed refs
     const reimported = await commitIbkrFlexImport(db, {
       userId,
       accountId,

@@ -12,7 +12,6 @@ export interface CreateFeedbackNoteInput {
   context: FeedbackContext;
 }
 
-/** Inserts one friction note for the tenant bound to `db` (RLS enforces `user_id`). */
 export async function createFeedbackNote(
   db: KanonDb,
   input: CreateFeedbackNoteInput,
@@ -39,7 +38,6 @@ export interface OpenFeedbackNote {
   createdAt: Date;
 }
 
-/** System context only (`feedback_export`): every open note across tenants, oldest first. */
 export async function listOpenFeedbackNotes(db: KanonDb): Promise<OpenFeedbackNote[]> {
   const rows = await db
     .select({
@@ -82,7 +80,6 @@ function quoteBody(body: string): string {
     .join("\n");
 }
 
-/** Weekly triage sheet: open notes grouped by route (largest group first), each with its context. */
 export function renderFeedbackMarkdown(
   notes: readonly OpenFeedbackNote[],
   generatedAt: Date,

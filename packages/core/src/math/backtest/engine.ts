@@ -18,7 +18,6 @@ interface Book {
 
 const DUST = 1e-9;
 
-/** Buys with at most `budget` of cash; commission and slippage come out of the same budget. */
 function buy(book: Book, price: number, budget: number, costs: BacktestCosts): void {
   const spend = Math.min(budget, book.cash);
   if (spend <= DUST) return;
@@ -34,7 +33,6 @@ function buy(book: Book, price: number, budget: number, costs: BacktestCosts): v
   book.totals.trades += 1;
 }
 
-/** Sells at most the shares held: the engine can never go short. */
 function sell(book: Book, price: number, quantity: number, costs: BacktestCosts): void {
   const qty = Math.min(quantity, book.shares);
   if (qty <= DUST) return;
@@ -73,7 +71,6 @@ function execute(
   }
 }
 
-/** Moves the cursor past every event dated on or before `date`, returning the events passed. */
 function takeDue<T>(events: readonly T[], cursor: { i: number }, isDue: (e: T) => boolean): T[] {
   const due: T[] = [];
   while (cursor.i < events.length && isDue(events[cursor.i] as T)) {
@@ -154,10 +151,6 @@ function stepDay(
   return { date: bar.date, nav, flow, ret: base > DUST ? nav / base - 1 : 0 };
 }
 
-/**
- * Daily event loop, all fills at the close: splits → dividends (DRIP optional) → contributions →
- * strategy decision → costed order. Fundamentals are visible only strictly after `filedAt`.
- */
 export function runBacktestEngine(params: {
   market: BacktestMarketData;
   strategy: StrategyRunner;

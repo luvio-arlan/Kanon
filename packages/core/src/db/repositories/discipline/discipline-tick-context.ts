@@ -11,13 +11,11 @@ import { getSecSnapshotForUser } from "../sec/user-sec-overrides-store";
 import { assertThesisAccess } from "../thesis/thesis-access";
 import { getThesisById, listTheses } from "../thesis-queries";
 
-/** Ledger NAV weight per canonical ticker; `unpriced` holds tickers that cannot be valued (no FX). */
 interface UserWeights {
   byTicker: ReadonlyMap<string, number>;
   unpriced: ReadonlySet<string>;
 }
 
-/** Per-tick memo shared by every WP3 rule so each user / ticker is loaded once per tick. */
 export interface DisciplineTickCache {
   thesesByUser: Map<string, ThesisDetail[]>;
   weightsByUser: Map<string, UserWeights | null>;
@@ -28,7 +26,6 @@ export function createDisciplineTickCache(): DisciplineTickCache {
   return { thesesByUser: new Map(), weightsByUser: new Map(), secByUserTicker: new Map() };
 }
 
-/** A thesis-bound rule targets that thesis; a global rule (thesis_id NULL) targets every active one. */
 export async function resolveRuleTheses(
   db: KanonDb,
   rule: { userId: string; thesisId: string | null },
@@ -77,7 +74,6 @@ async function computeUserWeights(db: KanonDb, userId: string, day: string) {
   };
 }
 
-/** Single-name NAV weight in %; 0 when not held, null when unknown (no ledger / no FX) — never guessed. */
 export async function loadPositionWeightPct(
   db: KanonDb,
   params: { userId: string; ticker: string; day: string },

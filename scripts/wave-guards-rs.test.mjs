@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-/**
- * Adversarial negative + positive tests for Wave R/S/T L2 AST guards (G6+, G13, ...).
- * Every guard MUST catch >= 3 bypass patterns and MUST NOT false-positive on valid code.
- */
 import assert from "node:assert/strict";
 import {
   checkG6PlusValuationLiteralsAst,
@@ -33,7 +29,6 @@ function expectClean(fn, label) {
   assert.equal(errors.length, 0, `[${label}] Unexpected guard errors: ${JSON.stringify(errors)}`);
 }
 
-// G6+ negative examples (3+)
 expectCaught(
   (e) =>
     checkG6PlusValuationLiteralsAst(
@@ -75,7 +70,6 @@ expectCaught(
   "G6+ nullish numeric fallback for missing percentileRank",
 );
 
-// G6+ positive example
 expectClean(
   (e) =>
     checkG6PlusValuationLiteralsAst(
@@ -86,7 +80,6 @@ expectClean(
   "G6+ clean nullable defaults",
 );
 
-// G13 negative examples (3)
 expectCaught(
   (e) =>
     checkG13SecFetchGatewayAst(
@@ -118,7 +111,6 @@ expectCaught(
   "G13 fetchImpl bypass to www.sec.gov",
 );
 
-// G13 positive example
 expectClean(
   (e) =>
     checkG13SecFetchGatewayAst(
@@ -129,7 +121,6 @@ expectClean(
   "G13 clean fetchSecWithRetry & URL constant",
 );
 
-// G9 negative examples (3+)
 expectCaught(
   (e) =>
     checkG9DbProvenanceAst(
@@ -180,7 +171,6 @@ expectClean(
   "G9 clean route using auth.withDb",
 );
 
-// G10 negative examples (3+)
 expectCaught(
   (e) =>
     checkG10NoNetworkInDbTxAst(
@@ -221,7 +211,6 @@ expectClean(
   "G10 clean 3-phase split outside DB tx",
 );
 
-// G12 negative examples (4)
 expectCaught(
   (e) =>
     checkG12SystemContextAllowlistAst(
@@ -272,7 +261,6 @@ expectClean(
   "G12 allowlisted cron_tick system helper",
 );
 
-// G19 negative examples (4)
 expectCaught(
   (e) =>
     checkG19E2eNoArbitraryWaitAst(
@@ -323,7 +311,6 @@ expectClean(
   "G19 clean waitForRequest and quarantined skip",
 );
 
-// G17 negative examples (3)
 expectCaught(
   (e) =>
     checkG17HitlConfirmOnlyAst(
@@ -374,7 +361,6 @@ expectClean(
   "G17 clean confirmGuidanceCommitment",
 );
 
-// G18 negative examples (3)
 expectCaught(
   (e) =>
     checkG18NoSubstringChunkRetrievalAst(
@@ -415,7 +401,6 @@ expectClean(
   "G18 clean GIN FTS query",
 );
 
-// G14 negative examples (3)
 expectCaught(
   (e) =>
     checkG14HypothesisEventPairingAst(
@@ -486,7 +471,6 @@ expectClean(
   "G14 clean paired update",
 );
 
-// G15 negative examples (3)
 expectCaught(
   (e) =>
     checkG15ImmutableLedgerTablesAst(
@@ -527,7 +511,6 @@ expectClean(
   "G15 clean insert decisionSnapshotsTable",
 );
 
-// G16 negative examples (3)
 expectCaught(
   (e) =>
     checkG16HoldingsUseCloseOnlyAst(

@@ -1,5 +1,3 @@
-// fin-lexicon/1
-
 export interface FinLexiconEntry {
   pattern: RegExp;
   english: readonly string[];

@@ -38,6 +38,7 @@ export function maskChinaPhone(phoneE164: string): string {
 
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 64;
+export const PASSWORD_RULE_HINT = `${PASSWORD_MIN_LENGTH}–${PASSWORD_MAX_LENGTH} 位，含字母、数字与符号`;
 
 const PASSWORD_LETTER_RE = /[A-Za-z]/;
 const PASSWORD_NUMBER_RE = /\d/;
@@ -119,9 +120,7 @@ export const PasswordInputSchema = z
   .refine(
     (val) =>
       PASSWORD_LETTER_RE.test(val) && PASSWORD_NUMBER_RE.test(val) && PASSWORD_SYMBOL_RE.test(val),
-    {
-      message: "密码需同时包含字母、数字与符号。",
-    },
+    { message: "密码需同时包含字母、数字与符号。" },
   );
 
 export const UserRoleSchema = z.enum(["member", "demo"]);

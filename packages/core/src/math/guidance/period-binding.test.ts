@@ -127,7 +127,6 @@ describe("U0-6 Guidance Period Binding & Split Normalization (P0-4)", () => {
     expect(q4?.value).toBe(39e9);
     expect(q4?.derived).toBe("fy_minus_9m");
 
-    // Pre-split EPS guidance $10-$11 (issued 2024-02-21) -> 10:1 split 2024-06-10 -> post-split actual $2.94 -> beat!
     const factor = computeGuidanceEpsSplitFactor("2024-02-21", "2025-02-26", [
       { exDate: "2024-06-10", ratio: 10 },
     ]);

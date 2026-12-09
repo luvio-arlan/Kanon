@@ -154,10 +154,6 @@ async function assertOrgDecisionPolicy(
   return { selfAttested: false, orgId: liveOrgId };
 }
 
-/**
- * Transitions an IC approval with thesis binding, live org consistency, snapshot freshness check,
- * org capability RBAC (`ic.decide`), maker-checker enforcement, and atomic audit logging.
- */
 type IcDecision = "approved" | "rejected" | "archived";
 interface DecideIcInput {
   thesisId: string;

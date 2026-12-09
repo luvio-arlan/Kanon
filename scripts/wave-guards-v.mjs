@@ -10,7 +10,6 @@ import {
   parseTs,
 } from "./wave-guards-u.mjs";
 
-/** G32: a live production health watch must exist and assert the RLS posture, not just reachability. */
 export function checkG32LiveHealthPostureWatch(root, errors) {
   const wf = path.join(root, ".github/workflows/health-watch.yml");
   const readme = path.join(root, "deploy/README.md");
@@ -32,7 +31,6 @@ export function checkG32LiveHealthPostureWatch(root, errors) {
 
 const G33_PREFIX = "apps/web/src/app/api/";
 
-/** G33: API routes must not hand-build ledger replay inputs; only `toReplayTxInput` maps rows (V0-3). */
 export function checkG33LedgerReplayInputSingleSourceAst(rel, content, errors) {
   if (!rel.startsWith(G33_PREFIX)) return;
   const sf = parseTs(rel, content);
@@ -77,7 +75,6 @@ function conditionMentions(cond, name) {
   return found;
 }
 
-/** A guard-shaped ternary: the condition validates the very value returned on the true branch. */
 function isGuardedValueTernary(node) {
   const root = rootIdentifier(node.whenTrue);
   return root !== null && conditionMentions(node.condition, root);
@@ -89,7 +86,6 @@ function isFabricatedFallbackLiteral(node) {
   return ts.isStringLiteral(node) && G34_FABRICATED_STRINGS.has(node.text);
 }
 
-/** G34: extends G21 to ternary fallbacks (`ok ? x : 1`, `parsed.success ? parsed.data : "USD"`). */
 export function checkG34NoFabricatedFallbackTernaryAst(rel, content, errors) {
   if (!G34_PREFIXES.some((p) => rel.startsWith(p))) return;
   const sf = parseTs(rel, content);
@@ -120,7 +116,6 @@ function calledNames(fnNode) {
   return names;
 }
 
-/** G39: telemetry writes must never share a transaction with job state transitions (V2-3). */
 export function checkG39TelemetryIsolatedFromJobStateAst(rel, content, errors) {
   if (!rel.startsWith("apps/web/src/app/api/")) return;
   const sf = parseTs(rel, content);
@@ -143,7 +138,6 @@ export function checkG39TelemetryIsolatedFromJobStateAst(rel, content, errors) {
   visit(sf);
 }
 
-/** G41: any route that resolves AI credentials must pass the hosted-AI cost gate first (V2-2). */
 export function checkG41HostedAiQuotaGateAst(rel, content, errors) {
   if (!/^apps\/web\/src\/app\/api\/.+\/route\.ts$/.test(rel)) return;
   if (!content.includes("resolveEffectiveByok(")) return;
@@ -154,7 +148,6 @@ export function checkG41HostedAiQuotaGateAst(rel, content, errors) {
   }
 }
 
-/** G42: auto-generated `docs/CODEBASE_MAP.md` must stay byte-for-byte synced with live repo topology. */
 export function checkG42CodebaseMapParity(root, errors) {
   const mapPath = path.join(root, "docs/CODEBASE_MAP.md");
   if (!fs.existsSync(mapPath)) {

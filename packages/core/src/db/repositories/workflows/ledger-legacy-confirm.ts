@@ -14,10 +14,6 @@ function inferRowCurrency(ticker: string, base: CurrencyCode): CurrencyCode | nu
   return ticker === "CASH" ? base : inferCurrencyFromTicker(ticker);
 }
 
-/**
- * Rows to repair: NULL currency, or (infer mode) rows back-filled as `identity` whose numeric-exchange
- * ticker says otherwise — `0034`/`0035` missed canonical `0700-HK` and stamped them USD × 1.
- */
 function needsCurrencyRepair(
   row: { ticker: string; tradeCurrency: string | null; fxSource: string | null },
   base: CurrencyCode,
@@ -57,11 +53,6 @@ async function repairRowCurrency(
     .where(and(eq(transactionsTable.id, row.id), eq(transactionsTable.accountId, row.accountId)));
 }
 
-/**
- * One-shot owner confirmation for legacy `ledger_inconsistent` accounts (V0-4): fills every NULL-currency
- * row with an explicit currency + ECB rate (never guessed silently), re-replays the whole ledger under the
- * zero-leverage cash path, and only then clears the flag. Any missing rate aborts the whole confirmation.
- */
 export async function confirmLegacyAccountCurrency(
   db: KanonDb,
   input: { accountId: string; userId: string; mode: LegacyCurrencyMode },

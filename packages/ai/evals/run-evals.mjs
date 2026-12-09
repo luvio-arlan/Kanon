@@ -1,10 +1,5 @@
 import { spawnSync } from "node:child_process";
 
-/**
- * AI Golden Eval & Production FTS Retrieval Regression Runner (Wave R4 + U0-12).
- * - `--offline`: Scorer self-check + production PGlite GIN FTS recall + IC grounding/injection suite.
- * - `--live`: Fails closed if no LLM API key is present; never silently downgrades to offline.
- */
 const args = process.argv.slice(2);
 const wantsLive =
   args.includes("--live") ||

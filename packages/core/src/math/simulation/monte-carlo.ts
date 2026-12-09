@@ -18,13 +18,10 @@ export interface MonteCarloValuationInput {
   netCashB: number;
   horizonYears: number;
   taxRatePct: number;
-  /** Discount rate (%) used to discount year-N EV back to present value (defaults to 10%). */
   discountRatePct?: number;
   revenueCagrPct: NormalParam;
   operatingMarginPct: NormalParam;
-  /** Exit EV / NOPAT multiple applied at year N. */
   exitMultiple: NormalParam;
-  /** Optional 3x3 correlation matrix for [revenueCagr, operatingMargin, exitMultiple]. */
   correlationMatrix?: readonly [
     readonly [number, number, number],
     readonly [number, number, number],
@@ -132,10 +129,6 @@ function simulateSingleDraw(
   return { perShare: (equityValB * 1000) / shares, g, m, mult };
 }
 
-/**
- * Deterministic Cholesky-correlated valuation Monte Carlo engine.
- * Projects N-year terminal revenue, NOPAT, EV, and per-share equity value across seeded draws.
- */
 export function runValuationMonteCarlo(input: MonteCarloValuationInput): MonteCarloValuationResult {
   const n = Math.max(100, Math.min(20_000, Math.round(input.iterations)));
   const rng = createMulberry32(input.seed);

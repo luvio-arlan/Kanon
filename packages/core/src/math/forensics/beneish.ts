@@ -65,10 +65,6 @@ function computeBeneishRatios(current: BeneishPeriodInput, prior: BeneishPeriodI
   return { dsri, gmi, aqi, sgi, depi, sgai, lvgi, tata };
 }
 
-/**
- * 8-variable Beneish M-Score (1999) for earnings manipulation detection.
- * Threshold: M-Score > -1.78 signals elevated manipulation risk.
- */
 export function calculateBeneishMScore(
   current: BeneishPeriodInput,
   prior: BeneishPeriodInput,

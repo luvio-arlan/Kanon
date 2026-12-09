@@ -141,7 +141,6 @@ describe("R3 Guidance Store HITL, OCC, Superseding & PIT Resolver", () => {
     );
     expect(c1.status).toBe("confirmed");
 
-    // Second confirmed guidance for same period supersedes first
     const d2 = await withTenantContext(db, userId, (tx) =>
       createGuidanceDraft(tx, {
         thesisId: thesis.id,
@@ -174,7 +173,6 @@ describe("R3 Guidance Store HITL, OCC, Superseding & PIT Resolver", () => {
     );
     expect(c2.supersedesId).toBe(c1.id);
 
-    // Non-GAAP confirmed guidance becomes unresolvable automatically
     const dNg = await withTenantContext(db, userId, (tx) =>
       createGuidanceDraft(tx, {
         thesisId: thesis.id,
@@ -209,7 +207,6 @@ describe("R3 Guidance Store HITL, OCC, Superseding & PIT Resolver", () => {
     const resolved = await withSystemContext(db, "cron_tick", (tx) =>
       resolvePendingGuidanceCommitments(tx),
     );
-    // U0-6: resolves confirmed (c2, dNg) AND superseded initial commitment (c1) = 3 total
     expect(resolved).toBe(3);
 
     const all = await withTenantContext(db, userId, (tx) => listGuidanceCommitments(tx, thesis.id));
@@ -221,7 +218,6 @@ describe("R3 Guidance Store HITL, OCC, Superseding & PIT Resolver", () => {
     expect(resolvedInit?.outcome).toBe("beat");
     expect(all.find((i) => i.id === dNg.id)?.outcome).toBe("unresolvable");
 
-    // U0-6 negative: EPS with basis=unspecified cannot be confirmed (422 BASIS_REQUIRED)
     const dEpsUnspec = await withTenantContext(db, userId, (tx) =>
       createGuidanceDraft(tx, {
         thesisId: thesis.id,
@@ -255,7 +251,6 @@ describe("R3 Guidance Store HITL, OCC, Superseding & PIT Resolver", () => {
       ),
     ).rejects.toMatchObject({ code: "BASIS_REQUIRED", status: 422 });
 
-    // U0-6 freeze: resolved guidance cannot be withdrawn (409) or updated in tenant context
     await expect(
       withTenantContext(db, userId, (tx) =>
         withdrawGuidanceCommitment(tx, { id: c2.id, thesisId: thesis.id }),
@@ -271,7 +266,6 @@ describe("R3 Guidance Store HITL, OCC, Superseding & PIT Resolver", () => {
       }),
     ).rejects.toThrow();
 
-    // U0-6 cascade safety: deleting thesis with resolved guidance MUST succeed cleanly
     const deleted = await withTenantContext(db, userId, (tx) =>
       deleteThesis(tx, thesis.id, userId),
     );

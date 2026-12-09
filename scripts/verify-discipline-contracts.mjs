@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
 
-/** WP3 discipline rules + decision loop: rule upsert, tick integration, append-only decisions. */
-
 const DISCIPLINE_KINDS = [
   "irr_ladder_entry",
   "kpi_falsified",

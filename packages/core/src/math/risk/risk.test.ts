@@ -24,7 +24,6 @@ describe("Institutional Portfolio Risk & S2 Daily Covariance Engine", () => {
     expect(lw.shrinkageIntensity).toBeLessThanOrEqual(1);
     expect(lw.covariance[0]?.[0]).toBeGreaterThan(0);
     expect(lw.correlation[0]?.[1]).toBeGreaterThan(0.9);
-    // P2-4: insufficient samples (t < 2) MUST return null rather than fabricating 1% vol
     expect(estimateShrunkCovariance([[0.01]])).toBeNull();
     expect(estimateShrunkCovariance([])).toBeNull();
 
@@ -119,7 +118,6 @@ describe("Institutional Portfolio Risk & S2 Daily Covariance Engine", () => {
     expect(aligned.missingTickers).toEqual(["NEWCO"]);
     expect(aligned.dates.length).toBe(69);
 
-    // P2-4: a single sparse/halted ticker with disjoint dates is pruned rather than failing the whole portfolio
     const disjointBars = Array.from({ length: 70 }, (_, i) => ({
       barDate: `2024-01-${String((i % 28) + 1).padStart(2, "0")}-${String(Math.floor(i / 28))}`,
       close: 50 + i * 0.1,

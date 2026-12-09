@@ -50,10 +50,6 @@ function DismissReasonField({
   );
 }
 
-/**
- * WP3 decision loop on one discipline alert: 「已执行」 opens the prefilled ledger form (the order itself
- * stays at the user's broker), 「忽略」 requires a reason. Both are append-only once recorded.
- */
 export function InboxDecisionActions({
   item,
   onDecided,

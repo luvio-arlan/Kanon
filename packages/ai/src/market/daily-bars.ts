@@ -11,7 +11,6 @@ import type { MarketAdapterCredentials } from "./types";
 
 export type { DailyBarPoint, DailyPriceBarsBundle, DividendEvent, PolygonSplitEvent };
 
-/** Fetches historical stock split events from Polygon using Bearer authentication. */
 export async function fetchPolygonSplits(params: {
   ticker: string;
   apiKey?: string;
@@ -70,10 +69,6 @@ async function tryPolygonBundle(
   };
 }
 
-/**
- * Fetches daily OHLCV bars plus corporate actions (splits & dividends) from Yahoo/Polygon.
- * Yahoo `events=split|div` provides splits even when POLYGON_API_KEY is unset.
- */
 export async function fetchDailyPriceBarsWithEvents(params: {
   ticker: string;
   range?: "1mo" | "1y" | "5y";
@@ -95,10 +90,6 @@ export async function fetchDailyPriceBarsWithEvents(params: {
   return yahoo ?? { bars: [], splits: [], dividends: [], dividendAdjusted: true };
 }
 
-/**
- * Fetches split/dividend-adjusted daily OHLCV bars from Polygon (if configured) or Yahoo Finance.
- * Never fabricates synthetic bars when upstream fails.
- */
 export async function fetchDailyPriceBars(params: {
   ticker: string;
   range?: "1mo" | "1y" | "5y";

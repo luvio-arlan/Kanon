@@ -1,7 +1,6 @@
 import { sql } from "drizzle-orm";
 import type { KanonDb } from "../../bootstrap";
 
-/** ECB euro reference rates begin on 1999-01-04; nothing earlier can ever be backfilled. */
 export const ECB_FIRST_RATE_DATE = "1999-01-04";
 const BACKFILL_PAD_DAYS = 10;
 const MAX_PUBLICATION_GAP_DAYS = 4;
@@ -16,10 +15,6 @@ function rowsOf(res: unknown): Array<Record<string, unknown>> {
   >;
 }
 
-/**
- * Returns the ECB `startPeriod` needed so every non-USD currency has rates covering `[fromDate, today]`,
- * or `null` when coverage is complete (V0-2). Never interpolates: it only says what to fetch.
- */
 export async function findFxBackfillStart(
   db: KanonDb,
   params: { currencies: readonly string[]; fromDate: string; today: string },
@@ -63,7 +58,6 @@ function currencyBackfillStart(
   return null;
 }
 
-/** System-wide earliest trade date that needs non-USD FX (any non-USD base account or trade currency). */
 export async function findEarliestForeignLedgerDate(db: KanonDb): Promise<string | null> {
   const res = await db.execute(sql`
     SELECT MIN(t.trade_date) AS d
@@ -75,7 +69,6 @@ export async function findEarliestForeignLedgerDate(db: KanonDb): Promise<string
   return typeof d === "string" && d.length === 10 ? d : null;
 }
 
-/** Earliest trade date of one tenant-owned account, for pre-confirmation FX backfill (V0-4). */
 export async function findEarliestAccountTradeDate(
   db: KanonDb,
   params: { accountId: string; userId: string },

@@ -20,10 +20,6 @@ export interface WaccResult {
   waccPct: number;
 }
 
-/**
- * Damodaran-standard market-value-weighted WACC:
- * Ke = Rf + Beta * ERP + CRP; Kd_after_tax = Kd * (1 - marginalTaxRate).
- */
 export function calculateWacc(input: WaccInput): WaccResult {
   const crp = input.countryRiskPremiumPct ?? 0;
   const costOfEquityPct = input.riskFreeRatePct + input.beta * input.equityRiskPremiumPct + crp;

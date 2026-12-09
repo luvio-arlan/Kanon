@@ -12,7 +12,6 @@ const FAILURES = {
   ALREADY_DECIDED: { status: 409, message: "该提醒已有决策记录，不可修改。" },
 } as const;
 
-/** WP3 decision loop: append-only 「已执行」/「忽略」 answer to one discipline alert. */
 export async function POST(request: Request) {
   const startedAt = performance.now();
   const csrfErr = verifySameOrigin(request, startedAt);

@@ -94,7 +94,6 @@ function sanitizeTsTerm(term: string): string {
   return trimmed.replace(/[^a-z0-9-]/gi, "").trim();
 }
 
-/** Plans a bilingual financial query into English terms, XBRL concepts, fiscal periods, and Postgres `websearch_to_tsquery` string (R4). */
 export function planBilingualQuery(question: string): BilingualQueryPlan {
   const { englishTerms, concepts } = expandLexiconTerms(question);
   const periods = extractPeriods(question);

@@ -144,7 +144,6 @@ export async function listCorporateActions(db: KanonDb, securityId: string) {
     .orderBy(asc(corporateActionsTable.exDate));
 }
 
-/** Total return (%) computed strictly from split + dividend adjusted close (`adjClose`). */
 export function computeTotalReturnPct(bars: readonly DailyPriceBar[]): number | null {
   if (bars.length < 2) return null;
   const first = bars[0]?.adjClose;

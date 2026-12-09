@@ -49,10 +49,6 @@ function tallySnapshotVerdict(
   return { verdict: "pending", pendingReason: "hypotheses_open", total, validated, invalidated };
 }
 
-/**
- * Evaluates PIT hypothesis judgment strictly on snapshot-locked hypotheses while clamping
- * migration `0033` backfill events to `max(recordedAt, appliedAt_0033)` (U0-8 / P1-7).
- */
 export function evaluatePitJudgment(
   ep: RawDecisionEpisode,
   events: readonly HypothesisStatusEventInput[],

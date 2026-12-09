@@ -12,7 +12,6 @@ const FEEDBACK_RATE_POLICY = {
   windowMs: 10 * 60 * 1000,
 };
 
-/** WP2 friction log: one note per call, bound to the signed-in tenant. */
 export async function POST(request: Request) {
   const startedAt = performance.now();
   const csrfErr = verifySameOrigin(request, startedAt);

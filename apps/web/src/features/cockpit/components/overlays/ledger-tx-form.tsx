@@ -36,7 +36,6 @@ function NumberField({
   );
 }
 
-/** Trade currency when it differs from the account base (the only case needing a broker FX field). */
 function foreignTradeCurrency(draft: TxDraft, baseCurrency: string): string | null {
   if (CASH_ACTIONS.has(draft.action)) return null;
   const c = inferCurrencyFromTicker(draft.ticker.trim());

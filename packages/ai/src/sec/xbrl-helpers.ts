@@ -70,7 +70,6 @@ const COMPACT_CURRENCY_PREFIX: Readonly<Record<string, string>> = {
   GBP: "£",
 };
 
-/** Compact money label in the reporting currency (`HK$12.3B`); unknown codes keep the ISO code. */
 export function formatCompactMoney(value: number, currency = "USD"): string {
   const code = currency.trim().toUpperCase();
   const prefix = COMPACT_CURRENCY_PREFIX[code] ?? `${code} `;

@@ -1,5 +1,3 @@
-/** Sample statistics and normal-distribution helpers shared by the WP5 honesty checks. */
-
 export function mean(xs: readonly number[]): number {
   if (xs.length === 0) return 0;
   let s = 0;
@@ -7,7 +5,6 @@ export function mean(xs: readonly number[]): number {
   return s / xs.length;
 }
 
-/** Sample standard deviation (n - 1); 0 for fewer than two observations. */
 export function sampleStd(xs: readonly number[]): number {
   if (xs.length < 2) return 0;
   const m = mean(xs);
@@ -16,7 +13,6 @@ export function sampleStd(xs: readonly number[]): number {
   return Math.sqrt(ss / (xs.length - 1));
 }
 
-/** Population skewness (γ3) and non-excess kurtosis (γ4, normal = 3). */
 export function higherMoments(xs: readonly number[]): { skew: number; kurtosis: number } {
   if (xs.length < 3) return { skew: 0, kurtosis: 3 };
   const m = mean(xs);
@@ -36,14 +32,12 @@ export function higherMoments(xs: readonly number[]): { skew: number; kurtosis: 
   return { skew: m3 / m2 ** 1.5, kurtosis: m4 / (m2 * m2) };
 }
 
-/** Per-period (non-annualized) Sharpe ratio of excess returns; null when volatility is zero. */
 export function periodSharpe(xs: readonly number[], rfPerPeriod = 0): number | null {
   const sd = sampleStd(xs);
   if (!(sd > 1e-12)) return null;
   return (mean(xs) - rfPerPeriod) / sd;
 }
 
-/** Standard normal CDF via the Numerical Recipes erfc approximation (|ε| < 1.2e-7). */
 export function normCdf(x: number): number {
   const z = Math.abs(x) / Math.SQRT2;
   const t = 1 / (1 + 0.5 * z);
@@ -88,7 +82,6 @@ function acklamTail(p: number): number {
   return horner([...ACKLAM_C, ...ACKLAM_C5], q) / horner([...ACKLAM_D, 1], q);
 }
 
-/** Inverse standard normal CDF (Acklam, relative error < 1.2e-9). */
 export function normInv(p: number): number {
   if (!(p > 0 && p < 1)) return p <= 0 ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY;
   const pLow = 0.02425;

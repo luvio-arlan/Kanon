@@ -55,7 +55,6 @@ function pctChange(from: number | null | undefined, to: number | null | undefine
   return roundTo(((to - from) / Math.abs(from)) * 100, 1);
 }
 
-/** Deterministic what-if DCF calculation tool — ensures AI IC never invents valuation math. */
 export function runValuationWhatIfTool(
   baseInput: MultiStageFcffInput,
   overrides: Partial<MultiStageFcffInput>,
@@ -75,7 +74,6 @@ export function runValuationWhatIfTool(
   return { baseline, scenario, deltaPerShare, deltaPct };
 }
 
-/** Deterministic multi-period comparison over structured SEC annual financial records. */
 export function compareSecPeriodsTool(
   annuals: readonly SecAnnualFinancial[],
   fromFiscalYear: string,
@@ -98,7 +96,6 @@ export function compareSecPeriodsTool(
   };
 }
 
-/** Deterministic KPI rule verification tool wrapping the safe zero-eval expression parser. */
 export function evaluateKpiRuleTool(params: {
   expression: string;
   periodSeries: readonly Readonly<Record<string, number>>[];

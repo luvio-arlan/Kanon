@@ -28,10 +28,6 @@ export type AltmanZResult =
 const EXCLUDED_SECTOR_RE =
   /\b(bank|insurance|financial|reit|real estate)\b|银行|保险|金融|地产信托/i;
 
-/**
- * Altman Z-Score (manufacturing) and Z''-Score (non-manufacturing/service).
- * Explicitly skips financial institutions and REITs where balance-sheet ratios are structurally invalid.
- */
 function classifyZone(
   score: number,
   safeMin: number,

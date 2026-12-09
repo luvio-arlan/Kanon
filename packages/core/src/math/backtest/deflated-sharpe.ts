@@ -2,10 +2,6 @@ import { higherMoments, mean, normCdf, normInv, periodSharpe } from "./stats";
 
 const EULER_MASCHERONI = 0.5772156649015329;
 
-/**
- * Expected maximum Sharpe ratio among `trials` independent unskilled trials whose Sharpe ratios
- * have variance `sharpeVariance` (Bailey & López de Prado 2014, eq. 9). Per-period units.
- */
 export function expectedMaxSharpe(sharpeVariance: number, trials: number): number {
   if (trials < 2 || !(sharpeVariance > 0)) return 0;
   const g = EULER_MASCHERONI;
@@ -15,10 +11,6 @@ export function expectedMaxSharpe(sharpeVariance: number, trials: number): numbe
   );
 }
 
-/**
- * Probabilistic Sharpe Ratio: P(true SR > benchmark) given the observed per-period SR over
- * `observations` returns with skewness γ3 and (non-excess) kurtosis γ4.
- */
 export function probabilisticSharpe(params: {
   sharpe: number;
   benchmark: number;
@@ -34,9 +26,7 @@ export function probabilisticSharpe(params: {
 }
 
 export interface DeflatedSharpeReport {
-  /** Probability that the candidate's true Sharpe exceeds the best of `trials` unskilled tries. */
   deflatedSharpe: number;
-  /** Benchmark SR0 = E[max SR] under the null, per period. */
   expectedMaxSharpe: number;
   sharpe: number;
   trials: number;
@@ -45,7 +35,6 @@ export interface DeflatedSharpeReport {
   kurtosis: number;
 }
 
-/** Deflated Sharpe Ratio = PSR(SR0) with SR0 from every trial run in the experiment. */
 export function deflatedSharpe(params: {
   sharpe: number;
   trialSharpes: readonly number[];
@@ -72,7 +61,6 @@ export function deflatedSharpe(params: {
   };
 }
 
-/** DSR straight from a candidate's excess returns and the Sharpe ratios of all trials. */
 export function deflatedSharpeFromReturns(
   excessReturns: readonly number[],
   trialSharpes: readonly number[],

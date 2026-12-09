@@ -160,7 +160,7 @@ KANON 内置统一的行情抽象层与 SWR 60 秒缓存 + 自动降级链（`Pr
 | **付费可选（Tier 2）** | **Financial Modeling Prep (FMP)** | **支持（Aftermarket Trade）** | 盘前/盘后成交价 + 机构级基本面与估值数据扩展             | `FMP_API_KEY` 或设置页     |
 | **付费可选（Tier 3）** | **Polygon.io (SIP)**              |  **支持（全市场 SIP 快照）**  | 机构级美股合并行情快照、扩展时段逐笔数据                 | `POLYGON_API_KEY` 或设置页 |
 
-> 设置页内置 **连通性实测（Test Connection）**，一键校验 API Key 延迟与返回源；任何付费接口限流或异常时自动平滑降级至免费 Yahoo Finance，保证研究工作台永不中断。
+> 接入付费源时，保存即自动校验 API Key，失败不保存；任何付费接口限流或异常时自动平滑降级至免费 Yahoo Finance，保证研究工作台永不中断。
 
 ---
 

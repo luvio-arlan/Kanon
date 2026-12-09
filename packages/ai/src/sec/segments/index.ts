@@ -12,7 +12,6 @@ export interface ExtractSegmentReportsResult {
   reports: ExtractedAxisReport[];
 }
 
-/** Fetches SEC filing XBRL instance + label linkbase and extracts reconciled business & geography reports (R2). */
 export async function extractSegmentReports(params: {
   cik: string;
   accession: string;

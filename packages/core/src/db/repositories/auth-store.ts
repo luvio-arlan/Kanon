@@ -62,7 +62,6 @@ export async function createUserSession(
   return { token, expiresAt };
 }
 
-/** With `requireInvite`, the invite is spent in the same transaction as the user insert, so a failed signup never burns a use. */
 export async function registerUser(
   db: KanonDb,
   rawInput: RegisterRequest,

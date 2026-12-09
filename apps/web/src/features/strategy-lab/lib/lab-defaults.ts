@@ -69,7 +69,6 @@ export interface ParamField {
   suffix?: string;
 }
 
-/** Numeric parameters per strategy; booleans / enums are rendered separately. */
 export const PARAM_FIELDS: Record<BacktestStrategyKind, readonly ParamField[]> = {
   dca: [
     { key: "contribution", label: "每期投入", step: 100, suffix: "$" },
@@ -101,7 +100,6 @@ export const PARAM_FIELDS: Record<BacktestStrategyKind, readonly ParamField[]> =
   ],
 };
 
-/** Display labels for the sensitivity axes returned by the lab (`rowKey` / `colKey`). */
 export const AXIS_LABELS: Record<string, string> = {
   everyDays: "间隔",
   initialInvestPct: "首日投入",

@@ -61,7 +61,6 @@ async function enqueueTickerDailyPair(
     id: secId,
     kind: "sync_sec",
     payload: { ticker: params.ticker },
-    // Ahead of press-release extraction (55): new periodic filings beat derived guidance (V1-5).
     priority: 52,
     maxAttempts: 4,
   });
@@ -92,10 +91,6 @@ async function enqueueGlobalDailyJobs(db: KanonDb, day: string, isSunday: boolea
   return 5;
 }
 
-/**
- * Fans out daily idempotent watchlist jobs while superseding stale pending backlog
- * so each `(kind, ticker)` retains at most one pending job (U0-2).
- */
 export async function enqueueWatchlistJobs(db: KanonDb, dateKey?: string): Promise<number> {
   const day = dateKey ?? new Date().toISOString().slice(0, 10);
   const isSunday = new Date(`${day}T00:00:00Z`).getUTCDay() === 0;

@@ -9,7 +9,6 @@ import {
   Input,
   SettingsCard,
   SettingsRow,
-  SettingsSectionLabel,
 } from "@kanon/ui";
 import { IconChevronDown, IconShieldLock } from "@tabler/icons-react";
 import { useState } from "react";
@@ -40,7 +39,7 @@ function OverrideFooterBar(p: { hasByok: boolean; onClear: () => void; onSave: (
     <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
       <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
         <IconShieldLock size={14} stroke={1.5} className="text-status-pass" />
-        <span>仅保存于本机浏览器，不上传服务器</span>
+        <span>仅存本机</span>
       </span>
       <div className="flex items-center gap-2">
         {p.hasByok ? (
@@ -49,7 +48,7 @@ function OverrideFooterBar(p: { hasByok: boolean; onClear: () => void; onSave: (
           </Button>
         ) : null}
         <Button variant="primary" size="sm" onClick={p.onSave}>
-          保存覆盖
+          保存
         </Button>
       </div>
     </div>
@@ -69,18 +68,14 @@ export function EndpointInputs(p: {
         value={p.model}
         maxLength={100}
         onChange={(e) => p.onModel(e.target.value)}
-        placeholder={`自定义模型（默认 ${getDefaultModelId(p.provider)}）`}
+        placeholder={getDefaultModelId(p.provider)}
         className="font-mono"
       />
       <Input
         value={p.baseUrl}
         maxLength={240}
         onChange={(e) => p.onBaseUrl(e.target.value)}
-        placeholder={
-          p.provider === "openai_compatible"
-            ? "Base URL（如 https://api.deepseek.com/v1）"
-            : "自定义 Base URL（可选，支持 OpenRouter）"
-        }
+        placeholder={p.provider === "openai_compatible" ? "Base URL" : "Base URL（可选）"}
         className="font-mono"
       />
     </div>
@@ -90,27 +85,24 @@ export function EndpointInputs(p: {
 function CustomOverridePanel(p: EngineSettingsPaneProps) {
   return (
     <div className="space-y-3.5 rounded-panel border border-hairline bg-muted/35 p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-sm font-medium text-ink-primary">模型服务商</span>
-        <ButtonGroup ariaLabel="选择模型服务商">
-          {PROVIDERS.map((item) => (
-            <ButtonGroupItem
-              key={item.id}
-              size="sm"
-              selected={p.provider === item.id}
-              onClick={() => p.onProvider(item.id)}
-            >
-              {item.label}
-            </ButtonGroupItem>
-          ))}
-        </ButtonGroup>
-      </div>
+      <ButtonGroup ariaLabel="模型服务商">
+        {PROVIDERS.map((item) => (
+          <ButtonGroupItem
+            key={item.id}
+            size="sm"
+            selected={p.provider === item.id}
+            onClick={() => p.onProvider(item.id)}
+          >
+            {item.label}
+          </ButtonGroupItem>
+        ))}
+      </ButtonGroup>
       <Input
         type="password"
         maxLength={160}
         value={p.apiKey}
         onChange={(e) => p.onApiKey(e.target.value)}
-        placeholder="输入个人 API Key（留空即回退后台默认引擎）"
+        placeholder="API Key"
         className="font-mono"
       />
       <EndpointInputs
@@ -126,33 +118,24 @@ function CustomOverridePanel(p: EngineSettingsPaneProps) {
 }
 
 export function EngineSettingsPane(p: EngineSettingsPaneProps) {
-  const [showCustom, setShowCustom] = useState(p.hasByok);
+  const [showCustom, setShowCustom] = useState(false);
   return (
-    <div className="space-y-6">
-      <div>
-        <SettingsSectionLabel>运行状态</SettingsSectionLabel>
-        <SettingsCard>
-          <SettingsRow
-            label="智能投研与一阶分析引擎"
-            description="后台统一托管配置，支持流式多角色投委会辩论"
-          >
-            <Badge variant="pass">{p.hasByok ? "已启用自定义密钥" : "后台已就绪"}</Badge>
-          </SettingsRow>
-          <SettingsRow
-            label="自定义模型与兼容接口（高级）"
-            description="支持自定义模型名、OpenRouter / DeepSeek 等 OpenAI 兼容网关"
-          >
-            <Button variant="ghost" size="sm" onClick={() => setShowCustom((v) => !v)}>
-              <span>{showCustom ? "收起" : "展开配置"}</span>
-              <IconChevronDown
-                size={15}
-                stroke={1.5}
-                className={showCustom ? "rotate-180 transition-transform" : "transition-transform"}
-              />
-            </Button>
-          </SettingsRow>
-        </SettingsCard>
-      </div>
+    <div className="space-y-5">
+      <SettingsCard>
+        <SettingsRow label="研究引擎">
+          <Badge variant="pass">{p.hasByok ? "自有密钥" : "已就绪"}</Badge>
+        </SettingsRow>
+        <SettingsRow label="使用自己的密钥">
+          <Button variant="ghost" size="sm" onClick={() => setShowCustom((v) => !v)}>
+            <span>{p.hasByok ? "管理" : "接入"}</span>
+            <IconChevronDown
+              size={15}
+              stroke={1.5}
+              className={showCustom ? "rotate-180 transition-transform" : "transition-transform"}
+            />
+          </Button>
+        </SettingsRow>
+      </SettingsCard>
       {showCustom ? <CustomOverridePanel {...p} /> : null}
     </div>
   );

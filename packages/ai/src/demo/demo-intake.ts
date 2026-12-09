@@ -7,7 +7,6 @@ interface DemoIntakeDoc {
   text: string;
 }
 
-/** Key-figure excerpts whose numbers match the cached SEC snapshots, run through the real intake extractor. */
 export const DEMO_INTAKE_DOCS: Readonly<Record<string, DemoIntakeDoc>> = {
   MU: {
     title: "FY2025 10-K 关键数字摘录",

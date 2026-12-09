@@ -87,7 +87,6 @@ export async function upsertUserAiCredential(
   return toMaskedCredential(row);
 }
 
-/** Lists masked user AI credentials — NEVER returns plaintext keys to the client. */
 export async function listUserAiCredentials(
   db: KanonDb,
   userId: string,
@@ -108,7 +107,6 @@ export async function listUserAiCredentials(
   }));
 }
 
-/** Server-only decryption of stored BYOK key when executing AI routes. */
 export async function resolveUserAiCredential(
   db: KanonDb,
   userId: string,
@@ -223,7 +221,6 @@ export async function summarizeMonthlyAiUsage(
   };
 }
 
-/** Hosted (server-key) model calls for `userId` since 00:00 UTC; grounded-local runs cost nothing (V2-2). */
 export async function countHostedAiCallsToday(db: KanonDb, userId: string): Promise<number> {
   const startOfDay = `${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`;
   const res = await db.execute(sql`

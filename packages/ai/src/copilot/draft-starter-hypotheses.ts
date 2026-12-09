@@ -14,10 +14,6 @@ export interface StarterDraftResult {
   usage: { promptTokens: number; completionTokens: number };
 }
 
-/**
- * Industry-aware starter hypotheses for a brand-new dossier. Best effort: any failure (no key,
- * timeout, schema miss) returns null so creation falls back to the neutral template.
- */
 export async function draftStarterHypotheses(params: {
   ticker: string;
   companyName: string;

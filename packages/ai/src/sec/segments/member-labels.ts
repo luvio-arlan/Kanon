@@ -52,7 +52,6 @@ function parseArcTargetMap(
   return labToLocal;
 }
 
-/** Parses standard labels from an XBRL `_lab.xml` linkbase into a local-name lookup map. */
 export function parseLabelLinkbaseXml(xml: string): Map<string, string> {
   const labToLocal = parseArcTargetMap(xml, parseLocHrefMap(xml));
   const labels = new Map<string, string>();
@@ -68,7 +67,6 @@ export function parseLabelLinkbaseXml(xml: string): Map<string, string> {
   return labels;
 }
 
-/** Derives human-readable member label from linkbase or qname camelCase fallback (R2). */
 export function resolveMemberLabel(
   memberQname: string,
   linkbaseLabels: ReadonlyMap<string, string>,

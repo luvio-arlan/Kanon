@@ -31,7 +31,6 @@ type AlertRuleRow = typeof alertRulesTable.$inferSelect;
 
 export interface DisciplineEvalDeps {
   cache: DisciplineTickCache;
-  /** Latest close (warehouse bar, else thesis price) — shared with the legacy price rules' cache. */
   resolvePrice: (thesis: ThesisDetail) => Promise<number>;
 }
 
@@ -100,10 +99,6 @@ async function computeSignal(p: SignalParams): Promise<DisciplineSignal> {
   return secSignal(p);
 }
 
-/**
- * Evaluates one WP3 rule across its target theses. Each (rule, thesis) fires at most once per UTC day
- * (`applyDailyGate`, backed by the `inbox_items` dedupe index on `alert:<rule>:<thesis>:<day>`).
- */
 export async function evalDisciplineRule(
   db: KanonDb,
   rule: AlertRuleRow,

@@ -54,10 +54,6 @@ function classifyStyle(
   return "balanced";
 }
 
-/**
- * Computes management guidance credibility anchored on the EARLIEST issued commitment per period
- * (`confirmed ∪ superseded`) so management cannot game credibility by revising late (U0-6 / P0-4).
- */
 export function computeGuidanceCredibility(
   items: readonly GuidanceCommitment[],
 ): GuidanceCredibility {

@@ -16,11 +16,6 @@ export interface ServerThesisSnapshot {
   snapshotHash: string;
 }
 
-/**
- * Computes a deterministic server-side SHA-256 snapshot hash strictly from research judgments
- * (conviction, pre-mortem, sizing, hypotheses, catalysts, cross-checks, valuation scenarios,
- * latest exit rule, latest model version) — excluding live market price noise and SEC accession.
- */
 async function loadThesisEvidenceParts(db: KanonDb, thesisId: string) {
   const [hyps, cats, checks] = await Promise.all([
     db

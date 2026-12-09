@@ -1,7 +1,3 @@
-/**
- * Deterministic 32-bit PRNG (Mulberry32) for reproducible Monte Carlo simulations.
- * Zero dependency on Math.random() — identical seed guarantees bit-for-bit identical draws.
- */
 export function createMulberry32(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
@@ -12,7 +8,6 @@ export function createMulberry32(seed: number): () => number {
   };
 }
 
-/** Box-Muller transform producing an N(0, 1) draw from a deterministic U(0, 1) generator. */
 export function sampleStandardNormal(rng: () => number): number {
   const u1 = Math.max(1e-12, rng());
   const u2 = rng();
@@ -35,10 +30,6 @@ function computeCholeskyCell(
   return ((matrix[i]?.[j] ?? 0) - sum) / (lower[j]?.[j] ?? 1);
 }
 
-/**
- * Lower-triangular Cholesky decomposition L of symmetric positive-definite matrix A = L * L^T.
- * Falls back to diagonal floor (1e-6) if slightly near-singular due to user-entered correlations.
- */
 export function choleskyDecompose(matrix: readonly (readonly number[])[]): number[][] {
   const n = matrix.length;
   const lower: number[][] = Array.from({ length: n }, () => Array<number>(n).fill(0));

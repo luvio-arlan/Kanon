@@ -68,7 +68,6 @@ describe("Research Inbox, Immutable Forecasts & Zero-Leverage Portfolio Ledger (
     });
     expect(created.lockedHash).toHaveLength(64);
 
-    // Direct SQL mutation of locked probabilities MUST fail via Postgres BEFORE UPDATE trigger!
     let tamperErr: unknown = null;
     try {
       await db
@@ -85,7 +84,6 @@ describe("Research Inbox, Immutable Forecasts & Zero-Leverage Portfolio Ledger (
         : String(tamperErr);
     expect(causeMsg).toMatch(/immutable/i);
 
-    // Reject past resolveBy and out-of-range probabilities
     await expect(
       createImmutableForecast(db, {
         userId: DEFAULT_WORKSPACE_USER_ID,
@@ -105,7 +103,6 @@ describe("Research Inbox, Immutable Forecasts & Zero-Leverage Portfolio Ledger (
       }),
     ).rejects.toThrow(/0–1/);
 
-    // Reject out-of-bounds outcomeIndex
     await expect(
       resolveForecast(db, {
         userId: DEFAULT_WORKSPACE_USER_ID,
@@ -114,7 +111,6 @@ describe("Research Inbox, Immutable Forecasts & Zero-Leverage Portfolio Ledger (
       }),
     ).rejects.toThrow(/超出/);
 
-    // Resolving outcome once is permitted
     const resolved = await resolveForecast(db, {
       userId: DEFAULT_WORKSPACE_USER_ID,
       forecastId: created.id,
@@ -122,7 +118,6 @@ describe("Research Inbox, Immutable Forecasts & Zero-Leverage Portfolio Ledger (
       note: "FY26 毛利率 73.5% 兑现",
     });
     expect(resolved).toBe(true);
-    // Re-resolving MUST fail at both repo and DB trigger level
     expect(
       await resolveForecast(db, {
         userId: DEFAULT_WORKSPACE_USER_ID,
@@ -136,7 +131,6 @@ describe("Research Inbox, Immutable Forecasts & Zero-Leverage Portfolio Ledger (
         .set({ outcomeJson: { outcomeIndex: 1 } })
         .where(eq(forecastsTable.id, created.id)),
     ).rejects.toThrow();
-    // Deleting forecast MUST fail via BEFORE DELETE trigger
     await expect(
       db.delete(forecastsTable).where(eq(forecastsTable.id, created.id)),
     ).rejects.toThrow();
@@ -152,7 +146,6 @@ describe("Research Inbox, Immutable Forecasts & Zero-Leverage Portfolio Ledger (
       initialCash: 10_000,
     });
 
-    // Reject negative, zero, and NaN quantities/prices
     await expect(
       recordPortfolioTransaction(db, {
         accountId: acct.id,
@@ -178,7 +171,6 @@ describe("Research Inbox, Immutable Forecasts & Zero-Leverage Portfolio Ledger (
       }),
     ).rejects.toThrow(/大于 0/);
 
-    // Direct SQL negative quantity insert MUST be rejected by DB CHECK constraint
     await expect(
       db.insert(transactionsTable).values({
         id: "tx_bad_check",
@@ -194,7 +186,6 @@ describe("Research Inbox, Immutable Forecasts & Zero-Leverage Portfolio Ledger (
       }),
     ).rejects.toThrow();
 
-    // Reject buying beyond cash (no margin/leverage)
     await expect(
       recordPortfolioTransaction(db, {
         accountId: acct.id,
@@ -208,7 +199,6 @@ describe("Research Inbox, Immutable Forecasts & Zero-Leverage Portfolio Ledger (
       }),
     ).rejects.toThrow(/零杠杆/);
 
-    // Buy two FIFO lots
     await recordPortfolioTransaction(db, {
       accountId: acct.id,
       userId: DEFAULT_WORKSPACE_USER_ID,
@@ -258,7 +248,6 @@ describe("Research Inbox, Immutable Forecasts & Zero-Leverage Portfolio Ledger (
       }),
     ).rejects.toThrow(/严禁做空/);
 
-    // U1-1: missing FX rate fails closed (409 FX_UNAVAILABLE); reversal & double-reversal guard
     const eurAcct = await createPortfolioAccount(db, {
       userId: DEFAULT_WORKSPACE_USER_ID,
       name: "欧元账户",

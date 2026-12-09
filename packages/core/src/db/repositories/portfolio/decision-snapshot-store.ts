@@ -8,7 +8,6 @@ function hashSnapshotPayload(payload: DecisionSnapshotPayload): string {
   return crypto.createHash("sha256").update(JSON.stringify(payload)).digest("hex").slice(0, 16);
 }
 
-/** Locks an immutable decision snapshot atomically inside a buy transaction (S3 / G15). */
 export async function lockDecisionSnapshotForBuy(
   tx: KanonDb,
   params: {

@@ -44,10 +44,6 @@ async function latestUsdPerUnit(
   return row && Number.isFinite(row.usdPerUnit) && row.usdPerUnit > 0 ? row.usdPerUnit : null;
 }
 
-/**
- * Looks up cross FX rate `X_{from -> to}` on or before `asOfDate` (within <= 5 business / 7 calendar days).
- * Returns `null` when unavailable so callers fail closed with 409 `FX_UNAVAILABLE` (U1-1).
- */
 export async function lookupFxToBaseOnDate(
   db: KanonDb,
   params: {
@@ -69,7 +65,6 @@ export async function lookupFxToBaseOnDate(
   return { rate: fromUsd / toUsd, source: "ecb_reference" };
 }
 
-/** Loads daily `usd_per_unit` series (ascending) for `currencies`, bounded below by `fromDate` minus the lookback. */
 export async function loadFxRatesHistory(
   db: KanonDb,
   currencies: readonly string[],
@@ -123,7 +118,6 @@ async function resolveTradeCurrency(
     .where(eq(securitiesTable.ticker, ticker))
     .limit(1);
   const parsedSec = CurrencyCodeSchema.safeParse(sec?.tradingCurrency ?? "");
-  // Infer from the user's raw symbol: canonical normalization turns `.HK` into `-HK` (V0-4 root cause).
   const resolved = parsedSec.success ? parsedSec.data : inferCurrencyFromTicker(rawTicker);
   if (!resolved) {
     throw new LedgerPolicyError("CURRENCY_UNSUPPORTED", `暂不支持 ${ticker} 的交易币种。`, 400);
@@ -133,7 +127,6 @@ async function resolveTradeCurrency(
 
 const MAX_BROKER_FX_DEVIATION = 0.03;
 
-/** A broker-entered rate deviating > 3% from the ECB reference needs explicit acknowledgement (V0-4). */
 function assertBrokerFxWithinBand(
   brokerRate: number,
   ecbRate: number | null,
@@ -150,7 +143,6 @@ function assertBrokerFxWithinBand(
   }
 }
 
-/** Resolves trade currency + FX rate to account base currency, throwing 409 FX_UNAVAILABLE when absent (U1-1). */
 export async function resolveTxCurrencyAndFx(
   tx: KanonDb,
   params: {

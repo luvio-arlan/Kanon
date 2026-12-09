@@ -22,7 +22,6 @@ const NAMED_ENTITIES: Readonly<Record<string, string>> = {
   plusmn: "±",
 };
 
-/** Decodes decimal / hexadecimal numeric references and common named HTML entities in EDGAR exhibits. */
 export function decodeHtmlEntities(text: string): string {
   return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, body: string) => {
     if (body[0] === "#") {
@@ -43,7 +42,6 @@ const QUARTER_WORDS: Readonly<Record<string, GuidanceFiscalPeriod>> = {
   fourth: "Q4",
 };
 
-/** Parses the guided fiscal period (`Q4 FY2027`, `fourth quarter of fiscal 2027`, `fiscal 2027`). */
 export function inferTargetPeriod(text: string): TargetPeriod | null {
   const q = text.match(/\b(Q[1-4])\s*(?:FY|fiscal(?:\s+year)?)?\s*['’]?(20\d{2})\b/i);
   if (q?.[1] && q[2]) {
@@ -60,11 +58,6 @@ export function inferTargetPeriod(text: string): TargetPeriod | null {
 
 const OUTLOOK_HEADING_RE = /\b(?:outlook|guidance)\b/i;
 
-/**
- * Sticky outlook context: only a line that both announces an outlook/guidance AND names a period may
- * (re)set it. Bullet lines that merely mention "outlook" (NVDA: "…revenue from China in its outlook.")
- * keep the current context instead of erasing it — the V1-1 zero-candidate root cause.
- */
 export function nextPeriodContext(prev: TargetPeriod | null, line: string): TargetPeriod | null {
   if (!OUTLOOK_HEADING_RE.test(line)) return prev;
   return inferTargetPeriod(line) ?? prev;

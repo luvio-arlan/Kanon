@@ -20,7 +20,6 @@ const MOCK_LOADER_URL = pathToFileURL(path.join(WEB_DIR, "e2e/support/mock-upstr
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
-/** Runs an operator CLI against the e2e PGlite before the server boots and stores its `--json` line. */
 function writeCliJsonOnce(file: string, pkg: string, args: string[]) {
   if (fs.existsSync(file)) return;
   const out = execFileSync("pnpm", ["--silent", "--filter", pkg, ...args, "--json"], {

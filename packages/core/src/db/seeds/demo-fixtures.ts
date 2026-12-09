@@ -3,7 +3,6 @@ import { SEED_THESIS_RECORDS } from "./seed-theses";
 import { SEED_THESIS_TSM } from "./seed-thesis-tsm";
 import type { SeedThesisRecord } from "./seed-types";
 
-/** MU, NVDA and TSM: the three dossiers `pnpm demo:seed` provisions for the demo account. */
 export const DEMO_THESIS_RECORDS: readonly SeedThesisRecord[] = [
   ...SEED_THESIS_RECORDS,
   SEED_THESIS_TSM,
@@ -14,7 +13,6 @@ export const DEMO_DISPLAY_NAME = "演示研究员";
 export interface DemoReviewFixture {
   quarterLabel: string;
   summary: string;
-  /** Keyed by the seed hypothesis id; the seeder maps it to the user-scoped id. */
   verdicts: ReadonlyArray<
     Omit<HypothesisVerdictItem, "hypothesisId" | "title"> & { seedId: string }
   >;
@@ -72,7 +70,6 @@ export const DEMO_LEDGER = {
   ],
 } as const;
 
-/** WP3 rules switched on for the demo; evaluated once at seed time for this account only. */
 export const DEMO_ALERT_KINDS = ["irr_ladder_entry", "position_limit_breach"] as const;
 
 export const DEMO_NOTES: Readonly<Record<string, readonly CreateResearchNoteInput[]>> = {
@@ -119,7 +116,6 @@ export interface DemoForecastFixture {
   resolveInDays: number;
 }
 
-/** Open forecasts only: resolve dates sit in the future, never backfilled. */
 export const DEMO_FORECASTS: Readonly<Record<string, DemoForecastFixture>> = {
   MU: {
     question: "下一季数据中心毛利率不低于 42%？",

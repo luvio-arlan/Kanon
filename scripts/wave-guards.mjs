@@ -143,7 +143,6 @@ function inspectG1Node(node, sf, rel, aliases, errors) {
   }
 }
 
-/** G1: AST check banning fetch (direct/aliased/property/.call/.apply), XHR, EventSource, sendBeacon in client code. */
 export function checkG1ClientNetworkAst(rel, content, errors) {
   const inScope =
     rel.startsWith("apps/web/src/features/") ||
@@ -197,7 +196,6 @@ function inspectG2Node(node, sf, lines, rel, errors) {
   else if (ts.isPrefixUnaryExpression(node)) inspectG2Unary(node, sf, lines, rel, errors);
 }
 
-/** G2: AST check banning raw Number()/parseFloat()/parseInt()/unary + on untrusted input in API routes. */
 export function checkG2ApiNumberParseAst(rel, content, errors) {
   if (!rel.startsWith("apps/web/src/app/api/")) return;
   const sf = parseTs(rel, content);
@@ -258,7 +256,6 @@ function inspectG6Binary(node, sf, lines, rel, errors) {
   }
 }
 
-/** G6: AST check banning invented numeric fallbacks for financial base fields & price*shares FCF fabrication. */
 export function checkG6FinancialHonestyAst(rel, content, errors) {
   const inModelUi =
     rel.startsWith("apps/web/src/features/valuation/") ||
@@ -294,7 +291,6 @@ function collectEngineCallsInFile(sf, calledOrUsed) {
   visit(sf);
 }
 
-/** G3: AST reachability requiring a real non-declaration call outside defining file & tests. */
 function checkG3ReachabilityAst(root, errors) {
   const prodFiles = [];
   walkTsFiles(path.join(root, "apps/web/src"), prodFiles);
@@ -304,7 +300,6 @@ function checkG3ReachabilityAst(root, errors) {
     if (full.endsWith(`${path.sep}index.ts`)) continue;
     collectEngineCallsInFile(parseTs(full, fs.readFileSync(full, "utf8")), calledOrUsed);
   }
-  // The portfolio route now reaches the covariance engines through the shared risk split.
   if (calledOrUsed.has("computeMultiCurrencyRiskSplit")) {
     const split = path.join(root, "packages/core/src/math/risk/fx-risk-split.ts");
     if (fs.existsSync(split))
@@ -426,7 +421,6 @@ function checkRepoMultiWriteTx(node, sf, lines, rel, errors) {
   }
 }
 
-/** G4 & G5 & G8 repository AST checks. */
 export function checkRepoAst(rel, content, tenantTables, errors) {
   const sf = parseTs(rel, content);
   const lines = content.split("\n");
@@ -510,7 +504,6 @@ function validateG7Handler(rel, method, handlerNode, sf, errors) {
   }
 }
 
-/** G7+: Thesis-scoped & AI API routes MUST call requireThesisAccess with a literal capability matching the HTTP method. */
 export function checkG7ApiCapabilityGuard(rel, content, errors) {
   const isScopedRoute =
     /^apps\/web\/src\/app\/api\/theses\/\[id\]\/.*route\.ts$/.test(rel) ||
@@ -538,7 +531,6 @@ export function checkG7ApiCapabilityGuard(rel, content, errors) {
   visit(sf);
 }
 
-/** Runs Wave I–Q AST-level L2 mechanical guards (G1–G8). */
 export function checkWaveGuards(root, errors) {
   const webFiles = [];
   walkTsFiles(path.join(root, "apps/web/src"), webFiles);

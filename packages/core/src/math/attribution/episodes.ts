@@ -147,7 +147,6 @@ function applyEpisodeTx(
   }
 }
 
-/** Groups chronological buy/sell/dividend transactions into open/closed investment episodes (S3). */
 export function buildDecisionEpisodes(params: {
   transactions: readonly EpisodeTxInput[];
   snapshotsByTxId: ReadonlyMap<string, SnapshotRefInput>;

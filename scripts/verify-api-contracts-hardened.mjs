@@ -512,7 +512,6 @@ async function verifyWavesRSAndU(ctx, nvdaId, cookieA, cookieB) {
   assert.equal(attrRes.status, 200);
   assert.ok(attrRes.data.status === "ready" || attrRes.data.status === "empty");
 
-  // Wave U3-1: x-request-id echo + invalid replacement + client error telemetry + health errors24h
   const healthValidReq = await fetch(`${BASE}/api/health`, {
     headers: { "x-request-id": "wave_u3_trace_01" },
   });
@@ -555,7 +554,6 @@ async function verifyWavesRSAndU(ctx, nvdaId, cookieA, cookieB) {
   assert.equal(healthAfterErr.status, 200);
   assert.ok(healthAfterErr.data.errors24h >= 1, "U3-1: health.errors24h must reflect telemetry");
 
-  // Burst rate limit on telemetry endpoint (30/min/IP)
   let saw429 = false;
   for (let i = 0; i < 32; i += 1) {
     const r = await fetchJson("/api/telemetry/client-errors", {
@@ -574,7 +572,6 @@ async function verifyWavesRSAndU(ctx, nvdaId, cookieA, cookieB) {
   }
   assert.equal(saw429, true, "U3-1: telemetry endpoint must rate-limit at 30/min");
 
-  // Wave U3-3: IC Presentation Mode SSR auth & tenant isolation
   const [presentUnauth, presentA, presentB] = await Promise.all([
     fetch(`${BASE}/thesis/${nvdaId}/present`, { redirect: "manual" }),
     fetch(`${BASE}/thesis/${nvdaId}/present`, { headers: { Cookie: cookieA } }),
@@ -598,11 +595,9 @@ async function verifyEarningsDeltaContracts(ctx, nvdaId, cookieA, cookieB) {
   const { fetchJson } = ctx;
   const edPath = `/api/theses/${nvdaId}/earnings-delta`;
 
-  // 401 unauthenticated
   const edUnauth = await fetchJson(edPath);
   assert.equal(edUnauth.status, 401);
 
-  // 403 CSRF
   const edCsrf = await fetchJson(
     edPath,
     {
@@ -621,7 +616,6 @@ async function verifyEarningsDeltaContracts(ctx, nvdaId, cookieA, cookieB) {
   );
   assert.equal(edCsrf.status, 403);
 
-  // 404 cross-tenant isolation
   const edCrossGet = await fetchJson(edPath, {}, cookieB);
   assert.equal(edCrossGet.status, 404);
   const edCrossPost = await fetchJson(
@@ -641,7 +635,6 @@ async function verifyEarningsDeltaContracts(ctx, nvdaId, cookieA, cookieB) {
   );
   assert.equal(edCrossPost.status, 404);
 
-  // Open press_release -> 201
   const openPr = await fetchJson(
     edPath,
     {
@@ -675,7 +668,6 @@ async function verifyEarningsDeltaContracts(ctx, nvdaId, cookieA, cookieB) {
   const q1DeltaId = openPr.data.delta.id;
   const frozenPre = openPr.data.delta.preSnapshot;
 
-  // Update filing_10q_10k -> 200, same event, frozen preSnapshot
   const update10q = await fetchJson(
     edPath,
     {
@@ -700,7 +692,6 @@ async function verifyEarningsDeltaContracts(ctx, nvdaId, cookieA, cookieB) {
   assert.equal(update10q.data.delta.revisions.length, 2);
   assert.deepEqual(update10q.data.delta.preSnapshot, frozenPre);
 
-  // Idempotent retry on open_or_update -> 200, idempotentReplay=true
   const retry10q = await fetchJson(
     edPath,
     {
@@ -722,7 +713,6 @@ async function verifyEarningsDeltaContracts(ctx, nvdaId, cookieA, cookieB) {
   assert.equal(retry10q.data.idempotentReplay, true);
   assert.equal(retry10q.data.delta.revisions.length, 2);
 
-  // Sign maintain -> 200
   const signMaintain = await fetchJson(
     edPath,
     {
@@ -743,7 +733,6 @@ async function verifyEarningsDeltaContracts(ctx, nvdaId, cookieA, cookieB) {
   assert.equal(signMaintain.data.delta.verdict, "maintain");
   assert.match(signMaintain.data.delta.replayHash, /^[a-f0-9]{64}$/);
 
-  // Idempotent sign retry -> 200, idempotentReplay=true, same replayHash
   const signRetry = await fetchJson(
     edPath,
     {
@@ -762,7 +751,6 @@ async function verifyEarningsDeltaContracts(ctx, nvdaId, cookieA, cookieB) {
   assert.equal(signRetry.data.idempotentReplay, true);
   assert.equal(signRetry.data.delta.replayHash, signMaintain.data.delta.replayHash);
 
-  // Open Q2 & sign dissent (empty dissentNote rejected 400, valid dissentNote succeeds 200)
   const openQ2 = await fetchJson(
     edPath,
     {
@@ -815,7 +803,6 @@ async function verifyEarningsDeltaContracts(ctx, nvdaId, cookieA, cookieB) {
   assert.equal(signDissent.status, 200);
   assert.equal(signDissent.data.delta.verdict, "dissent");
 
-  // GET list verifies both Q1 and Q2 present
   const edList = await fetchJson(edPath, {}, cookieA);
   assert.equal(edList.status, 200);
   assert.equal(edList.data.deltas.length, 2);

@@ -54,7 +54,6 @@ describe("Wave P1 & Wave Q Negative Security, Data Integrity & RLS Tests", () =>
   });
 
   it("P1: NVDA 10:1 split band matches accurately, blocks split_unverified share jumps, and returns null current when EPS missing", () => {
-    // 25 daily bars across 2024-03 (pre-split 10:1 on 2024-06-10) at split-adjusted price ~$85-$95
     const bars = Array.from({ length: 30 }, (_, i) => {
       const date = new Date(Date.UTC(2024, 2, 1 + i)).toISOString().slice(0, 10);
       const px = 85 + (i % 10);
@@ -70,7 +69,6 @@ describe("Wave P1 & Wave Q Negative Security, Data Integrity & RLS Tests", () =>
         source: "yahoo",
       };
     });
-    // Pre-split FY24 diluted EPS reported in Feb 2024 was ~$11.93 (post-split $1.193 -> P/E ~75x)
     const pitEps = [
       { periodEnd: "2024-01-28", filedAt: "2024-02-21", duration: "annual" as const, value: 11.93 },
     ];
@@ -88,7 +86,6 @@ describe("Wave P1 & Wave Q Negative Security, Data Integrity & RLS Tests", () =>
         value: 24.5e9,
       },
     ];
-    // Without split event: share count jumped ~10x -> split_unverified gate MUST return null!
     const unverified = evaluateHistoricalValuationBand({
       bars,
       annuals: [],
@@ -100,7 +97,6 @@ describe("Wave P1 & Wave Q Negative Security, Data Integrity & RLS Tests", () =>
     expect(unverified.band).toBeNull();
     expect(unverified.reason).toBe("split_unverified");
 
-    // With 10:1 split on 2024-06-10: P/E around 2024-03-01 falls cleanly inside [40, 90]
     const verified = computeRealHistoricalValuationBand({
       bars,
       annuals: [],
@@ -114,7 +110,6 @@ describe("Wave P1 & Wave Q Negative Security, Data Integrity & RLS Tests", () =>
     expect(verified?.p50).toBeLessThanOrEqual(90);
     expect(verified?.epsBasis).toBe("fy");
 
-    // Missing currentPrice returns current=null & percentileRank=null (never max P/E)
     const noCurrent = computeRealHistoricalValuationBand({
       bars,
       annuals: [],
@@ -170,7 +165,6 @@ describe("Wave P1 & Wave Q Negative Security, Data Integrity & RLS Tests", () =>
     );
     await assignThesisToOrganization(db, { thesisId: thesis.id, userId: owner.id, orgId: org.id });
 
-    // Org viewer creates price_hurdle rule on shared thesis
     await upsertAlertRule(db, {
       userId: member.id,
       thesisId: thesis.id,
@@ -178,7 +172,6 @@ describe("Wave P1 & Wave Q Negative Security, Data Integrity & RLS Tests", () =>
       configJson: { targetPrice: 90, direction: "below" },
     });
 
-    // 3 consecutive days in breach -> only 1 inbox item emitted (edge triggered!)
     await evaluateAlertRules(db, new Date("2026-12-01T12:00:00Z"));
     await evaluateAlertRules(db, new Date("2026-12-02T12:00:00Z"));
     await evaluateAlertRules(db, new Date("2026-12-03T12:00:00Z"));
@@ -202,17 +195,14 @@ describe("Wave P1 & Wave Q Negative Security, Data Integrity & RLS Tests", () =>
       .from(calendarTokensTable)
       .where(eq(calendarTokensTable.userId, u.id));
     expect(row?.tokenHash).toBeTruthy();
-    // Passing stored hash directly MUST return null (404)
     expect(await buildCatalystIcsFeed(db, row?.tokenHash ?? "")).toBeNull();
     expect(await buildCatalystIcsFeed(db, rawTok)).toContain("BEGIN:VCALENDAR");
 
-    // RFC 5545 75-octet folding
     const folded = foldIcsLine(`SUMMARY:${"长中文催化剂标题验证折行".repeat(6)}`);
     for (const seg of folded.split("\r\n")) {
       expect(new TextEncoder().encode(seg).length).toBeLessThanOrEqual(75);
     }
 
-    // Ledger Q4 negative checks
     const org = await withTenantContext(db, u.id, (tx) =>
       createOrganization(tx, { name: "Comp Org", createdBy: u.id }),
     );
@@ -228,7 +218,6 @@ describe("Wave P1 & Wave Q Negative Security, Data Integrity & RLS Tests", () =>
       name: "Comp Account",
       initialCash: 5000,
     });
-    // BRK-B blocked when BRK.B is restricted
     await expect(
       recordPortfolioTransaction(db, {
         accountId: orgAcct.id,
@@ -257,7 +246,6 @@ describe("Wave P1 & Wave Q Negative Security, Data Integrity & RLS Tests", () =>
       tradeDate: "2026-11-20",
       noLeverageConfirmed: true,
     });
-    // Sell dated before buy -> rejected
     await expect(
       recordPortfolioTransaction(db, {
         accountId: acct.id,
@@ -270,7 +258,6 @@ describe("Wave P1 & Wave Q Negative Security, Data Integrity & RLS Tests", () =>
         noLeverageConfirmed: true,
       }),
     ).rejects.toThrow(/做空或倒填/);
-    // Sell with huge fee pushing cash < 0 -> rejected
     await expect(
       recordPortfolioTransaction(db, {
         accountId: acct.id,
@@ -311,7 +298,6 @@ describe("Wave P1 & Wave Q Negative Security, Data Integrity & RLS Tests", () =>
       const conf = await confirmTotpEnrollment(db, u.id, code1);
       expect(conf.ok).toBe(true);
 
-      // Rotate key: k1 -> k2
       process.env.KANON_CREDENTIALS_MASTER_KEY = nextKey;
       process.env.KANON_CREDENTIALS_MASTER_KEY_PREV = prevKey;
       process.env.KANON_CREDENTIALS_KEY_ID = "k2";
@@ -320,7 +306,6 @@ describe("Wave P1 & Wave Q Negative Security, Data Integrity & RLS Tests", () =>
       const okVerify = await verifyUserTotpFactor(db, u.id, futureCode);
       expect(okVerify).toBe(true);
 
-      // Stored envelope MUST now be re-encrypted with k2 primary!
       const [row] = await db
         .select({ enc: userTotpFactorsTable.secretEncrypted })
         .from(userTotpFactorsTable)
@@ -338,7 +323,6 @@ describe("Wave P1 & Wave Q Negative Security, Data Integrity & RLS Tests", () =>
       else process.env.KANON_CREDENTIALS_KEY_ID = savedKid;
     }
 
-    // Q1 RLS enforcement test under NOBYPASSRLS role
     const uA = (
       await registerUser(db, {
         phone: "+8613800006001",

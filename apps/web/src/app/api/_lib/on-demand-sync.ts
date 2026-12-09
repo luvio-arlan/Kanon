@@ -180,7 +180,6 @@ export async function runSyncSecForTicker(
   return { status: "synced" };
 }
 
-/** Runs on-demand sync after creating a thesis with 18s AbortSignal and structured error logging. */
 export async function runSingleTickerSyncBestEffort(
   ticker: string,
   day: string,

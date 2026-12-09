@@ -1,7 +1,3 @@
-/**
- * WP5 backtest inputs. Prices, dividends and per-share fundamentals must share one share basis:
- * either as-traded prices with explicit `splits`, or split-adjusted prices with `splits: []`.
- */
 export interface BacktestBar {
   date: string;
   close: number;
@@ -17,7 +13,6 @@ export interface BacktestDividend {
   amount: number;
 }
 
-/** A fundamentals snapshot becomes visible on the first trading day strictly after `filedAt`. */
 export interface PitFundamentalSnapshot {
   filedAt: string;
   epsTtm: number | null;
@@ -40,9 +35,7 @@ export interface BacktestCosts {
 export interface EngineDay {
   date: string;
   nav: number;
-  /** External cash flow added before trading on this day (initial capital, contributions). */
   flow: number;
-  /** Flow-neutral daily return: nav / (previous nav + flow) - 1. */
   ret: number;
 }
 
@@ -62,7 +55,6 @@ export interface EngineRun {
   finalCash: number;
 }
 
-/** What a strategy wants on one day; the engine turns it into a costed, cash-capped order. */
 export type StrategyDecision =
   | { type: "buy_notional"; amount: number }
   | { type: "target_weight"; weight: number }

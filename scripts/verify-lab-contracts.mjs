@@ -3,17 +3,11 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-/**
- * WP5 Strategy Lab: POST/GET /api/lab/backtests + GET /api/lab/backtests/[id].
- * `LABFX` is a synthetic price series written ONLY into the throwaway test database, so the
- * contract never depends on a live market-data provider.
- */
 export const LAB_FIXTURE_TICKER = "LABFX";
 const FIXTURE_BARS = 320;
 
 const isoDaysAgo = (days) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
 
-/** Weekday bars ending today, so the warehouse reads as fresh and the lab never syncs LABFX. */
 function fixtureBars() {
   const dates = [];
   const d = new Date();
@@ -27,7 +21,6 @@ function fixtureBars() {
   ]);
 }
 
-/** Seeds the fixture into an already-migrated PGlite data dir (run before the server starts). */
 export async function seedLabFixture(root, dataDir) {
   const coreRequire = createRequire(path.join(root, "packages/core/package.json"));
   const { PGlite } = await import(pathToFileURL(coreRequire.resolve("@electric-sql/pglite")).href);

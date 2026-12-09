@@ -8,7 +8,6 @@ interface RouteContext {
   params: Promise<{ id: string }>;
 }
 
-/** One saved Strategy Lab run; another tenant's id is indistinguishable from a missing one. */
 export async function GET(_request: Request, context: RouteContext) {
   const startedAt = performance.now();
   const auth = await requireWorkspaceContext(startedAt);

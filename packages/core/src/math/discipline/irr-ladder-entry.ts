@@ -10,10 +10,6 @@ export interface IrrLadderEntryInput {
   hurdles?: readonly number[];
 }
 
-/**
- * Fires when the latest price enters a higher Step 4 IRR hurdle rung than last seen (key = highest met
- * hurdle %). Drifting back to a lower rung only lowers the key; it never fires.
- */
 export function evaluateIrrLadderEntry(input: IrrLadderEntryInput): DisciplineSignal {
   if (!(input.price > 0) || !(input.summary.base.targetPrice > 0)) return quietSignal(null);
   const ladder = calculateHurdleLadder(

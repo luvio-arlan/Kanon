@@ -124,7 +124,6 @@ function assertConfirmableDraft(
   }
 }
 
-/** Sole HITL entry point allowed to transition a guidance commitment to `confirmed` (enforced by G17). */
 export async function confirmGuidanceCommitment(
   db: KanonDb,
   params: { id: string; thesisId: string; confirmedBy: string; expectedUpdatedAt?: string },

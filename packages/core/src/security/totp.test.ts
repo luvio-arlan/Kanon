@@ -44,13 +44,11 @@ describe("W7.4 RFC 6238 TOTP & AES-256-GCM Secret Envelope", () => {
     expect(cipher.startsWith("v2:")).toBe(true);
     expect(cipher).not.toContain(secret);
     expect(decryptSecretEnvelope(cipher, ctx)).toBe(secret);
-    // Swapping ciphertext to another user or provider MUST fail AAD verification
     expect(decryptSecretEnvelope(cipher, { ...ctx, userId: "usr-2" })).toBeNull();
     expect(decryptSecretEnvelope(cipher, { ...ctx, provider: "gemini" })).toBeNull();
     expect(decryptSecretEnvelope(cipher, { ...ctx, purpose: "totp" })).toBeNull();
     expect(decryptSecretEnvelope("corrupted", ctx)).toBeNull();
 
-    // Production fail-closed (hosted Vercel and self-hosted Docker) when the master key is unset
     const prevKey = process.env.KANON_CREDENTIALS_MASTER_KEY;
     for (const envName of ["VERCEL_ENV", "KANON_ENV"] as const) {
       const prevEnv = process.env[envName];

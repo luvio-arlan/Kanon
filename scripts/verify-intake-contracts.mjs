@@ -34,11 +34,9 @@ function buildCompressedHkexPdfBase64() {
 export async function verifyIntakeContracts({ fetchJson, nvdaId, cookieA, cookieB }) {
   const endpoint = `/api/theses/${nvdaId}/intake`;
 
-  // 1. Unauthenticated GET -> 401
   const unauth = await fetchJson(endpoint);
   assert.equal(unauth.status, 401);
 
-  // 2. CSRF blocked POST -> 403
   const csrf = await fetchJson(
     endpoint,
     {
@@ -58,7 +56,6 @@ export async function verifyIntakeContracts({ fetchJson, nvdaId, cookieA, cookie
   );
   assert.equal(csrf.status, 403);
 
-  // 3. Unauthorized outbound LLM block -> 403 unauthorized_document
   const unauthLlm = await fetchJson(
     endpoint,
     {
@@ -78,7 +75,6 @@ export async function verifyIntakeContracts({ fetchJson, nvdaId, cookieA, cookie
   assert.equal(unauthLlm.status, 403);
   assert.equal(unauthLlm.data.code, "unauthorized_document");
 
-  // 4. Extract compressed digital HKEX PDF -> 201, ready + ambiguous, notes count unchanged
   const notesBefore = await fetchJson(`/api/theses/${nvdaId}/notes`, {}, cookieA);
   assert.equal(notesBefore.status, 200);
   const noteCountBefore = notesBefore.data.notes.length;
@@ -115,7 +111,6 @@ export async function verifyIntakeContracts({ fetchJson, nvdaId, cookieA, cookie
   assert.equal(notesAfterExtract.status, 200);
   assert.equal(notesAfterExtract.data.notes.length, noteCountBefore);
 
-  // 5. Adopt ambiguous candidate -> 422 AMBIGUOUS_CANDIDATE
   const adoptAmb = await fetchJson(
     endpoint,
     {
@@ -131,7 +126,6 @@ export async function verifyIntakeContracts({ fetchJson, nvdaId, cookieA, cookie
   assert.equal(adoptAmb.status, 422);
   assert.equal(adoptAmb.data.code, "AMBIGUOUS_CANDIDATE");
 
-  // 6. Adopt first ready candidate into research_note -> 200, notes count +1
   const [firstReady, secondReady, thirdReady] = readyCands;
   const adoptNote = await fetchJson(
     endpoint,
@@ -152,7 +146,6 @@ export async function verifyIntakeContracts({ fetchJson, nvdaId, cookieA, cookie
   assert.equal(notesAfterAdopt.status, 200);
   assert.equal(notesAfterAdopt.data.notes.length, noteCountBefore + 1);
 
-  // 7. Non-USD monetary candidate -> guidance_commitment refused (422 CURRENCY_MISMATCH)
   const badGuidanceCurrency = await fetchJson(
     endpoint,
     {
@@ -168,7 +161,6 @@ export async function verifyIntakeContracts({ fetchJson, nvdaId, cookieA, cookie
   assert.equal(badGuidanceCurrency.status, 422);
   assert.equal(badGuidanceCurrency.data.code, "CURRENCY_MISMATCH");
 
-  // 7b. Extract authorized transcript pct guidance & adopt -> 200 draft_legacy + per-doc GET query
   const transcriptExtract = await fetchJson(
     endpoint,
     {
@@ -225,7 +217,6 @@ export async function verifyIntakeContracts({ fetchJson, nvdaId, cookieA, cookie
     docScoped.data.candidates.every((c) => c.documentId === extracted.data.createdDocumentId),
   );
 
-  // 8. Reject remaining candidate -> 200, status becomes rejected
   const rejected = await fetchJson(
     endpoint,
     {
@@ -241,7 +232,6 @@ export async function verifyIntakeContracts({ fetchJson, nvdaId, cookieA, cookie
   assert.equal(rejected.status, 200);
   assert.equal(rejected.data.candidates.find((c) => c.id === thirdReady.id)?.status, "rejected");
 
-  // 9. Tenant B isolation -> 404 on GET and POST
   const tenantBGet = await fetchJson(endpoint, {}, cookieB);
   assert.equal(tenantBGet.status, 404);
   const tenantBPost = await fetchJson(

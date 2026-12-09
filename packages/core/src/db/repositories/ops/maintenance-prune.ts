@@ -30,10 +30,6 @@ async function pruneOldJobs(db: KanonDb, now: Date): Promise<number> {
   return countReturnedRows(res);
 }
 
-/**
- * Bounded periodic maintenance pruning for operational & cache tables (W3):
- * keeps Neon storage well below quota without starving user requests.
- */
 export async function runDatabaseMaintenancePrune(db: KanonDb, now = new Date()) {
   const oneHourAgo = new Date(now.getTime() - 3_600_000);
   const thirtyDaysAgo = new Date(now.getTime() - 30 * 86_400_000).toISOString();

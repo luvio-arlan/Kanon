@@ -14,7 +14,6 @@ function readXmlTag(xml: string, tag: string): string {
 }
 
 function normalizeForm4XmlUrl(documentUrl: string): string {
-  // Strip EDGAR XSLT stylesheet segment e.g. /xslF345X05/form4.xml -> /form4.xml
   return documentUrl.replace(/\/xsl[^/]+\//i, "/");
 }
 

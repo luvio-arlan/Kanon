@@ -20,7 +20,6 @@ const FAILURES = {
   no_fundamentals: { code: "NO_FUNDAMENTALS", message: "该标的缺少可用的时点财报数据。" },
 } as const;
 
-/** WP5 Strategy Lab history: the signed-in tenant's most recent runs. */
 export async function GET() {
   const startedAt = performance.now();
   const auth = await requireWorkspaceContext(startedAt);
@@ -29,7 +28,6 @@ export async function GET() {
   return jsonOk({ runs }, startedAt);
 }
 
-/** Runs one zero-leverage backtest (plus its 5×5 trial grid) and saves it to the experiment. */
 export async function POST(request: Request) {
   const startedAt = performance.now();
   const csrfErr = verifySameOrigin(request, startedAt);

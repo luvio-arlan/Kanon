@@ -48,7 +48,6 @@ function classifyWithDirection(
   return "in_line";
 }
 
-/** Deterministic single-item management guidance outcome & surprise scorer (R3). */
 export function scoreGuidanceOutcome(input: GuidanceScoreInput): GuidanceScoreResult {
   const low = input.low ?? input.high;
   const high = input.high ?? input.low;

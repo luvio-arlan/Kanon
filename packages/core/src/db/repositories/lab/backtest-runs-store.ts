@@ -9,7 +9,6 @@ export function newExperimentId(): string {
   return `exp_${crypto.randomUUID()}`;
 }
 
-/** Every trial Sharpe already spent in this experiment group (feeds the next run's DSR). */
 export async function listExperimentTrialSharpes(
   db: KanonDb,
   userId: string,
@@ -67,7 +66,6 @@ export async function insertBacktestRun(
   return toRun(row);
 }
 
-/** Own run only: RLS scopes the tenant and the explicit `user_id` predicate defends in depth. */
 export async function getBacktestRun(
   db: KanonDb,
   userId: string,

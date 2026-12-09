@@ -90,7 +90,6 @@ const SAMPLE_MAP: Readonly<Record<string, StaticSampleDossier>> = {
 
 export const SAMPLE_DOSSIER_SLUGS = Object.keys(SAMPLE_MAP) as readonly string[];
 
-/** Pure static sample dossier lookup with zero DB or API calls (U2-3 / G31). */
 export function getStaticSampleDossier(slug: string): StaticSampleDossier | null {
   const key = slug.trim().toLowerCase();
   return SAMPLE_MAP[key] ?? null;

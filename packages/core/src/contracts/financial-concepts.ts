@@ -10,7 +10,6 @@ export interface FinancialConceptSpec {
   ifrsTags: readonly string[];
 }
 
-// Format: "concept|labelZh|duration|unitKind|usGaapCsv|ifrsCsv"
 const CONCEPT_ROWS: readonly string[] = [
   "revenue|营业收入|flow|monetary|RevenueFromContractWithCustomerExcludingAssessedTax,Revenues,SalesRevenueNet|Revenue",
   "cost_of_revenue|营业成本|flow|monetary|CostOfRevenue,CostOfGoodsAndServicesSold|CostOfSales",

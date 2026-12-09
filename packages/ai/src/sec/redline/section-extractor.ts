@@ -139,7 +139,6 @@ function bodyScore(paragraphs: readonly string[]): number {
   return paragraphs.reduce((acc, p) => acc + p.length, 0);
 }
 
-/** Extracts full MD&A or Risk Factors section paragraphs (`sections/2`) supporting 2-line iXBRL headings & longest-body selection (P2-1). */
 export function extractFilingSectionParagraphs(params: {
   rawHtml: string;
   form: string;

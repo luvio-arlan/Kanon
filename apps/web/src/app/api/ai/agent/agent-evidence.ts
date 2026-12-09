@@ -120,7 +120,6 @@ function loadAgentBenchmarks(
   }).catch(() => null);
 }
 
-/** Loads DB evidence + live quote + peer benchmarks for one autonomous IC agent run. */
 export async function loadAgentEvidence(params: AgentStreamParams) {
   const marketCreds = parseMarketHeaders(params.request);
   const [dbBundle, quoteRes] = await Promise.all([

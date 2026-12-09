@@ -9,11 +9,6 @@ import {
 import { withSystemDb } from "../_lib/db-context";
 import { generateRequestId, logStructuredApiEvent } from "../_lib/logger";
 
-/**
- * Guarantees ECB reference rates cover `[fromDate, today]` for `currencies` BEFORE any tenant transaction
- * (network stays outside DB transactions — G10). On upstream failure it returns `"failed"`; callers then fail
- * closed (`FX_UNAVAILABLE` / `fxGaps`) instead of estimating (V0-2).
- */
 export async function ensureFxCoverage(
   currencies: readonly string[],
   fromDate: string,
@@ -44,10 +39,6 @@ export async function ensureFxCoverage(
   }
 }
 
-/**
- * Loads the tenant analytics context, backfilling ECB coverage (outside the tenant tx) and reloading once
- * when non-USD currencies are involved. Shared by performance, risk and attribution (V0-2 / V0-3).
- */
 export async function loadAnalyticsContextWithFx(
   withDb: <T>(fn: (tx: KanonDb) => Promise<T>) => Promise<T>,
   params: Parameters<typeof loadPortfolioAnalyticsContext>[1],

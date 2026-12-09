@@ -29,7 +29,6 @@ function parseQuarterFromSlice(slice: string, fy: number | null): PeriodTag["fp"
   return fy !== null ? "FY" : null;
 }
 
-/** Parses nearest fiscal year / quarter tag within ±40 chars around a numeric claim (R4). */
 export function parseNearbyPeriod(text: string, index: number): PeriodTag | null {
   const slice = text.slice(Math.max(0, index - 40), Math.min(text.length, index + 40));
   const fy = parseYearFromSlice(slice);

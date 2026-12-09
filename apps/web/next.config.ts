@@ -4,7 +4,6 @@ import type { NextConfig } from "next";
 const buildSha = process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.KANON_BUILD_SHA ?? "";
 
 const nextConfig: NextConfig = {
-  // Self-hosted Docker image (Dockerfile sets KANON_STANDALONE=1); Vercel builds are unaffected.
   ...(process.env.KANON_STANDALONE === "1"
     ? {
         output: "standalone" as const,

@@ -25,7 +25,6 @@ import {
 
 const MAX_AGENT_STEPS = 9;
 const SYNTHESIS_TIMEOUT_MS = 25_000;
-// DeepSeek's Chinese multi-role synthesis measured 3.6–4.1k output tokens; 2400 truncated it mid-JSON.
 const SYNTHESIS_MAX_OUTPUT_TOKENS = 6144;
 
 const IcSynthesisSchema = z.object({
@@ -206,7 +205,6 @@ export async function* streamResearchAgent(
     revisions?: readonly ThesisRevision[];
     marketQuote?: MarketQuoteSnapshot | null;
     byok?: ByokCredentials;
-    /** Skips hosted/BYOK models and synthesizes with the deterministic local engine (demo seeding). */
     localOnly?: boolean;
     onUsage?: ReportUsage;
     abortSignal?: AbortSignal;

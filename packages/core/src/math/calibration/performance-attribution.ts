@@ -1,7 +1,6 @@
 import { roundTo } from "../valuation-scenarios";
 
 export interface DatedCashFlow {
-  /** ISO date YYYY-MM-DD. Negative = deposit/investment, Positive = withdrawal/ending NAV. */
   date: string;
   amount: number;
 }
@@ -27,7 +26,6 @@ export interface BrinsonAttributionResult {
   }>;
 }
 
-/** Time-Weighted Return (TWR %) across sub-period decimal returns (e.g. 0.05 = +5%). */
 export function calculateTwrPct(subPeriodReturns: readonly number[]): number | null {
   if (subPeriodReturns.length === 0) return null;
   let acc = 1;
@@ -61,7 +59,6 @@ function bisectIrr(flows: readonly { years: number; amount: number }[]): number 
   return roundTo(((lo + hi) / 2) * 100, 2);
 }
 
-/** Money-Weighted Return (annualized XIRR %) solved via safeguarded bisection. */
 export function calculateMwrIrrPct(cashFlows: readonly DatedCashFlow[]): number | null {
   if (cashFlows.length < 2) return null;
   const sorted = [...cashFlows].sort((a, b) => a.date.localeCompare(b.date));
@@ -75,7 +72,6 @@ export function calculateMwrIrrPct(cashFlows: readonly DatedCashFlow[]): number 
   return bisectIrr(normalized);
 }
 
-/** Brinson-Hood-Beebower portfolio attribution vs benchmark (inputs as decimals). */
 export function calculateBrinsonAttribution(
   sectors: readonly BrinsonSectorInput[],
 ): BrinsonAttributionResult {

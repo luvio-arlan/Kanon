@@ -107,7 +107,6 @@ function scoreBm25Chunk(
   return score;
 }
 
-/** Builds a browser-native `#:~:text=` deep link pointing to the cited excerpt inside an SEC filing. */
 export function buildSecTextFragmentUrl(
   documentUrl: string | undefined,
   text: string,
@@ -119,7 +118,6 @@ export function buildSecTextFragmentUrl(
   return `${documentUrl.split("#")[0]}#:~:text=${encodeURIComponent(fragment)}`;
 }
 
-/** Pure BM25 bilingual reranker over FTS/filing candidate chunks (vector branch removed per R4). */
 export function hybridSearchChunks(params: {
   query: string;
   chunks: readonly SearchableFilingChunk[];

@@ -27,8 +27,6 @@ describe("normal distribution helpers", () => {
 });
 
 describe("Deflated Sharpe Ratio — Bailey & López de Prado (2014) numerical example", () => {
-  // 100 trials, Var[SR] = 0.5 annualized, best SR 2.5 annualized over 5Y daily (T = 1250),
-  // skew −3, kurtosis 10 → SR0 ≈ 0.1132 per day and DSR ≈ 0.9004.
   it("reproduces E[max SR] and DSR", () => {
     const sr0 = expectedMaxSharpe(0.5 / 250, 100);
     expect(sr0).toBeCloseTo(0.1132, 4);
@@ -50,7 +48,6 @@ describe("Deflated Sharpe Ratio — Bailey & López de Prado (2014) numerical ex
 
 describe("PBO via CSCV", () => {
   it("is high for a pure-noise strategy family and low when one config truly dominates", () => {
-    // Single draws scatter widely (≈0.1–0.7); the 12-seed mean sits near the theoretical 0.5.
     const seeds = Array.from({ length: 12 }, (_, i) => i + 1);
     const noise = seeds.map((s) => probabilityOfBacktestOverfitting(noiseFamily(30, 1000, s)));
     const meanPbo = noise.reduce((acc, r) => acc + (r?.pbo ?? 0), 0) / seeds.length;

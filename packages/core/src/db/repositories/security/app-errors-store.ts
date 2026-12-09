@@ -38,7 +38,6 @@ function computeFingerprint(input: {
   return crypto.createHash("sha256").update(payload).digest("hex");
 }
 
-/** Upserts a PII-free daily error fingerprint counter (U3-1). */
 export async function recordAppErrorEvent(
   db: KanonDb,
   input: RecordAppErrorInput,
@@ -78,7 +77,6 @@ export async function recordAppErrorEvent(
   return fingerprint;
 }
 
-/** Returns total aggregated error count observed across the last 24 hours (U3-1). */
 export async function countAppErrorsLast24h(db: KanonDb): Promise<number> {
   const cutoffIso = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
   const res = await db.execute(
@@ -88,7 +86,6 @@ export async function countAppErrorsLast24h(db: KanonDb): Promise<number> {
   return Number(rows[0]?.total ?? 0);
 }
 
-/** Prunes error events older than `retentionDays` (default 30d; invoked inside `prune_chunks`). */
 export async function pruneOldAppErrorEvents(db: KanonDb, retentionDays = 30): Promise<number> {
   const cutoffIso = new Date(
     Date.now() - Math.max(1, retentionDays) * 24 * 60 * 60 * 1000,

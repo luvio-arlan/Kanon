@@ -3,13 +3,11 @@ import { type DisciplineSignal, quietSignal } from "./discipline-gate";
 
 export interface PositionLimitInput {
   ticker: string;
-  /** Ledger NAV weight in %; null when the position cannot be valued (no price / no FX) — never guessed. */
   weightPct: number | null;
   limitPct: number;
   previousKey: string | null;
 }
 
-/** Fires on the transition into `weight > limit` (key `breach`); falling back under the cap re-arms it. */
 export function evaluatePositionLimit(input: PositionLimitInput): DisciplineSignal {
   if (input.weightPct === null || !(input.limitPct > 0)) return quietSignal(input.previousKey);
   if (input.weightPct <= input.limitPct) return quietSignal(null);

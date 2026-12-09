@@ -94,7 +94,6 @@ describe("S0 Deterministic Ledger Replay & Zero-Leverage Path Validation", () =>
     });
     expect(res.ok).toBe(true);
     if (!res.ok) return;
-    // 5 shares @ $1000 -> 50 shares @ $100; selling 30 @ $120 yields $600 realized PnL and 20 open shares @ $100
     expect(res.realizedPnlByTxId.get("s1")).toBe(600);
     expect(res.openLots).toHaveLength(1);
     expect(res.openLots[0]?.remainingQty).toBe(20);
@@ -161,12 +160,11 @@ describe("S1 Real NAV, TWR, Modified Dietz, Drawdown & SPY Total Return", () => 
     ]);
     const withLargeDeposit = computeDailyTwr([
       { date: "2025-01-01", nav: 10_000, netFlow: 0 },
-      { date: "2025-01-02", nav: 61_000, netFlow: 50_000 }, // 10% gain before deposit or +10% on 10k? Wait: (61000-10000-50000)/60000 != 10%; test exact timing:
+      { date: "2025-01-02", nav: 61_000, netFlow: 50_000 },
     ]);
     expect(withLargeDeposit.annualizedTwrPct).toBeNull();
     expect(noFlow.twrPct).toBeCloseTo(-1, 2);
 
-    // Mid-period withdrawal of 50% cash on flat market must NOT create a 50% drawdown
     const flatWithWithdrawal = computeDailyTwr([
       { date: "2025-01-01", nav: 10_000, netFlow: 0 },
       { date: "2025-01-02", nav: 12_000, netFlow: 0 },

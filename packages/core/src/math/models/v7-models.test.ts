@@ -346,8 +346,6 @@ describe("KANON v7 Institutional Financial Models", () => {
       horizonYears: 3,
     };
     const legacyRes = calculateLinkedOperatingModel({ ...common, drivers: legacyDrivers });
-    // Hand check base year 3 rev = 50 * 1.12^3 = 70.2464; EBIT = 21.07392; NOPAT = 17.2806;
-    // Legacy parity: D&A(6.5%) - MaintCapEx(10%) = -3.5% * rev = -2.4586 => Owner FCF = 14.822B
     expect(legacyRes.base.endingOwnerFcfB).toBeCloseTo(14.82, 1);
     expect(legacyRes.base.endingGrowthCapexB).toBe(0);
 

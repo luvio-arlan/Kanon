@@ -5,11 +5,6 @@ import {
 import { withSystemContext } from "../repositories/security/tenant-context";
 import { failCli, openCliDb } from "./open-cli-db";
 
-/**
- * `pnpm feedback:export > friction.md`
- * Reads every open friction note in system context (`feedback_export`) through DATABASE_URL_MIGRATE
- * (production) or the local PGlite at KANON_DATA_DIR, and prints Markdown grouped by route.
- */
 async function main() {
   const { db, close } = await openCliDb("feedback:export");
   try {

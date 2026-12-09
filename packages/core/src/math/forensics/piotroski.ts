@@ -30,7 +30,6 @@ function ratio(num: number, den: number): number {
   return den > 0 ? num / den : 0;
 }
 
-/** 9-point Piotroski F-Score evaluating profitability, leverage/liquidity, and operating efficiency. */
 export function calculatePiotroskiFScore(
   current: PiotroskiPeriodInput,
   prior: PiotroskiPeriodInput,
