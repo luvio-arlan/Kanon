@@ -64,7 +64,8 @@ import {
   createPortfolioAccount,
   recordPortfolioTransaction,
 } from "../workflows/portfolio-ledger-store";
-import { recordAiUsage, upsertUserAiCredential } from "./ai-credentials-and-usage-store";
+import { upsertUserAiCredential } from "./ai-credentials-and-usage-store";
+import { recordAiUsage } from "./ai-usage-ledger-store";
 import { countAppErrorsLast24h, recordAppErrorEvent } from "./app-errors-store";
 import { getDbSecurityPosture } from "./db-posture";
 import { withSystemContext, withTenantContext } from "./tenant-context";

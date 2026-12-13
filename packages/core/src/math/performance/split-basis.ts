@@ -82,3 +82,55 @@ export function detectSplitRebaseCliffs(
   }
   return unRebased;
 }
+
+type SplitTradeMark = Pick<ReplayTxInput, "ticker" | "action" | "tradeDate">;
+
+const lastBarDateOf = (bars: readonly CloseBarPoint[]) =>
+  bars.reduce((m, b) => (b.barDate > m ? b.barDate : m), "");
+
+function lastTradeDateByTicker(trades: readonly SplitTradeMark[]): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const t of trades) {
+    if (t.action !== "buy" && t.action !== "sell") continue;
+    const ticker = t.ticker.trim().toUpperCase();
+    if (t.tradeDate > (out.get(ticker) ?? "")) out.set(ticker, t.tradeDate);
+  }
+  return out;
+}
+
+export function splitsReflectedInBars(
+  barsByTicker: ReadonlyMap<string, readonly CloseBarPoint[]>,
+  splitsByTicker: ReadonlyMap<string, readonly SplitActionInput[]>,
+  asOfDate: string,
+  trades: readonly SplitTradeMark[] = [],
+): Map<string, SplitActionInput[]> {
+  const lastTrade = lastTradeDateByTicker(trades);
+  const out = new Map<string, SplitActionInput[]>();
+  for (const [ticker, splits] of splitsByTicker) {
+    const bars = barsByTicker.get(ticker) ?? [];
+    const seenBy = [lastBarDateOf(bars), lastTrade.get(ticker) ?? ""].sort().at(-1) ?? "";
+    const reflected = splits.filter(
+      (sp) => sp.exDate <= asOfDate && (bars.length === 0 || sp.exDate <= seenBy),
+    );
+    if (reflected.length) out.set(ticker, reflected);
+  }
+  return out;
+}
+
+export function staleCloseCutoffs(
+  barsByTicker: ReadonlyMap<string, readonly CloseBarPoint[]>,
+  appliedSplitsByTicker: ReadonlyMap<string, readonly SplitActionInput[]>,
+): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const [ticker, splits] of appliedSplitsByTicker) {
+    const bars = barsByTicker.get(ticker) ?? [];
+    if (!bars.length) continue;
+    const lastBarDate = lastBarDateOf(bars);
+    const cutoff = splits
+      .map((sp) => sp.exDate)
+      .filter((d) => d > lastBarDate)
+      .sort()[0];
+    if (cutoff) out.set(ticker, cutoff);
+  }
+  return out;
+}

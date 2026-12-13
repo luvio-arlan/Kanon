@@ -1,12 +1,18 @@
 import { randomBytes } from "node:crypto";
+import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createMemoryKanonDb, type KanonDb } from "../../client";
 import {
-  countHostedAiCallsToday,
-  recordAiUsage,
   resolveUserAiCredential,
+  summarizeMonthlyAiUsage,
   upsertUserAiCredential,
 } from "./ai-credentials-and-usage-store";
+import {
+  countHostedAiCallsToday,
+  recordAiUsage,
+  releaseHostedAiReservation,
+  reserveHostedAiCall,
+} from "./ai-usage-ledger-store";
 
 const base = {
   userId: "u-quota",
@@ -64,5 +70,45 @@ describe("V2-2 hosted AI quota counter (G41)", () => {
       keySource: "hosted",
     });
     expect(await countHostedAiCallsToday(db, "u-quota")).toBe(2);
+  });
+
+  it("never admits more concurrent hosted calls than the daily limit", async () => {
+    const reserve = () =>
+      db.transaction((tx) =>
+        reserveHostedAiCall(tx, { userId: "u-race", route: "/api/ai/agent", dailyLimit: 3 }),
+      );
+    const admitted = await Promise.all(Array.from({ length: 8 }, reserve));
+    expect(admitted.filter(Boolean)).toHaveLength(3);
+    expect(await countHostedAiCallsToday(db, "u-race")).toBe(3);
+  });
+
+  it("turns a reservation into the metered row and frees it when no model ran", async () => {
+    const userId = "u-claim";
+    const reserve = () => reserveHostedAiCall(db, { userId, route: "r", dailyLimit: 2 });
+    expect(await reserve()).toBe(true);
+    await recordAiUsage(db, {
+      ...base,
+      userId,
+      provider: "gemini",
+      promptTokens: 40,
+      keySource: "hosted",
+    });
+    expect(await countHostedAiCallsToday(db, userId)).toBe(1);
+    expect(await summarizeMonthlyAiUsage(db, userId)).toMatchObject({ calls: 1, promptTokens: 40 });
+    expect(await reserve()).toBe(true);
+    expect(await reserve()).toBe(false);
+    await releaseHostedAiReservation(db, userId);
+    expect(await countHostedAiCallsToday(db, userId)).toBe(1);
+    expect(await reserve()).toBe(true);
+  });
+
+  it("stops counting reservations abandoned by crashed requests", async () => {
+    const userId = "u-stale";
+    expect(await reserveHostedAiCall(db, { userId, route: "r", dailyLimit: 1 })).toBe(true);
+    await db.execute(
+      sql`UPDATE ai_usage SET created_at = now() - interval '20 minutes' WHERE user_id = ${userId}`,
+    );
+    expect(await countHostedAiCallsToday(db, userId)).toBe(0);
+    expect(await reserveHostedAiCall(db, { userId, route: "r", dailyLimit: 1 })).toBe(true);
   });
 });

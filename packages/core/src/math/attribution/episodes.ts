@@ -152,7 +152,9 @@ export function buildDecisionEpisodes(params: {
   latestCloseByTicker: ReadonlyMap<string, number>;
   asOfDate: string;
 }): RawDecisionEpisode[] {
-  const sorted = sortReplayTxs(params.transactions).filter((t) => t.tradeDate <= params.asOfDate);
+  const sorted = sortReplayTxs(params.transactions, params.splitsByTicker).filter(
+    (t) => t.tradeDate <= params.asOfDate,
+  );
   const activeByTicker = new Map<string, ActiveEp>();
   const finished: RawDecisionEpisode[] = [];
   for (const tx of sorted) {

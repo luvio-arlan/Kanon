@@ -17,5 +17,7 @@ export * from "./nav-series";
 export {
   detectSplitRebaseCliffs,
   normalizeTransactionsToSplitBasis,
+  splitsReflectedInBars,
+  staleCloseCutoffs,
 } from "./split-basis";
 export * from "./twr";

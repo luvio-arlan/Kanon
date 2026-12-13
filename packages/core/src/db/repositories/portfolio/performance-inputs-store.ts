@@ -1,5 +1,13 @@
 import { and, asc, eq, gte, inArray } from "drizzle-orm";
-import type { CashDividendEvent, CloseBarPoint, SplitActionInput } from "../../../math/performance";
+import { todayIsoUtc } from "../../../contracts/workflow-contracts";
+import {
+  type CashDividendEvent,
+  type CloseBarPoint,
+  type ReplayTxInput,
+  type SplitActionInput,
+  splitsReflectedInBars,
+  staleCloseCutoffs,
+} from "../../../math/performance";
 import type { KanonDb } from "../../bootstrap";
 import {
   corporateActionsTable,
@@ -92,6 +100,7 @@ export async function loadUnadjustedMarketDataForTickers(
   tx: KanonDb,
   tickers: readonly string[],
   barsFromDate?: string,
+  ledgerTrades: readonly Pick<ReplayTxInput, "ticker" | "action" | "tradeDate">[] = [],
 ): Promise<LoadedMarketData> {
   const unique = [
     ...new Set(["SPY", ...tickers.map(normalizeCanonicalTicker).filter((t) => t && t !== "CASH")]),
@@ -117,7 +126,16 @@ export async function loadUnadjustedMarketDataForTickers(
     barsFromDate,
   );
   const { barsByTicker, latestCloseByTicker } = indexBarRows(barRows, tickerById);
-  const { splitsByTicker, dividendsByTicker } = indexActionRows(actionRows, tickerById);
+  const { splitsByTicker: allSplits, dividendsByTicker } = indexActionRows(actionRows, tickerById);
+  const splitsByTicker = splitsReflectedInBars(
+    barsByTicker,
+    allSplits,
+    todayIsoUtc(),
+    ledgerTrades,
+  );
+  for (const ticker of staleCloseCutoffs(barsByTicker, splitsByTicker).keys()) {
+    latestCloseByTicker.delete(ticker);
+  }
   return {
     barsByTicker,
     splitsByTicker,

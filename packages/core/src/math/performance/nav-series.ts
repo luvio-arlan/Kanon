@@ -21,7 +21,12 @@ import {
   markEquityValue,
   snapshotShares,
 } from "./nav-helpers";
-import { detectSplitRebaseCliffs, normalizeTransactionsToSplitBasis } from "./split-basis";
+import {
+  detectSplitRebaseCliffs,
+  normalizeTransactionsToSplitBasis,
+  splitsReflectedInBars,
+  staleCloseCutoffs,
+} from "./split-basis";
 import { linkFxContributionCarino } from "./twr";
 
 export interface PerformanceSeriesInput {
@@ -59,10 +64,27 @@ function collectDateGrid(input: PerformanceSeriesInput, txs: readonly ReplayTxIn
   return [...dateSet].sort((a, b) => a.localeCompare(b));
 }
 
+function toNavRow(
+  date: string,
+  cash: number,
+  marked: { equityValue: number; basis: NavBasis },
+  netFlow: number,
+): RawNavRow {
+  return {
+    date,
+    nav: roundTo(cash + marked.equityValue, 2),
+    cash: roundTo(cash, 2),
+    equityValue: roundTo(marked.equityValue, 2),
+    netFlow: roundTo(netFlow, 2),
+    basis: marked.basis,
+  };
+}
+
 function simulateDailyNav(
   input: PerformanceSeriesInput,
   normalizedTxs: readonly ReplayTxInput[],
   dates: readonly string[],
+  staleCloseCutoffByTicker: ReadonlyMap<string, string>,
 ) {
   const txsByDay = groupTxsByDay(normalizedTxs);
   const closeLookup = buildCloseLookup(input.barsByTicker);
@@ -88,6 +110,7 @@ function simulateDailyNav(
       lastClose,
       baseCurrency,
       fxRatesByCurrency: input.fxRatesByCurrency,
+      staleCloseCutoffByTicker,
     });
     const attr = accumulateDailyFxAttribution({
       prevByTicker: prevMarks,
@@ -97,14 +120,7 @@ function simulateDailyNav(
     dailyFxBase.push(attr.fxDelta);
     prevMarks = marked.marksByTicker;
     if (marked.fxMissingCurrencies.size > 0) fxMissingByDay.set(day, marked.fxMissingCurrencies);
-    rawPoints.push({
-      date: day,
-      nav: roundTo(cash + marked.equityValue, 2),
-      cash: roundTo(cash, 2),
-      equityValue: roundTo(marked.equityValue, 2),
-      netFlow: roundTo(dayFlow.netFlow, 2),
-      basis: marked.basis,
-    });
+    rawPoints.push(toNavRow(day, cash, marked, dayFlow.netFlow));
   }
   return { rawPoints, sharesAtDate, dailyFxBase, fxMissingByDay };
 }
@@ -184,11 +200,25 @@ function buildReadyResponse(p: ReadyPerfArgs): PortfolioPerformanceResponse {
   };
 }
 
+function withReflectedSplits(raw: PerformanceSeriesInput) {
+  const splitsByTicker = splitsReflectedInBars(
+    raw.barsByTicker,
+    raw.splitsByTicker,
+    raw.asOfDate,
+    raw.transactions,
+  );
+  return {
+    input: { ...raw, splitsByTicker },
+    staleCutoffs: staleCloseCutoffs(raw.barsByTicker, splitsByTicker),
+  };
+}
+
 export function buildPortfolioPerformanceSeries(
-  input: PerformanceSeriesInput,
+  rawInput: PerformanceSeriesInput,
 ): PortfolioPerformanceResponse {
+  const { input, staleCutoffs } = withReflectedSplits(rawInput);
   const baseCurrency = input.baseCurrency ?? "USD";
-  const sortedTxs = sortReplayTxs(input.transactions);
+  const sortedTxs = sortReplayTxs(input.transactions, input.splitsByTicker);
   const opening = sortedTxs[0];
   const firstTrade = sortedTxs[1];
   if (opening?.isOpeningBalance && firstTrade && firstTrade.tradeDate < opening.tradeDate) {
@@ -197,8 +227,8 @@ export function buildPortfolioPerformanceSeries(
   const dates = collectDateGrid(input, sortedTxs);
   if (!dates.length) return emptyPerformance(input.accountId, baseCurrency);
   const normalizedTxs = normalizeTransactionsToSplitBasis(sortedTxs, input.splitsByTicker);
-  const sim = simulateDailyNav(input, normalizedTxs, dates);
-  if (hasHeldSplitCliff(sortedTxs, input)) {
+  const sim = simulateDailyNav(input, normalizedTxs, dates, staleCutoffs);
+  if (staleCutoffs.size > 0 || hasHeldSplitCliff(sortedTxs, input)) {
     return buildUnavailablePerformanceResponse(
       input.accountId,
       baseCurrency,

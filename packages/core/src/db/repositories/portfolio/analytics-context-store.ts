@@ -54,6 +54,19 @@ function shiftIsoDays(iso: string, delta: number): string {
   return new Date(Date.parse(`${iso}T00:00:00Z`) + delta * 86_400_000).toISOString().slice(0, 10);
 }
 
+function collectLedgerCurrencies(
+  baseCurrency: CurrencyCode,
+  txs: readonly AnalyticsTxInput[],
+): CurrencyCode[] {
+  const traded = txs.flatMap((t) => {
+    const parsed = CurrencyCodeSchema.safeParse(
+      t.tradeCurrency ?? inferCurrencyFromTicker(t.ticker) ?? "",
+    );
+    return parsed.success ? [parsed.data] : [];
+  });
+  return [...new Set<CurrencyCode>([baseCurrency, ...traded])];
+}
+
 export async function loadPortfolioAnalyticsContext(
   tx: KanonDb,
   params: { userId: string; accountId: string | null; minHistoryFromDate?: string },
@@ -74,22 +87,14 @@ export async function loadPortfolioAnalyticsContext(
     (d): d is string => typeof d === "string",
   );
   const historyFrom = fromCandidates.length > 0 ? fromCandidates.sort()[0] : undefined;
-  const currencies = [
-    ...new Set<CurrencyCode>([
-      base.data,
-      ...mapped.flatMap((t) => {
-        const c = t.tradeCurrency ?? inferCurrencyFromTicker(t.ticker);
-        const parsed = CurrencyCodeSchema.safeParse(c ?? "");
-        return parsed.success ? [parsed.data] : [];
-      }),
-    ]),
-  ];
+  const currencies = collectLedgerCurrencies(base.data, mapped);
   const tickers = mapped.map((t) => t.ticker).filter((t) => t !== "CASH");
   const [market, fxRatesByCurrency] = await Promise.all([
     loadUnadjustedMarketDataForTickers(
       tx,
       tickers,
       historyFrom ? shiftIsoDays(historyFrom, -10) : undefined,
+      mapped,
     ),
     loadFxRatesHistory(tx, currencies, historyFrom ? shiftIsoDays(historyFrom, -10) : undefined),
   ]);

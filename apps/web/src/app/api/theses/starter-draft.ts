@@ -6,6 +6,7 @@ import {
   buildAiUsageEntry,
   checkHostedAiQuota,
   isHostedAiConfigured,
+  releaseHostedAiQuota,
   resolveEffectiveByok,
   validateByokBaseUrl,
 } from "../_lib/byok-headers";
@@ -37,7 +38,10 @@ export async function withDraftedStarters(
     sectorTag: data.sectorTag,
     byok,
   });
-  if (!draft) return noop;
+  if (!draft) {
+    await releaseHostedAiQuota(auth.withDb, auth.user.id, byok);
+    return noop;
+  }
   return {
     data: { ...data, starterHypotheses: draft.hypotheses },
     recordUsage: async (thesisId) => {

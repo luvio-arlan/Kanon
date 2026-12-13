@@ -1,8 +1,9 @@
 import { type ByokCredentials, ByokProviderSchema, sanitizeProviderBaseUrl } from "@kanon/ai";
 import {
-  countHostedAiCallsToday,
   type KanonDb,
   recordAiUsage,
+  releaseHostedAiReservation,
+  reserveHostedAiCall,
   resolveUserAiCredential,
 } from "@kanon/core/db";
 import { jsonError } from "./http";
@@ -121,10 +122,23 @@ export async function checkHostedAiQuota(
   startedAt: number,
 ): Promise<Response | null> {
   if (byok || !isHostedAiConfigured()) return null;
-  const exceeded = (await countHostedAiCallsToday(tx, userId)) >= hostedDailyLimit();
-  return exceeded
-    ? jsonError("今日托管 AI 额度已用完，可在设置中接入自有密钥。", 429, startedAt, "HOSTED_QUOTA")
-    : null;
+  const reserved = await reserveHostedAiCall(tx, {
+    userId,
+    route: "reserved",
+    dailyLimit: hostedDailyLimit(),
+  });
+  return reserved
+    ? null
+    : jsonError("今日托管 AI 额度已用完，可在设置中接入自有密钥。", 429, startedAt, "HOSTED_QUOTA");
+}
+
+export async function releaseHostedAiQuota(
+  withDb: <T>(fn: (tx: KanonDb) => Promise<T>) => Promise<T>,
+  userId: string,
+  byok: ByokCredentials | undefined,
+): Promise<void> {
+  if (byok || !isHostedAiConfigured()) return;
+  await withDb((tx) => releaseHostedAiReservation(tx, userId)).catch(() => undefined);
 }
 
 export async function meterAiUsage(
@@ -132,7 +146,10 @@ export async function meterAiUsage(
   params: Parameters<typeof buildAiUsageEntry>[0],
 ): Promise<void> {
   const tokens = (params.usage?.promptTokens ?? 0) + (params.usage?.completionTokens ?? 0);
-  if (params.engine === "grounded-local" && tokens === 0) return;
+  if (params.engine === "grounded-local" && tokens === 0) {
+    await releaseHostedAiQuota(withDb, params.userId, params.byok);
+    return;
+  }
   try {
     const entry = await buildAiUsageEntry(params);
     await withDb((tx) => recordAiUsage(tx, entry));

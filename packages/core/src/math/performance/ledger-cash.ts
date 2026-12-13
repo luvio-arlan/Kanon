@@ -18,6 +18,11 @@ export interface ReplayTxInput {
   reversesTxId?: string | null;
 }
 
+export interface SplitActionInput {
+  exDate: string;
+  ratio: number;
+}
+
 export interface LedgerReplayFailure {
   ok: false;
   code: "INSUFFICIENT_CASH" | "CASH_PATH_NEGATIVE" | "SHORT_SELL_BLOCKED";
@@ -79,4 +84,126 @@ export function validateFullCashPath(
     }
   }
   return cash;
+}
+
+const SAME_DAY_ACTION_RANK: Record<LedgerAction, number> = {
+  deposit: 0,
+  dividend: 1,
+  sell: 2,
+  buy: 3,
+  withdraw: 4,
+};
+
+const SHARE_RELATIVE_TOLERANCE = 1e-12;
+
+export function remainingShares(held: number, sold: number): number {
+  return held - sold <= held * SHARE_RELATIVE_TOLERANCE ? 0 : held - sold;
+}
+
+export function filterActiveReplayTxs<T extends { id: string; reversesTxId?: string | null }>(
+  txs: readonly T[],
+): T[] {
+  const reversedIds = new Set<string>();
+  for (const tx of txs) {
+    if (tx.reversesTxId) reversedIds.add(tx.reversesTxId);
+  }
+  return txs.filter((tx) => !tx.reversesTxId && !reversedIds.has(tx.id));
+}
+
+function compareReplayTxs(a: ReplayTxInput, b: ReplayTxInput): number {
+  return (
+    Number(Boolean(b.isOpeningBalance)) - Number(Boolean(a.isOpeningBalance)) ||
+    a.tradeDate.localeCompare(b.tradeDate) ||
+    SAME_DAY_ACTION_RANK[a.action] - SAME_DAY_ACTION_RANK[b.action] ||
+    a.createdAtMs - b.createdAtMs ||
+    a.id.localeCompare(b.id)
+  );
+}
+
+const tickerKey = (tx: ReplayTxInput) => tx.ticker.trim().toUpperCase();
+const dayKey = (tx: ReplayTxInput) => `${tx.isOpeningBalance ? 1 : 0}|${tx.tradeDate}`;
+
+class ShareTracker {
+  private readonly held = new Map<string, number>();
+  private readonly applied = new Map<string, Set<string>>();
+
+  constructor(private readonly splitsByTicker: ReadonlyMap<string, readonly SplitActionInput[]>) {}
+
+  enterDay(date: string) {
+    for (const [ticker, qty] of this.held) {
+      const done = this.applied.get(ticker) ?? new Set<string>();
+      this.applied.set(ticker, done);
+      let next = qty;
+      for (const sp of this.splitsByTicker.get(ticker) ?? []) {
+        if (sp.exDate > date || done.has(sp.exDate) || !(sp.ratio > 0)) continue;
+        next *= sp.ratio;
+        done.add(sp.exDate);
+      }
+      this.held.set(ticker, next);
+    }
+  }
+
+  covers(tx: ReplayTxInput): boolean {
+    return remainingShares(tx.quantity, this.held.get(tickerKey(tx)) ?? 0) === 0;
+  }
+
+  apply(tx: ReplayTxInput) {
+    const ticker = tickerKey(tx);
+    const qty = this.held.get(ticker) ?? 0;
+    if (tx.action === "buy") {
+      if (!this.held.has(ticker)) this.markSplitsBefore(ticker, tx.tradeDate);
+      this.held.set(ticker, qty + tx.quantity);
+    } else if (tx.action === "sell") {
+      this.held.set(ticker, remainingShares(qty, tx.quantity));
+    }
+  }
+
+  private markSplitsBefore(ticker: string, date: string) {
+    const done = new Set<string>();
+    for (const sp of this.splitsByTicker.get(ticker) ?? []) {
+      if (sp.exDate <= date) done.add(sp.exDate);
+    }
+    this.applied.set(ticker, done);
+  }
+}
+
+function orderDay<T extends ReplayTxInput>(day: readonly T[], shares: ShareTracker): T[] {
+  const boughtToday = new Set(day.filter((t) => t.action === "buy").map(tickerKey));
+  const out: T[] = [];
+  const deferred: T[] = [];
+  const flushDeferred = () => {
+    for (const sell of deferred.splice(0)) {
+      shares.apply(sell);
+      out.push(sell);
+    }
+  };
+  for (const tx of day) {
+    if (tx.action === "sell" && boughtToday.has(tickerKey(tx)) && !shares.covers(tx)) {
+      deferred.push(tx);
+      continue;
+    }
+    if (tx.action === "withdraw") flushDeferred();
+    shares.apply(tx);
+    out.push(tx);
+  }
+  flushDeferred();
+  return out;
+}
+
+export function sortReplayTxs<T extends ReplayTxInput>(
+  txs: readonly T[],
+  splitsByTicker: ReadonlyMap<string, readonly SplitActionInput[]> = new Map(),
+): T[] {
+  const sorted = filterActiveReplayTxs(txs).sort(compareReplayTxs);
+  const shares = new ShareTracker(splitsByTicker);
+  const out: T[] = [];
+  for (let i = 0; i < sorted.length; ) {
+    const first = sorted[i] as T;
+    let end = i + 1;
+    while (end < sorted.length && dayKey(sorted[end] as T) === dayKey(first)) end += 1;
+    shares.enterDay(first.tradeDate);
+    out.push(...orderDay(sorted.slice(i, end), shares));
+    i = end;
+  }
+  return out;
 }

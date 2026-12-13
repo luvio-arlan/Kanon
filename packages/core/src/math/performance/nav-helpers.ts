@@ -137,6 +137,7 @@ export function markEquityValue(params: {
   lastClose: Map<string, number>;
   baseCurrency?: CurrencyCode;
   fxRatesByCurrency?: ReadonlyMap<string, readonly DailyFxRatePoint[]>;
+  staleCloseCutoffByTicker?: ReadonlyMap<string, string>;
 }): {
   equityValue: number;
   basis: NavBasis;
@@ -152,11 +153,12 @@ export function markEquityValue(params: {
   for (const [ticker, h] of params.holdings) {
     if (h.shares <= 0) continue;
     const fxRate = resolveCrossFxRateOnDate(h.currency, baseCurrency, params.day, fxMap);
+    const cutoff = params.staleCloseCutoffByTicker?.get(ticker);
     const marked = markSingleHolding(
       ticker,
       h,
       params.closeLookup.get(ticker)?.get(params.day),
-      params.lastClose,
+      cutoff && params.day >= cutoff ? new Map() : params.lastClose,
       fxRate,
     );
     equityValue += marked.value;

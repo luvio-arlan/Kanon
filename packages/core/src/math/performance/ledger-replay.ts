@@ -1,18 +1,16 @@
-import type { LedgerAction } from "../../db/schema";
 import { roundTo } from "../valuation-scenarios";
 import {
   type LedgerReplayFailure,
   type ReplayTxInput,
+  remainingShares,
   resolveTxFxToBase,
+  type SplitActionInput,
+  sortReplayTxs,
   validateFullCashPath,
 } from "./ledger-cash";
 
-export type { LedgerReplayFailure, ReplayTxInput } from "./ledger-cash";
-
-export interface SplitActionInput {
-  exDate: string;
-  ratio: number;
-}
+export type { LedgerReplayFailure, ReplayTxInput, SplitActionInput } from "./ledger-cash";
+export { filterActiveReplayTxs, remainingShares, sortReplayTxs } from "./ledger-cash";
 
 export interface ReplayedLot {
   ticker: string;
@@ -29,35 +27,6 @@ export interface LedgerReplaySuccess {
 }
 
 export type LedgerReplayResult = LedgerReplaySuccess | LedgerReplayFailure;
-
-const SAME_DAY_ACTION_RANK: Record<LedgerAction, number> = {
-  deposit: 0,
-  dividend: 1,
-  sell: 2,
-  buy: 3,
-  withdraw: 4,
-};
-
-export function filterActiveReplayTxs<T extends { id: string; reversesTxId?: string | null }>(
-  txs: readonly T[],
-): T[] {
-  const reversedIds = new Set<string>();
-  for (const tx of txs) {
-    if (tx.reversesTxId) reversedIds.add(tx.reversesTxId);
-  }
-  return txs.filter((tx) => !tx.reversesTxId && !reversedIds.has(tx.id));
-}
-
-export function sortReplayTxs<T extends ReplayTxInput>(txs: readonly T[]): T[] {
-  return filterActiveReplayTxs(txs).sort(
-    (a, b) =>
-      Number(Boolean(b.isOpeningBalance)) - Number(Boolean(a.isOpeningBalance)) ||
-      a.tradeDate.localeCompare(b.tradeDate) ||
-      SAME_DAY_ACTION_RANK[a.action] - SAME_DAY_ACTION_RANK[b.action] ||
-      a.createdAtMs - b.createdAtMs ||
-      a.id.localeCompare(b.id),
-  );
-}
 
 interface InternalLot {
   openDate: string;
@@ -81,12 +50,6 @@ function applySplitsThroughDate(
       }
     }
   }
-}
-
-const SHARE_RELATIVE_TOLERANCE = 1e-12;
-
-export function remainingShares(held: number, sold: number): number {
-  return held - sold <= held * SHARE_RELATIVE_TOLERANCE ? 0 : held - sold;
 }
 
 function consumeLotsFifo(
@@ -175,7 +138,7 @@ export function replayLedgerTransactions(params: {
   splitsByTicker: ReadonlyMap<string, readonly SplitActionInput[]>;
   asOfDate?: string;
 }): LedgerReplayResult {
-  const sorted = sortReplayTxs(params.transactions);
+  const sorted = sortReplayTxs(params.transactions, params.splitsByTicker);
   const cash = validateFullCashPath(sorted);
   if (typeof cash !== "number") return cash;
   const lotsByTicker = new Map<string, InternalLot[]>();

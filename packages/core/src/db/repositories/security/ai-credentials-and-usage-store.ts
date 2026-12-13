@@ -2,7 +2,14 @@ import crypto from "node:crypto";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { decryptSecretEnvelopeWithMeta, encryptSecretEnvelope } from "../../../security/totp";
 import type { KanonDb } from "../../bootstrap";
-import { aiUsageTable, userAiCredentialsTable } from "../../schema";
+import { userAiCredentialsTable } from "../../schema";
+import { HOSTED_AI_RESERVATION } from "./ai-usage-ledger-store";
+
+export {
+  recordAiUsage,
+  releaseHostedAiReservation,
+  reserveHostedAiCall,
+} from "./ai-usage-ledger-store";
 
 export interface MaskedAiCredential {
   id: string;
@@ -162,34 +169,6 @@ export async function deleteUserAiCredential(
   return deleted.length > 0;
 }
 
-export async function recordAiUsage(
-  db: KanonDb,
-  input: {
-    userId: string;
-    thesisId?: string | null;
-    route: string;
-    provider: string;
-    model: string;
-    promptTokens: number;
-    completionTokens: number;
-    costUsd: number;
-    keySource: "byok" | "hosted";
-  },
-): Promise<void> {
-  await db.insert(aiUsageTable).values({
-    keySource: input.keySource,
-    id: `aiu_${crypto.randomUUID()}`,
-    userId: input.userId,
-    thesisId: input.thesisId ?? null,
-    route: input.route,
-    provider: input.provider,
-    model: input.model,
-    promptTokens: Math.max(0, Math.round(input.promptTokens)),
-    completionTokens: Math.max(0, Math.round(input.completionTokens)),
-    costUsd: Math.max(0, input.costUsd),
-  });
-}
-
 export async function summarizeMonthlyAiUsage(
   db: KanonDb,
   userId: string,
@@ -206,6 +185,7 @@ export async function summarizeMonthlyAiUsage(
       COALESCE(SUM(cost_usd), 0)::double precision AS cost_usd
     FROM ai_usage
     WHERE user_id = ${userId} AND created_at >= ${monthStartIso}::timestamptz
+      AND provider <> ${HOSTED_AI_RESERVATION}
   `);
   const row = (Array.isArray(res) ? res : res.rows)[0] as
     | {
@@ -221,16 +201,4 @@ export async function summarizeMonthlyAiUsage(
     completionTokens: Number(row?.completion_tokens ?? 0),
     costUsd: Math.round(Number(row?.cost_usd ?? 0) * 10_000) / 10_000,
   };
-}
-
-export async function countHostedAiCallsToday(db: KanonDb, userId: string): Promise<number> {
-  const startOfDay = `${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`;
-  const res = await db.execute(sql`
-    SELECT COUNT(*)::int AS n FROM ai_usage
-    WHERE user_id = ${userId} AND key_source = 'hosted'
-      AND provider <> 'grounded-local'
-      AND created_at >= ${startOfDay}::timestamptz
-  `);
-  const row = (Array.isArray(res) ? res : res.rows)[0] as { n?: unknown } | undefined;
-  return Number(row?.n ?? 0);
 }
