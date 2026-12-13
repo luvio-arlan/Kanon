@@ -86,7 +86,10 @@ export function detectSplitRebaseCliffs(
 type SplitTradeMark = Pick<ReplayTxInput, "ticker" | "action" | "tradeDate">;
 
 const lastBarDateOf = (bars: readonly CloseBarPoint[]) =>
-  bars.reduce((m, b) => (b.barDate > m ? b.barDate : m), "");
+  bars
+    .map((b) => b.barDate)
+    .sort()
+    .at(-1) ?? "";
 
 function lastTradeDateByTicker(trades: readonly SplitTradeMark[]): Map<string, string> {
   const out = new Map<string, string>();
