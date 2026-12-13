@@ -7,6 +7,7 @@ import {
   evaluateSafeKpiExpression,
   type MultiStageFcffInput,
   type MultiStageFcffResult,
+  relativeChangePct,
   roundTo,
   type SecAnnualFinancial,
   type ThesisDetail,
@@ -40,19 +41,6 @@ export interface PeriodComparisonResult {
   grossMarginDeltaBps: number | null;
   fcfDeltaPct: number | null;
   epsDeltaPct: number | null;
-}
-
-function pctChange(from: number | null | undefined, to: number | null | undefined): number | null {
-  if (
-    from === null ||
-    from === undefined ||
-    to === null ||
-    to === undefined ||
-    Math.abs(from) < 1e-9
-  ) {
-    return null;
-  }
-  return roundTo(((to - from) / Math.abs(from)) * 100, 1);
 }
 
 export function runValuationWhatIfTool(
@@ -89,10 +77,10 @@ export function compareSecPeriodsTool(
   return {
     fromYear: a.fiscalYear,
     toYear: b.fiscalYear,
-    revenueDeltaPct: pctChange(a.revenue, b.revenue),
+    revenueDeltaPct: relativeChangePct(a.revenue, b.revenue),
     grossMarginDeltaBps,
-    fcfDeltaPct: pctChange(a.freeCashFlow, b.freeCashFlow),
-    epsDeltaPct: pctChange(a.dilutedEps, b.dilutedEps),
+    fcfDeltaPct: relativeChangePct(a.freeCashFlow, b.freeCashFlow),
+    epsDeltaPct: relativeChangePct(a.dilutedEps, b.dilutedEps),
   };
 }
 

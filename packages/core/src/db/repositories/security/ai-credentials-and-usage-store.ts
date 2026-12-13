@@ -107,40 +107,42 @@ export async function listUserAiCredentials(
   }));
 }
 
-export async function resolveUserAiCredential(
+export async function resolveUserAiCredential<P extends string>(
   db: KanonDb,
   userId: string,
-  provider: string,
-): Promise<{ apiKey: string; baseUrl: string | null; defaultModel: string | null } | null> {
-  const [row] = await db
+  candidates: readonly P[],
+) {
+  const rows = await db
     .select()
     .from(userAiCredentialsTable)
-    .where(
-      and(
-        eq(userAiCredentialsTable.userId, userId),
-        eq(userAiCredentialsTable.provider, provider.trim().toLowerCase()),
-      ),
-    )
-    .limit(1);
-  if (!row) return null;
-  const normalizedProvider = provider.trim().toLowerCase();
-  const ctx = { purpose: "byok" as const, userId, provider: normalizedProvider };
-  const dec = decryptSecretEnvelopeWithMeta(row.encryptedApiKey, ctx);
-  if (!dec) return null;
-  if (dec.usedKey !== "primary") {
-    const upgraded = encryptSecretEnvelope(dec.plain, ctx);
-    await db
-      .update(userAiCredentialsTable)
-      .set({ encryptedApiKey: upgraded, updatedAt: new Date() })
-      .where(
-        and(
-          eq(userAiCredentialsTable.id, row.id),
-          eq(userAiCredentialsTable.userId, userId),
-          eq(userAiCredentialsTable.encryptedApiKey, row.encryptedApiKey),
-        ),
-      );
+    .where(eq(userAiCredentialsTable.userId, userId));
+  for (const provider of candidates) {
+    const row = rows.find((r) => r.provider === provider);
+    if (!row) continue;
+    const ctx = { purpose: "byok" as const, userId, provider };
+    const dec = decryptSecretEnvelopeWithMeta(row.encryptedApiKey, ctx);
+    if (!dec) continue;
+    if (dec.usedKey !== "primary") {
+      const upgraded = encryptSecretEnvelope(dec.plain, ctx);
+      await db
+        .update(userAiCredentialsTable)
+        .set({ encryptedApiKey: upgraded, updatedAt: new Date() })
+        .where(
+          and(
+            eq(userAiCredentialsTable.id, row.id),
+            eq(userAiCredentialsTable.userId, userId),
+            eq(userAiCredentialsTable.encryptedApiKey, row.encryptedApiKey),
+          ),
+        );
+    }
+    return {
+      provider,
+      apiKey: dec.plain,
+      baseUrl: row.baseUrl ?? undefined,
+      model: row.defaultModel ?? undefined,
+    };
   }
-  return { apiKey: dec.plain, baseUrl: row.baseUrl, defaultModel: row.defaultModel };
+  return undefined;
 }
 
 export async function deleteUserAiCredential(

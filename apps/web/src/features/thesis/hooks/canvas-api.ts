@@ -38,7 +38,7 @@ export interface ThesisMutationResult {
 
 export type StepPatchOutcome =
   | { kind: "ok"; thesis: ThesisDetail; revisions?: ThesisRevision[] }
-  | { kind: "conflict" }
+  | { kind: "conflict"; error: string }
   | { kind: "error" };
 
 export async function apiPatchStep(
@@ -57,8 +57,9 @@ export async function apiPatchStep(
     timeoutMs: 15_000,
   });
   if (!res.ok) {
+    if (res.status === 409) return { kind: "conflict", error: res.error };
     toast.error(res.error);
-    return res.status === 409 ? { kind: "conflict" } : { kind: "error" };
+    return { kind: "error" };
   }
   if (!options?.silent && okMessage) {
     toast.success(okMessage);
@@ -124,22 +125,25 @@ export async function apiRunCopilot(
   thesisId: string,
   action: CopilotKind,
   sourceText?: string,
+  signal?: AbortSignal,
 ): Promise<CopilotResult | null> {
   const trimmed = sourceText?.trim();
   const payload = trimmed ? { thesisId, action, sourceText: trimmed } : { thesisId, action };
   const res = await kanonFetch("/api/ai/copilot", CopilotApiResponseSchema, {
     method: "POST",
+    signal,
+    timeoutMs: 60000,
     body: payload,
     headers: buildByokHeaders(),
     fallbackError: "投研副驾驶运行失败",
   });
   if (!res.ok) {
-    toast.error(res.error);
+    if (!signal?.aborted) toast.error(res.error);
     return null;
   }
   const { data } = res;
   if (data.engine === "vercel-ai-sdk") {
-    toast.success("已完成 BYOK 模型结构化分析并保存");
+    toast.success("已保存模型分析结果");
   } else if (data.fallbackReason) {
     toast.warning(`已降级为本地一阶分析（${data.fallbackReason}）`);
   } else {
@@ -212,15 +216,18 @@ export async function apiListAgentRuns(thesisId: string): Promise<SavedAgentRun[
 export async function apiAskResearchIc(
   thesisId: string,
   question: string,
+  signal?: AbortSignal,
 ): Promise<AgentAskResponse | null> {
   const res = await kanonFetch("/api/ai/agent/ask", AgentAskResponseSchema, {
     method: "POST",
+    signal,
     body: { thesisId, question },
+    timeoutMs: 60000,
     headers: buildByokHeaders(),
     fallbackError: "投委会质询失败，请重试",
   });
   if (!res.ok) {
-    toast.error(res.error);
+    if (!signal?.aborted) toast.error(res.error);
     return null;
   }
   return res.data;

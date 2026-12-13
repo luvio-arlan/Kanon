@@ -6,7 +6,7 @@ import {
 } from "@kanon/core";
 import { createApiToken, listApiTokens, revokeApiToken } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
-import { formatZodError, jsonError, jsonOk, readJsonBody } from "../../_lib/http";
+import { jsonError, jsonOk, readValidatedBody } from "../../_lib/http";
 import { checkPersistentRateLimit, verifySameOrigin } from "../../_lib/request-guards";
 
 export const dynamic = "force-dynamic";
@@ -31,13 +31,13 @@ export async function POST(request: Request) {
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
 
-  const body = await readJsonBody(request, startedAt);
-  if (!body.ok) return body.response;
-
-  const parsed = CreateApiTokenRequestSchema.safeParse(body.data);
-  if (!parsed.success) {
-    return jsonError(formatZodError(parsed.error, "令牌参数不合法。"), 400, startedAt, "INVALID");
-  }
+  const parsed = await readValidatedBody(
+    request,
+    startedAt,
+    CreateApiTokenRequestSchema,
+    "令牌参数不合法。",
+  );
+  if (!parsed.ok) return parsed.response;
 
   return auth.withDb(async (tx) => {
     const existing = await listApiTokens(tx, auth.user.id);

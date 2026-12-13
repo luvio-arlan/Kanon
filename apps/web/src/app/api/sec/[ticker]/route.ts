@@ -13,7 +13,7 @@ import {
 } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
 import { withSystemDb } from "../../_lib/db-context";
-import { formatZodError, jsonError, jsonOk, readJsonBody } from "../../_lib/http";
+import { jsonError, jsonOk, readValidatedBody } from "../../_lib/http";
 import { generateRequestId, logStructuredApiEvent } from "../../_lib/logger";
 import {
   acquireSecGlobalSlot,
@@ -179,17 +179,13 @@ export async function PUT(request: Request, context: RouteContext) {
   if (rateErr) return rateErr;
   const parsedTicker = TickerSymbolSchema.safeParse((await context.params).ticker);
   if (!parsedTicker.success) return jsonError("无效的证券代码。", 400, startedAt, "INVALID_TICKER");
-  const body = await readJsonBody(request, startedAt);
-  if (!body.ok) return body.response;
-  const parsed = UpsertManualSecSnapshotSchema.safeParse(body.data);
-  if (!parsed.success) {
-    return jsonError(
-      formatZodError(parsed.error, "手动财报参数不合法。"),
-      400,
-      startedAt,
-      "INVALID",
-    );
-  }
+  const parsed = await readValidatedBody(
+    request,
+    startedAt,
+    UpsertManualSecSnapshotSchema,
+    "手动财报参数不合法。",
+  );
+  if (!parsed.ok) return parsed.response;
   const sortedAnnuals = normalizeManualAnnualsForStorage(parsed.data);
   const manualFacts = buildManualFacts(sortedAnnuals, parsed.data.reportingCurrency);
   const saved = await auth.withDb((tx) =>

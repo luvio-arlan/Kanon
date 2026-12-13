@@ -19,8 +19,7 @@ export async function apiUpdateProfile(
 ): Promise<{ ok: true; user: PublicUser } | { ok: false; error: string }> {
   const res = await kanonFetch("/api/auth/profile", UpdateProfileResponseSchema, {
     method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ displayName }),
+    body: { displayName },
   });
   return res.ok ? { ok: true, user: res.data.user } : res;
 }
@@ -32,8 +31,7 @@ export async function apiChangePassword(input: {
 }): Promise<{ ok: true; revokedOtherSessions: number } | { ok: false; error: string }> {
   const res = await kanonFetch("/api/auth/password", ChangePasswordResponseSchema, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
+    body: input,
   });
   return res.ok ? { ok: true, revokedOtherSessions: res.data.revokedOtherSessions } : res;
 }
@@ -68,12 +66,7 @@ export async function apiCreateApiToken(input: {
 }): Promise<{ ok: true; data: CreateApiTokenResponse } | { ok: false; error: string }> {
   return kanonFetch("/api/auth/tokens", CreateApiTokenResponseSchema, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      name: input.name,
-      scope: input.scope ?? "read",
-      expiresInDays: input.expiresInDays,
-    }),
+    body: { ...input, scope: input.scope ?? "read" },
   });
 }
 

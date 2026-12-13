@@ -1,6 +1,6 @@
 "use client";
 
-import type { AgentAskResponse } from "@kanon/core";
+import { type AgentAskResponse, ASK_QUESTION_MAX_LENGTH } from "@kanon/core";
 import { Button, Input } from "@kanon/ui";
 import { IconSend } from "@tabler/icons-react";
 import { type ReactNode, useState } from "react";
@@ -64,22 +64,36 @@ function AskAnswerBox({ answer }: { answer: AgentAskResponse }) {
   const report = answer.groundingReport;
   const firstIssue = report?.results.find((r) => r.status === "unverified")?.issues[0];
   return (
-    <div className="space-y-2 border-t border-hairline pt-3">
+    <div role="status" className="space-y-2 border-t border-hairline pt-3 [overflow-wrap:anywhere]">
+      {answer.fallbackReason ? (
+        <p className="text-xs text-status-warn">{answer.fallbackReason}</p>
+      ) : null}
       <p className="whitespace-pre-line text-sm leading-[1.7] text-ink-primary">
         {markUnverifiedSentences(answer)}
       </p>
       {report && report.unverifiedClaims > 0 ? (
-        <p className="truncate text-xs text-status-warn" title={firstIssue}>
+        <p className="text-xs text-status-warn" title={firstIssue}>
           含 {report.unverifiedClaims} 句未通过原文数值核验{firstIssue ? `：${firstIssue}` : ""}
         </p>
       ) : null}
       {answer.citations.length > 0 ? (
         <div className="flex flex-wrap gap-1.5 font-mono text-xs text-ink-muted">
-          {answer.citations.map((c) => (
-            <span key={c} className="rounded-badge border border-hairline px-2 py-0.5">
-              {c}
-            </span>
-          ))}
+          {answer.citations.map((c) => {
+            const excerpt = answer.evidence?.find((e) => e.citation === c);
+            return excerpt ? (
+              <details
+                key={c}
+                className="min-w-0 rounded-badge border border-hairline px-2 py-1 open:w-full"
+              >
+                <summary className="cursor-pointer text-ink-secondary">{c}</summary>
+                <p className="py-2 font-sans text-sm leading-relaxed text-ink-primary">
+                  {excerpt.text}
+                </p>
+              </details>
+            ) : (
+              <span key={c}>{c}</span>
+            );
+          })}
         </div>
       ) : null}
     </div>
@@ -106,6 +120,9 @@ function AskForm({
       }}
     >
       <Input
+        aria-label="投委会质询问题"
+        maxLength={ASK_QUESTION_MAX_LENGTH}
+        disabled={asking}
         value={question}
         onChange={(e) => onChange(e.target.value)}
         placeholder="输入压力测试或 SEC 原文核验问题…"
@@ -116,7 +133,7 @@ function AskForm({
         variant="titanium"
         size="sm"
         loading={asking}
-        disabled={question.trim().length < 4}
+        disabled={asking || question.trim().length < 4}
         className="shrink-0"
       >
         {!asking ? <IconSend size={13} stroke={1.5} /> : null}

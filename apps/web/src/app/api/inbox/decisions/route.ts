@@ -1,7 +1,7 @@
 import { DisciplineDecisionRequestSchema } from "@kanon/core";
 import { recordDisciplineDecision } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
-import { formatZodError, jsonError, jsonOk, readJsonBody } from "../../_lib/http";
+import { jsonError, jsonOk, readValidatedBody } from "../../_lib/http";
 import { verifySameOrigin } from "../../_lib/request-guards";
 
 export const dynamic = "force-dynamic";
@@ -18,12 +18,13 @@ export async function POST(request: Request) {
   if (csrfErr) return csrfErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
-  const body = await readJsonBody(request, startedAt);
-  if (!body.ok) return body.response;
-  const parsed = DisciplineDecisionRequestSchema.safeParse(body.data);
-  if (!parsed.success) {
-    return jsonError(formatZodError(parsed.error, "决策参数无效。"), 400, startedAt, "INVALID");
-  }
+  const parsed = await readValidatedBody(
+    request,
+    startedAt,
+    DisciplineDecisionRequestSchema,
+    "决策参数无效。",
+  );
+  if (!parsed.ok) return parsed.response;
   const result = await auth.withDb((tx) => recordDisciplineDecision(tx, auth.user.id, parsed.data));
   if (!result.ok) {
     const f = FAILURES[result.code];

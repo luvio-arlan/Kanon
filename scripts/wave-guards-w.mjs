@@ -109,7 +109,7 @@ function isEmptyUsageExpr(expr) {
 }
 
 function hasUsage(node) {
-  const arg = node.arguments[0];
+  const arg = node.arguments.find((a) => ts.isObjectLiteralExpression(a));
   return (
     arg &&
     ts.isObjectLiteralExpression(arg) &&
@@ -153,10 +153,10 @@ export function checkG45(runner, live, route, errors) {
   if (!mode || !included || !consumer)
     errors.push("G45: run-evals must launch a live-mode askResearchIc evaluation.");
   const api = parse(route);
-  const names = collectAliasSet(api, "buildAiUsageEntry");
+  const names = collectAliasSet(api, "meterAiUsage");
   const call = (n) => ts.isCallExpression(n) && names.has(calledTargetName(n.expression));
   if (!contains(api, call) || contains(api, (n) => call(n) && !hasUsage(n)))
-    errors.push("G45: agent route must explicitly pass usage to buildAiUsageEntry.");
+    errors.push("G45: agent route must explicitly pass usage to meterAiUsage.");
 }
 
 export function checkLiveEvalAndUsage(errors) {

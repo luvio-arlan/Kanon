@@ -12,10 +12,11 @@ import type {
   ThesisRevision,
   ThesisSummary,
 } from "@kanon/core";
-import { Button, cn, KANON_STEP_VARIANTS, WorkbenchShell } from "@kanon/ui";
+import { Button, cn, KANON_STEP_VARIANTS, useFirstPaintInitial, WorkbenchShell } from "@kanon/ui";
 import { IconFocus2 } from "@tabler/icons-react";
 import { motion } from "framer-motion";
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { DraftOwner } from "@/shared/hooks/use-thesis-step-draft";
 import { useCanvasChromeState } from "../hooks/use-canvas-chrome";
 import { useResearchAgent } from "../hooks/use-research-agent";
 import { type InitialCopilotState, useResearchCanvas } from "../hooks/use-research-canvas";
@@ -34,7 +35,7 @@ export interface ResearchCanvasAccess {
 }
 
 export interface ResearchCanvasShellProps {
-  currentUser?: PublicUser;
+  currentUser: PublicUser;
   initialThesis: ThesisDetail;
   access?: ResearchCanvasAccess;
   initialStep?: StepId;
@@ -67,7 +68,11 @@ function useCanvasBindings(props: ResearchCanvasShellProps) {
     props.initialRevisions,
     props.initialReviews,
     props.initialResearchNotes ?? [],
-    { canWrite, initialRestatements: props.initialRestatements },
+    {
+      canWrite,
+      initialRestatements: props.initialRestatements,
+      hasPendingDraft: ui.hasPendingDraft,
+    },
   );
   const agent = useResearchAgent(ctrl.thesis.id, props.initialAgentRun);
   const live = useThesisLiveQuote(ctrl.thesis.ticker);
@@ -119,6 +124,7 @@ function CanvasStageSection(p: {
   b: ReturnType<typeof useCanvasBindings>;
 }) {
   const { ui, ctrl, live, promotedRule, setPromotedRule, promoteRule } = p.b;
+  const stepInitial = useFirstPaintInitial(ui.nav.step);
   return (
     <div
       className={cn(
@@ -128,31 +134,33 @@ function CanvasStageSection(p: {
     >
       <StageTopBanner b={p.b} />
       <section className="min-h-[540px] min-w-0">
-        <motion.div
-          key={ui.nav.step}
-          custom={ui.nav.dir}
-          variants={KANON_STEP_VARIANTS}
-          initial="enter"
-          animate="center"
-        >
-          <CanvasStepRenderer
-            step={ui.nav.step}
-            ctrl={ctrl}
-            livePrice={live.quote?.effectivePrice}
-            allTheses={p.props.allTheses}
-            inboundCrossChecks={p.props.inboundCrossChecks}
-            glossary={p.props.glossary}
-            restatements={ctrl.restatements}
-            promotedRule={promotedRule}
-            onSyncChange={ctrl.canWrite ? ui.setSyncState : () => undefined}
-            onClearPromoted={() => setPromotedRule(null)}
-            onPromoteRule={promoteRule}
-            onSelectStep={ui.jumpToStep}
-          />
-        </motion.div>
-        <div className="no-print">
-          <StepFooterNav activeStep={ui.nav.step} onSelectStep={ui.jumpToStep} />
-        </div>
+        <Suspense fallback={<div className="kanon-shimmer h-64 rounded-panel" aria-busy="true" />}>
+          <motion.div
+            key={ui.nav.step}
+            custom={ui.nav.dir}
+            variants={KANON_STEP_VARIANTS}
+            initial={stepInitial}
+            animate="center"
+          >
+            <CanvasStepRenderer
+              step={ui.nav.step}
+              ctrl={ctrl}
+              livePrice={live.quote?.effectivePrice}
+              allTheses={p.props.allTheses}
+              inboundCrossChecks={p.props.inboundCrossChecks}
+              glossary={p.props.glossary}
+              restatements={ctrl.restatements}
+              promotedRule={promotedRule}
+              onSyncChange={ctrl.canWrite ? ui.setSyncState : () => undefined}
+              onClearPromoted={() => setPromotedRule(null)}
+              onPromoteRule={promoteRule}
+              onSelectStep={ui.jumpToStep}
+            />
+          </motion.div>
+          <div className="no-print">
+            <StepFooterNav activeStep={ui.nav.step} onSelectStep={ui.jumpToStep} />
+          </div>
+        </Suspense>
       </section>
     </div>
   );
@@ -193,7 +201,9 @@ export function ResearchCanvasShell(props: ResearchCanvasShellProps) {
           />
         )}
       >
-        <CanvasStageSection props={props} b={b} />
+        <DraftOwner key={props.currentUser.id} value={ctrl.canWrite ? props.currentUser.id : null}>
+          <CanvasStageSection props={props} b={b} />
+        </DraftOwner>
       </WorkbenchShell>
       <CanvasOverlaysBridge
         ctrl={ctrl}

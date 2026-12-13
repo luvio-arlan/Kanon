@@ -12,10 +12,19 @@ const CN_QUARTER: Record<string, "Q1" | "Q2" | "Q3" | "Q4"> = {
   二: "Q2",
   三: "Q3",
   四: "Q4",
+  first: "Q1",
+  second: "Q2",
+  third: "Q3",
+  fourth: "Q4",
 };
 
+const TRAILING_PERIOD_RE =
+  /^\D{0,4}\d[\d.,]*[^\d,，;；。]{0,24}?\b(?:in|for|during)\s+([^,，;；。]{0,48})/i;
+
 function parseYearFromSlice(slice: string): number | null {
-  const fyMatch = /\bFY\s*(\d{2,4})\b|(\d{4})\s*财年/i.exec(slice);
+  const fyMatch = [
+    ...slice.matchAll(/\b(?:FY|fiscal(?:\s+year)?)\s*(\d{2,4})\b|(\d{4})\s*财年/gi),
+  ].at(-1);
   const rawYr = fyMatch?.[1] ?? fyMatch?.[2];
   if (!rawYr) return null;
   const yr = Number(rawYr);
@@ -23,14 +32,33 @@ function parseYearFromSlice(slice: string): number | null {
 }
 
 function parseQuarterFromSlice(slice: string, fy: number | null): PeriodTag["fp"] {
-  const qMatch = /\b(Q[1-4])\b|第([1-4一二三四])季度/i.exec(slice);
+  const qMatch = [
+    ...slice.matchAll(
+      /\b(Q[1-4])\b|第([1-4一二三四])季度|\b(first|second|third|fourth)\s+quarter\b/gi,
+    ),
+  ].at(-1);
   if (qMatch?.[1]) return qMatch[1].toUpperCase() as "Q1" | "Q2" | "Q3" | "Q4";
-  if (qMatch?.[2]) return CN_QUARTER[qMatch[2]] ?? null;
+  const word = qMatch?.[2] ?? qMatch?.[3]?.toLowerCase();
+  if (word) return CN_QUARTER[word] ?? null;
   return fy !== null ? "FY" : null;
 }
 
 export function parseNearbyPeriod(text: string, index: number): PeriodTag | null {
-  const slice = text.slice(Math.max(0, index - 40), Math.min(text.length, index + 40));
+  const boundary = /[。！？；;\n]|\.\s+/;
+  const before =
+    text
+      .slice(Math.max(0, index - 80), index)
+      .split(boundary)
+      .at(-1) ?? "";
+  const after = text.slice(index, index + 80).split(boundary)[0] ?? "";
+  const trailing =
+    TRAILING_PERIOD_RE.exec(after)?.[1]?.split(/\b(?:to|from|and|versus|vs|compared)\b/i)[0] ?? "";
+  const slice =
+    parseYearFromSlice(trailing) !== null
+      ? trailing
+      : parseYearFromSlice(before) === null
+        ? before + (after.split(/[,，](?!\d{3}\b)/)[0] ?? "")
+        : before;
   const fy = parseYearFromSlice(slice);
   const fp = parseQuarterFromSlice(slice, fy);
   return fy === null && fp === null ? null : { fy, fp };
@@ -40,22 +68,10 @@ export function periodsCompatible(
   claimPeriod: PeriodTag | null,
   evidencePeriod: PeriodTag | null,
 ): boolean {
-  if (!claimPeriod || !evidencePeriod) return true;
-  if (
-    claimPeriod.fy !== null &&
-    evidencePeriod.fy !== null &&
-    claimPeriod.fy !== evidencePeriod.fy
-  ) {
-    return false;
-  }
-  if (
-    claimPeriod.fp !== null &&
-    evidencePeriod.fp !== null &&
-    claimPeriod.fp !== "FY" &&
-    evidencePeriod.fp !== "FY" &&
-    claimPeriod.fp !== evidencePeriod.fp
-  ) {
-    return false;
-  }
-  return true;
+  if (!claimPeriod) return true;
+  if (!evidencePeriod) return false;
+  return (
+    (claimPeriod.fy === null || claimPeriod.fy === evidencePeriod.fy) &&
+    (claimPeriod.fp === null || claimPeriod.fp === evidencePeriod.fp)
+  );
 }

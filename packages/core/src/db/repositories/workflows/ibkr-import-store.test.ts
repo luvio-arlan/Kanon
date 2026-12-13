@@ -10,6 +10,7 @@ import {
   createPortfolioAccount,
   listPortfolioTransactions,
   recordPortfolioTransaction,
+  reversePortfolioTransaction,
 } from "./portfolio-ledger-store";
 
 it("previews without mutation, deduplicates, and rolls back invalid batch reversals", async () => {
@@ -89,6 +90,29 @@ it("reverses a funded batch as one unit and rejects a second reversal", async ()
       cashBalance: 80,
       reconciliation: { reconciled: true },
     });
+  } finally {
+    await close();
+  }
+});
+
+it("releases a single reversed import reference for a corrected report", async () => {
+  const { db, close } = await createMemoryKanonDb();
+  try {
+    const { id: accountId } = await createPortfolioAccount(db, { userId, name: "Flex" });
+    const params = {
+      userId,
+      accountId,
+      payload:
+        "Type,Amount,TradeDate,Currency,TransactionID\nDeposits/Withdrawals,100,20250102,USD,123",
+      noLeverageConfirmed: true,
+      requireReconciled: true,
+      expectedEndingCash: 100,
+    };
+    await commitIbkrFlexImport(db, params);
+    const [row] = await listPortfolioTransactions(db, accountId);
+    if (!row) throw new Error("Missing import");
+    await reversePortfolioTransaction(db, { userId, accountId, transactionId: row.id });
+    expect(await commitIbkrFlexImport(db, params)).toMatchObject({ inserted: 1, cashBalance: 100 });
   } finally {
     await close();
   }

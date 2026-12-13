@@ -1,4 +1,5 @@
 import type { ThesisDetail, ThesisRevision, UpdateThesisStepInput } from "@kanon/core";
+import { toast } from "sonner";
 import { apiGetThesis, apiPatchStep, type ThesisMutationResult } from "./canvas-api";
 
 export interface SerializedPatchDeps {
@@ -11,12 +12,25 @@ export interface SerializedPatchDeps {
   setRevisions: React.Dispatch<React.SetStateAction<ThesisRevision[]>>;
 }
 
-async function syncLatestOnConflict(deps: SerializedPatchDeps) {
+async function offerConflictRetry(deps: SerializedPatchDeps, error: string, href: string) {
+  const previous = deps.latestUpdatedAtRef.current;
   const fresh = await apiGetThesis(deps.thesisId);
-  if (!fresh) return;
-  deps.latestUpdatedAtRef.current = fresh.thesis.updatedAt;
-  deps.setThesis(fresh.thesis);
-  if (fresh.revisions) deps.setRevisions(fresh.revisions);
+  if (!fresh || fresh.thesis.updatedAt === previous || location.href !== href) {
+    toast.error(error);
+    return;
+  }
+  toast.warning("远端已有更新，是否用本地草稿覆盖当前步骤？", {
+    id: `thesis-conflict:${deps.thesisId}`,
+    action: {
+      label: "用本地覆盖",
+      onClick: () => {
+        if (deps.latestUpdatedAtRef.current !== previous || location.href !== href) return;
+        deps.latestUpdatedAtRef.current = fresh.thesis.updatedAt;
+        deps.setThesis(fresh.thesis);
+        if (fresh.revisions) deps.setRevisions(fresh.revisions);
+      },
+    },
+  });
 }
 
 export function createSerializedPatchStep(deps: SerializedPatchDeps) {
@@ -25,6 +39,7 @@ export function createSerializedPatchStep(deps: SerializedPatchDeps) {
     okMessage?: string,
     options?: { silent?: boolean },
   ): Promise<boolean> => {
+    const href = location.href;
     const run = () =>
       apiPatchStep(deps.thesisId, payload, okMessage, {
         ...options,
@@ -32,7 +47,7 @@ export function createSerializedPatchStep(deps: SerializedPatchDeps) {
       });
     const out = options?.silent ? await run() : await deps.withFlag("saving", run);
     if (out.kind === "conflict") {
-      await syncLatestOnConflict(deps);
+      await offerConflictRetry(deps, out.error, href);
       return false;
     }
     if (out.kind !== "ok") return false;

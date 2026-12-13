@@ -48,17 +48,19 @@ async function submitRun(state: StrategyLabState, setState: SetLab): Promise<voi
 }
 
 async function openSavedRun(id: string, setState: SetLab): Promise<void> {
+  setState((s) => ({ ...s, pending: true, error: null }));
   const res = await getBacktestRun(id);
   setState((s) =>
     res.ok
       ? {
           ...s,
+          pending: false,
           run: res.data,
           config: res.data.config,
           experimentId: res.data.experimentId,
           error: null,
         }
-      : { ...s, error: res.error },
+      : { ...s, pending: false, error: res.error },
   );
 }
 
@@ -90,7 +92,10 @@ export function useStrategyLab(initial: { runs: BacktestRunSummary[]; ticker: st
     setState((s) => ({ ...s, config: { ...s.config, strategy: defaultStrategy(kind) } }));
   }, []);
 
-  const newExperiment = useCallback(() => setState((s) => ({ ...s, experimentId: null })), []);
+  const newExperiment = useCallback(
+    () => setState((s) => ({ ...s, experimentId: null, run: null, error: null })),
+    [],
+  );
   const submit = useCallback(() => submitRun(state, setState), [state]);
   const openRun = useCallback((id: string) => openSavedRun(id, setState), []);
 

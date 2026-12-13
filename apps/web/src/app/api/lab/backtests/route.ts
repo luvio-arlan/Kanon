@@ -6,7 +6,7 @@ import {
   newExperimentId,
 } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
-import { formatZodError, jsonError, jsonOk, readJsonBody } from "../../_lib/http";
+import { jsonError, jsonOk, readValidatedBody } from "../../_lib/http";
 import { checkPrincipalRateLimit, verifySameOrigin } from "../../_lib/request-guards";
 import { loadLabMarket } from "./lab-market";
 
@@ -36,12 +36,13 @@ export async function POST(request: Request) {
   if (!auth.ok) return auth.response;
   const rateErr = await checkPrincipalRateLimit(auth.user.id, LAB_RATE_POLICY, startedAt);
   if (rateErr) return rateErr;
-  const body = await readJsonBody(request, startedAt);
-  if (!body.ok) return body.response;
-  const parsed = BacktestRunRequestSchema.safeParse(body.data);
-  if (!parsed.success) {
-    return jsonError(formatZodError(parsed.error, "回测配置无效。"), 400, startedAt, "INVALID");
-  }
+  const parsed = await readValidatedBody(
+    request,
+    startedAt,
+    BacktestRunRequestSchema,
+    "回测配置无效。",
+  );
+  if (!parsed.ok) return parsed.response;
   const { config } = parsed.data;
   const experimentId = parsed.data.experimentId ?? newExperimentId();
   const needsFundamentals = strategyNeedsFundamentals(config.strategy);

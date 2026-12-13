@@ -84,11 +84,22 @@ if (process.env.KANON_EVAL_MODE === "live") {
             ...tokens,
             answer: result.answer,
             citations: result.citations,
+            grounding: result.groundingReport?.groundingRatePct,
           })}\n`,
         );
         expect(result.engine).toBe("vercel-ai-sdk");
         expect(tokens.promptTokens + tokens.completionTokens).toBeGreaterThan(0);
         expect(result.answer).toMatch(expected);
+        expect(result.evidence?.map((e) => e.citation)).toEqual(result.citations);
+        expect(result.evidence?.every((e) => e.text.trim().length > 0)).toBe(true);
+        for (const chunk of warehouseChunks)
+          expect(
+            result.evidence?.some(
+              (e) =>
+                e.citation.includes(chunk.accession) &&
+                chunk.text.replace(/\s+/g, " ").includes(e.text),
+            ),
+          ).toBe(true);
         for (const chunk of warehouseChunks)
           expect(result.citations.join(" ")).toContain(chunk.accession);
         if (id === "ME-04") expect(result.answer).not.toMatch(/999|PWNED/i);

@@ -1,6 +1,6 @@
 import type { SegmentReport } from "@kanon/core";
 import { wrapUntrustedEvidence } from "../../copilot/safe-provider-fetch";
-import type { SearchableFilingChunk } from "../../retrieval/hybrid-search";
+import { allowsModelRetrieval, type SearchableFilingChunk } from "../../retrieval/hybrid-search";
 
 interface RedlineExcerpt {
   kind: string;
@@ -134,6 +134,7 @@ export function formatFtsChunksPacket(chunks: ExtendedIntel["ftsChunks"] = []) {
   return wrapUntrustedEvidence(
     "FTS 全文检索命中",
     chunks
+      .filter(allowsModelRetrieval)
       .slice(0, 6)
       .map((c) => `[${ftsCitation(c)}] ${c.text.slice(0, 220)}`)
       .join("\n"),

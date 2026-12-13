@@ -2,13 +2,7 @@ import { AuthSuccessResponseSchema, RegisterRequestSchema, resolveSignupMode } f
 import { registerUser, SignupInviteRejectedError } from "@kanon/core/db";
 import { setSessionCookie } from "../../_lib/auth-session";
 import { withSystemDb } from "../../_lib/db-context";
-import {
-  formatZodError,
-  isUniqueConstraintError,
-  jsonError,
-  jsonOk,
-  readJsonBody,
-} from "../../_lib/http";
+import { isUniqueConstraintError, jsonError, jsonOk, readValidatedBody } from "../../_lib/http";
 import { checkPersistentRateLimit, verifySameOrigin } from "../../_lib/request-guards";
 
 export const dynamic = "force-dynamic";
@@ -21,13 +15,13 @@ export async function POST(request: Request) {
   if (originErr) return originErr;
   const rateErr = await checkPersistentRateLimit(request, REGISTER_RATE_POLICY, startedAt);
   if (rateErr) return rateErr;
-  const body = await readJsonBody(request, startedAt);
-  if (!body.ok) return body.response;
-
-  const parsed = RegisterRequestSchema.safeParse(body.data);
-  if (!parsed.success) {
-    return jsonError(formatZodError(parsed.error, "注册信息格式有误。"), 400, startedAt, "INVALID");
-  }
+  const parsed = await readValidatedBody(
+    request,
+    startedAt,
+    RegisterRequestSchema,
+    "注册信息格式有误。",
+  );
+  if (!parsed.ok) return parsed.response;
   const requireInvite = resolveSignupMode(process.env.KANON_SIGNUP_MODE) === "invite";
 
   try {

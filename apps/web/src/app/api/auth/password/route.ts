@@ -5,7 +5,7 @@ import {
   requireWorkspaceContext,
   setSessionCookie,
 } from "../../_lib/auth-session";
-import { formatZodError, jsonError, jsonOk, readJsonBody } from "../../_lib/http";
+import { jsonError, jsonOk, readValidatedBody } from "../../_lib/http";
 import { checkPersistentRateLimit, verifySameOrigin } from "../../_lib/request-guards";
 
 export const dynamic = "force-dynamic";
@@ -21,13 +21,13 @@ export async function POST(request: Request) {
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
 
-  const body = await readJsonBody(request, startedAt);
-  if (!body.ok) return body.response;
-
-  const parsed = ChangePasswordRequestSchema.safeParse(body.data);
-  if (!parsed.success) {
-    return jsonError(formatZodError(parsed.error, "密码输入不合规。"), 400, startedAt, "INVALID");
-  }
+  const parsed = await readValidatedBody(
+    request,
+    startedAt,
+    ChangePasswordRequestSchema,
+    "密码输入不合规。",
+  );
+  if (!parsed.ok) return parsed.response;
 
   const currentRawToken = await getRawSessionToken();
   const res = await auth.withDb((tx) =>

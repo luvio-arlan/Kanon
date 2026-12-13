@@ -212,7 +212,7 @@ export async function listPortfolioPositions(
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([ticker, g]) => ({
       ticker,
-      shares: roundTo(g.shares, 4),
+      shares: g.shares,
       avgCostBasis: g.shares > 0 ? roundTo(g.totalCost / g.shares, 4) : 0,
       totalCost: roundTo(g.totalCost, 2),
     }));

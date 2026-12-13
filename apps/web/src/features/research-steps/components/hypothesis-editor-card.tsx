@@ -150,7 +150,7 @@ function HypothesisHeaderRow(p: {
           className="text-[15px] font-semibold tracking-[-0.01em]"
         />
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">
         <ReorderActions index={p.index} total={p.total} onMove={p.onMove} onRemove={p.onRemove} />
         <StatusButtonGroup
           status={p.item.status}

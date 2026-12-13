@@ -11,7 +11,7 @@ import {
 } from "@kanon/core/db";
 import { setSessionCookie } from "../../_lib/auth-session";
 import { withSystemDb } from "../../_lib/db-context";
-import { formatZodError, jsonError, jsonOk, readJsonBody } from "../../_lib/http";
+import { jsonError, jsonOk, readValidatedBody } from "../../_lib/http";
 import { checkPersistentRateLimit, verifySameOrigin } from "../../_lib/request-guards";
 
 export const dynamic = "force-dynamic";
@@ -100,18 +100,13 @@ export async function POST(request: Request) {
   if (originErr) return originErr;
   const rateErr = await checkPersistentRateLimit(request, LOGIN_RATE_POLICY, startedAt);
   if (rateErr) return rateErr;
-  const body = await readJsonBody(request, startedAt);
-  if (!body.ok) return body.response;
-
-  const parsed = LoginRequestSchema.safeParse(body.data);
-  if (!parsed.success) {
-    return jsonError(
-      formatZodError(parsed.error, "请输入有效的 +86 手机号与密码。"),
-      400,
-      startedAt,
-      "INVALID",
-    );
-  }
+  const parsed = await readValidatedBody(
+    request,
+    startedAt,
+    LoginRequestSchema,
+    "请输入有效的 +86 手机号与密码。",
+  );
+  if (!parsed.ok) return parsed.response;
   const acctRateErr = await checkPersistentRateLimit(
     request,
     LOGIN_ACCOUNT_RATE_POLICY,

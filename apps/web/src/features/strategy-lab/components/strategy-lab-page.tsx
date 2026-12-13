@@ -3,12 +3,17 @@
 import type { BacktestRunSummary } from "@kanon/core";
 import { Button, Card } from "@kanon/ui";
 import { IconArrowLeft } from "@tabler/icons-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { STRATEGY_TABS } from "../lib/lab-defaults";
 import { useStrategyLab } from "../lib/use-strategy-lab";
 import { HonestyPanel } from "./honesty-panel";
 import { LabConfigPanel } from "./lab-config-panel";
-import { LabResults } from "./lab-results";
+
+const LabResults = dynamic(() => import("./lab-results").then((m) => m.LabResults), {
+  ssr: false,
+  loading: () => <div aria-busy="true" className="kanon-shimmer h-64 rounded-panel" />,
+});
 
 const KIND_LABEL = new Map<string, string>(STRATEGY_TABS.map((t) => [t.id, t.label]));
 
@@ -69,19 +74,24 @@ export function StrategyLabPage(p: { initialRuns: BacktestRunSummary[]; initialT
   const { state } = lab;
   return (
     <div className="min-h-dvh bg-canvas text-ink-primary">
-      <LabHeader experimentId={state.experimentId} onNewExperiment={lab.newExperiment} />
+      <LabHeader
+        experimentId={state.pending ? null : state.experimentId}
+        onNewExperiment={lab.newExperiment}
+      />
       <main className="mx-auto grid w-full max-w-[1440px] gap-5 px-6 py-6 lg:grid-cols-[340px_minmax(0,1fr)]">
-        <aside className="space-y-4">
-          <LabConfigPanel
-            config={state.config}
-            pending={state.pending}
-            error={state.error}
-            onConfig={lab.patchConfig}
-            onStrategy={lab.patchStrategy}
-            onKind={lab.selectKind}
-            onRun={lab.submit}
-          />
-          <RunHistory runs={state.runs} activeId={state.run?.id ?? null} onOpen={lab.openRun} />
+        <aside className="min-w-0">
+          <fieldset disabled={state.pending} className="min-w-0 space-y-4">
+            <LabConfigPanel
+              config={state.config}
+              pending={state.pending}
+              error={state.error}
+              onConfig={lab.patchConfig}
+              onStrategy={lab.patchStrategy}
+              onKind={lab.selectKind}
+              onRun={lab.submit}
+            />
+            <RunHistory runs={state.runs} activeId={state.run?.id ?? null} onOpen={lab.openRun} />
+          </fieldset>
         </aside>
         <section className="min-w-0 space-y-5" aria-live="polite">
           {state.run ? (

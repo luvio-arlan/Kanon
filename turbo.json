@@ -13,6 +13,7 @@
       "outputs": []
     },
     "@kanon/web#build": {
+      "env": ["KANON_SIGNUP_MODE"],
       "dependsOn": ["^build"],
       "outputs": [".next/**", "!.next/cache/**"]
     },

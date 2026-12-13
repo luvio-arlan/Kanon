@@ -10,6 +10,7 @@ import {
   checkGardenAstRules,
   checkMarketingOpticalGuards,
   checkUniversalDirDensity,
+  IGNORED_DIRS,
 } from "./garden-guards.mjs";
 import { checkWaveGuards } from "./wave-guards.mjs";
 import { checkWaveGuardsLab } from "./wave-guards-lab.mjs";
@@ -26,7 +27,6 @@ import { checkWaveGuardsW3 } from "./wave-guards-w3.mjs";
 
 const ROOT = process.cwd();
 const SCAN_DIRS = ["apps", "packages"];
-const IGNORED_DIRS = new Set(["node_modules", ".next", ".turbo", "dist", "coverage"]);
 const MAX_FILE_LINES = 250;
 const MAX_FN_LINES = 50;
 const MAX_NESTING = 3;

@@ -5,6 +5,8 @@ import { readDemoAccount } from "../support/fixtures";
 declare global {
   interface Window {
     kanonLcp?: number;
+    kanonLcpNode?: string;
+    kanonCls?: number;
   }
 }
 
@@ -45,38 +47,84 @@ function trackTraffic(cdp: CDPSession): Traffic {
   return traffic;
 }
 
+function observeVitals() {
+  new PerformanceObserver((list) => {
+    for (const entry of list.getEntries() as LargestContentfulPaint[]) {
+      window.kanonLcp = entry.startTime;
+      const el = entry.element;
+      window.kanonLcpNode = el ? `${el.tagName.toLowerCase()} ${el.textContent?.slice(0, 40)}` : "";
+    }
+  }).observe({ type: "largest-contentful-paint", buffered: true });
+  new PerformanceObserver((list) => {
+    for (const entry of list.getEntries() as (PerformanceEntry & { value: number })[]) {
+      window.kanonCls = (window.kanonCls ?? 0) + entry.value;
+    }
+  }).observe({ type: "layout-shift", buffered: true });
+}
+
+function readVitals() {
+  const apiMs = performance
+    .getEntriesByType("resource")
+    .filter((r) => new URL(r.name).pathname.startsWith("/api/"))
+    .reduce((sum, r) => sum + r.duration, 0);
+  const nav = performance.getEntriesByType("navigation")[0];
+  const navTiming = nav instanceof PerformanceNavigationTiming ? nav : null;
+  return {
+    apiMs,
+    ttfb: navTiming ? navTiming.responseStart - navTiming.requestStart : 0,
+    fcp: performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? 0,
+    lcp: window.kanonLcp ?? 0,
+    lcpNode: window.kanonLcpNode ?? "",
+    cls: Math.round((window.kanonCls ?? 0) * 1000) / 1000,
+    load: navTiming?.loadEventEnd ?? 0,
+    domNodes: document.getElementsByTagName("*").length,
+  };
+}
+
 async function measure(context: BrowserContext, url: string) {
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
   await prepareSession(cdp);
   const traffic = trackTraffic(cdp);
-  await page.addInitScript(() => {
-    new PerformanceObserver((list) => {
-      for (const entry of list.getEntries()) window.kanonLcp = entry.startTime;
-    }).observe({ type: "largest-contentful-paint", buffered: true });
+  const errors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(msg.text().slice(0, 120));
   });
+  await page.addInitScript(observeVitals);
   await page.goto(url, { waitUntil: "load" });
-  const timing = await page.evaluate(() => {
-    const nav = performance.getEntriesByType("navigation")[0];
-    const navTiming = nav instanceof PerformanceNavigationTiming ? nav : null;
-    return {
-      ttfb: navTiming ? navTiming.responseStart - navTiming.requestStart : 0,
-      fcp: performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? 0,
-      lcp: window.kanonLcp ?? 0,
-      load: navTiming?.loadEventEnd ?? 0,
-      domNodes: document.getElementsByTagName("*").length,
-    };
-  });
+  await page.waitForFunction(() => window.kanonLcp && document.fonts.status === "loaded");
+  const required = url.includes("step=3")
+    ? "/intake"
+    : url.includes("?step=") || url === "/"
+      ? "/api/market/quotes"
+      : "";
+  if (required)
+    await page.waitForFunction(
+      (path) =>
+        performance
+          .getEntriesByType("resource")
+          .some((r) => new URL(r.name).pathname.endsWith(path)),
+      required,
+    );
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+  const timing = await page.evaluate(readVitals);
+  expect(new URL(page.url()).pathname).toBe(new URL(url, "http://localhost").pathname);
+  expect(errors, url).toEqual([]);
   await page.close();
-  return { ...timing, ...traffic };
+  return { ...timing, ...traffic, errors };
 }
 
-function median(runs: Record<string, number | string[]>[]) {
-  const out: Record<string, number | string[]> = { ...runs[0] };
+function median(runs: Record<string, number | string | string[]>[]) {
+  const out: Record<string, number | string | string[]> = { ...runs[0] };
   for (const [key, first] of Object.entries(runs[0] ?? {})) {
     if (typeof first !== "number") continue;
     const sorted = runs.map((r) => Number(r[key])).sort((a, b) => a - b);
-    out[key] = Math.round((sorted[Math.floor(sorted.length / 2)] ?? 0) * 10) / 10;
+    out[key] = Math.round((sorted[Math.floor(sorted.length / 2)] ?? 0) * 1000) / 1000;
   }
   return out;
 }
@@ -108,7 +156,7 @@ test("perf baseline", async ({ browser, baseURL }) => {
   results["/login"] = await sample(await browser.newContext({ baseURL }), "/login");
   const context = await browser.newContext({ baseURL });
   const thesis = await loginAndFindThesis(context);
-  const urls = ["/", "?step=1", "?step=3", "?step=4", "/present", "/lab"];
+  const urls = ["/", "?step=1", "?step=2", "?step=3", "?step=4", "?step=5", "/present", "/lab"];
   for (const suffix of urls) {
     const url = suffix.startsWith("/") && suffix !== "/present" ? suffix : `${thesis}${suffix}`;
     results[url.replace(thesis, "/thesis/[id]")] = await sample(context, url);

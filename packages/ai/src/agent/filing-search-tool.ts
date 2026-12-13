@@ -27,7 +27,7 @@ function tokenizeText(raw: string): string[] {
   return tokens;
 }
 
-export function expandBilingualFinanceQuery(raw: string): string[] {
+function expandBilingualFinanceQuery(raw: string): string[] {
   const base = tokenizeText(raw);
   const expanded = new Set(base);
   const lex = expandLexiconTerms(raw);
@@ -54,16 +54,22 @@ function appendFilingChunks(
       });
     });
   }
-  for (const added of doc.diff?.addedSnippets ?? []) {
-    chunks.push({ text: added, citation: `${doc.form} (${doc.filingDate}) · 跨期新增措辞` });
+  for (const [i, added] of (doc.diff?.addedSnippets ?? []).entries()) {
+    chunks.push({
+      text: added,
+      citation: `${doc.form} (${doc.filingDate}) · 跨期新增措辞 · ¶${i + 1}`,
+    });
   }
 }
 
 function appendNoteChunks(note: ResearchNote, chunks: Array<{ text: string; citation: string }>) {
-  if (note.content.includes(INTAKE_LOCAL_ONLY_MARKER)) return;
+  if (JSON.stringify(note).includes(INTAKE_LOCAL_ONLY_MARKER)) return;
   const label = `${note.periodLabel} · ${note.title}`;
-  for (const line of note.content.split(/\n+/).map((l) => l.trim())) {
-    if (line.length >= 20) chunks.push({ text: line, citation: label });
+  for (const [i, line] of note.content
+    .split(/\n+/)
+    .map((l) => l.trim())
+    .entries()) {
+    if (line.length >= 20) chunks.push({ text: line, citation: `${label} · ¶${i + 1}` });
   }
   if (note.guidancePromised.trim()) {
     chunks.push({
@@ -81,21 +87,24 @@ function buildSearchCorpus(
   const chunks: Array<{ text: string; citation: string }> = [];
   for (const doc of filings) appendFilingChunks(doc, chunks);
   for (const note of researchNotes ?? []) appendNoteChunks(note, chunks);
-  if (!sourceText?.trim()) return chunks;
-  for (const line of sourceText.split(/\n+/).map((l) => l.trim())) {
-    if (line.length >= 25) chunks.push({ text: line, citation: "电话会 / 一阶粘贴原文" });
+  if (!sourceText?.trim() || sourceText.includes(INTAKE_LOCAL_ONLY_MARKER)) return chunks;
+  for (const [i, line] of sourceText
+    .split(/\n+/)
+    .map((l) => l.trim())
+    .entries()) {
+    if (line.length >= 25)
+      chunks.push({ text: line, citation: `电话会 / 一阶粘贴原文 · ¶${i + 1}` });
   }
   return chunks;
 }
 
 function scoreBm25Lite(
-  text: string,
+  doc: { lower: string; tokens: string[]; text: string },
   queryTerms: readonly string[],
   avgDocLen: number,
   idfMap: ReadonlyMap<string, number>,
 ): number {
-  const lower = text.toLowerCase();
-  const docTokens = tokenizeText(lower);
+  const { text, lower, tokens: docTokens } = doc;
   if (docTokens.length === 0) return 0;
   const freq = new Map<string, number>();
   for (const tok of docTokens) freq.set(tok, (freq.get(tok) ?? 0) + 1);
@@ -126,19 +135,23 @@ export function searchFilingExcerpts(params: {
   const terms = expandBilingualFinanceQuery(params.query).slice(0, 32);
   if (terms.length === 0) return [];
 
-  const docLens = corpus.map((c) => Math.max(8, tokenizeText(c.text).length));
-  const avgLen = docLens.reduce((s, l) => s + l, 0) / corpus.length;
+  const docs = corpus.map((item) => ({
+    ...item,
+    lower: item.text.toLowerCase(),
+    tokens: tokenizeText(item.text),
+  }));
+  const avgLen = docs.reduce((sum, d) => sum + Math.max(8, d.tokens.length), 0) / docs.length;
   const idfMap = new Map<string, number>();
   for (const q of terms) {
-    const df = corpus.filter((c) => c.text.toLowerCase().includes(q)).length;
+    const df = docs.reduce((n, d) => n + Number(d.lower.includes(q)), 0);
     idfMap.set(q, Math.log(1 + (corpus.length - df + 0.5) / (df + 0.5)));
   }
 
-  return corpus
+  return docs
     .map((item) => ({
       text: item.text,
       citation: item.citation,
-      score: scoreBm25Lite(item.text, terms, avgLen, idfMap),
+      score: scoreBm25Lite(item, terms, avgLen, idfMap),
     }))
     .filter((m) => m.score > 0.35)
     .sort((a, b) => b.score - a.score)

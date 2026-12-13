@@ -1,7 +1,7 @@
 import { UpdateProfileRequestSchema, UpdateProfileResponseSchema } from "@kanon/core";
 import { updateUserProfile } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
-import { formatZodError, jsonError, jsonOk, readJsonBody } from "../../_lib/http";
+import { jsonError, jsonOk, readValidatedBody } from "../../_lib/http";
 import { verifySameOrigin } from "../../_lib/request-guards";
 
 export const dynamic = "force-dynamic";
@@ -13,13 +13,13 @@ export async function PATCH(request: Request) {
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
 
-  const body = await readJsonBody(request, startedAt);
-  if (!body.ok) return body.response;
-
-  const parsed = UpdateProfileRequestSchema.safeParse(body.data);
-  if (!parsed.success) {
-    return jsonError(formatZodError(parsed.error, "称呼格式无效。"), 400, startedAt, "INVALID");
-  }
+  const parsed = await readValidatedBody(
+    request,
+    startedAt,
+    UpdateProfileRequestSchema,
+    "称呼格式无效。",
+  );
+  if (!parsed.ok) return parsed.response;
 
   const updated = await auth.withDb((tx) =>
     updateUserProfile(tx, auth.user.id, parsed.data.displayName),

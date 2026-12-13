@@ -7,8 +7,9 @@ import type {
   AgentTraceStep,
   SavedAgentRun,
 } from "@kanon/core";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { useOnUnmount } from "@/shared/hooks/use-on-unmount";
 import { type AgentEventSetters, fetchAgentSse } from "./agent-sse-stream";
 import { apiApplyAgentProposals, apiAskResearchIc, apiListAgentRuns } from "./canvas-api";
 import type { useResearchCanvas } from "./use-research-canvas";
@@ -22,7 +23,7 @@ function useAgentRunner(params: {
 }) {
   const { thesisId, setters, setRunning, setAppliedIds, loadHistory } = params;
   const abortRef = useRef<AbortController | null>(null);
-  useEffect(() => () => abortRef.current?.abort(), []);
+  useOnUnmount(() => abortRef.current?.abort());
 
   const stopAgent = useCallback(() => {
     abortRef.current?.abort();
@@ -35,6 +36,7 @@ function useAgentRunner(params: {
     const ctrl = new AbortController();
     abortRef.current = ctrl;
     setRunning(true);
+    setters.setRunId(null);
     setters.setTraces([]);
     setters.setPartial(null);
     setters.setBriefing(null);
@@ -90,10 +92,18 @@ function useAgentProposalApplier(
 function useAskIcState(thesisId: string) {
   const [asking, setAsking] = useState(false);
   const [askAnswer, setAskAnswer] = useState<AgentAskResponse | null>(null);
+  const pending = useRef<AbortController | null>(null);
+  useOnUnmount(() => pending.current?.abort());
   const askIc = useCallback(
     async (question: string) => {
+      pending.current?.abort();
+      const ctrl = new AbortController();
+      pending.current = ctrl;
+      setAskAnswer(null);
       setAsking(true);
-      const res = await apiAskResearchIc(thesisId, question).finally(() => setAsking(false));
+      const res = await apiAskResearchIc(thesisId, question, ctrl.signal);
+      if (ctrl.signal.aborted) return;
+      setAsking(false);
       if (res) setAskAnswer(res);
     },
     [thesisId],

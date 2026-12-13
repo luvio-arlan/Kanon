@@ -37,9 +37,6 @@ export function resolveTxFxToBase(tx: Pick<ReplayTxInput, "id" | "fxToBase">): n
 
 export function computeTxCashDelta(tx: ReplayTxInput): number {
   const fx = resolveTxFxToBase(tx);
-  if (tx.action === "deposit" || tx.action === "dividend") {
-    return (tx.quantity * tx.price - tx.fees) * fx;
-  }
   if (tx.action === "withdraw" || tx.action === "buy") {
     return -(tx.quantity * tx.price + tx.fees) * fx;
   }
@@ -64,16 +61,22 @@ function buildCashPathFailure(
   };
 }
 
-export function validateFullCashPath(sorted: readonly ReplayTxInput[]): LedgerReplayFailure | null {
+export function nextCashBalance(cash: number, delta: number) {
+  return roundTo(cash + delta, 4);
+}
+
+export function validateFullCashPath(
+  sorted: readonly ReplayTxInput[],
+): LedgerReplayFailure | number {
   let cash = 0;
   for (let i = 0; i < sorted.length; i += 1) {
     const tx = sorted[i];
     if (!tx) continue;
     const delta = computeTxCashDelta(tx);
-    cash = roundTo(cash + delta, 4);
-    if (!Number.isFinite(delta) || !Number.isFinite(cash) || cash < -CASH_EPS) {
+    cash = nextCashBalance(cash, delta);
+    if (!Number.isFinite(delta) || !Number.isFinite(cash) || cash <= -CASH_EPS) {
       return buildCashPathFailure(cash, tx.tradeDate, i === sorted.length - 1);
     }
   }
-  return null;
+  return cash;
 }

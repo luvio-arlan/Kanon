@@ -12,7 +12,7 @@ import {
   upsertAlertRule,
 } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../_lib/auth-session";
-import { formatZodError, jsonError, jsonOk, readJsonBody } from "../_lib/http";
+import { formatZodError, jsonError, jsonOk, readJsonBody, readValidatedBody } from "../_lib/http";
 import { verifySameOrigin } from "../_lib/request-guards";
 import { requireThesisAccess } from "../_lib/thesis-guard";
 
@@ -114,12 +114,13 @@ export async function PATCH(request: Request) {
   if (csrfErr) return csrfErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
-  const body = await readJsonBody(request, startedAt);
-  if (!body.ok) return body.response;
-  const parsed = InboxPatchRequestSchema.safeParse(body.data);
-  if (!parsed.success) {
-    return jsonError(formatZodError(parsed.error, "缺少 itemId。"), 400, startedAt, "INVALID");
-  }
+  const parsed = await readValidatedBody(
+    request,
+    startedAt,
+    InboxPatchRequestSchema,
+    "缺少 itemId。",
+  );
+  if (!parsed.ok) return parsed.response;
   return auth.withDb(async (tx) => {
     if ("markAll" in parsed.data) {
       const markedCount = await markAllInboxItemsRead(tx, auth.user.id);

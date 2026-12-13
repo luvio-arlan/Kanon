@@ -6,7 +6,7 @@ import {
   signEarningsDelta,
 } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../../_lib/auth-session";
-import { formatZodError, jsonError, jsonOk, readJsonBody } from "../../../_lib/http";
+import { jsonError, jsonOk, readValidatedBody } from "../../../_lib/http";
 import { verifySameOrigin } from "../../../_lib/request-guards";
 import { requireThesisAccess } from "../../../_lib/thesis-guard";
 
@@ -32,17 +32,13 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
   const { id } = await ctx.params;
-  const body = await readJsonBody(request, startedAt);
-  if (!body.ok) return body.response;
-  const parsed = EarningsDeltaPostRequestSchema.safeParse(body.data);
-  if (!parsed.success) {
-    return jsonError(
-      formatZodError(parsed.error, "财报变更单参数不合法。"),
-      400,
-      startedAt,
-      "INVALID",
-    );
-  }
+  const parsed = await readValidatedBody(
+    request,
+    startedAt,
+    EarningsDeltaPostRequestSchema,
+    "财报变更单参数不合法。",
+  );
+  if (!parsed.ok) return parsed.response;
   const req = parsed.data;
   try {
     return await auth.withDb(async (tx) => {

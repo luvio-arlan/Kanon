@@ -3,7 +3,15 @@ import path from "node:path";
 import ts from "typescript";
 
 const MAX_DIR_SOURCE_FILES = 12;
-const IGNORED_DIRS = new Set(["node_modules", ".next", ".turbo", "dist", "coverage"]);
+export const IGNORED_DIRS = new Set([
+  "node_modules",
+  ".next",
+  ".turbo",
+  "dist",
+  "coverage",
+  "playwright-report",
+  "test-results",
+]);
 const BUILTIN_PNPM_SUBCOMMANDS = new Set(["install", "exec", "dlx", "add", "remove", "filter"]);
 const DESTRUCTIVE_SQL_RE =
   /\b(?:DROP\s+TABLE|DROP\s+COLUMN|TRUNCATE\s+TABLE|ALTER\s+TABLE\s+\w+\s+ALTER\s+COLUMN\s+\w+\s+(?:SET\s+DATA\s+)?TYPE)\b/i;

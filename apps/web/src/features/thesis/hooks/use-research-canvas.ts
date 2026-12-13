@@ -14,6 +14,7 @@ import type {
   UpdateThesisStepInput,
 } from "@kanon/core";
 import { useCallback, useRef, useState } from "react";
+import { useOnUnmount } from "@/shared/hooks/use-on-unmount";
 import {
   apiCreateQuarterlyReview,
   apiDeleteThesis,
@@ -62,12 +63,17 @@ function useBusyState() {
 
 function useCopilotRunner(thesisId: string, initialCopilot: InitialCopilotState) {
   const [copilot, setCopilot] = useState<CopilotStates>({ busy: null, ...initialCopilot });
+  const pending = useRef<AbortController | null>(null);
+  useOnUnmount(() => pending.current?.abort());
   const runCopilot = async (action: CopilotKind, sourceText?: string) => {
+    if (pending.current) return;
+    const ctrl = new AbortController();
+    pending.current = ctrl;
     setCopilot((prev) => ({ ...prev, busy: action }));
-    const res = await apiRunCopilot(thesisId, action, sourceText).finally(() =>
-      setCopilot((prev) => ({ ...prev, busy: null })),
-    );
-    if (res) setCopilot((prev) => mergeCopilotResult(prev, res));
+    const res = await apiRunCopilot(thesisId, action, sourceText, ctrl.signal);
+    pending.current = null;
+    if (!ctrl.signal.aborted)
+      setCopilot((prev) => ({ ...(res ? mergeCopilotResult(prev, res) : prev), busy: null }));
   };
   return { copilot, runCopilot };
 }
@@ -131,7 +137,7 @@ function useThesisMutations(
       latestUpdatedAtRef.current = res.thesis.updatedAt;
       setThesis(res.thesis);
       if (res.revisions) setRevisions(res.revisions);
-      broadcastThesisSync(res.thesis, res.revisions);
+      broadcastThesisSync(res.thesis);
     },
     [setRevisions, setThesis],
   );
@@ -161,6 +167,12 @@ function useThesisMutations(
   return { applyMutation, patchStep, ...secondary };
 }
 
+interface CanvasOptions {
+  canWrite?: boolean;
+  initialRestatements?: readonly RestatementRef[];
+  hasPendingDraft?: () => boolean;
+}
+
 export function useResearchCanvas(
   initialThesis: ThesisDetail,
   initialSec: SecSnapshot | null,
@@ -168,7 +180,7 @@ export function useResearchCanvas(
   initialRevisions: readonly ThesisRevision[],
   initialReviews: readonly QuarterlyReview[],
   initialResearchNotes: readonly ResearchNote[] = [],
-  options?: { canWrite?: boolean; initialRestatements?: readonly RestatementRef[] },
+  options?: CanvasOptions,
 ) {
   const canWrite = options?.canWrite ?? true;
   const [thesis, setThesis] = useState(initialThesis);
@@ -189,7 +201,7 @@ export function useResearchCanvas(
     { setThesis, setRevisions, setReviews, setSecSnapshot, setRestatements },
     withFlag,
   );
-  useThesisBroadcastSync(thesis.id, thesis.updatedAt, setThesis, setRevisions);
+  useThesisBroadcastSync(thesis, setThesis, setRevisions, options?.hasPendingDraft);
   return {
     thesis,
     canWrite,

@@ -1,8 +1,9 @@
-import { calculateResearchReadiness } from "@kanon/core";
+import { calculateResearchReadiness, INTAKE_LOCAL_ONLY_MARKER } from "@kanon/core";
 import { getThesisById } from "@kanon/core/db";
 import { createMemoryKanonDb } from "@kanon/core/testing";
 import { MockLanguageModelV3 } from "ai/test";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import { askResearchIc } from "../agent/ask-ic";
 import { streamResearchAgent } from "../agent/run-research-agent";
 import * as copilot from "./run-copilot";
 
@@ -122,6 +123,97 @@ it("does not emit zero-token usage when aborted or failing before LLM usage", as
       void _ev;
     }
     expect(onUsage).not.toHaveBeenCalled();
+  } finally {
+    resolve.mockRestore();
+  }
+});
+
+it("keeps marked source text local even if a provider is configured", async () => {
+  const thesis = await getThesisById(memory.db, "thesis-mu");
+  if (!thesis) throw new Error("Missing test thesis");
+  const sourceText = `${INTAKE_LOCAL_ONLY_MARKER}\nRevenue increased by 10% in our latest quarter.`;
+  const byok = { provider: "openai" as const, apiKey: "fixture", baseUrl: "invalid" };
+  expect(copilot.resolveByokModel(byok, sourceText)).toBeNull();
+  const result = await copilot.runThesisCopilot({
+    action: "earnings_digest",
+    thesis,
+    secSnapshot: null,
+    sourceText,
+    byok,
+  });
+  expect(result.engine).toBe("grounded-local");
+});
+
+it.each(["E2", "E7"])(
+  "checks the supplied snippet, rejects unknown citations and preserves usage: %s",
+  async (id) => {
+    const thesis = await getThesisById(memory.db, "thesis-mu");
+    if (!thesis) throw new Error("Missing test thesis");
+    const model = new MockLanguageModelV3({
+      doGenerate: {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({
+              answer: "FY2025 gross margin was 72%. FY2025 gross margin was 99%.",
+              citations: [id, id],
+            }),
+          },
+        ],
+        finishReason: { unified: "stop", raw: "stop" },
+        warnings: [],
+        usage: {
+          inputTokens: { total: 3, noCache: 3, cacheRead: 0, cacheWrite: 0 },
+          outputTokens: { total: 4, text: 4, reasoning: 0 },
+        },
+      },
+    });
+    const resolve = vi.spyOn(copilot, "resolveByokModel").mockReturnValue(model);
+    try {
+      const result = await askResearchIc({
+        thesis,
+        secSnapshot: null,
+        question: "FY2025 gross margin?",
+        sourceText: `FY2025 gross margin was 72%. ${"data ".repeat(150)} FY2025 gross margin was 99%.`,
+      });
+      expect(result.usage?.completionTokens).toBe(4);
+      expect(result.evidence?.some((e) => e.text.includes("99%"))).toBe(false);
+      if (id === "E2") {
+        expect(result.citations).toHaveLength(1);
+        expect(result.groundingReport?.results.map((r) => r.status)).toEqual([
+          "verified",
+          "unverified",
+        ]);
+      } else {
+        expect(result.engine).toBe("grounded-local");
+        expect(result.fallbackReason).toContain("引用");
+      }
+    } finally {
+      resolve.mockRestore();
+    }
+  },
+);
+
+it("records spent tokens when the Ask IC model returns an unparseable object", async () => {
+  const thesis = await getThesisById(memory.db, "thesis-mu");
+  if (!thesis) throw new Error("Missing test thesis");
+  const model = new MockLanguageModelV3({
+    doGenerate: {
+      content: [{ type: "text", text: "not json" }],
+      finishReason: { unified: "stop", raw: "stop" },
+      warnings: [],
+      usage: {
+        inputTokens: { total: 11, noCache: 11, cacheRead: 0, cacheWrite: 0 },
+        outputTokens: { total: 5, text: 5, reasoning: 0 },
+      },
+    },
+  });
+  const resolve = vi.spyOn(copilot, "resolveByokModel").mockReturnValue(model);
+  try {
+    const result = await askResearchIc({ thesis, secSnapshot: null, question: "毛利率趋势？" });
+    expect(result.engine).toBe("grounded-local");
+    expect(result.fallbackReason).toBeDefined();
+    expect(result.usage).toEqual({ promptTokens: 11, completionTokens: 5 });
   } finally {
     resolve.mockRestore();
   }

@@ -5,8 +5,6 @@ export {
   AgentApplyRequestSchema,
   AgentApplyResponseSchema,
   AgentRunsListResponseSchema,
-  type ApiErrorResponse,
-  ApiErrorResponseSchema,
   type CopilotApiResponse,
   CopilotApiResponseSchema,
   CreateThesisResponseSchema,
@@ -40,6 +38,7 @@ export * from "./contracts/lab";
 export * from "./contracts/market-contracts";
 export * from "./contracts/model/model-contracts";
 export * from "./contracts/ops";
+export * from "./contracts/ops/api-error";
 export * from "./contracts/portfolio-contracts";
 export type { Provenance, ProvenancedMetric } from "./contracts/provenance";
 export * from "./contracts/sec-filing-contracts";

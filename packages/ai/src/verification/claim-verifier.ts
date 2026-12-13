@@ -34,9 +34,10 @@ interface NormalizedNumber {
   raw: string;
   value: number;
   kind: "pct" | "scalar";
+  unit?: string;
+  basis?: string;
   concept: string | null;
   period: PeriodTag | null;
-  fromCitedChunk: boolean;
 }
 
 const CONCEPT_CUES: ReadonlyArray<readonly [RegExp, string]> = [
@@ -87,16 +88,20 @@ export function extractNormalizedNumbers(text: string, fromCitedChunk = false): 
     raw: tok.raw,
     value: tok.value,
     kind: tok.kind,
+    unit: tok.unit,
+    basis: tok.basis,
     concept: inferNearbyConcept(sanitized, tok.index, radius),
     period: parseNearbyPeriod(sanitized, tok.index),
-    fromCitedChunk,
   }));
 }
 
-function isWithinTolerance(target: NormalizedNumber, cand: NormalizedNumber): boolean {
-  const absDiff = Math.abs(target.value - cand.value);
-  if (target.kind === "pct") return absDiff <= 0.25;
-  return absDiff / Math.max(Math.abs(target.value), Math.abs(cand.value), 1) <= 0.02;
+export function matchesFigure(target: NormalizedNumber, cand: NormalizedNumber): boolean {
+  if (target.kind !== cand.kind || target.unit !== cand.unit) return false;
+  if (target.basis && target.basis !== cand.basis) return false;
+  return (
+    Math.abs(target.value - cand.value) <=
+    1e-9 * Math.max(Math.abs(target.value), Math.abs(cand.value))
+  );
 }
 
 function checkNumberAgainstPool(
@@ -105,7 +110,7 @@ function checkNumberAgainstPool(
 ): "ok" | "period_mismatch" | "unmatched" {
   let sawValueMatch = false;
   for (const cand of pool) {
-    if (cand.kind !== target.kind || !isWithinTolerance(target, cand)) continue;
+    if (!matchesFigure(target, cand)) continue;
     if (target.concept !== null && cand.concept !== target.concept) continue;
     sawValueMatch = true;
     if (periodsCompatible(target.period, cand.period)) return "ok";
@@ -166,7 +171,6 @@ export function verifyGroundedClaims(params: {
         f.fiscalYear !== undefined || f.fiscalPeriod !== undefined
           ? { fy: f.fiscalYear ?? null, fp: f.fiscalPeriod ?? null }
           : null,
-      fromCitedChunk: false,
     }));
   const results = params.claims.map((c) => verifySingleClaim(c, knownNumbers, params.chunkMap));
   const verifiedClaims = results.filter((r) => r.status === "verified").length;

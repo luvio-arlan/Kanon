@@ -162,3 +162,33 @@ export function calculateValuationScenarios(
     convictionZone: classifyConvictionZone(riskRewardRatio, base.returnPct),
   };
 }
+
+export function repriceValuationSummary(
+  summary: ValuationScenarioSummary,
+  price: number | null | undefined,
+): ValuationScenarioSummary {
+  if (typeof price !== "number" || !Number.isFinite(price) || price <= 0) return summary;
+  if (Math.abs(price - summary.currentPrice) < 0.005) return summary;
+  const pick = (c: ValuationCaseResult) => ({
+    eps: c.eps,
+    peMultiple: c.peMultiple,
+    probability: c.probability,
+  });
+  const parsed = ValuationScenarioInputSchema.safeParse({
+    currentPrice: price,
+    horizonYears: summary.horizonYears,
+    bear: pick(summary.bear),
+    base: pick(summary.base),
+    bull: pick(summary.bull),
+  });
+  return parsed.success ? calculateValuationScenarios(parsed.data) : summary;
+}
+
+export function relativeChangePct(
+  from: number | null | undefined,
+  to: number | null | undefined,
+): number | null {
+  if (typeof from !== "number" || typeof to !== "number") return null;
+  if (!Number.isFinite(from) || !Number.isFinite(to) || Math.abs(from) < 1e-9) return null;
+  return roundTo(((to - from) / Math.abs(from)) * 100, 1);
+}

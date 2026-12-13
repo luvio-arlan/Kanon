@@ -1,17 +1,13 @@
-import { filterActiveReplayTxs, type SplitActionInput } from "../performance/ledger-replay";
+import {
+  type ReplayTxInput,
+  remainingShares,
+  type SplitActionInput,
+  sortReplayTxs,
+} from "../performance/ledger-replay";
 import { roundTo } from "../valuation-scenarios";
 
-export interface EpisodeTxInput {
-  id: string;
+export interface EpisodeTxInput extends ReplayTxInput {
   thesisId: string | null;
-  ticker: string;
-  action: "buy" | "sell" | "dividend" | "deposit" | "withdraw";
-  quantity: number;
-  price: number;
-  fees: number;
-  tradeDate: string;
-  createdAtMs: number;
-  reversesTxId?: string | null;
 }
 
 export interface SnapshotRefInput {
@@ -41,6 +37,7 @@ interface ActiveEp {
   ticker: string;
   openDate: string;
   shares: number;
+  purchasedShares: number;
   totalInvested: number;
   totalReturned: number;
   lastPrice: number;
@@ -58,6 +55,8 @@ function applyEpSplits(ep: ActiveEp, splits: readonly SplitActionInput[], upToDa
       sp.ratio > 0
     ) {
       ep.shares *= sp.ratio;
+      ep.purchasedShares *= sp.ratio;
+      ep.lastPrice /= sp.ratio;
       ep.appliedSplits.add(sp.exDate);
     }
   }
@@ -74,10 +73,7 @@ function finalizeEpisode(
     ep.totalInvested > 1e-6
       ? roundTo(((endValue - ep.totalInvested) / ep.totalInvested) * 100, 2)
       : 0;
-  const entryPrice =
-    ep.shares > 1e-6 && !isClosed
-      ? roundTo(ep.totalInvested / ep.shares, 2)
-      : roundTo(ep.lastPrice, 2);
+  const entryPrice = roundTo(ep.totalInvested / ep.purchasedShares, 2);
   return {
     id: ep.id,
     thesisId: ep.thesisId,
@@ -104,6 +100,7 @@ function createEpisodeFromBuy(
     ticker,
     openDate: tx.tradeDate,
     shares: 0,
+    purchasedShares: 0,
     totalInvested: 0,
     totalReturned: 0,
     lastPrice: tx.price,
@@ -129,6 +126,7 @@ function applyEpisodeTx(
       activeByTicker.set(ticker, ep);
     }
     ep.shares += tx.quantity;
+    ep.purchasedShares += tx.quantity;
     ep.totalInvested += tx.quantity * tx.price + tx.fees;
     ep.lastPrice = tx.price;
     return;
@@ -139,9 +137,9 @@ function applyEpisodeTx(
     return;
   }
   if (tx.action !== "sell") return;
-  ep.shares = Math.max(0, ep.shares - tx.quantity);
+  ep.shares = remainingShares(ep.shares, tx.quantity);
   ep.totalReturned += tx.quantity * tx.price - tx.fees;
-  if (ep.shares <= 1e-6) {
+  if (ep.shares <= 0) {
     finished.push(finalizeEpisode(ep, tx.tradeDate, tx.price));
     activeByTicker.delete(ticker);
   }
@@ -154,9 +152,7 @@ export function buildDecisionEpisodes(params: {
   latestCloseByTicker: ReadonlyMap<string, number>;
   asOfDate: string;
 }): RawDecisionEpisode[] {
-  const sorted = filterActiveReplayTxs(params.transactions)
-    .filter((t) => t.action === "buy" || t.action === "sell" || t.action === "dividend")
-    .sort((a, b) => a.tradeDate.localeCompare(b.tradeDate) || a.createdAtMs - b.createdAtMs);
+  const sorted = sortReplayTxs(params.transactions).filter((t) => t.tradeDate <= params.asOfDate);
   const activeByTicker = new Map<string, ActiveEp>();
   const finished: RawDecisionEpisode[] = [];
   for (const tx of sorted) {

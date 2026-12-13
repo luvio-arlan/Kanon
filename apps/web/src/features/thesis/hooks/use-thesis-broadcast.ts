@@ -2,6 +2,7 @@
 
 import type { ThesisDetail, ThesisRevision } from "@kanon/core";
 import { useEffect, useRef } from "react";
+import { apiGetThesis } from "./canvas-api";
 
 const SYNC_CHANNEL_NAME = "kanon-thesis-sync";
 const TAB_SYNC_ID =
@@ -9,31 +10,32 @@ const TAB_SYNC_ID =
     ? crypto.randomUUID()
     : `tab-${Math.random().toString(36).slice(2)}`;
 
-export function broadcastThesisSync(thesis: ThesisDetail, revisions?: ThesisRevision[]) {
+export function broadcastThesisSync({ id, updatedAt }: ThesisDetail) {
   if (typeof BroadcastChannel === "undefined") return;
   try {
     const ch = new BroadcastChannel(SYNC_CHANNEL_NAME);
-    ch.postMessage({ senderId: TAB_SYNC_ID, thesis, revisions });
+    ch.postMessage({ senderId: TAB_SYNC_ID, id, updatedAt });
     ch.close();
   } catch (err) {
     void err;
   }
 }
 
-function shouldAdoptBroadcast(
-  data: { senderId?: string; thesis?: ThesisDetail } | null | undefined,
-  thesisId: string,
-  currentUpdatedAt: string,
-): data is { thesis: ThesisDetail; revisions?: ThesisRevision[] } {
-  if (!data?.thesis || data.senderId === TAB_SYNC_ID) return false;
-  return data.thesis.id === thesisId && data.thesis.updatedAt !== currentUpdatedAt;
+type ThesisSignal = { senderId?: string; id?: string; updatedAt?: string };
+
+function shouldRefresh(data: ThesisSignal, thesisId: string, current: string) {
+  return data?.id === thesisId && data.senderId !== TAB_SYNC_ID && isNewer(data.updatedAt, current);
+}
+
+function isNewer(candidate: string | undefined, current: string) {
+  return candidate && Date.parse(candidate) > Date.parse(current);
 }
 
 export function useThesisBroadcastSync(
-  thesisId: string,
-  updatedAt: string,
+  { id: thesisId, updatedAt }: ThesisDetail,
   setThesis: React.Dispatch<React.SetStateAction<ThesisDetail>>,
   setRevisions: React.Dispatch<React.SetStateAction<ThesisRevision[]>>,
+  hasPendingDraft?: () => boolean,
 ) {
   const updatedAtRef = useRef(updatedAt);
   updatedAtRef.current = updatedAt;
@@ -41,14 +43,24 @@ export function useThesisBroadcastSync(
   useEffect(() => {
     if (typeof BroadcastChannel === "undefined") return;
     const ch = new BroadcastChannel(SYNC_CHANNEL_NAME);
-    ch.onmessage = (
-      evt: MessageEvent<{ senderId?: string; thesis?: ThesisDetail; revisions?: ThesisRevision[] }>,
-    ) => {
-      if (!shouldAdoptBroadcast(evt.data, thesisId, updatedAtRef.current)) return;
-      updatedAtRef.current = evt.data.thesis.updatedAt;
-      setThesis(evt.data.thesis);
-      if (evt.data.revisions) setRevisions(evt.data.revisions);
+    let active = true;
+    ch.onmessage = async ({ data }: MessageEvent<ThesisSignal>) => {
+      if (!shouldRefresh(data, thesisId, updatedAtRef.current)) return;
+      const fresh = await apiGetThesis(thesisId);
+      if (
+        !active ||
+        hasPendingDraft?.() ||
+        !fresh ||
+        !isNewer(fresh.thesis.updatedAt, updatedAtRef.current)
+      )
+        return;
+      updatedAtRef.current = fresh.thesis.updatedAt;
+      setThesis(fresh.thesis);
+      if (fresh.revisions) setRevisions(fresh.revisions);
     };
-    return () => ch.close();
-  }, [thesisId, setThesis, setRevisions]);
+    return () => {
+      active = false;
+      ch.close();
+    };
+  }, [thesisId, setThesis, setRevisions, hasPendingDraft]);
 }

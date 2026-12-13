@@ -29,7 +29,7 @@ export function parseValidatedJson<T>(
   return { ok: true, data: parsed.data };
 }
 
-export function parseValidatedSseLine<T>(line: string, schema: SafeParseSchema<T>): T | null {
+function parseValidatedSseLine<T>(line: string, schema: SafeParseSchema<T>): T | null {
   if (!line.startsWith("data: ")) return null;
   const parsed = parseValidatedJson(line.slice(6), schema);
   return parsed.ok ? parsed.data : null;
@@ -83,7 +83,7 @@ export async function kanonFetch<T>(
   schema: SafeParseSchema<T>,
   options?: {
     method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
-    body?: unknown;
+    body?: object;
     headers?: Record<string, string>;
     fallbackError?: string;
     timeoutMs?: number;
@@ -161,4 +161,52 @@ export async function kanonDownloadFile(
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "文件导出失败", status: 0 };
   }
+}
+
+export async function kanonStream<T>(
+  url: string,
+  schema: SafeParseSchema<T>,
+  opts: {
+    signal: AbortSignal;
+    headers: Record<string, string>;
+    body: object;
+    onEvent: (evt: T) => void;
+  },
+) {
+  const res = await fetch(url, {
+    method: "POST",
+    signal: opts.signal,
+    headers: { "Content-Type": "application/json", ...opts.headers },
+    body: JSON.stringify(opts.body),
+  });
+  if (!res.ok || !res.body) {
+    const parsed = ApiErrorResponseSchema.safeParse(await res.json().catch(() => null));
+    return parsed.success ? parsed.data.error : "投研请求失败，请重试";
+  }
+  const reader = res.body.getReader();
+
+  const decoder = new TextDecoder();
+  let buffer = "";
+  const flushChunk = (chunk: string) => {
+    for (const line of chunk.split(/\r?\n/)) {
+      const evt = parseValidatedSseLine(line.trim(), schema);
+      if (evt) opts.onEvent(evt);
+    }
+  };
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const parts = buffer.split(/\r?\n\r?\n/);
+      buffer = parts.pop() ?? "";
+      for (const chunk of parts) flushChunk(chunk);
+    }
+    buffer += decoder.decode();
+    if (buffer.trim()) flushChunk(buffer);
+  } finally {
+    await reader.cancel().catch(() => undefined);
+    reader.releaseLock();
+  }
+  return null;
 }

@@ -1,7 +1,7 @@
 import { AgentApplyRequestSchema, AgentApplyResponseSchema } from "@kanon/core";
 import { applyAgentProposalsAtomic, getAgentRunThesisId } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../../_lib/auth-session";
-import { formatZodError, jsonError, jsonOk, readJsonBody } from "../../../_lib/http";
+import { jsonError, jsonOk, readValidatedBody } from "../../../_lib/http";
 import { checkPersistentRateLimit, verifySameOrigin } from "../../../_lib/request-guards";
 import { requireThesisAccess } from "../../../_lib/thesis-guard";
 
@@ -22,12 +22,13 @@ export async function POST(request: Request) {
   if (rateErr) return rateErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
-  const body = await readJsonBody(request, startedAt);
-  if (!body.ok) return body.response;
-  const parsed = AgentApplyRequestSchema.safeParse(body.data);
-  if (!parsed.success) {
-    return jsonError(formatZodError(parsed.error, "提案参数不合法。"), 400, startedAt, "INVALID");
-  }
+  const parsed = await readValidatedBody(
+    request,
+    startedAt,
+    AgentApplyRequestSchema,
+    "提案参数不合法。",
+  );
+  if (!parsed.ok) return parsed.response;
   const proposalIds = resolveProposalIds(parsed.data);
   const outcome = await auth.withDb(async (tx) => {
     const thesisId = await getAgentRunThesisId(tx, parsed.data.runId);

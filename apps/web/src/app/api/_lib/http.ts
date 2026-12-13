@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type { ZodType } from "zod";
 import { generateRequestId, logStructuredApiEvent } from "./logger";
 
 interface ValidationIssueLike {
@@ -143,4 +144,22 @@ export function isUniqueConstraintError(err: unknown): boolean {
     current = record.cause;
   }
   return false;
+}
+
+export async function readValidatedBody<T>(
+  request: Request,
+  startedAt: number,
+  schema: ZodType<T>,
+  fallback: string,
+  maxBytes?: number,
+) {
+  const body = await readJsonBody(request, startedAt, maxBytes);
+  if (!body.ok) return body;
+  const parsed = schema.safeParse(body.data);
+  if (!parsed.success)
+    return {
+      ok: false as const,
+      response: jsonError(formatZodError(parsed.error, fallback), 400, startedAt, "INVALID"),
+    };
+  return { ok: true as const, data: parsed.data };
 }

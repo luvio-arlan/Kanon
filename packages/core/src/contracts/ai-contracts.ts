@@ -157,9 +157,11 @@ export const AgentRequestSchema = z.object({
 });
 export type AgentRequest = z.infer<typeof AgentRequestSchema>;
 
+export const ASK_QUESTION_MAX_LENGTH = 400;
+
 export const AgentAskRequestSchema = z.object({
   thesisId: z.string().min(1),
-  question: z.string().trim().min(4).max(400),
+  question: z.string().trim().min(4).max(ASK_QUESTION_MAX_LENGTH),
   sourceText: z.string().max(12000).optional(),
 });
 export type AgentAskRequest = z.infer<typeof AgentAskRequestSchema>;
@@ -180,6 +182,10 @@ const GroundingVerificationReportSchema = z.object({
 
 export const AgentAskResponseSchema = z.object({
   groundingReport: GroundingVerificationReportSchema.optional(),
+  evidence: z
+    .array(z.object({ citation: z.string(), text: z.string().max(700) }))
+    .max(6)
+    .optional(),
   answer: z.string().min(8),
   citations: z.array(z.string()).max(6),
   engine: CopilotEngineModeSchema,

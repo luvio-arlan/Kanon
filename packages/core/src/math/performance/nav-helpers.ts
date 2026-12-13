@@ -6,7 +6,13 @@ import {
   type DailyPositionMark,
   resolveCrossFxRateOnDate,
 } from "./fx-attribution";
-import { computeTxCashDelta, type ReplayTxInput, resolveTxFxToBase } from "./ledger-cash";
+import {
+  computeTxCashDelta,
+  nextCashBalance,
+  type ReplayTxInput,
+  resolveTxFxToBase,
+} from "./ledger-cash";
+import { remainingShares } from "./ledger-replay";
 
 export interface HoldingState {
   shares: number;
@@ -45,30 +51,31 @@ function applySingleDayTx(
   }
   if (tx.action !== "sell") return;
   const cur = holdings.get(ticker);
-  if (!cur || cur.shares <= 1e-8) return;
+  if (!cur || cur.shares <= 0) return;
   const avg = cur.totalCost / cur.shares;
   const proceeds = (tx.quantity * tx.price - tx.fees) * fx;
-  cur.shares = Math.max(0, cur.shares - tx.quantity);
+  cur.shares = remainingShares(cur.shares, tx.quantity);
   cur.totalCost = Math.max(0, cur.shares * avg);
   dayTradeFlowBaseByTicker.set(ticker, (dayTradeFlowBaseByTicker.get(ticker) ?? 0) - proceeds);
 }
 
 export function applyDayTxs(params: {
+  openingCash: number;
   dayTxs: readonly ReplayTxInput[];
   holdings: Map<string, HoldingState>;
   baseCurrency?: CurrencyCode;
-}): { cashDelta: number; netFlow: number; dayTradeFlowBaseByTicker: Map<string, number> } {
-  let cashDelta = 0;
+}): { cash: number; netFlow: number; dayTradeFlowBaseByTicker: Map<string, number> } {
+  let cash = params.openingCash;
   let netFlow = 0;
   const dayTradeFlowBaseByTicker = new Map<string, number>();
   const baseCurrency = params.baseCurrency ?? "USD";
   for (const tx of params.dayTxs) {
     const delta = computeTxCashDelta(tx);
-    cashDelta += delta;
+    cash = nextCashBalance(cash, delta);
     if (tx.action === "deposit" || tx.action === "withdraw") netFlow += delta;
     applySingleDayTx(tx, params.holdings, dayTradeFlowBaseByTicker, baseCurrency);
   }
-  return { cashDelta, netFlow, dayTradeFlowBaseByTicker };
+  return { cash, netFlow, dayTradeFlowBaseByTicker };
 }
 
 function markSingleHolding(
@@ -143,7 +150,7 @@ export function markEquityValue(params: {
   const baseCurrency = params.baseCurrency ?? "USD";
   const fxMap = params.fxRatesByCurrency ?? new Map();
   for (const [ticker, h] of params.holdings) {
-    if (h.shares <= 1e-6) continue;
+    if (h.shares <= 0) continue;
     const fxRate = resolveCrossFxRateOnDate(h.currency, baseCurrency, params.day, fxMap);
     const marked = markSingleHolding(
       ticker,
@@ -172,7 +179,7 @@ export function groupTxsByDay(txs: readonly ReplayTxInput[]): Map<string, Replay
 
 export function snapshotShares(holdings: ReadonlyMap<string, HoldingState>): Map<string, number> {
   const snap = new Map<string, number>();
-  for (const [t, h] of holdings) if (h.shares > 1e-6) snap.set(t, h.shares);
+  for (const [t, h] of holdings) if (h.shares > 0) snap.set(t, h.shares);
   return snap;
 }
 

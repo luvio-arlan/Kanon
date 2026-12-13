@@ -17,6 +17,7 @@ export function runBacktest(request: BacktestRunRequest) {
 
 export function listBacktestRuns() {
   return kanonFetch("/api/lab/backtests", BacktestRunListSchema, {
+    timeoutMs: 15000,
     fallbackError: "无法读取回测记录",
   });
 }
@@ -26,6 +27,7 @@ export function getBacktestRun(id: string) {
     `/api/lab/backtests/${encodeURIComponent(id)}`,
     BacktestRunSchema,
     {
+      timeoutMs: 15000,
       fallbackError: "无法读取回测记录",
     },
   );

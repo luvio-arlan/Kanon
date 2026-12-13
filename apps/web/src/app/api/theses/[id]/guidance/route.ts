@@ -23,7 +23,7 @@ import {
   withdrawGuidanceCommitment,
 } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../../_lib/auth-session";
-import { formatZodError, jsonError, jsonOk, readJsonBody } from "../../../_lib/http";
+import { jsonError, jsonOk, readValidatedBody } from "../../../_lib/http";
 import { verifySameOrigin } from "../../../_lib/request-guards";
 import { requireThesisAccess } from "../../../_lib/thesis-guard";
 
@@ -169,12 +169,13 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
   const { id: thesisId } = await context.params;
-  const body = await readJsonBody(request, startedAt);
-  if (!body.ok) return body.response;
-  const parsed = GuidancePostRequestSchema.safeParse(body.data);
-  if (!parsed.success) {
-    return jsonError(formatZodError(parsed.error, "指引参数不合法。"), 400, startedAt, "INVALID");
-  }
+  const parsed = await readValidatedBody(
+    request,
+    startedAt,
+    GuidancePostRequestSchema,
+    "指引参数不合法。",
+  );
+  if (!parsed.ok) return parsed.response;
   if (parsed.data.op === "draft_from_note") {
     return handleDraftFromNote({
       withDb: auth.withDb,
@@ -212,17 +213,13 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
   const { id: thesisId } = await context.params;
-  const body = await readJsonBody(request, startedAt);
-  if (!body.ok) return body.response;
-  const parsed = GuidancePatchRequestSchema.safeParse(body.data);
-  if (!parsed.success) {
-    return jsonError(
-      formatZodError(parsed.error, "草稿更新参数不合法。"),
-      400,
-      startedAt,
-      "INVALID",
-    );
-  }
+  const parsed = await readValidatedBody(
+    request,
+    startedAt,
+    GuidancePatchRequestSchema,
+    "草稿更新参数不合法。",
+  );
+  if (!parsed.ok) return parsed.response;
   try {
     const result = await auth.withDb(async (tx) => {
       const guard = await requireThesisAccess(tx, thesisId, auth.user.id, "write", startedAt);

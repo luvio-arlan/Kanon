@@ -9,7 +9,7 @@ import {
 } from "@kanon/core";
 import { toast } from "sonner";
 import { buildByokHeaders, buildMarketHeaders } from "@/shared/lib/client-provider-storage";
-import { parseValidatedSseLine } from "@/shared/lib/kanon-fetch";
+import { kanonStream } from "@/shared/lib/kanon-fetch";
 
 export interface AgentEventSetters {
   setTraces: React.Dispatch<React.SetStateAction<AgentTraceStep[]>>;
@@ -24,35 +24,6 @@ function upsertTrace(list: AgentTraceStep[], next: AgentTraceStep): AgentTraceSt
   const copy = [...list];
   copy[idx] = next;
   return copy;
-}
-
-async function readEventStream(
-  reader: ReadableStreamDefaultReader<Uint8Array>,
-  onEvent: (event: AgentStreamEvent) => void,
-) {
-  const decoder = new TextDecoder();
-  let buffer = "";
-  const flushChunk = (chunk: string) => {
-    for (const line of chunk.split(/\r?\n/)) {
-      const evt = parseValidatedSseLine(line.trim(), AgentStreamEventSchema);
-      if (evt) onEvent(evt);
-    }
-  };
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const parts = buffer.split(/\r?\n\r?\n/);
-      buffer = parts.pop() ?? "";
-      for (const chunk of parts) flushChunk(chunk);
-    }
-    buffer += decoder.decode();
-    if (buffer.trim()) flushChunk(buffer);
-  } finally {
-    await reader.cancel().catch(() => undefined);
-    reader.releaseLock();
-  }
 }
 
 function dispatchAgentEvent(evt: AgentStreamEvent, setters: AgentEventSetters) {
@@ -81,7 +52,7 @@ function dispatchAgentEvent(evt: AgentStreamEvent, setters: AgentEventSetters) {
   if (evt.type === "briefing_ready") {
     setters.setPartial(null);
     setters.setBriefing(evt.briefing);
-    if (evt.runId) setters.setRunId(evt.runId);
+    setters.setRunId(evt.runId ?? null);
     return;
   }
   if (evt.type === "error") toast.error(evt.message);
@@ -92,16 +63,17 @@ export async function fetchAgentSse(
   signal: AbortSignal,
   setters: AgentEventSetters,
 ): Promise<boolean> {
-  const res = await fetch("/api/ai/agent", {
-    method: "POST",
+  let outcome: AgentStreamEvent["type"] | undefined;
+  const error = await kanonStream("/api/ai/agent", AgentStreamEventSchema, {
     signal,
-    headers: { "Content-Type": "application/json", ...buildByokHeaders(), ...buildMarketHeaders() },
-    body: JSON.stringify({ thesisId }),
+    body: { thesisId },
+    headers: { ...buildByokHeaders(), ...buildMarketHeaders() },
+    onEvent(evt) {
+      if (signal.aborted || outcome) return;
+      if (evt.type === "briefing_ready" || evt.type === "error") outcome = evt.type;
+      dispatchAgentEvent(evt, setters);
+    },
   });
-  if (!res.ok || !res.body) {
-    toast.error("投研 Agent 启动失败，请重试");
-    return false;
-  }
-  await readEventStream(res.body.getReader(), (evt) => dispatchAgentEvent(evt, setters));
-  return true;
+  if (!outcome && !signal.aborted) toast.error(error ?? "投研 Agent 连接中断，请重试");
+  return outcome === "briefing_ready";
 }

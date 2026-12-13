@@ -35,6 +35,12 @@ async function walkIcAndMemo(page: Page, thesisPath: string) {
   await expect(
     page.getByRole("dialog", { name: /投委会审计/ }).getByText("重新审计"),
   ).toBeVisible();
+  const question = page.getByLabel("投委会质询问题");
+  await question.fill("现价隐含的核心假设是什么？");
+  await question.press("Enter");
+  const citation = page.locator("summary").filter({ hasText: "NVDA 三情景估值" });
+  await citation.click();
+  await expect(citation.locator("..").getByText(/悲观目标/)).toBeVisible();
   await page.keyboard.press("Escape");
   await openStep(page, thesisPath, 5);
   await page.getByText("季度复盘", { exact: true }).first().click();
@@ -75,3 +81,106 @@ test.describe
       await expect(ledger.getByText(/买入 NVDA/)).toBeVisible();
     });
   });
+
+async function markBackupStale(page: Page) {
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find(
+      (k) => k.startsWith("kanon-draft:") && k.includes(":step1:"),
+    );
+    if (!key) throw new Error("Missing draft");
+    const saved = JSON.parse(localStorage.getItem(key) ?? "{}");
+    localStorage.setItem(key, JSON.stringify({ ...saved, baseVersion: "stale" }));
+  });
+}
+
+test("restores the latest local edit after a failed manual save and reload", async ({ page }) => {
+  await loginAsDemo(page);
+  await page.getByRole("link", { name: "英伟达" }).click();
+  const notes = page.getByPlaceholder("记录产业链地位、壁垒薄弱环节或潜在风险…");
+  const initial = await notes.inputValue();
+  const { promise, resolve } = Promise.withResolvers<void>();
+  await page.route("**/api/theses/**", async (route) => {
+    if (route.request().method() !== "PATCH") return route.continue();
+    await promise;
+    await route.fulfill({ status: 503, json: { error: "offline" } });
+  });
+  const started = page.waitForRequest((r) => r.method() === "PATCH");
+  await notes.fill("第一版");
+  await notes.press("Control+s");
+  await started;
+  const failed = page.waitForResponse(
+    (r) => r.request().method() === "PATCH" && r.status() === 503,
+  );
+  await notes.fill("离线草稿应保留");
+  await notes.press("Control+s");
+  resolve();
+  await failed;
+  await page.reload();
+  await expect(notes).toHaveValue("离线草稿应保留");
+  const url = page.url();
+  await page.goto("/");
+  await markBackupStale(page);
+  await page.goto(url);
+  const restore = page.getByRole("button", { name: "用旧草稿覆盖" });
+  await expect(restore).toBeVisible();
+  await expect(notes).toHaveValue(initial);
+  await restore.click();
+  await expect(notes).toHaveValue("离线草稿应保留");
+  await page.goto("/");
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find(
+      (k) => k.startsWith("kanon-draft:") && k.includes(":step1:"),
+    );
+    if (!key) throw new Error("Missing account-scoped backup");
+    localStorage.setItem(`${key.split(":step1:")[0]}:step1`, localStorage.getItem(key) ?? "");
+    localStorage.removeItem(key);
+  });
+  await page.goto(url);
+  await expect(notes).toHaveValue(initial);
+  await expect(notes).not.toHaveValue("离线草稿应保留");
+});
+
+test("saves the profile from settings as a single JSON object", async ({ page }) => {
+  await loginAsDemo(page);
+  await page.getByRole("button", { name: "工作台设置" }).click();
+  await page.getByText("账号安全", { exact: true }).click();
+  await page.getByPlaceholder("输入称呼").fill("研究员甲");
+  const response = page.waitForResponse(
+    (r) => r.url().endsWith("/api/auth/profile") && r.request().method() === "PATCH",
+  );
+  await page.getByRole("button", { name: "保存", exact: true }).first().click();
+  expect((await response).status()).toBe(200);
+  await expect(page.getByText("已更新研究员称呼")).toBeVisible();
+});
+
+test("never rebases a conflicting draft without explicit approval", async ({ page }) => {
+  await loginAsDemo(page);
+  await page.getByRole("link", { name: "英伟达" }).click();
+  const notes = page.getByPlaceholder("记录产业链地位、壁垒薄弱环节或潜在风险…");
+  await expect(notes).toBeVisible();
+  const url = `/api/theses/${new URL(page.url()).pathname.split("/").at(-1)}`;
+  const remoteVersion = "2099-01-01T00:00:00.000Z";
+  const versions: string[] = [];
+  await page.route(`**${url}`, async (route) => {
+    if (route.request().method() === "PATCH") {
+      versions.push(route.request().postDataJSON().expectedUpdatedAt);
+      return route.fulfill({ status: 409, json: { error: "版本不一致" } });
+    }
+    try {
+      const response = await route.fetch();
+      const json = await response.json();
+      json.thesis.updatedAt = remoteVersion;
+      await route.fulfill({ response, json });
+    } catch {
+      await route.abort().catch(() => undefined);
+    }
+  });
+  await notes.fill("冲突期间保留本地版本");
+  await notes.press("Control+s");
+  const overwrite = page.getByRole("button", { name: "用本地覆盖" });
+  await expect(overwrite).toBeVisible();
+  await page.waitForRequest((r) => r.method() === "PATCH", { timeout: 750 }).catch(() => undefined);
+  expect(versions).toHaveLength(1);
+  await overwrite.click();
+  await expect.poll(() => versions[1]).toBe(remoteVersion);
+});

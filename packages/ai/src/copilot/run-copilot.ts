@@ -4,6 +4,7 @@ import { createOpenAI } from "@ai-sdk/openai";
 import {
   analyzeSecQuality,
   calculateImpliedExpectations,
+  INTAKE_LOCAL_ONLY_MARKER,
   type SecSnapshot,
   type ThesisDetail,
 } from "@kanon/core";
@@ -97,7 +98,11 @@ export function resolveHostedCredentials(): ByokCredentials | undefined {
   }
 }
 
-export function resolveByokModel(byok?: ByokCredentials): LanguageModel | null {
+export function resolveByokModel(
+  byok?: ByokCredentials,
+  ...inputs: (string | undefined)[]
+): LanguageModel | null {
+  if (inputs.some((s) => s?.includes(INTAKE_LOCAL_ONLY_MARKER))) return null;
   if (byok?.apiKey.trim()) {
     return resolveExplicitByok(byok);
   }
@@ -200,8 +205,8 @@ export async function runThesisCopilot<TAction extends CopilotAction>(params: {
   abortSignal?: AbortSignal;
 }): Promise<CopilotRunResult<TAction>> {
   const { action, thesis, secSnapshot, sourceText, byok, abortSignal } = params;
-  const model = params.localOnly ? null : resolveByokModel(byok);
   const context = buildContextBrief(thesis, secSnapshot, sourceText);
+  const model = params.localOnly ? null : resolveByokModel(byok, sourceText, context);
 
   let fallbackReason: string | undefined;
   if (model) {

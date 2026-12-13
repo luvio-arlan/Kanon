@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { extractNormalizedNumbers, matchesFigure, periodsCompatible } from "../verification";
 import type { AgentProposal } from "./types";
 
 const SafeLlmProposalTargetSchema = z.enum([
@@ -19,27 +20,17 @@ export const LlmProposalDraftSchema = z.object({
 
 export type LlmProposalDraft = z.infer<typeof LlmProposalDraftSchema>;
 
-const NUMERIC_FIGURE_RE = /(?:\$\d[\d,]*(?:\.\d+)?[BMK]?|\d[\d,]*(?:\.\d+)?(?:%|bps|x|×|倍|亿))/gi;
-
-function escapeRegex(raw: string): string {
-  return raw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function extractNormalizedFigures(text: string): string[] {
-  return (text.match(NUMERIC_FIGURE_RE) ?? []).map((s) => s.replaceAll(",", "").toLowerCase());
-}
-
-function figureExistsInCorpus(fig: string, normalizedCorpus: string): boolean {
-  const re = new RegExp(`(?<![\\d.])${escapeRegex(fig)}(?![\\d.])`, "i");
-  return re.test(normalizedCorpus);
-}
-
 export function isProposalGrounded(draft: LlmProposalDraft, evidenceCorpus: string): boolean {
-  const combined = `${draft.title}\n${draft.content}\n${draft.rationale}`;
-  const figures = extractNormalizedFigures(combined);
-  if (figures.length === 0) return true;
-  const normalizedCorpus = evidenceCorpus.replaceAll(",", "").toLowerCase();
-  return figures.every((fig) => figureExistsInCorpus(fig, normalizedCorpus));
+  const figures = extractNormalizedNumbers(
+    [draft.title, draft.content, draft.rationale].join("\n"),
+  );
+  if (!figures.length) return true;
+  const evidence = extractNormalizedNumbers(evidenceCorpus, true);
+  return figures.every((claim) =>
+    evidence.some(
+      (source) => matchesFigure(claim, source) && periodsCompatible(claim.period, source.period),
+    ),
+  );
 }
 
 function pickGroundedLlmProposals(

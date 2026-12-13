@@ -22,7 +22,7 @@ export async function draftStarterHypotheses(params: {
 }): Promise<StarterDraftResult | null> {
   let model: ReturnType<typeof resolveByokModel>;
   try {
-    model = resolveByokModel(params.byok);
+    model = resolveByokModel(params.byok, params.companyName, params.sectorTag);
   } catch {
     return null;
   }

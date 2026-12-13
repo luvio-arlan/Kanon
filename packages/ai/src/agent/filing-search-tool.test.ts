@@ -320,3 +320,48 @@ describe("IC Agent v2: BM25 Filing Retrieval, Grounding & Ask IC", () => {
     expect(hits.some((h) => h.citation.includes("FY26 Q2"))).toBe(true);
   });
 });
+
+it("retains pasted evidence alongside warehouse hits and distinguishes paragraphs", async () => {
+  const result = await askResearchIc({
+    thesis: MOCK_THESIS,
+    secSnapshot: null,
+    question: "Blackwell gross margin trend?",
+    warehouseChunks: [
+      {
+        id: "a",
+        accession: "SEC-A",
+        sectionCode: "MD&A",
+        paraIndex: 2,
+        text: "Blackwell gross margin reached 75%.",
+      },
+    ],
+    sourceText:
+      "Blackwell gross margin reached 72% last quarter.\nBlackwell gross margin reached 68% this quarter.",
+  });
+  expect(result.answer).toContain("72%");
+  expect(result.answer).toContain("68%");
+  expect(new Set(result.citations).size).toBe(4);
+});
+
+it.each([
+  ["FY2025 revenue reached $12B", "FY2025 revenue reached $12M", false],
+  ["FY2025 revenue reached $12B", "FY2025 revenue reached €12B", false],
+  ["FY2025 revenue reached $12B", "FY2024 revenue reached $12B", false],
+  ["FY2025 revenue reached $12B", "FY2025 revenue reached -$12B", false],
+  ["FY2025 revenue reached $12B", "FY2025 营收为 120 亿人民币", false],
+  ["FY2025 revenue reached $12B", "FY2025 营收为 120 亿美元", true],
+] as const)("checks proposal figures against %s for %s", (evidence, content, allowed) => {
+  expect(
+    isProposalGrounded(
+      {
+        id: "check",
+        title: "核验营收数据",
+        target: "key_debate",
+        rationale: "对照原始披露核对",
+        citation: "10-K",
+        content,
+      },
+      evidence,
+    ),
+  ).toBe(allowed);
+});

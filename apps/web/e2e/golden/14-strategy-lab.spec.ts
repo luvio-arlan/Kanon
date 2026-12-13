@@ -46,6 +46,7 @@ test.describe
       await expect(trialsValue(page)).toContainText("50");
 
       await page.getByRole("button", { name: "新实验" }).click();
+      await expect(page.getByText("配置策略后运行回测")).toBeVisible();
       const third = await runAndWait(page);
       expect(third.experimentId).not.toBe(first.experimentId);
       await expect(trialsValue(page)).toContainText("25");

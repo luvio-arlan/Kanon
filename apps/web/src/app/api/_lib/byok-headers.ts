@@ -1,6 +1,12 @@
 import { type ByokCredentials, ByokProviderSchema, sanitizeProviderBaseUrl } from "@kanon/ai";
-import { countHostedAiCallsToday, type KanonDb, resolveUserAiCredential } from "@kanon/core/db";
+import {
+  countHostedAiCallsToday,
+  type KanonDb,
+  recordAiUsage,
+  resolveUserAiCredential,
+} from "@kanon/core/db";
 import { jsonError } from "./http";
+import { generateRequestId, logStructuredApiEvent } from "./logger";
 
 const PROVIDER_FALLBACK_ORDER = ["gemini", "anthropic", "openai", "openai_compatible"] as const;
 
@@ -22,23 +28,14 @@ export async function resolveEffectiveByok(
 ): Promise<ByokCredentials | undefined> {
   const fromHeaders = parseByokHeaders(request);
   if (fromHeaders) return fromHeaders;
-  const preferred = request.headers.get("x-kanon-ai-provider");
-  const candidates =
-    preferred && ByokProviderSchema.safeParse(preferred).success
-      ? [preferred as (typeof PROVIDER_FALLBACK_ORDER)[number], ...PROVIDER_FALLBACK_ORDER]
-      : [...PROVIDER_FALLBACK_ORDER];
-  for (const provider of new Set(candidates)) {
-    const stored = await resolveUserAiCredential(db, userId, provider);
-    if (stored) {
-      return {
-        provider,
-        apiKey: stored.apiKey,
-        model: stored.defaultModel ?? undefined,
-        baseUrl: stored.baseUrl ?? undefined,
-      };
-    }
-  }
-  return undefined;
+  const preferred = ByokProviderSchema.safeParse(request.headers.get("x-kanon-ai-provider"));
+  return resolveUserAiCredential(
+    db,
+    userId,
+    preferred.success
+      ? [...new Set([preferred.data, ...PROVIDER_FALLBACK_ORDER])]
+      : PROVIDER_FALLBACK_ORDER,
+  );
 }
 
 export function validateByokBaseUrl(
@@ -118,17 +115,37 @@ export function isHostedAiConfigured(): boolean {
 }
 
 export async function checkHostedAiQuota(
-  withDb: <T>(fn: (tx: KanonDb) => Promise<T>) => Promise<T>,
+  tx: KanonDb,
   userId: string,
-  request: Request,
+  byok: ByokCredentials | undefined,
   startedAt: number,
 ): Promise<Response | null> {
-  if (!isHostedAiConfigured()) return null;
-  const exceeded = await withDb(async (tx) => {
-    if (await resolveEffectiveByok(tx, userId, request)) return false;
-    return (await countHostedAiCallsToday(tx, userId)) >= hostedDailyLimit();
-  });
+  if (byok || !isHostedAiConfigured()) return null;
+  const exceeded = (await countHostedAiCallsToday(tx, userId)) >= hostedDailyLimit();
   return exceeded
     ? jsonError("今日托管 AI 额度已用完，可在设置中接入自有密钥。", 429, startedAt, "HOSTED_QUOTA")
     : null;
+}
+
+export async function meterAiUsage(
+  withDb: <T>(fn: (tx: KanonDb) => Promise<T>) => Promise<T>,
+  params: Parameters<typeof buildAiUsageEntry>[0],
+): Promise<void> {
+  const tokens = (params.usage?.promptTokens ?? 0) + (params.usage?.completionTokens ?? 0);
+  if (params.engine === "grounded-local" && tokens === 0) return;
+  try {
+    const entry = await buildAiUsageEntry(params);
+    await withDb((tx) => recordAiUsage(tx, entry));
+  } catch (err) {
+    logStructuredApiEvent({
+      level: "error",
+      requestId: generateRequestId(),
+      status: 500,
+      durationMs: 0,
+      code: "AI_USAGE_METER_FAILED",
+      route: params.route,
+      userId: params.userId,
+      message: err instanceof Error ? err.message : String(err),
+    });
+  }
 }

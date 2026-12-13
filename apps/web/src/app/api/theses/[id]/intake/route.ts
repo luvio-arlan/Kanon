@@ -15,7 +15,7 @@ import {
   saveIntakeExtraction,
 } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../../_lib/auth-session";
-import { formatZodError, jsonError, jsonOk, readJsonBody } from "../../../_lib/http";
+import { jsonError, jsonOk, readValidatedBody } from "../../../_lib/http";
 import {
   checkPersistentRateLimit,
   checkPrincipalRateLimit,
@@ -148,17 +148,14 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   );
   if (userRateErr) return userRateErr;
   const { id: thesisId } = await context.params;
-  const body = await readJsonBody(request, startedAt, MAX_INTAKE_BODY_BYTES);
-  if (!body.ok) return body.response;
-  const parsed = IntakePostRequestSchema.safeParse(body.data);
-  if (!parsed.success) {
-    return jsonError(
-      formatZodError(parsed.error, "文档核验参数不合法。"),
-      400,
-      startedAt,
-      "INVALID",
-    );
-  }
+  const parsed = await readValidatedBody(
+    request,
+    startedAt,
+    IntakePostRequestSchema,
+    "文档核验参数不合法。",
+    MAX_INTAKE_BODY_BYTES,
+  );
+  if (!parsed.ok) return parsed.response;
   const req = parsed.data;
   try {
     if (req.op === "extract") {

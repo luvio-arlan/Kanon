@@ -1,4 +1,3 @@
-import { and, eq, inArray } from "drizzle-orm";
 import type { IbkrImportRequestSchema } from "../../../contracts/analytics/ibkr-contracts";
 import { CurrencyCodeSchema } from "../../../contracts/intel/primitives";
 import { todayIsoUtc } from "../../../contracts/workflow-contracts";
@@ -20,6 +19,7 @@ import {
   LedgerPolicyError,
   lockAccountForUpdate,
 } from "./ledger-fifo-helpers";
+import { clearExternalRefsBatch } from "./ledger-reversal-store";
 
 type Request = ReturnType<typeof IbkrImportRequestSchema.parse>;
 type ParsedFlex = ReturnType<typeof parseIbkrFlexReport>;
@@ -117,25 +117,6 @@ export function commitIbkrFlexImport(db: KanonDb, p: Params<"commit">) {
       : acct;
     return { reconciliation, importBatchId, cashBalance, inserted: rows.length };
   });
-}
-async function clearExternalRefsBatch(
-  tx: KanonDb,
-  accountId: string,
-  userId: string,
-  ids: readonly string[],
-) {
-  for (let i = 0; i < ids.length; i += 500) {
-    await tx
-      .update(transactionsTable)
-      .set({ externalRef: null })
-      .where(
-        and(
-          eq(transactionsTable.accountId, accountId),
-          eq(transactionsTable.userId, userId),
-          inArray(transactionsTable.id, ids.slice(i, i + 500)),
-        ),
-      );
-  }
 }
 export function reverseIbkrImportBatch(db: KanonDb, p: Params<"reverse_batch">) {
   return runInTransaction(db, async (tx) => {

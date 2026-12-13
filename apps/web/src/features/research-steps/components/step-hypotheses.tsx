@@ -9,7 +9,13 @@ import type {
   ThesisCatalyst,
   ThesisDetail,
 } from "@kanon/core";
-import { AgentThinking, Button, KANON_LENS_VARIANTS, SegmentedTabs } from "@kanon/ui";
+import {
+  AgentThinking,
+  Button,
+  KANON_LENS_VARIANTS,
+  SegmentedTabs,
+  useFirstPaintInitial,
+} from "@kanon/ui";
 import { IconPlus, IconScale } from "@tabler/icons-react";
 import { motion } from "framer-motion";
 import { useState } from "react";
@@ -139,6 +145,7 @@ function HypothesesLensBody({ props }: { props: StepHypothesesProps }) {
 
 export function StepHypotheses(props: StepHypothesesProps) {
   const [lens, setLens] = useState<StepTwoLens>("hypotheses");
+  const lensInitial = useFirstPaintInitial(lens);
 
   return (
     <div className="space-y-6">
@@ -155,7 +162,7 @@ export function StepHypotheses(props: StepHypothesesProps) {
       <motion.div
         key={lens}
         variants={KANON_LENS_VARIANTS}
-        initial="enter"
+        initial={lensInitial}
         animate="center"
         className="min-h-[360px] space-y-5"
       >

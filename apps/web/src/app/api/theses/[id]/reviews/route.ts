@@ -1,7 +1,7 @@
 import { CreateQuarterlyReviewSchema, QuarterlyReviewCreateResponseSchema } from "@kanon/core";
 import { createQuarterlyReview, listQuarterlyReviews, listThesisRevisions } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../../_lib/auth-session";
-import { formatZodError, jsonError, jsonOk, readJsonBody } from "../../../_lib/http";
+import { jsonError, jsonOk, readValidatedBody } from "../../../_lib/http";
 import { verifySameOrigin } from "../../../_lib/request-guards";
 import { requireThesisAccess } from "../../../_lib/thesis-guard";
 
@@ -33,18 +33,13 @@ export async function POST(request: Request, context: RouteContext) {
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
-  const body = await readJsonBody(request, startedAt);
-  if (!body.ok) return body.response;
-
-  const parsed = CreateQuarterlyReviewSchema.safeParse(body.data);
-  if (!parsed.success) {
-    return jsonError(
-      formatZodError(parsed.error, "季度复盘参数校验失败。"),
-      400,
-      startedAt,
-      "INVALID",
-    );
-  }
+  const parsed = await readValidatedBody(
+    request,
+    startedAt,
+    CreateQuarterlyReviewSchema,
+    "季度复盘参数校验失败。",
+  );
+  if (!parsed.ok) return parsed.response;
 
   return auth.withDb(async (tx) => {
     const guard = await requireThesisAccess(tx, id, auth.user.id, "write", startedAt);

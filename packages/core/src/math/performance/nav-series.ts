@@ -46,15 +46,16 @@ interface RawNavRow {
   basis: NavBasis;
 }
 
-function collectDateGrid(input: PerformanceSeriesInput, firstTxDate: string): string[] {
+function collectDateGrid(input: PerformanceSeriesInput, txs: readonly ReplayTxInput[]): string[] {
+  const firstTxDate = txs[0]?.tradeDate;
+  if (!firstTxDate || firstTxDate > input.asOfDate) return [];
   const dateSet = new Set<string>();
   const addIfInRange = (d: string) => {
     if (d >= firstTxDate && d <= input.asOfDate) dateSet.add(d);
   };
-  for (const tx of input.transactions) addIfInRange(tx.tradeDate);
+  for (const tx of txs) addIfInRange(tx.tradeDate);
   for (const b of input.spyBars) addIfInRange(b.barDate);
   for (const bars of input.barsByTicker.values()) for (const b of bars) addIfInRange(b.barDate);
-  if (dateSet.size === 0) dateSet.add(firstTxDate);
   return [...dateSet].sort((a, b) => a.localeCompare(b));
 }
 
@@ -77,8 +78,9 @@ function simulateDailyNav(
 
   for (const day of dates) {
     sharesAtDate.set(day, snapshotShares(holdings));
-    const dayFlow = applyDayTxs({ dayTxs: txsByDay.get(day) ?? [], holdings, baseCurrency });
-    cash = roundTo(cash + dayFlow.cashDelta, 2);
+    const dayTxs = txsByDay.get(day) ?? [];
+    const dayFlow = applyDayTxs({ openingCash: cash, dayTxs, holdings, baseCurrency });
+    cash = dayFlow.cash;
     const marked = markEquityValue({
       day,
       holdings,
@@ -98,7 +100,7 @@ function simulateDailyNav(
     rawPoints.push({
       date: day,
       nav: roundTo(cash + marked.equityValue, 2),
-      cash,
+      cash: roundTo(cash, 2),
       equityValue: roundTo(marked.equityValue, 2),
       netFlow: roundTo(dayFlow.netFlow, 2),
       basis: marked.basis,
@@ -187,9 +189,14 @@ export function buildPortfolioPerformanceSeries(
 ): PortfolioPerformanceResponse {
   const baseCurrency = input.baseCurrency ?? "USD";
   const sortedTxs = sortReplayTxs(input.transactions);
-  if (sortedTxs.length === 0) return emptyPerformance(input.accountId, baseCurrency);
+  const opening = sortedTxs[0];
+  const firstTrade = sortedTxs[1];
+  if (opening?.isOpeningBalance && firstTrade && firstTrade.tradeDate < opening.tradeDate) {
+    sortedTxs[0] = { ...opening, tradeDate: firstTrade.tradeDate };
+  }
+  const dates = collectDateGrid(input, sortedTxs);
+  if (!dates.length) return emptyPerformance(input.accountId, baseCurrency);
   const normalizedTxs = normalizeTransactionsToSplitBasis(sortedTxs, input.splitsByTicker);
-  const dates = collectDateGrid(input, sortedTxs[0]?.tradeDate ?? input.asOfDate);
   const sim = simulateDailyNav(input, normalizedTxs, dates);
   if (hasHeldSplitCliff(sortedTxs, input)) {
     return buildUnavailablePerformanceResponse(

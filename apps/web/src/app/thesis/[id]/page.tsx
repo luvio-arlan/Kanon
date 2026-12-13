@@ -74,6 +74,7 @@ export default async function ThesisCanvasPage({ params, searchParams }: ThesisP
 
   return (
     <ResearchCanvasShell
+      key={data.thesis.id}
       currentUser={auth.user}
       initialThesis={data.thesis}
       access={data.access}

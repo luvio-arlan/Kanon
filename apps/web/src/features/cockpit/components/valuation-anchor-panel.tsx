@@ -5,6 +5,7 @@ import {
   calculateImpliedExpectations,
   calculatePriceMarkerPosition,
   type MarketQuoteSnapshot,
+  repriceValuationSummary,
   type SparklinePoint,
   type ValuationModelMode,
   type ValuationScenarioSummary,
@@ -193,11 +194,15 @@ function LiveExtendedMeta({ quote }: { quote?: MarketQuoteSnapshot }) {
 }
 
 export function ValuationAnchorPanel({
-  valuation,
+  valuation: anchored,
   priceHistory,
   liveQuote,
   modelMode,
 }: ValuationAnchorPanelProps) {
+  const valuation = useMemo(
+    () => repriceValuationSummary(anchored, liveQuote?.effectivePrice),
+    [anchored, liveQuote?.effectivePrice],
+  );
   const zone = ZONE_STYLE[valuation.convictionZone];
   const exp = useMemo(() => calculateImpliedExpectations({ summary: valuation }), [valuation]);
 

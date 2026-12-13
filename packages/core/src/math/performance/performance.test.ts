@@ -238,3 +238,133 @@ describe("S1 Real NAV, TWR, Modified Dietz, Drawdown & SPY Total Return", () => 
     expect(perf.unrecordedDividends[0]?.estimatedTotal).toBe(12.5);
   });
 });
+
+describe("Ledger and NAV consistency", () => {
+  const buy: ReplayTxInput = {
+    id: "buy",
+    ticker: "ABC",
+    action: "buy",
+    quantity: 1,
+    price: 100,
+    fees: 0,
+    tradeDate: "2025-01-02",
+    createdAtMs: 2,
+  };
+  const opening: ReplayTxInput = {
+    ...buy,
+    ticker: "CASH",
+    action: "deposit",
+    id: "opening",
+    isOpeningBalance: true,
+    tradeDate: "2025-01-06",
+    createdAtMs: 1,
+  };
+  const market = {
+    accountId: "acct",
+    barsByTicker: new Map([
+      [
+        "ABC",
+        [
+          { barDate: "2025-01-02", close: 100 },
+          { barDate: "2025-01-03", close: 120 },
+        ],
+      ],
+    ]),
+    asOfDate: "2025-01-06",
+    splitsByTicker: new Map(),
+    dividendsByTicker: new Map(),
+    spyBars: [],
+    spyDividends: [],
+  };
+
+  it("applies opening cash before backfilled trades without dropping historical NAV", () => {
+    const perf = buildPortfolioPerformanceSeries({ ...market, transactions: [opening, buy] });
+    expect(perf.series[0]).toMatchObject({ date: buy.tradeDate, netFlow: 100, cash: 0 });
+    expect(perf.totalNav).toBe(120);
+    expect(perf.twrPct).toBe(20);
+    expect(opening.tradeDate).toBe("2025-01-06");
+  });
+
+  it("does not create NAV from reversed or future trades on a quoted date", () => {
+    const reversed = { ...opening, id: "cancel", reversesTxId: opening.id };
+    for (const transactions of [[opening, reversed], [opening]]) {
+      expect(
+        buildPortfolioPerformanceSeries({ ...market, asOfDate: "2025-01-03", transactions }),
+      ).toMatchObject({ status: "empty", series: [] });
+    }
+  });
+
+  it("never credits sales of unowned fractional shares", () => {
+    const sale: ReplayTxInput = { ...buy, action: "sell", quantity: 1e-6, price: 1e9 };
+    expect(replayLedgerTransactions({ ...market, transactions: [sale] })).toMatchObject({
+      ok: false,
+      code: "SHORT_SELL_BLOCKED",
+    });
+  });
+
+  it("preserves tiny owned lots and their sale cost", () => {
+    const tiny = { ...buy, quantity: 1e-8, price: 1e9 };
+    const held = replayLedgerTransactions({ ...market, transactions: [opening, tiny] });
+    expect(held).toMatchObject({ openLots: [{ remainingQty: 1e-8 }] });
+    const sold = replayLedgerTransactions({
+      ...market,
+      transactions: [
+        opening,
+        tiny,
+        {
+          ...tiny,
+          id: "sale",
+          action: "sell",
+          price: 9e8,
+          tradeDate: "2025-01-03",
+        },
+      ],
+    });
+    expect(sold.ok && sold.realizedPnlByTxId.get("sale")).toBe(-1);
+  });
+
+  it("fully liquidates many fractional lots despite float summation drift", () => {
+    const drip = (count: number, quantity: number) =>
+      Array.from({ length: count }, (_, i) => ({ ...buy, id: `drip${i}`, quantity, price: 1 }));
+    for (const [count, quantity, sold] of [
+      [88, 0.1, 8.8],
+      [365, 0.0137, 5.0005],
+    ] as const) {
+      const sale = { ...buy, id: "close", action: "sell" as const, quantity: sold, price: 2 };
+      const transactions = [
+        opening,
+        ...drip(count, quantity),
+        { ...sale, tradeDate: "2025-01-03" },
+      ];
+      expect(replayLedgerTransactions({ ...market, transactions })).toMatchObject({
+        ok: true,
+        openLots: [],
+      });
+    }
+  });
+
+  it("carries fractional cash across days instead of rounding it away daily", () => {
+    const transactions: ReplayTxInput[] = [
+      opening,
+      ...["02", "03", "04"].map((day) => ({
+        ...buy,
+        action: "dividend" as const,
+        id: day,
+        price: 0.004,
+        tradeDate: `2025-01-${day}`,
+      })),
+    ];
+    const perf = buildPortfolioPerformanceSeries({ ...market, transactions });
+    expect(perf.cashBalance).toBe(100.01);
+    expect(replayLedgerTransactions({ ...market, transactions })).toMatchObject({
+      cashBalance: perf.cashBalance,
+    });
+  });
+
+  it("reports complete losses without treating withdrawals as losses", () => {
+    const start = { date: "2025-01-01", nav: 100, netFlow: 0 };
+    const end = { date: "2025-01-02", nav: 0, netFlow: 0 };
+    expect(computeDailyTwr([start, end]).twrPct).toBe(-100);
+    expect(computeDailyTwr([start, { ...end, netFlow: -100 }]).twrPct).toBe(0);
+  });
+});

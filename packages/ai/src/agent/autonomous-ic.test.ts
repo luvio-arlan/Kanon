@@ -12,6 +12,7 @@ import {
   type AutonomousIcContext,
   buildFullDossierContext,
   buildGuidanceAuditPacket,
+  formatFinancialsPacket,
 } from "./ic-context-packets";
 import { mergeGroundedProposals } from "./proposal-grounding";
 
@@ -268,7 +269,7 @@ it("keeps private notes out of guidance and primary filing tools", async () => {
   });
   expect(buildGuidanceAuditPacket([note], [])).toBe(buildGuidanceAuditPacket([], []));
   const result = await investigate(
-    { thesis, secSnapshot: null, researchNotes: [note] },
+    { thesis, secSnapshot: null, researchNotes: [note], sourceText: note.content },
     { search_primary_filings: { query: "backlog" } },
   );
   expect(result.rawEvidence).toBe("未检索到匹配段落。");
@@ -326,4 +327,43 @@ it("keeps customSeries KPI evaluations trace-only and blocks SEC-base overrides 
   });
   expect(forgedOverride.rawEvidence).toBe(baselineOnly.rawEvidence);
   expect(forgedOverride.rawEvidence).not.toContain("9999");
+});
+
+it("retains tool evidence but withholds an investigation lacking cross-checks", async () => {
+  const inv = await investigate(financialContext(), {
+    compare_sec_periods: { fromFiscalYear: "FY2024", toFiscalYear: "FY2025" },
+  });
+  expect(inv.investigationSummary).toContain("未完成跨工具核查");
+  expect(inv.rawEvidence).toContain("revenueDeltaPct=20");
+  expect(inv.usage.promptTokens).toBeGreaterThan(0);
+});
+
+it("keeps marked warehouse evidence out of dossier context and tool results", async () => {
+  const ctx = {
+    thesis,
+    secSnapshot: null,
+    ftsChunks: [
+      {
+        id: "private",
+        accession: "private",
+        sectionCode: "notes",
+        paraIndex: 0,
+        text: `${INTAKE_LOCAL_ONLY_MARKER} restricted backlog details`,
+      },
+    ],
+  };
+  expect(buildFullDossierContext(ctx)).not.toContain("restricted");
+  const result = await investigate(ctx, { search_primary_filings: { query: "backlog" } });
+  expect(result.rawEvidence).toBe("未检索到匹配段落。");
+});
+
+it("preserves reported zero dollars in the financial packet", () => {
+  const ctx = financialContext();
+  for (const row of ctx.secSnapshot?.annuals ?? []) {
+    row.revenue = 0;
+    row.freeCashFlow = 0;
+  }
+  const packet = formatFinancialsPacket(ctx.secSnapshot);
+  expect(packet).toContain("Rev=$0.0B");
+  expect(packet).toContain("FCF=$0.0B");
 });

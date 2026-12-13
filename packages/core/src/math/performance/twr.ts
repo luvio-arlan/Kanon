@@ -41,7 +41,7 @@ function computeDayReturn(prev: DailyNavFlowPoint, curr: DailyNavFlowPoint): num
   const denom = prev.nav + Math.max(0, curr.netFlow);
   if (denom <= 0.01) return null;
   const dayRet = (curr.nav - prev.nav - curr.netFlow) / denom;
-  return Number.isFinite(dayRet) && dayRet > -1 ? dayRet : null;
+  return Number.isFinite(dayRet) && dayRet >= -1 ? dayRet : null;
 }
 
 export function computeDailyTwr(points: readonly DailyNavFlowPoint[]): TwrResult {
@@ -79,6 +79,10 @@ export function computeDailyTwr(points: readonly DailyNavFlowPoint[]): TwrResult
   };
 }
 
+function carinoFactor(rate: number) {
+  return Math.abs(rate) < 1e-12 ? 1 : Math.log1p(rate) / rate;
+}
+
 export function linkFxContributionCarino(
   points: readonly DailyNavFlowPoint[],
   dailyFxBase: readonly number[],
@@ -90,11 +94,13 @@ export function linkFxContributionCarino(
   for (let i = 1; i < points.length; i += 1) {
     const prev = points[i - 1];
     const curr = points[i];
-    const r = prev && curr ? computeDayReturn(prev, curr) : null;
-    if (r === null || !prev || !curr) continue;
+    if (!prev || !curr) continue;
+    const r = computeDayReturn(prev, curr);
+    if (r === null) continue;
+    if (r === -1) return null;
     const denom = prev.nav + Math.max(0, curr.netFlow);
     const cFx = (dailyFxBase[i] ?? 0) / denom;
-    const k = Math.abs(r) < 1e-12 ? 1 : Math.log1p(r) / r;
+    const k = carinoFactor(r);
     sumFx += k * cFx;
     sumLoc += k * (r - cFx);
     factor *= 1 + r;
@@ -102,6 +108,7 @@ export function linkFxContributionCarino(
   }
   if (active === 0) return null;
   const total = factor - 1;
-  const bigK = Math.abs(total) < 1e-12 ? 1 : Math.log1p(total) / total;
+  if (total <= -1) return null;
+  const bigK = carinoFactor(total);
   return { localPct: roundTo((sumLoc / bigK) * 100, 2), fxPct: roundTo((sumFx / bigK) * 100, 2) };
 }

@@ -2,15 +2,14 @@
 
 import { AnimatePresence, motion, type Variants } from "framer-motion";
 import { useState } from "react";
+import { useAuthEntry } from "../lib/use-auth-entry";
 import { type AuthMode, AuthShell } from "./auth-shell";
 import { LoginForm } from "./login-form";
 import { RegisterForm } from "./register-form";
 
 export interface AuthPortalProps {
   initialMode: AuthMode;
-  nextPath?: string;
   inviteRequired: boolean;
-  initialInviteCode?: string;
 }
 
 const AUTH_PANEL_VARIANTS: Variants = {
@@ -40,11 +39,12 @@ function syncBrowserAuthUrl(nextMode: AuthMode, nextPath?: string) {
 }
 
 export function AuthPortal(props: AuthPortalProps) {
-  const { initialMode, nextPath } = props;
-  const [mode, setMode] = useState<AuthMode>(initialMode);
+  const [mode, setMode] = useState<AuthMode>(props.initialMode);
   const [direction, setDirection] = useState<1 | -1>(1);
   const [phoneDigits, setPhoneDigits] = useState("");
-  const [inviteCode, setInviteCode] = useState(props.initialInviteCode ?? "");
+  const { nextPath, inviteRequired, inviteCode, setInviteCode } = useAuthEntry(
+    props.inviteRequired,
+  );
 
   function handleModeChange(next: AuthMode) {
     if (next === mode) return;
@@ -76,7 +76,7 @@ export function AuthPortal(props: AuthPortalProps) {
             <RegisterForm
               phoneDigits={phoneDigits}
               onPhoneChange={setPhoneDigits}
-              inviteRequired={props.inviteRequired}
+              inviteRequired={inviteRequired}
               inviteCode={inviteCode}
               onInviteCodeChange={setInviteCode}
               onSwitchToLogin={() => handleModeChange("login")}

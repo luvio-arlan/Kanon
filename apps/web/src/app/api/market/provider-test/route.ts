@@ -1,7 +1,7 @@
 import { testMarketProviderConnection } from "@kanon/ai";
 import { MarketProviderTestRequestSchema, MarketProviderTestResponseSchema } from "@kanon/core";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
-import { formatZodError, jsonError, jsonOk, readJsonBody } from "../../_lib/http";
+import { jsonOk, readValidatedBody } from "../../_lib/http";
 import { checkPersistentRateLimit, verifySameOrigin } from "../../_lib/request-guards";
 
 export const dynamic = "force-dynamic";
@@ -21,13 +21,13 @@ export async function POST(request: Request) {
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
 
-  const body = await readJsonBody(request, startedAt);
-  if (!body.ok) return body.response;
-
-  const parsed = MarketProviderTestRequestSchema.safeParse(body.data);
-  if (!parsed.success) {
-    return jsonError(formatZodError(parsed.error, "行情通道参数无效。"), 400, startedAt, "INVALID");
-  }
+  const parsed = await readValidatedBody(
+    request,
+    startedAt,
+    MarketProviderTestRequestSchema,
+    "行情通道参数无效。",
+  );
+  if (!parsed.ok) return parsed.response;
 
   const result = await testMarketProviderConnection({
     provider: parsed.data.provider,

@@ -44,8 +44,8 @@
 
 | Domain / Subdir | Path | Modules |
 | :--- | :--- | :--- |
-| `components` | `apps/web/src/shared/components/` | `alert-bell-toggle`, `editorial-caustic-field`, `theme-orb-button` |
-| `hooks` | `apps/web/src/shared/hooks/` | `use-autosave-scheduler`, `use-dirty-guard`, `use-has-opened`, `use-on-unmount`, `use-thesis-step-draft` |
+| `components` | `apps/web/src/shared/components/` | `alert-bell-toggle`, `editorial-caustic-field`, `recovery-panel`, `theme-orb-button` |
+| `hooks` | `apps/web/src/shared/hooks/` | `use-autosave-scheduler`, `use-dirty-guard`, `use-draft-state`, `use-has-opened`, `use-on-unmount`, `use-thesis-step-draft` |
 | `lib` | `apps/web/src/shared/lib/` | `autosave-engine`, `client-provider-storage`, `cockpit-return`, `draft-storage`, `kanon-fetch`, `report-client-error` |
 
 ## 5. API Route Surface (`apps/web/src/app/api/**/route.ts`)
@@ -140,7 +140,7 @@ Total: **65** Drizzle `pgTable` tables (**53** RLS-protected), **52** expand-onl
 | `intel` | `packages/core/src/contracts/intel/` | `guidance-contracts`, `index`, `intake-contracts`, `primitives`, `redline-contracts`, `segment-contracts` |
 | `lab` | `packages/core/src/contracts/lab/` | `backtest-config-contracts`, `backtest-contracts`, `index` |
 | `model` | `packages/core/src/contracts/model/` | `model-contracts` |
-| `ops` | `packages/core/src/contracts/ops/` | `feedback-contracts`, `health-contracts`, `index` |
+| `ops` | `packages/core/src/contracts/ops/` | `api-error`, `feedback-contracts`, `health-contracts`, `index` |
 
 | Sibling Domain | Path | Modules |
 | :--- | :--- | :--- |
@@ -164,7 +164,7 @@ Total: **65** Drizzle `pgTable` tables (**53** RLS-protected), **52** expand-onl
 | `retrieval` | `packages/ai/src/retrieval/` | `fin-lexicon`, `hybrid-search`, `query-plan` |
 | `schemas` | `packages/ai/src/schemas/` | `copilot`, `red-team` |
 | `sec` | `packages/ai/src/sec/` | `annuals/extract-maps`, `edgar-annuals`, `edgar-client`, `edgar-quarterlies`, `filing-reader`, `filing-redline`, `filing-text-parser`, `form4-parser`, `form8k-parser`, `pit/pit-facts-extractor`, `press/exhibit-locator`, `press/index`, `press/press-basis-split`, `press/press-guidance-rules`, `press/press-period-context`, `redline/align`, `redline/classify`, `redline/index`, `redline/lexicon`, `redline/normalize`, `redline/pairing`, `redline/primary-doc`, `redline/section-extractor`, `sec-http`, `segments/filing-index`, `segments/index`, `segments/member-labels`, `segments/segment-extract`, `segments/segment-rules`, `segments/xbrl-instance-scan`, `xbrl-balance-helpers`, `xbrl-helpers`, `xbrl-period-utils` |
-| `verification` | `packages/ai/src/verification/` | `citation-relevance`, `claim-verifier`, `cn-number-units`, `index`, `period-binding`, `sentence-claims` |
+| `verification` | `packages/ai/src/verification/` | `amount-guards`, `citation-relevance`, `claim-verifier`, `cn-number-units`, `index`, `period-binding`, `sentence-claims` |
 
 ## 11. Design System & UI Components (`packages/ui/src/`)
 

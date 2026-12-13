@@ -1,4 +1,5 @@
 import type { Transition, Variants } from "framer-motion";
+import { useState } from "react";
 
 export const KANON_SPRING = {
   type: "spring",
@@ -127,3 +128,10 @@ export const KANON_ROW_ITEM: Variants = {
     transition: { duration: 0.24, ease: [0.22, 1, 0.36, 1] },
   },
 };
+
+export function useFirstPaintInitial(key: unknown): "enter" | false {
+  const [firstKey] = useState(key);
+  const [moved, setMoved] = useState(false);
+  if (!moved && key !== firstKey) setMoved(true);
+  return moved || key !== firstKey ? "enter" : false;
+}

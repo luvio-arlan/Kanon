@@ -10,9 +10,14 @@ import type {
   ThesisDetail,
   ThesisSummary,
 } from "@kanon/core";
-import { useEffect, useState } from "react";
+import { CrossCheckSchema } from "@kanon/core";
+import { useContext, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { type AutoSaveStatus, useThesisStepDraft } from "@/shared/hooks/use-thesis-step-draft";
+import {
+  type AutoSaveStatus,
+  DraftOwner,
+  useThesisStepDraft,
+} from "@/shared/hooks/use-thesis-step-draft";
 import { clearStoredDraft, readStoredDraft, writeStoredDraft } from "@/shared/lib/draft-storage";
 import { buildClippedCrossCheck } from "../../lib/cross-check-helpers";
 import { refreshStepThreeAfterIntakeAdopt } from "../../lib/intake-api";
@@ -45,15 +50,21 @@ export interface StepFirstPrinciplesProps {
 }
 
 function useTranscriptDraft(thesisId: string, fallbackNote: string) {
-  const key = `kanon-transcript:${thesisId}`;
-  const [transcript, setTranscript] = useState(
-    () => readStoredDraft(key, "v1", (v): v is string => typeof v === "string") ?? fallbackNote,
-  );
+  const owner = useContext(DraftOwner);
+  const key = owner ? `kanon-transcript:${thesisId}:${owner}` : null;
+  const [transcript, setTranscript] = useState(fallbackNote);
   useEffect(() => {
-    if (transcript.trim()) writeStoredDraft(key, "v1", transcript);
+    if (!key) return;
+    const saved = readStoredDraft(key, (v): v is string => typeof v === "string");
+    if (saved?.baseVersion === "v1") setTranscript(saved.value);
+  }, [key]);
+  const change = (value: string) => {
+    setTranscript(value);
+    if (!key) return;
+    if (value.trim()) writeStoredDraft(key, "v1", value);
     else clearStoredDraft(key);
-  }, [transcript, key]);
-  return [transcript, setTranscript] as const;
+  };
+  return [transcript, change] as const;
 }
 
 export function useStepThreeState(props: StepFirstPrinciplesProps) {
@@ -63,7 +74,7 @@ export function useStepThreeState(props: StepFirstPrinciplesProps) {
     serverValue: props.thesis.crossChecks,
     serverVersion: props.thesis.updatedAt,
     onSyncChange: props.onSyncChange,
-    validateStored: (v): v is CrossCheck[] => Array.isArray(v),
+    validateStored: (v): v is CrossCheck[] => CrossCheckSchema.array().safeParse(v).success,
     onSave: props.onSaveCrossChecks,
   });
   const [transcript, setTranscript] = useTranscriptDraft(props.thesis.id, notes[0]?.content ?? "");

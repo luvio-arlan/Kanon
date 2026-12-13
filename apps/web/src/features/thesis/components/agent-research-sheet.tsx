@@ -59,8 +59,16 @@ function AgentEmptyState({ onRun }: { onRun: () => Promise<void> }) {
 }
 
 function SheetBody(props: AgentResearchSheetProps) {
+  const ask = (
+    <AgentAskPanel asking={props.asking} answer={props.askAnswer} onAsk={props.onAskIc} />
+  );
   if (props.traces.length === 0 && !props.running && !props.briefing) {
-    return <AgentEmptyState onRun={props.onRun} />;
+    return (
+      <>
+        <AgentEmptyState onRun={props.onRun} />
+        {ask}
+      </>
+    );
   }
   if (props.running && !props.briefing) {
     return (
@@ -85,9 +93,7 @@ function SheetBody(props: AgentResearchSheetProps) {
           onApplyProposals={props.onApplyProposals}
         />
       ) : null}
-      {props.briefing ? (
-        <AgentAskPanel asking={props.asking} answer={props.askAnswer} onAsk={props.onAskIc} />
-      ) : null}
+      {ask}
       {props.traces.length > 0 ? (
         <AgentTraceLogSection traces={props.traces} running={false} collapsedByDefault />
       ) : null}

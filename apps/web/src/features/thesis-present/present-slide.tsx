@@ -56,7 +56,7 @@ export function KpiStrip({ items }: { items: ReadonlyArray<{ label: string; valu
 export function SlideConclusion({ data }: { data: PresentSlideData }) {
   const { thesis, currency } = data;
   const kpis = [
-    { label: "当前股价", value: formatMoney(thesis.currentPrice, currency) },
+    { label: "参考价", value: formatMoney(thesis.currentPrice, currency) },
     { label: "期望回报", value: fmtSignedPct(thesis.valuation.expectedReturnPct) },
     { label: "赔率", value: fmtRatio(thesis.valuation.riskRewardRatio) },
     { label: "期限", value: thesis.horizonLabel },

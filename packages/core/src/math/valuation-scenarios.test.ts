@@ -3,6 +3,8 @@ import {
   calculateAverageRiskReward,
   calculatePriceMarkerPosition,
   calculateValuationScenarios,
+  relativeChangePct,
+  repriceValuationSummary,
   roundTo,
   sanitizeValuationInput,
 } from "./valuation-scenarios";
@@ -218,5 +220,48 @@ describe("calculateAverageRiskReward", () => {
     expect(calculateAverageRiskReward([3.72, 1.86])).toBe(2.79);
     expect(calculateAverageRiskReward([3.72, null])).toBe(3.72);
     expect(calculateAverageRiskReward([null, null])).toBeNull();
+  });
+});
+
+describe("relativeChangePct", () => {
+  it("measures change against the magnitude of the base and never emits NaN", () => {
+    expect(relativeChangePct(-100, -50)).toBe(50);
+    expect(relativeChangePct(200, 150)).toBe(-25);
+    for (const [from, to] of [
+      [0, 10],
+      [null, 10],
+      [10, undefined],
+      [Number.NaN, 10],
+      [10, Number.NaN],
+      [Number.POSITIVE_INFINITY, 10],
+    ] as const) {
+      expect(relativeChangePct(from, to)).toBeNull();
+    }
+  });
+});
+
+describe("repriceValuationSummary", () => {
+  const anchored = calculateValuationScenarios({
+    currentPrice: 108,
+    horizonYears: 3,
+    bear: { eps: 7.5, peMultiple: 12 },
+    base: { eps: 12.5, peMultiple: 14 },
+    bull: { eps: 16.0, peMultiple: 16 },
+  });
+
+  it("re-derives odds against a live price far above every target", () => {
+    const live = repriceValuationSummary(anchored, 756.75);
+    expect(live.currentPrice).toBe(756.75);
+    expect(live.base.targetPrice).toBe(175);
+    expect(live.upsidePct).toBe(-76.9);
+    expect(live.riskRewardRatio).toBe(0);
+    expect(live.convictionZone).toBe("stretched");
+  });
+
+  it("returns the stored summary for missing, invalid or unchanged prices", () => {
+    expect(repriceValuationSummary(anchored, null)).toBe(anchored);
+    expect(repriceValuationSummary(anchored, Number.NaN)).toBe(anchored);
+    expect(repriceValuationSummary(anchored, 0)).toBe(anchored);
+    expect(repriceValuationSummary(anchored, 108.001)).toBe(anchored);
   });
 });

@@ -27,6 +27,6 @@ export function reportClientError(
   const digest = toHexDigest(error.digest ?? error.name ?? kind);
   void kanonFetch("/api/telemetry/client-errors", ClientErrorAckSchema, {
     method: "POST",
-    body: JSON.stringify({ route, digest, kind, buildId: CLIENT_BUILD_ID }),
+    body: { route, digest, kind, buildId: CLIENT_BUILD_ID },
   }).catch(() => undefined);
 }

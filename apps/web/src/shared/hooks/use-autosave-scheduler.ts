@@ -23,6 +23,7 @@ export function useAutoSaveScheduler<T>(opts: AutoSaveSchedulerOptions<T>) {
   refs.current.unmounted = false;
   syncSchedulerRefs(refs.current, opts);
 
+  const dirtyKey = useRef<string | null>(null);
   const flush = useCallback(async () => {
     const r = refs.current;
     r.debounceTimer = clearTimer(r.debounceTimer);
@@ -34,6 +35,9 @@ export function useAutoSaveScheduler<T>(opts: AutoSaveSchedulerOptions<T>) {
 
   useEffect(() => {
     const r = refs.current;
+    r.unmounted = false;
+    if (!isDirty && dirtyKey.current !== storageKey) return;
+    dirtyKey.current = isDirty ? storageKey : null;
     syncDraftTimer(r, { canSave, debounceMs, draft, isDirty, serverVersion, storageKey }, flush);
     return () => {
       r.debounceTimer = clearTimer(r.debounceTimer);

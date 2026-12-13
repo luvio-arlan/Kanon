@@ -12,28 +12,17 @@ import type { AutoSaveStatus } from "@/shared/hooks/use-thesis-step-draft";
 import type { useResearchCanvas } from "../hooks/use-research-canvas";
 import type { StepId } from "./step-rail";
 
-const StepSkeleton = () => (
-  <div className="space-y-5" aria-hidden="true">
-    <div className="kanon-shimmer h-16 w-72 rounded-control" />
-    <div className="kanon-shimmer h-64 w-full rounded-card border border-hairline" />
-  </div>
+const StepHypotheses = dynamic(() =>
+  import("@/features/research-steps/public-step2").then((m) => m.StepHypotheses),
 );
-
-const StepHypotheses = dynamic(
-  () => import("@/features/research-steps/public-step2").then((m) => m.StepHypotheses),
-  { ssr: false, loading: StepSkeleton },
+const StepFirstPrinciples = dynamic(() =>
+  import("@/features/research-steps/public-step3").then((m) => m.StepFirstPrinciples),
 );
-const StepFirstPrinciples = dynamic(
-  () => import("@/features/research-steps/public-step3").then((m) => m.StepFirstPrinciples),
-  { ssr: false, loading: StepSkeleton },
+const ValuationWorkbench = dynamic(() =>
+  import("@/features/valuation").then((m) => m.ValuationWorkbench),
 );
-const ValuationWorkbench = dynamic(
-  () => import("@/features/valuation").then((m) => m.ValuationWorkbench),
-  { ssr: false, loading: StepSkeleton },
-);
-const DisciplineJournal = dynamic(
-  () => import("@/features/journal").then((m) => m.DisciplineJournal),
-  { ssr: false, loading: StepSkeleton },
+const DisciplineJournal = dynamic(() =>
+  import("@/features/journal").then((m) => m.DisciplineJournal),
 );
 
 type CanvasController = ReturnType<typeof useResearchCanvas>;

@@ -38,19 +38,15 @@ function isEnvelope(raw: unknown): raw is StoredEnvelope {
 
 export function readStoredDraft<T>(
   storageKey: string,
-  expectedVersion: string,
   validate: (candidate: unknown) => candidate is T,
-): T | null {
+): { baseVersion: string; value: T } | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = window.localStorage.getItem(storageKey);
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
-    if (!isEnvelope(parsed) || parsed.baseVersion !== expectedVersion) {
-      window.localStorage.removeItem(storageKey);
-      return null;
-    }
-    return validate(parsed.value) ? parsed.value : null;
+    if (!isEnvelope(parsed) || !validate(parsed.value)) return null;
+    return { baseVersion: parsed.baseVersion, value: parsed.value };
   } catch (err) {
     void err;
     return null;

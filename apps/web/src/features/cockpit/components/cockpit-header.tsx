@@ -182,7 +182,12 @@ function MastheadActions(
           />
         ) : null}
       </Button>
-      <Button variant="primary" size="md" onClick={props.onNewThesis}>
+      <Button
+        variant="primary"
+        size="md"
+        onClick={props.onNewThesis}
+        className="hidden lg:inline-flex"
+      >
         <IconPlus size={16} stroke={1.5} />
         <span>新建标的</span>
       </Button>

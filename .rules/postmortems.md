@@ -435,3 +435,9 @@
 - **Mistake**: 本机以新用户身份走完「注册 → 建档 → 五步 → IC」，建档后立即显示进度 2/5、MU 安全边际 -102%、「通过初筛」徽章。根因：建档模板的假设带有满格的佐证文字，起始估值用「TTM EPS × 1.38 × 倍数」造出一条增长故事，因此第 2、4 步在用户未动一笔时就判定完成；Step 1 页头只要没有排除项就写「通过初筛」。零杠杆与仓位上限两个开关默认已开，签字等于橡皮图章。三情景完全相等时，5×5 矩阵的 PE 步长（0.01 对 1 位小数取整）塌缩为同一值，触发 React 重复 key。
 - **Correct Pattern**: 模板只提供脚手架，不提供结论：起始估值三情景都按现价与最近年报 EPS 定价（0% 边际，估值步骤保持未完成）；起始假设的佐证为空，第 2 步在用户写下佐证前保持未完成；页头在没有任何「通过」判定时显示「待评估」；纪律开关默认关闭，先写离场条件再逐项确认；SEC 全大写公司名优先取报价源的显示名。矩阵步长取 `10 ** -小数位`。
 - **Why / Gate**: `thesis-starters.test.ts`（三情景等价、边际 < 0.5%、无 EPS 回落 20×、起始佐证为空）；`sensitivity-matrix.test.ts`（bear = base = bull 时坐标轴严格递增）；e2e `06-forecasts-discipline.spec.ts` 先写离场条件并逐项打开两个开关再签字。
+
+### [2026-12-13] 估值赔率与实时行情必须同源 · 守卫不得扫描测试产物
+
+- **Mistake**: ① 驾驶舱卡片、画布顶栏与 IC Agent 按档案参考价（演示种子 MU $108）计算上行空间与赔率，同屏却显示实时价 $756.75，出现「目标价低于现价仍显示 3.72× 赔率」，IC 结论也建立在过期价格上。② 设计门禁递归扫描 `apps/web/playwright-report/` 里的第三方 CSS，e2e 跑过一次后 `pnpm check` 必然失败；三份守卫脚本各自维护一份忽略目录表。③ 三条 AI 路由对用量计量各写一套：一处失败即丢弃已生成结果（500），一处吞错只写 stderr。④ 数字解析把「62.5 亿美元 ($6.25 billion)」中的译注括号读成负数，提示词推荐的写法反而触发降级；碎股累加误差让整仓卖出被判为做空。
+- **Correct Pattern**: 展示与 AI 上下文一律经 `repriceValuationSummary(summary, livePrice)`（`packages/core/src/math/valuation-scenarios.ts`）按最新价重算，参考价只在第 4 步工作台作为可编辑输入；演示页标注为「参考价」。忽略目录只在 `garden-guards.mjs` 的 `IGNORED_DIRS` 定义一次并包含 `playwright-report` / `test-results`。AI 用量统一走 `meterAiUsage`（独立事务、失败记结构化错误日志、不影响结果），G45 检查 agent 路由显式传入 `usage`。括号前紧邻金额时视为译注；持仓剩余量用相对容差 1e-12。
+- **Why / Gate**: `valuation-scenarios.test.ts`（现价高于全部目标时赔率归零、无效价格原样返回）；`verification.test.ts`（译注括号、括号年份、财年与季度绑定）；`performance.test.ts`（88 笔 0.1 股整仓卖出）；G45 改为检查 `meterAiUsage` 并更新 `wave-guards-w.test.mjs` 负样本。

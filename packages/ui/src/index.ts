@@ -159,4 +159,5 @@ export {
   KANON_TAB_TRANSITION,
   KANON_TITLE_SWAP,
   KANON_TRANSITION_FAST,
+  useFirstPaintInitial,
 } from "./lib/motion";

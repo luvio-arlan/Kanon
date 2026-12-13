@@ -1,3 +1,4 @@
+import { INTAKE_LOCAL_ONLY_MARKER } from "@kanon/core";
 import { type PlannedPeriodRef, planBilingualQuery } from "./query-plan";
 
 export interface SearchableFilingChunk {
@@ -61,16 +62,7 @@ function formatPeriodMarkers(periods: readonly PlannedPeriodRef[]): string[] {
 
 function tokenizeQuery(text: string): { terms: string[]; periods: string[] } {
   const plan = planBilingualQuery(text);
-  const tokens = new Set<string>();
-  for (const phrase of plan.englishTerms) {
-    for (const tok of phrase.toLowerCase().split(/[^a-z0-9]+/)) {
-      if (tok.length >= 2 && !STOP_WORDS.has(tok)) tokens.add(tok);
-    }
-  }
-  for (const tok of text.toLowerCase().split(/[^a-z0-9\u4e00-\u9fff]+/)) {
-    if (tok.length >= 2 && !STOP_WORDS.has(tok)) tokens.add(tok);
-    addCjkBigrams(tok, (bi) => tokens.add(bi));
-  }
+  const tokens = new Set(tokenizeDocument([text, ...plan.englishTerms].join(" ")));
   return { terms: [...tokens], periods: formatPeriodMarkers(plan.periods) };
 }
 
@@ -118,12 +110,19 @@ export function buildSecTextFragmentUrl(
   return `${documentUrl.split("#")[0]}#:~:text=${encodeURIComponent(fragment)}`;
 }
 
+export function allowsModelRetrieval(chunk: SearchableFilingChunk) {
+  return ![chunk.accession, chunk.sectionCode, chunk.text].some((s) =>
+    s.includes(INTAKE_LOCAL_ONLY_MARKER),
+  );
+}
+
 export function hybridSearchChunks(params: {
   query: string;
   chunks: readonly SearchableFilingChunk[];
   topK?: number;
 }): HybridSearchHit[] {
-  const { query, chunks } = params;
+  const { query } = params;
+  const chunks = params.chunks.filter(allowsModelRetrieval);
   const topK = Math.max(1, Math.min(25, params.topK ?? 6));
   if (chunks.length === 0) return [];
   const { terms: queryTerms, periods } = tokenizeQuery(query);

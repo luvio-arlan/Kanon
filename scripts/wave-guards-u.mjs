@@ -1,8 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
-
-const IGNORED_DIRS = new Set(["node_modules", ".next", ".turbo", "dist", "coverage"]);
+import { IGNORED_DIRS } from "./garden-guards.mjs";
 
 export function parseTs(rel, content) {
   const kind = rel.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;

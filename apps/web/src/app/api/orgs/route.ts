@@ -9,7 +9,7 @@ import {
 } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../_lib/auth-session";
 import { withUserDb } from "../_lib/db-context";
-import { formatZodError, jsonError, jsonOk, readJsonBody } from "../_lib/http";
+import { jsonOk, readValidatedBody } from "../_lib/http";
 import { checkPersistentRateLimit, verifySameOrigin } from "../_lib/request-guards";
 import { handleOrgMutation } from "./org-mutation-handlers";
 
@@ -74,12 +74,13 @@ export async function POST(request: Request) {
     auth.user.id,
   );
   if (rateErr) return rateErr;
-  const body = await readJsonBody(request, startedAt);
-  if (!body.ok) return body.response;
-  const parsed = OrgPostRequestSchema.safeParse(body.data);
-  if (!parsed.success) {
-    return jsonError(formatZodError(parsed.error, "无效组织操作参数。"), 400, startedAt, "INVALID");
-  }
+  const parsed = await readValidatedBody(
+    request,
+    startedAt,
+    OrgPostRequestSchema,
+    "无效组织操作参数。",
+  );
+  if (!parsed.ok) return parsed.response;
   const result = await auth.withDb((tx) =>
     handleOrgMutation(tx, auth.user.id, parsed.data, startedAt),
   );

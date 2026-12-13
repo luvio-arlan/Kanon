@@ -1,20 +1,22 @@
-# Performance & Size Baseline — 2026-12-09 (`e1a24d6`)
+# Performance & Size Baseline — 2026-12-13
 
 Re-measure with `pnpm perf` (local prod build, demo seed, median of 3, cache disabled; `KANON_PERF_THROTTLE=1` adds 4× CPU + 10 Mbps / 60 ms RTT). Output: `apps/web/test-results/perf.json`.
 
-## 1. Page load
+## 1. Page load (same machine, `d7b8a2b` → current)
 
-| Route                  | JS (gz) | LCP local | LCP throttled | Load throttled |
-| :--------------------- | ------: | --------: | ------------: | -------------: |
-| `/login`               |  302 KB |     56 ms |        392 ms |         730 ms |
-| `/` Cockpit            |  452 KB |     88 ms |        568 ms |         868 ms |
-| `/thesis/[id]?step=1`  |  450 KB |    192 ms |       1260 ms |         816 ms |
-| `/thesis/[id]?step=3`  |  487 KB |    208 ms |       1328 ms |        1126 ms |
-| `/thesis/[id]?step=4`  |  496 KB |    220 ms |       1324 ms |         858 ms |
-| `/thesis/[id]/present` |  248 KB |     56 ms |        380 ms |         664 ms |
-| `/lab`                 |  456 KB |     64 ms |        380 ms |         879 ms |
+| Route                  | JS (gz) before | JS (gz) now | LCP before | LCP now | CLS before | CLS now |
+| :--------------------- | -------------: | ----------: | ---------: | ------: | ---------: | ------: |
+| `/login`               |         302 KB |      282 KB |      68 ms |   40 ms |      0.000 |   0.000 |
+| `/` Cockpit            |         453 KB |      442 KB |      68 ms |   68 ms |      0.006 |   0.006 |
+| `/thesis/[id]?step=1`  |         450 KB |      439 KB |     168 ms |   72 ms |      0.000 |   0.000 |
+| `/thesis/[id]?step=2`  |         459 KB |      449 KB |     196 ms |   68 ms |      0.054 |   0.000 |
+| `/thesis/[id]?step=3`  |         487 KB |      477 KB |     204 ms |   80 ms |      0.058 |   0.000 |
+| `/thesis/[id]?step=4`  |         496 KB |      486 KB |     212 ms |  200 ms |      0.047 |   0.000 |
+| `/thesis/[id]?step=5`  |         489 KB |      477 KB |      68 ms |   64 ms |      0.013 |   0.000 |
+| `/thesis/[id]/present` |         248 KB |      194 KB |      52 ms |   52 ms |      0.000 |   0.000 |
+| `/lab`                 |         456 KB |      323 KB |      68 ms |   60 ms |      0.000 |   0.000 |
 
-Local SSR TTFB is 7–15 ms on every route.
+`/login` and `/register` are static; canvas steps render on the server; `/lab` loads charts on demand. Throttled numbers were not re-measured in this pass. Local SSR TTFB stays at 5–15 ms on every route.
 
 ## 2. Production path
 
@@ -33,17 +35,17 @@ Measured through a US-exit proxy, so the edge entry is `sfo1`; direct mainland t
 
 ## 4. Code size
 
-- 99,234 production lines + 29,542 test/guard lines (962 files, migrations excluded from duplication scan).
+- 96,146 production lines + 30,432 test/guard/eval lines across `apps`, `packages`, `scripts` (`.ts/.tsx/.mjs/.cjs/.css`, migrations excluded); `d7b8a2b` was 95,891 + 29,660.
 - Clone duplication (≥ 6 identical significant lines): 1.4%. Size reflects feature count, not copy-paste.
 - Largest blocks: DB repositories 13.9k · math 11.5k · API routes 9.7k (58 routes, ~167 lines each) · research-steps 7.0k · guard scripts 8.9k.
 
 ## 5. Ranked cuts
 
-|   # | Cut                                                                                                                     | Evidence                                              | Expected                     |
-| --: | :---------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------- | :--------------------------- |
-|   1 | Serve `/login` `/register` statically from the edge; check entry region and cold starts for real users                  | TTFB 1.0 s prod vs 7 ms local                         | First byte ~10× faster       |
-|   2 | Server-render canvas step content so LCP is not gated on hydration                                                      | LCP 1.3 s vs FCP ~0.1 s local                         | Canvas LCP ≤ 0.5 s throttled |
-|   3 | Shrink the shared client baseline: `zod/mini` on the client, CSS motion or `LazyMotion` instead of full `framer-motion` | 218 KB gz on every route                              | Login ≤ 120 KB gz            |
-|   4 | Lazy-load `recharts` on `/lab` or reuse the SVG chart path                                                              | 121 KB gz single-route chunk                          | `/lab` −120 KB gz            |
-|   5 | Route factory for API handlers (auth · CSRF · RLS · Zod · error map)                                                    | 167 lines/route avg — unverified share of boilerplate | To be sized                  |
-|   6 | Retire low-use features                                                                                                 | Only lever that moves line count by multiples         | Product decision             |
+|   # | Cut                                                                                                                     | Status                                                                    |
+| --: | :---------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------ |
+|   1 | Serve `/login` `/register` statically; check entry region and cold starts for real users                                | Static shipped; production TTFB still dominated by network + cold start   |
+|   2 | Server-render canvas step content so LCP is not gated on hydration                                                      | Shipped — steps 1–3 LCP 168–204 ms → 68–80 ms local                       |
+|   3 | Shrink the shared client baseline: `zod/mini` on the client, CSS motion or `LazyMotion` instead of full `framer-motion` | Open — shared baseline still ~218 KB gz                                   |
+|   4 | Lazy-load `recharts` on `/lab`                                                                                          | Shipped — `/lab` 456 → 323 KB gz                                          |
+|   5 | Shared API body validation (`readValidatedBody`) and AI metering (`meterAiUsage`)                                       | Shipped for 27 body-parsing routes and all 3 AI routes; full factory open |
+|   6 | Retire low-use features                                                                                                 | Product decision — only lever that moves line count by multiples          |

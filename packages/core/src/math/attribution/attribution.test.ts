@@ -362,3 +362,47 @@ describe("S3 Decision x Outcome 2x2 Attribution & PIT Beta", () => {
     expect(preHist?.pendingReason).toBe("pre_history");
   });
 });
+
+it("adjusts split fallback prices and keeps entry basis after partial sales", () => {
+  const buy = {
+    id: "b",
+    thesisId: null,
+    ticker: "ABC",
+    action: "buy" as const,
+    quantity: 10,
+    price: 100,
+    fees: 0,
+    tradeDate: "2025-01-01",
+    createdAtMs: 1,
+  };
+  const base = {
+    snapshotsByTxId: new Map(),
+    latestCloseByTicker: new Map(),
+    splitsByTicker: new Map([["ABC", [{ exDate: "2025-01-02", ratio: 2 }]]]),
+    asOfDate: "2025-01-03",
+  };
+  expect(buildDecisionEpisodes({ ...base, transactions: [buy] })[0]).toMatchObject({
+    entryPrice: 50,
+    exitOrMarkPrice: 50,
+    totalReturnPct: 0,
+  });
+  const sale = {
+    ...buy,
+    id: "s",
+    action: "sell" as const,
+    tradeDate: "2025-01-03",
+    price: 60,
+    createdAtMs: 3,
+  };
+  expect(buildDecisionEpisodes({ ...base, transactions: [buy, sale] })[0]).toMatchObject({
+    entryPrice: 50,
+    totalReturnPct: 10,
+  });
+  const reopen = { ...buy, id: "r", tradeDate: sale.tradeDate, createdAtMs: 2 };
+  expect(
+    buildDecisionEpisodes({ ...base, transactions: [buy, reopen, { ...sale, quantity: 20 }] }),
+  ).toMatchObject([
+    { status: "open", entryPrice: 100 },
+    { status: "closed", entryPrice: 50, totalReturnPct: 20 },
+  ]);
+});

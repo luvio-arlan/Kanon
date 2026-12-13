@@ -1,4 +1,10 @@
-import { clearStoredDraft, isDraftEqual, stableDraftHash, writeStoredDraft } from "./draft-storage";
+import {
+  clearStoredDraft,
+  isDraftEqual,
+  readStoredDraft,
+  stableDraftHash,
+  writeStoredDraft,
+} from "./draft-storage";
 
 export type AutoSaveStatus = "idle" | "saving" | "saved" | "error";
 
@@ -26,7 +32,7 @@ export interface SchedulerRefs<T> {
   onSave: (draft: T) => Promise<boolean | undefined>;
   onSyncChange?: (status: AutoSaveStatus, flush: (() => Promise<void>) | null) => void;
   unmounted: boolean;
-  inFlight: boolean;
+  inFlight: Promise<void> | null;
   queued: boolean;
   lastStatus: AutoSaveStatus;
   lastSubmittedHash: string | null;
@@ -78,7 +84,16 @@ function scheduleSpinner<T>(
   }, SPINNER_DELAY_MS);
 }
 
-function markSaveSettled<T>(r: SchedulerRefs<T>) {
+function isAnyDraft(candidate: unknown): candidate is unknown {
+  return candidate !== undefined;
+}
+
+function markSaveSettled<T>(r: SchedulerRefs<T>, serialized: string) {
+  if (r.unmounted) {
+    const stored = readStoredDraft(r.storageKey, isAnyDraft);
+    if (stored && stableDraftHash(stored.value) === serialized) clearStoredDraft(r.storageKey);
+    return;
+  }
   clearStoredDraft(r.storageKey);
   notifyStatus(r, "saved", null);
   r.savedResetTimer = clearTimer(r.savedResetTimer);
@@ -93,37 +108,53 @@ export async function runPersistPass<T>(
   flushSelf: () => Promise<void>,
   immediateSpinner = false,
 ): Promise<void> {
+  if (r.inFlight) {
+    writeStoredDraft(r.storageKey, r.serverVersion, r.draft);
+    r.queued = true;
+    return r.inFlight;
+  }
+  r.inFlight = drainSaves(r, flushSelf, immediateSpinner).finally(() => {
+    r.inFlight = null;
+  });
+  return r.inFlight;
+}
+
+async function drainSaves<T>(
+  r: SchedulerRefs<T>,
+  flushSelf: () => Promise<void>,
+  immediateSpinner: boolean,
+) {
   const snapshot = r.draft;
   const serialized = stableDraftHash(snapshot);
   if (!r.canSave || isDraftEqual(snapshot, r.serverValue) || serialized === r.lastSavedHash) {
-    if (!r.inFlight && r.lastStatus === "saving") notifyStatus(r, "idle", null);
-    return;
-  }
-  if (r.inFlight) {
-    r.queued = true;
+    if (r.lastStatus === "saving") notifyStatus(r, "idle", null);
     return;
   }
   r.savedResetTimer = clearTimer(r.savedResetTimer);
-  r.inFlight = true;
+  writeStoredDraft(r.storageKey, r.serverVersion, snapshot);
   r.queued = false;
   r.lastSubmittedHash = serialized;
   scheduleSpinner(r, flushSelf, immediateSpinner);
 
   const ok = await executeSave(r, snapshot).finally(() => {
-    r.inFlight = false;
     r.spinnerDelayTimer = clearTimer(r.spinnerDelayTimer);
   });
   if (!ok) {
+    r.lastSubmittedHash = null;
     notifyStatus(r, "error", flushSelf);
     return;
   }
   r.lastSavedHash = serialized;
-  if (r.queued && stableDraftHash(r.draft) !== serialized) {
-    r.queued = false;
-    await runPersistPass(r, flushSelf);
+  if (stableDraftHash(r.draft) === serialized) {
+    markSaveSettled(r, serialized);
     return;
   }
-  markSaveSettled(r);
+  writeStoredDraft(r.storageKey, r.serverVersion, r.draft);
+  if (!r.queued || !r.canSave) {
+    notifyStatus(r, "idle", r.canSave ? flushSelf : null);
+    return;
+  }
+  await drainSaves(r, flushSelf, immediateSpinner);
 }
 
 export function createSchedulerRefs<T>(opts: AutoSaveSchedulerOptions<T>): SchedulerRefs<T> {
@@ -136,7 +167,7 @@ export function createSchedulerRefs<T>(opts: AutoSaveSchedulerOptions<T>): Sched
     onSave: opts.onSave,
     onSyncChange: opts.onSyncChange,
     unmounted: false,
-    inFlight: false,
+    inFlight: null,
     queued: false,
     lastStatus: "idle",
     lastSubmittedHash: null,

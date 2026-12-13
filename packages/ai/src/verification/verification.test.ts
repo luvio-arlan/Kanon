@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { verifyGuidanceQuoteAnchor } from "../guidance/quote-anchor";
 import { planBilingualQuery } from "../retrieval/query-plan";
+import { annualComparison, hasUnsupportedAmount } from "./amount-guards";
 import { verifyGroundedClaims } from "./claim-verifier";
 import { splitAnswerIntoClaims } from "./sentence-claims";
 
@@ -121,4 +122,127 @@ describe("R4 Strict Claim Verifier, Bilingual Retrieval Plan & R3 Quote Anchor",
     });
     expect(trueNegative.results[0]?.status).toBe("verified");
   });
+});
+
+it("rejects annual vs quarterly swaps and binds each figure to its own year", () => {
+  const chunkMap = new Map([["a", "FY2024 gross margin was 72%. FY2025 gross margin was 68%."]]);
+  const claims = [
+    "FY2024 Q2 gross margin was 72%.",
+    "FY2024 gross margin was 68%.",
+    "FY2025 gross margin was 68%.",
+  ].map((text) => ({ text, citations: ["a"] }));
+  expect(verifyGroundedClaims({ claims, chunkMap }).results.map((r) => r.status)).toEqual([
+    "unverified",
+    "unverified",
+    "verified",
+  ]);
+});
+
+it("keeps currency values near calendar years and full-width percentages", () => {
+  const chunkMap = new Map([["a", "FY2025 gross margin was 72% and share price was $100."]]);
+  const claims = ["FY2025 gross margin was 72％.", "FY2025 share price was $2025."].map((text) => ({
+    text,
+    citations: ["a"],
+  }));
+  expect(verifyGroundedClaims({ claims, chunkMap }).results.map((r) => r.status)).toEqual([
+    "verified",
+    "unverified",
+  ]);
+});
+
+it.each([
+  ["FY2025 GAAP revenue was $12B.", "FY2025 GAAP revenue was €12B.", "unverified"],
+  ["FY2025 GAAP revenue was $12B.", "FY2025 GAAP 营收为 120 亿美元。", "verified"],
+  ["FY2025 GAAP revenue was HK$12B.", "FY2025 GAAP revenue was $12B.", "unverified"],
+  ["FY2025 GAAP revenue was $12B.", "FY2025 GAAP 营收为 120 亿人民币。", "unverified"],
+  ["FY2025 non-GAAP EPS was $1.25.", "FY2025 GAAP EPS was $1.25.", "unverified"],
+  ["FY2025 GAAP EPS was $1.25.", "FY2025 GAAP EPS was $1.27.", "unverified"],
+  ["FY2025 gross margin rose 50 bps.", "FY2025 gross margin rose 0.5%.", "unverified"],
+  ["FY2025 gross margin rose 50 bps.", "FY2025 毛利率提升 0.5 个百分点。", "verified"],
+  ["FY2025 gross margin was -0.1%.", "FY2025 gross margin was 0.1%.", "unverified"],
+  ["Gross margin was 10%.", "FY2025 gross margin was 10%.", "unverified"],
+  ["FY2025 gross margin was 10%.", "FY2025 gross margin was 10.2%.", "unverified"],
+  ["Q1 gross margin was 10%, Q2 gross margin was 20%.", "Q2 gross margin was 10%.", "unverified"],
+])("checks financial dimensions for %s against %s", (source, text, expected) => {
+  const report = verifyGroundedClaims({
+    claims: [{ text, citations: ["f"] }],
+    chunkMap: new Map([["f", source]]),
+  });
+  expect(report.results[0]?.status).toBe(expected);
+});
+
+it("computes period changes only for comparable annual disclosures", () => {
+  const text = "Revenue increased from $5 billion in fiscal 2022 to $8 billion in fiscal 2024.";
+  expect(annualComparison(text)).toContain("60%");
+  expect(annualComparison(text.replace("5 billion", "5 million"))).toBeNull();
+  expect(annualComparison(text.replace("2022", "2025"))).toBeNull();
+  expect(annualComparison(text.replace("$5", "$0"))).toBeNull();
+  expect(
+    annualComparison(
+      "Diluted earnings per share fell from $4 in fiscal 2022 to $3 in fiscal 2023.",
+    ),
+  ).toContain("-25%");
+});
+
+it("rejects a tenfold magnitude error even if the correct amount is also quoted", () => {
+  const source = ["Revenue was $6.25 billion."];
+  expect(hasUnsupportedAmount("营收为 6.25 亿美元（$6.25 billion）", source)).toBe(true);
+  expect(hasUnsupportedAmount("营收为 62.5 亿美元", source)).toBe(false);
+  expect(hasUnsupportedAmount("营收为 62.5 亿港元", source)).toBe(true);
+});
+
+it("binds trailing fiscal periods and spelled-out quarters to their own figure", () => {
+  const source = "Revenue increased from $5 billion in fiscal 2022 to $8 billion in fiscal 2024.";
+  const quarterly = "Revenue was $2 billion in the second quarter of fiscal 2024.";
+  const claims = [
+    ["FY2024 revenue was $8 billion.", source],
+    ["FY2022 revenue was $8 billion.", source],
+    ["FY2022 revenue was $5 billion.", source],
+    ["FY2024 revenue was $2 billion.", quarterly],
+    ["FY2024 Q2 revenue was $2 billion.", quarterly],
+  ];
+  expect(
+    claims.map(
+      ([text, chunk]) =>
+        verifyGroundedClaims({
+          claims: [{ text: text ?? "", citations: ["f"] }],
+          chunkMap: new Map([["f", chunk ?? ""]]),
+        }).results[0]?.status,
+    ),
+  ).toEqual(["verified", "unverified", "verified", "unverified", "verified"]);
+});
+
+it("matches equal amounts across billion and 亿 despite floating-point rounding", () => {
+  const report = verifyGroundedClaims({
+    claims: [{ text: "FY2025 营收为 10.7 亿美元。", citations: ["f"] }],
+    chunkMap: new Map([["f", "FY2025 revenue was $1.07 billion."]]),
+  });
+  expect(report.results[0]?.status).toBe("verified");
+  expect(hasUnsupportedAmount("营收为 20.1 亿美元", ["Revenue was $2.01 billion."])).toBe(false);
+});
+
+it("reads accounting negatives whose unit follows the closing parenthesis", () => {
+  const source = ["Net loss was $(120) million in fiscal 2024; revenue was $6.25 billion."];
+  expect(hasUnsupportedAmount("FY2024 净亏损 -1.2 亿美元", source)).toBe(false);
+  const margin = verifyGroundedClaims({
+    claims: [{ text: "FY2024 operating margin was -3.2%.", citations: ["f"] }],
+    chunkMap: new Map([["f", "FY2024 operating margin was (3.2)%."]]),
+  });
+  expect(margin.results[0]?.status).toBe("verified");
+});
+
+it("rejects magnitude errors written without a currency or with 元", () => {
+  const source = ["Revenue was $6.25 billion."];
+  expect(hasUnsupportedAmount("营收为 6.25 亿", source)).toBe(true);
+  expect(hasUnsupportedAmount("营收为 62.5 亿元", source)).toBe(true);
+  expect(hasUnsupportedAmount("营收为 6.25B", source)).toBe(true);
+});
+
+it("keeps bracketed translation glosses positive and ignores bracketed years", () => {
+  const source = ["Revenue was $6.25 billion in fiscal 2024."];
+  expect(hasUnsupportedAmount("FY2024 营收 62.5 亿美元 ($6.25 billion)", source)).toBe(false);
+  expect(hasUnsupportedAmount("FY2024 营收 62.5 亿美元 ($6.25 billion) (2024)", source)).toBe(
+    false,
+  );
+  expect(hasUnsupportedAmount("FY2024 营业利润为 ($6.25 billion)", source)).toBe(true);
 });

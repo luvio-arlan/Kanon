@@ -32,6 +32,8 @@ const res = spawnSync(
     "src/retrieval/golden-eval.test.ts",
     "src/retrieval/fts-recall.test.ts",
     "src/agent/ai-ic-v2.test.ts",
+    "src/verification/verification.test.ts",
+    "src/agent/autonomous-ic.test.ts",
     ...(wantsLive ? ["src/retrieval/live-ic.test.ts"] : []),
   ],
   {

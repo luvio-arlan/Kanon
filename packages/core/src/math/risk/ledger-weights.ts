@@ -50,7 +50,7 @@ function aggregateOpenLots(
   const rawHoldings: Omit<LedgerHoldingWeight, "weightPct">[] = [];
   let equityValue = 0;
   for (const [ticker, pos] of byTicker) {
-    if (pos.shares <= 1e-6) continue;
+    if (pos.shares <= 0) continue;
     const fx = fxToBaseByTicker.get(ticker);
     if (!fx?.rate || !(fx.rate > 0)) {
       fxMissingTickers.push(ticker);
@@ -146,7 +146,7 @@ function toWeights(
     .map((h) => ({
       ticker: h.ticker,
       tradeCurrency: h.tradeCurrency,
-      shares: roundTo(h.shares, 6),
+      shares: h.shares,
       marketValue: roundTo(h.marketValue, 2),
       weightPct: roundTo((h.marketValue / totalNav) * 100, 4),
     }))

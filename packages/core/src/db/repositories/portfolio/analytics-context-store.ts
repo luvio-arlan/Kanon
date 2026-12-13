@@ -32,7 +32,7 @@ export function toReplayTxInput(t: TransactionRow): AnalyticsTxInput {
     reversesTxId: t.reversesTxId,
     tradeDate: t.tradeDate,
     createdAtMs: t.createdAt.getTime(),
-    isOpeningBalance: t.externalRef === "opening_balance",
+    isOpeningBalance: t.externalRef === "opening_balance" && t.id === `tx_open_${t.accountId}`,
   };
 }
 

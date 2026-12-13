@@ -8,7 +8,13 @@ import type {
   ThesisDetail,
   ThesisRevision,
 } from "@kanon/core";
-import { Button, KANON_LENS_VARIANTS, KANON_TRANSITION_FAST, SegmentedTabs } from "@kanon/ui";
+import {
+  Button,
+  KANON_LENS_VARIANTS,
+  KANON_TRANSITION_FAST,
+  SegmentedTabs,
+  useFirstPaintInitial,
+} from "@kanon/ui";
 import { IconChevronUp, IconFileDiff, IconPlus } from "@tabler/icons-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
@@ -57,9 +63,7 @@ function buildStep5TabItems(props: DisciplineJournalProps) {
 }
 
 function LedgerPanel(props: Omit<Step5ContentProps, "tab">) {
-  const motionKey = props.promotedExitRule
-    ? `promo-${props.promotedExitRule.slice(0, 12)}`
-    : "composer";
+  const motionKey = props.promotedExitRule || "composer";
   return (
     <div className="space-y-5">
       {props.onPositionUpdated ? (
@@ -91,11 +95,12 @@ function LedgerPanel(props: Omit<Step5ContentProps, "tab">) {
 }
 
 function Step5TabContent(props: Step5ContentProps) {
+  const tabInitial = useFirstPaintInitial(props.tab);
   return (
     <motion.div
       key={props.tab}
       variants={KANON_LENS_VARIANTS}
-      initial="enter"
+      initial={tabInitial}
       animate="center"
       className="min-h-[360px]"
     >
@@ -139,6 +144,7 @@ function Step5Toolbar(p: {
   onToggleDelta: () => void;
   onToggleComposer: () => void;
 }) {
+  const ComposerIcon = p.composerOpen ? IconChevronUp : IconPlus;
   return (
     <>
       <header className="border-b border-hairline pb-4">
@@ -164,11 +170,7 @@ function Step5Toolbar(p: {
           </Button>
           {p.tab === "ledger" ? (
             <Button variant="primary" size="sm" onClick={p.onToggleComposer}>
-              {p.composerOpen ? (
-                <IconChevronUp size={15} stroke={1.5} />
-              ) : (
-                <IconPlus size={15} stroke={1.5} />
-              )}
+              <ComposerIcon size={15} stroke={1.5} />
               <span>{p.composerOpen ? "收起记录单" : "记录新决策"}</span>
             </Button>
           ) : null}

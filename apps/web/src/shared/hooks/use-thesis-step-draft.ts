@@ -1,11 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { isDraftEqual, readStoredDraft } from "../lib/draft-storage";
+import { createContext, useContext, useEffect } from "react";
+import { isDraftEqual } from "../lib/draft-storage";
 import { type AutoSaveStatus, useAutoSaveScheduler } from "./use-autosave-scheduler";
 import { useDirtyGuard } from "./use-dirty-guard";
+import { useDraftState } from "./use-draft-state";
 
 export type { AutoSaveStatus };
+
+export const DraftOwner = createContext<string | null>(null);
 
 export interface UseThesisStepDraftOptions<T> {
   storageKey: string;
@@ -19,98 +22,42 @@ export interface UseThesisStepDraftOptions<T> {
   validateStored?: (candidate: unknown) => candidate is T;
 }
 
-function hydrateStoredOnce<T>(
-  storageKey: string,
-  serverValue: T,
-  serverVersion: string,
-  validateStored: ((candidate: unknown) => candidate is T) | undefined,
-  refs: { hydratedKey: string | null; userEdited: boolean },
-  setDraftRaw: React.Dispatch<React.SetStateAction<T>>,
-) {
-  if (!validateStored || refs.hydratedKey === storageKey) return;
-  refs.hydratedKey = storageKey;
-  if (refs.userEdited) return;
-  const saved = readStoredDraft(storageKey, serverVersion, validateStored);
-  if (saved && !isDraftEqual(saved, serverValue)) setDraftRaw(saved);
-}
-
-interface DraftSyncParams<T> {
-  storageKey: string;
-  draft: T;
-  isDirty: boolean;
-  serverValue: T;
-  serverVersion: string;
-  validateStored?: (candidate: unknown) => candidate is T;
-  track: { version: string; server: T; hydratedKey: string | null; userEdited: boolean };
-  scheduler: Pick<
-    ReturnType<typeof useAutoSaveScheduler<T>>,
-    "isSelfSaveAck" | "clearSelfSaveAck" | "resetSavedMarker"
-  >;
-  setDraftRaw: React.Dispatch<React.SetStateAction<T>>;
-}
-
-function syncDraftWithServer<T>(p: DraftSyncParams<T>) {
-  hydrateStoredOnce(
-    p.storageKey,
-    p.serverValue,
-    p.serverVersion,
-    p.validateStored,
-    p.track,
-    p.setDraftRaw,
-  );
-  if (p.track.version === p.serverVersion) return;
-  const wasClean = isDraftEqual(p.draft, p.track.server);
-  p.track.version = p.serverVersion;
-  p.track.server = p.serverValue;
-  if (p.scheduler.isSelfSaveAck(p.serverValue)) return p.scheduler.clearSelfSaveAck();
-  if (wasClean || !p.isDirty) {
-    p.scheduler.resetSavedMarker();
-    p.setDraftRaw(p.serverValue);
-  }
-}
-
 export function useThesisStepDraft<T>(options: UseThesisStepDraftOptions<T>) {
-  const { storageKey, serverValue, serverVersion, onSave, onSyncChange, validateStored } = options;
-  const [draft, setDraftRaw] = useState<T>(serverValue);
-  const track = useRef({
-    version: serverVersion,
-    server: serverValue,
-    hydratedKey: null as string | null,
-    userEdited: false,
-  });
-  const setDraft = useCallback<React.Dispatch<React.SetStateAction<T>>>((next) => {
-    track.current.userEdited = true;
-    setDraftRaw(next);
-  }, []);
-  const isDirty = !isDraftEqual(draft, serverValue);
+  const { serverValue, serverVersion } = options;
+  const owner = useContext(DraftOwner);
+  const storageKey = `${options.storageKey}:${owner}`;
+  const { draft, setDraft, setDraftRaw, track } = useDraftState(
+    options,
+    storageKey,
+    owner !== null,
+  );
+  const isDirty = owner !== null && !isDraftEqual(draft, serverValue);
   const resolvedCanSave =
-    (options.canSave ?? true) && (options.canSaveDraft ? options.canSaveDraft(draft) : true);
+    owner !== null &&
+    (options.canSave ?? true) &&
+    (options.canSaveDraft ? options.canSaveDraft(draft) : true);
   const scheduler = useAutoSaveScheduler({
+    ...options,
     storageKey,
     draft,
-    serverValue,
-    serverVersion,
     isDirty,
     canSave: resolvedCanSave,
     debounceMs: options.debounceMs ?? 350,
-    onSave,
-    onSyncChange,
   });
   useDirtyGuard({ dirty: isDirty, canSave: resolvedCanSave, onSave: scheduler.flush });
 
   useEffect(() => {
-    syncDraftWithServer({
-      storageKey,
-      draft,
-      isDirty,
-      serverValue,
-      serverVersion,
-      validateStored,
-      track: track.current,
-      scheduler,
-      setDraftRaw,
-    });
-  }, [draft, isDirty, scheduler, serverValue, serverVersion, storageKey, validateStored]);
+    const state = track.current;
+    if (state.version === serverVersion) return;
+    const wasClean = isDraftEqual(draft, state.server);
+    state.version = serverVersion;
+    state.server = serverValue;
+    if (scheduler.isSelfSaveAck(serverValue)) return scheduler.clearSelfSaveAck();
+    if (wasClean || !isDirty) {
+      scheduler.resetSavedMarker();
+      setDraftRaw(serverValue);
+    }
+  }, [track, draft, isDirty, scheduler, serverValue, serverVersion, setDraftRaw]);
 
   return { draft, setDraft, isDirty, save: scheduler.flush };
 }

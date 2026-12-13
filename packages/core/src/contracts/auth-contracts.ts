@@ -176,6 +176,7 @@ export const AuthSuccessResponseSchema = z.object({
 export type AuthSuccessResponse = z.infer<typeof AuthSuccessResponseSchema>;
 
 export const AuthSessionResponseSchema = z.object({
+  inviteRequired: z.boolean().default(true),
   user: PublicUserSchema.nullable(),
 });
 export type AuthSessionResponse = z.infer<typeof AuthSessionResponseSchema>;

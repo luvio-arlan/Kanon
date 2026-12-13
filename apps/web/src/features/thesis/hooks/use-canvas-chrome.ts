@@ -39,7 +39,8 @@ function useSyncTracker() {
     await fn();
   }, []);
 
-  return { syncStatus, flushRef, setSyncState, flushPending };
+  const hasPendingDraft = useCallback(() => flushRef.current !== null, []);
+  return { syncStatus, flushRef, setSyncState, flushPending, hasPendingDraft };
 }
 
 function syncCanvasStepUrl(currentId: string, step: StepId) {
@@ -63,7 +64,7 @@ function useSeamlessNavigation(
     (step: StepId) => {
       if (step === nav.step) return;
       if (sync.flushRef.current) void sync.flushPending();
-      else sync.setSyncState("idle", null);
+      sync.setSyncState("idle", null);
       setNav((prev) => ({ step, dir: step >= prev.step ? 1 : -1 }));
       syncCanvasStepUrl(currentId, step);
     },
@@ -85,6 +86,7 @@ function useSeamlessNavigation(
     syncStatus: sync.syncStatus,
     setSyncState: sync.setSyncState,
     flushPending: sync.flushPending,
+    hasPendingDraft: sync.hasPendingDraft,
     jumpToStep,
     cycleThesis,
   };

@@ -43,7 +43,7 @@ export function formatFinancialsPacket(sec: SecSnapshot | null): string {
   const rows = sec.annuals
     .map(
       (a) =>
-        `${a.fiscalYear}: Rev=${a.revenue ? `$${(a.revenue / 1e9).toFixed(1)}B` : "—"}, GM=${a.grossMarginPct ?? "—"}%, FCF=${a.freeCashFlow ? `$${(a.freeCashFlow / 1e9).toFixed(1)}B` : "—"}, EPS=${a.dilutedEps ?? "—"}`,
+        `${a.fiscalYear}: Rev=${a.revenue != null ? `$${(a.revenue / 1e9).toFixed(1)}B` : "—"}, GM=${a.grossMarginPct ?? "—"}%, FCF=${a.freeCashFlow != null ? `$${(a.freeCashFlow / 1e9).toFixed(1)}B` : "—"}, EPS=${a.dilutedEps ?? "—"}`,
     )
     .join(" | ");
   const forensics = analyzeSecForensics(sec.annuals, sec.quarterlies);
@@ -51,7 +51,7 @@ export function formatFinancialsPacket(sec: SecSnapshot | null): string {
   const insider = ins
     ? `Form 4=${ins.signal}(买${ins.openMarketBuysCount}笔$${Math.round(ins.openMarketBuysUsd / 1e3)}K, 卖${ins.openMarketSalesCount}笔其中10b5-1=${ins.routine10b51SalesCount})`
     : "暂无 Form 4";
-  return `币种=${sec.reportingCurrency ?? "USD"}(FX=${sec.fxToUsd ?? 1}, ADR=${sec.adrRatio ?? 1}) | ${rows} | ROIC=${forensics?.roicPct ?? "—"}%, ROIIC=${forensics?.roiicPct ?? "—"}%, SBC/OCF=${forensics?.sbcPctOfOcf ?? "—"}% | ${insider}`;
+  return `原币=${sec.reportingCurrency ?? "USD"}(FX=${sec.fxToUsd ?? 1}, ADR=${sec.adrRatio ?? 1}) | 折算美元：${rows} | ROIC=${forensics?.roicPct ?? "—"}%, ROIIC=${forensics?.roiicPct ?? "—"}%, SBC/OCF=${forensics?.sbcPctOfOcf ?? "—"}% | ${insider}`;
 }
 
 export function buildGuidanceAuditPacket(
@@ -59,13 +59,14 @@ export function buildGuidanceAuditPacket(
   reviews: readonly QuarterlyReview[],
 ): string {
   const noteLines = notes
-    .filter((note) => !note.content.includes(INTAKE_LOCAL_ONLY_MARKER))
+    .filter((note) => !JSON.stringify(note).includes(INTAKE_LOCAL_ONLY_MARKER))
     .slice(0, 8)
     .map(
       (n) =>
         `[${n.periodLabel} · ${n.title}] 指标=${n.guidanceMetric || "综合"} 承诺=${n.guidancePromised || "—"} 兑现=${n.guidanceDelivered || "—"} 摘录=${n.content.slice(0, 140)}`,
     );
   const reviewLines = reviews
+    .filter((r) => !r.summary.includes(INTAKE_LOCAL_ONLY_MARKER))
     .slice(0, 4)
     .map(
       (r) =>

@@ -3,11 +3,13 @@
 import {
   calculateImpliedExpectations,
   type MarketQuoteSnapshot,
+  repriceValuationSummary,
   type ThesisDetail,
 } from "@kanon/core";
 import {
   Badge,
   Button,
+  cn,
   KANON_TRANSITION_FAST,
   MarketSessionBadge,
   RollingNumber,
@@ -25,16 +27,15 @@ function RibbonPriceTelemetry({
   thesis: ThesisDetail;
   quote: MarketQuoteSnapshot | null;
 }) {
-  const exp = useMemo(
-    () => calculateImpliedExpectations({ summary: thesis.valuation }),
-    [thesis.valuation],
+  const valuation = useMemo(
+    () => repriceValuationSummary(thesis.valuation, quote?.effectivePrice),
+    [thesis.valuation, quote?.effectivePrice],
   );
-  const live = quote?.effectivePrice ?? thesis.currentPrice;
+  const exp = useMemo(() => calculateImpliedExpectations({ summary: valuation }), [valuation]);
+  const live = valuation.currentPrice;
   const below15 = live <= exp.hurdleEntry15;
   const ratioText =
-    thesis.valuation.riskRewardRatio !== null
-      ? `${thesis.valuation.riskRewardRatio.toFixed(2)}×`
-      : "∞";
+    valuation.riskRewardRatio !== null ? `${valuation.riskRewardRatio.toFixed(2)}×` : "∞";
 
   return (
     <div className="flex shrink-0 items-center gap-2 whitespace-nowrap font-mono text-xs tabular-nums">
@@ -48,7 +49,7 @@ function RibbonPriceTelemetry({
       />
       <span className="inline-flex items-center gap-1 text-ink-muted">
         <span>→</span>
-        <RollingNumber value={thesis.valuation.base.targetPrice} prefix="$" decimals={1} />
+        <RollingNumber value={valuation.base.targetPrice} prefix="$" decimals={1} />
       </span>
       <Badge variant={below15 ? "pass" : "titanium"}>
         {below15 ? "买点内" : `赔率 ${ratioText}`}
@@ -59,7 +60,12 @@ function RibbonPriceTelemetry({
 
 function QuietSyncIndicator({ status, onRetry }: { status: AutoSaveStatus; onRetry: () => void }) {
   return (
-    <span className="relative flex h-7 w-[72px] shrink-0 items-center justify-end pr-0.5">
+    <span
+      className={cn(
+        "relative flex h-7 w-[72px] shrink-0 items-center justify-end pr-0.5",
+        status === "idle" && "max-lg:hidden",
+      )}
+    >
       <AnimatePresence initial={false}>
         {status !== "idle" ? (
           <motion.span
@@ -121,7 +127,12 @@ export function CanvasContextRibbon({
           ) : (
             <QuietSyncIndicator status={syncStatus} onRetry={onRetrySave ?? (() => undefined)} />
           )}
-          <Button variant="outline" size="xs" onClick={onOpenAgent}>
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={onOpenAgent}
+            className="hidden lg:inline-flex"
+          >
             <span>IC Agent</span>
           </Button>
         </div>

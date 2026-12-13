@@ -9,13 +9,7 @@ import {
   upsertAlertRule,
 } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../_lib/auth-session";
-import {
-  formatZodError,
-  isUniqueConstraintError,
-  jsonError,
-  jsonOk,
-  readJsonBody,
-} from "../_lib/http";
+import { isUniqueConstraintError, jsonError, jsonOk, readValidatedBody } from "../_lib/http";
 import { generateRequestId, logStructuredApiEvent } from "../_lib/logger";
 import { checkPersistentRateLimit, verifySameOrigin } from "../_lib/request-guards";
 import { scheduleBackgroundAfterTask } from "../internal/jobs/tick/job-once";
@@ -160,12 +154,13 @@ export async function POST(request: Request) {
     auth.user.id,
   );
   if (rateErr) return rateErr;
-  const body = await readJsonBody(request, startedAt);
-  if (!body.ok) return body.response;
-  const parsed = CreateThesisInputSchema.safeParse(body.data);
-  if (!parsed.success) {
-    return jsonError(formatZodError(parsed.error, "标的参数校验失败。"), 400, startedAt, "INVALID");
-  }
+  const parsed = await readValidatedBody(
+    request,
+    startedAt,
+    CreateThesisInputSchema,
+    "标的参数校验失败。",
+  );
+  if (!parsed.ok) return parsed.response;
   const drafted = await withDraftedStarters(auth, request, parsed.data, startedAt);
   return createThesisWithSyncSchedule(
     auth.withDb,

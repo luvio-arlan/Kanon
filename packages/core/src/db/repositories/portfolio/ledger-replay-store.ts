@@ -131,6 +131,7 @@ async function insertReplayedTransaction(
 ) {
   await tx.insert(transactionsTable).values({
     id: newTx.id,
+    createdAt: new Date(newTx.createdAtMs),
     accountId,
     userId,
     thesisId: newTx.thesisId,

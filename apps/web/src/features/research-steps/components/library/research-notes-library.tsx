@@ -144,15 +144,13 @@ interface ResearchNotesLibraryProps {
   onOpenClipper: () => void;
 }
 
-function useNotesLibraryState(props: ResearchNotesLibraryProps) {
-  const [composerOpen, setComposerOpen] = useState(false);
+function useNotesLibraryState(props: ResearchNotesLibraryProps, close: () => void) {
   const [draft, setDraft] = useState<NoteDraft>(EMPTY_NOTE_DRAFT);
   const [saving, setSaving] = useState(false);
-  const [showAll, setShowAll] = useState(false);
   const [deletingIds, setDeletingIds] = useState<string[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(props.notes[0]?.id ?? null);
-  const notesRef = useRef(props.notes);
-  notesRef.current = props.notes;
+  const latest = useRef({ props, selectedId });
+  latest.current = { props, selectedId };
 
   const handleCreate = async () => {
     setSaving(true);
@@ -160,31 +158,33 @@ function useNotesLibraryState(props: ResearchNotesLibraryProps) {
       setSaving(false),
     );
     if (!created) return;
-    props.onNotesChange([created, ...notesRef.current]);
+    props.onNotesChange([created, ...latest.current.props.notes]);
     setSelectedId(created.id);
     props.onActiveTextChange(created.content);
     setDraft(EMPTY_NOTE_DRAFT);
-    setComposerOpen(false);
+    close();
   };
   const handleDelete = async (noteId: string) => {
     if (deletingIds.includes(noteId)) return;
     setDeletingIds((prev) => [...prev, noteId]);
     try {
       if (!(await apiDeleteResearchNote(props.thesisId, noteId))) return;
-      props.onNotesChange(notesRef.current.filter((n) => n.id !== noteId));
-      if (selectedId === noteId) setSelectedId(null);
+      const { props: current, selectedId: active } = latest.current;
+      const remaining = current.notes.filter((n) => n.id !== noteId);
+      current.onNotesChange(remaining);
+      if (active !== noteId) return;
+      const original = current.notes.find((n) => n.id === noteId);
+      setSelectedId(remaining[0]?.id ?? null);
+      if (current.activeText === original?.content)
+        current.onActiveTextChange(remaining[0]?.content ?? "");
     } finally {
       setDeletingIds((prev) => prev.filter((id) => id !== noteId));
     }
   };
   return {
-    composerOpen,
-    setComposerOpen,
     draft,
     setDraft,
     saving,
-    showAll,
-    setShowAll,
     deletingIds,
     selectedId,
     setSelectedId,
@@ -194,7 +194,9 @@ function useNotesLibraryState(props: ResearchNotesLibraryProps) {
 }
 
 export function ResearchNotesLibrary(props: ResearchNotesLibraryProps) {
-  const s = useNotesLibraryState(props);
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const s = useNotesLibraryState(props, () => setComposerOpen(false));
   const [tab, setTab] = useState<"notes" | "guidance">("notes");
   const selectedNote = props.notes.find((n) => n.id === s.selectedId) ?? props.notes[0] ?? null;
   return (
@@ -202,20 +204,20 @@ export function ResearchNotesLibrary(props: ResearchNotesLibraryProps) {
       <LibraryHeader
         count={props.notes.length}
         tab={tab}
-        composerOpen={s.composerOpen}
+        composerOpen={composerOpen}
         digestLoading={props.digestLoading}
         onTab={setTab}
-        onToggleComposer={() => s.setComposerOpen((v) => !v)}
+        onToggleComposer={() => setComposerOpen((v) => !v)}
         onOpenClipper={props.onOpenClipper}
         onRunDigest={() => void props.onRunDigest(props.activeText)}
       />
-      {s.composerOpen ? (
+      {composerOpen ? (
         <NewNoteComposer
           draft={s.draft}
           saving={s.saving}
           onPatch={(p) => s.setDraft((prev) => ({ ...prev, ...p }))}
           onSave={s.handleCreate}
-          onCancel={() => s.setComposerOpen(false)}
+          onCancel={() => setComposerOpen(false)}
         />
       ) : null}
       {tab === "guidance" ? (
@@ -225,10 +227,10 @@ export function ResearchNotesLibrary(props: ResearchNotesLibraryProps) {
           notes={props.notes}
           selectedId={s.selectedId}
           deletingIds={s.deletingIds}
-          showAll={s.showAll}
+          showAll={showAll}
           activeText={props.activeText}
           digestLoading={props.digestLoading}
-          onToggleShowAll={() => s.setShowAll((v) => !v)}
+          onToggleShowAll={() => setShowAll((v) => !v)}
           onSelect={(note) => {
             s.setSelectedId(note.id);
             props.onActiveTextChange(note.content);

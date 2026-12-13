@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { todayIsoUtc } from "../../../contracts/workflow-contracts";
 import type { KanonDb } from "../../bootstrap";
 import { runInTransaction } from "../../client";
@@ -40,6 +40,26 @@ async function loadReversibleTx(
   return orig;
 }
 
+export async function clearExternalRefsBatch(
+  tx: KanonDb,
+  accountId: string,
+  userId: string,
+  ids: readonly string[],
+) {
+  for (let i = 0; i < ids.length; i += 500) {
+    await tx
+      .update(transactionsTable)
+      .set({ externalRef: null })
+      .where(
+        and(
+          eq(transactionsTable.accountId, accountId),
+          eq(transactionsTable.userId, userId),
+          inArray(transactionsTable.id, ids.slice(i, i + 500)),
+        ),
+      );
+  }
+}
+
 export async function reversePortfolioTransaction(
   db: KanonDb,
   input: { accountId: string; userId: string; transactionId: string; note?: string },
@@ -74,6 +94,9 @@ export async function reversePortfolioTransaction(
         note: input.note?.trim() || `冲销 ${orig.id}`,
       },
     });
+    if (orig.importBatchId && orig.externalRef) {
+      await clearExternalRefsBatch(tx, acct.id, input.userId, [orig.id]);
+    }
     return { reversalTransactionId: revId, reversedTransactionId: orig.id, cashBalance };
   });
 }

@@ -10,7 +10,7 @@ import {
 const runner =
   'spawn(["src/retrieval/live-ic.test.ts"], {env:{KANON_EVAL_MODE: offline ? "offline" : "live"}})';
 const live = 'if(process.env.KANON_EVAL_MODE === "live") { askResearchIc(input) }';
-const metered = "buildAiUsageEntry({usage})";
+const metered = "meterAiUsage(withDb, {usage})";
 for (const [launch, consumer, api, count] of [
   [runner, live, metered, 0],
   [runner, `// ${live}`, metered, 1],
@@ -18,10 +18,10 @@ for (const [launch, consumer, api, count] of [
   [runner, live.replace("===", "!=="), metered, 1],
   ["", live, metered, 1],
   [runner.replace('"live"', '"offline"'), live, metered, 1],
-  [runner, live, "buildAiUsageEntry({engine})", 1],
-  [runner, live, "buildAiUsageEntry({usage:undefined})", 1],
-  [runner, live, "buildAiUsageEntry({usage:null})", 1],
-  [runner, live, "buildAiUsageEntry({usage:void 0})", 1],
+  [runner, live, "meterAiUsage(withDb, {engine})", 1],
+  [runner, live, "meterAiUsage(withDb, {usage:undefined})", 1],
+  [runner, live, "meterAiUsage(withDb, {usage:null})", 1],
+  [runner, live, "meterAiUsage(withDb, {usage:void 0})", 1],
   [runner, live, "", 1],
 ]) {
   const errors = [];

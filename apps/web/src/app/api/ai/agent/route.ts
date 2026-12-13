@@ -1,14 +1,14 @@
 import { AgentRequestSchema, streamResearchAgent } from "@kanon/ai";
-import { AgentRunsListResponseSchema } from "@kanon/core";
-import { getThesisById, listAgentRuns, recordAiUsage, saveAgentRun } from "@kanon/core/db";
+import { AgentRunsListResponseSchema, repriceValuationSummary } from "@kanon/core";
+import { getThesisById, listAgentRuns, saveAgentRun } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
 import {
-  buildAiUsageEntry,
   checkHostedAiQuota,
+  meterAiUsage,
   resolveEffectiveByok,
   validateByokBaseUrl,
 } from "../../_lib/byok-headers";
-import { formatZodError, jsonError, jsonOk, readJsonBody, resolveRequestId } from "../../_lib/http";
+import { jsonError, jsonOk, readValidatedBody, resolveRequestId } from "../../_lib/http";
 import { logStructuredApiEvent } from "../../_lib/logger";
 import { checkPersistentRateLimit, verifySameOrigin } from "../../_lib/request-guards";
 import { requireThesisAccess } from "../../_lib/thesis-guard";
@@ -29,8 +29,12 @@ async function pumpAgentEvents(
   enqueue(": connected\n\n");
   const evidence = await loadAgentEvidence(params);
   if (signal.aborted) return;
+  const valuation = repriceValuationSummary(
+    params.thesis.valuation,
+    evidence.marketQuote?.effectivePrice,
+  );
   for await (const event of streamResearchAgent({
-    thesis: params.thesis,
+    thesis: { ...params.thesis, currentPrice: valuation.currentPrice, valuation },
     ...evidence,
     sourceText: params.sourceText,
     byok: params.byok,
@@ -63,9 +67,9 @@ interface AgentMeter {
 }
 
 async function persistUsage(params: AgentStreamParams, meter: AgentMeter) {
-  const totalTokens = (meter.usage?.promptTokens ?? 0) + (meter.usage?.completionTokens ?? 0);
-  if (!meter.engine && totalTokens === 0) return;
-  const entry = await buildAiUsageEntry({
+  const tokens = (meter.usage?.promptTokens ?? 0) + (meter.usage?.completionTokens ?? 0);
+  if (!meter.engine && tokens === 0) return;
+  await meterAiUsage(params.withDb, {
     userId: params.userId,
     thesisId: params.thesis.id,
     route: "/api/ai/agent",
@@ -73,7 +77,6 @@ async function persistUsage(params: AgentStreamParams, meter: AgentMeter) {
     byok: params.byok,
     usage: meter.usage,
   });
-  await params.withDb((tx) => recordAiUsage(tx, entry));
 }
 
 function closeControllerSafely(controller: ReadableStreamDefaultController<Uint8Array>) {
@@ -140,9 +143,7 @@ function createAgentSseStream(params: AgentStreamParams) {
       const alreadyClosed = closed;
       cleanup();
       if (!alreadyClosed) closeControllerSafely(controller);
-      await persistUsage(params, meter).catch(() =>
-        process.stderr.write("Agent usage persistence failed\n"),
-      );
+      await persistUsage(params, meter);
     },
     cancel() {
       streamAbort.abort();
@@ -188,6 +189,8 @@ async function resolveAgentThesisAndByok(
     };
   }
   const byok = await resolveEffectiveByok(tx, userId, request);
+  const quotaErr = await checkHostedAiQuota(tx, userId, byok, startedAt);
+  if (quotaErr) return { ok: false as const, response: quotaErr };
   const baseUrlErr = validateByokBaseUrl(byok, startedAt);
   if (baseUrlErr) return { ok: false as const, response: baseUrlErr };
   return { ok: true as const, thesis, byok };
@@ -201,14 +204,13 @@ export async function POST(request: Request) {
   if (rateErr) return rateErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
-  const quotaErr = await checkHostedAiQuota(auth.withDb, auth.user.id, request, startedAt);
-  if (quotaErr) return quotaErr;
-  const body = await readJsonBody(request, startedAt);
-  if (!body.ok) return body.response;
-  const parsed = AgentRequestSchema.safeParse(body.data);
-  if (!parsed.success) {
-    return jsonError(formatZodError(parsed.error, "Agent 参数不合法。"), 400, startedAt, "INVALID");
-  }
+  const parsed = await readValidatedBody(
+    request,
+    startedAt,
+    AgentRequestSchema,
+    "Agent 参数不合法。",
+  );
+  if (!parsed.ok) return parsed.response;
   const init = await auth.withDb(async (tx) => {
     const guard = await requireThesisAccess(
       tx,

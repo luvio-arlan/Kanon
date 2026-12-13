@@ -35,6 +35,33 @@ describe("V0-2 / V0-4 multi-currency ledger honesty (G35)", () => {
     await close();
   });
 
+  it("does not let a user-supplied reference reorder a deposit ahead of a historical buy", async () => {
+    const { id: accountId } = await createPortfolioAccount(db, { userId: USER, name: "USD" });
+    const funding = {
+      accountId,
+      userId: USER,
+      quantity: 100,
+      price: 1,
+      tradeDate: "2025-01-03",
+      noLeverageConfirmed: true,
+    };
+    await recordPortfolioTransaction(db, {
+      ...funding,
+      ticker: "CASH",
+      action: "deposit",
+      externalRef: "opening_balance",
+    });
+    await expectLedgerError(
+      recordPortfolioTransaction(db, {
+        ...funding,
+        ticker: "AAPL",
+        action: "buy",
+        tradeDate: "2025-01-02",
+      }),
+      "CASH_PATH_NEGATIVE",
+    );
+  });
+
   it("findFxBackfillStart asks for history before the earliest rate and for stale tails, never interpolates", async () => {
     const today = "2025-06-04";
     expect(

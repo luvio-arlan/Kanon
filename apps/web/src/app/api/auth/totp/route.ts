@@ -15,7 +15,7 @@ import {
   TotpAlreadyEnabledError,
 } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
-import { formatZodError, jsonError, jsonOk, readJsonBody } from "../../_lib/http";
+import { jsonError, jsonOk, readJsonBody, readValidatedBody } from "../../_lib/http";
 import { checkPersistentRateLimit, verifySameOrigin } from "../../_lib/request-guards";
 
 export const dynamic = "force-dynamic";
@@ -43,18 +43,13 @@ export async function POST(request: Request) {
     auth.user.id,
   );
   if (rateErr) return rateErr;
-  const body = await readJsonBody(request, startedAt);
-  if (!body.ok) return body.response;
-
-  const parsed = TotpActionRequestSchema.safeParse(body.data);
-  if (!parsed.success) {
-    return jsonError(
-      formatZodError(parsed.error, "两步验证请求参数无效。"),
-      400,
-      startedAt,
-      "INVALID",
-    );
-  }
+  const parsed = await readValidatedBody(
+    request,
+    startedAt,
+    TotpActionRequestSchema,
+    "两步验证请求参数无效。",
+  );
+  if (!parsed.ok) return parsed.response;
   if (parsed.data.action === "begin") {
     try {
       const enrolled = await auth.withDb((tx) =>
