@@ -200,7 +200,7 @@ const SCRIPT_ROLES = {
   "scripts/verify-api-contracts-hardened.mjs":
     "Hardened API contract assertions (G20 health, auth, MCP scopes, ledger, telemetry)",
   "scripts/verify-api-contracts.mjs":
-    "58-route isolated API + SSR + Fail-Closed RLS (`KANON_RLS_ENFORCE_LOCAL=1`) verifier",
+    "Inventory-checked isolated API + SSR + Fail-Closed RLS (`KANON_RLS_ENFORCE_LOCAL=1`) verifier",
   "scripts/verify-ui-truncation.mjs":
     "Playwright DOM truncation & overflow verifier across desktop viewports and themes",
   "scripts/wave-guards.mjs":

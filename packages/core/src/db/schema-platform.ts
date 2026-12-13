@@ -22,6 +22,7 @@ import type {
 } from "../contracts/intel";
 import type { BacktestConfig, BacktestStrategyKind } from "../contracts/lab";
 import type { FeedbackContext, FeedbackNoteStatus } from "../contracts/ops/feedback-contracts";
+import type { UsageKind } from "../contracts/ops/usage-limits";
 import type { StrategyLabResult } from "../math/backtest";
 import {
   kanonSystemOnlyPolicy,
@@ -161,6 +162,25 @@ export const feedbackNotesTable = pgTable(
     check("feedback_notes_status_check", sql`${t.status} IN ('open', 'fixed', 'wontfix')`),
     check("feedback_notes_body_check", sql`octet_length(${t.body}) BETWEEN 1 AND 4096`),
     ...kanonUserOwnedPolicies("feedback_notes"),
+  ],
+).enableRLS();
+
+export const usageCountersTable = pgTable(
+  "usage_counters",
+  {
+    userId: text("user_id").notNull(),
+    day: text("day").notNull(),
+    kind: text("kind").$type<UsageKind>().notNull(),
+    name: text("name").notNull(),
+    count: integer("count").notNull().default(0),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.day, t.kind, t.name] }),
+    index("idx_usage_counters_day").on(t.day),
+    check("usage_counters_kind_check", sql`${t.kind} IN ('view', 'action')`),
+    check("usage_counters_count_check", sql`${t.count} >= 0`),
+    ...kanonUserOwnedPolicies("usage_counters"),
   ],
 ).enableRLS();
 

@@ -103,6 +103,7 @@ export {
 export { createFeedbackNote } from "./repositories/ops/feedback-notes-store";
 export { runDatabaseMaintenancePrune } from "./repositories/ops/maintenance-prune";
 export { getQueueFreshness } from "./repositories/ops/queue-freshness";
+export { recordUsageEvents } from "./repositories/ops/usage-counters-store";
 export * from "./repositories/portfolio/analytics-context-store";
 export * from "./repositories/portfolio/decision-snapshot-store";
 export {

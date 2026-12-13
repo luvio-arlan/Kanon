@@ -15,6 +15,7 @@ import { useMemo } from "react";
 import { FrictionNoteHost } from "@/features/feedback";
 import { useHasOpened } from "@/shared/hooks/use-has-opened";
 import { resolveCockpitHref } from "@/shared/lib/cockpit-return";
+import { withCommandUsage } from "@/shared/lib/usage-tracker";
 import { buildCanvasCommandGroups } from "../data/canvas-commands";
 import type { useResearchCanvas } from "../hooks/use-research-canvas";
 import type { StepId } from "./canvas-chrome";
@@ -172,7 +173,7 @@ export function CanvasOverlays(props: CanvasOverlaysProps) {
       <CommandMenu
         open={props.commandOpen}
         onOpenChange={props.onCommandOpen}
-        groups={props.commandGroups}
+        groups={withCommandUsage(props.commandGroups)}
         placeholder="搜索步骤、标的或术语..."
       />
       {aiMounted ? (

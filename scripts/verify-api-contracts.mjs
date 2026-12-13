@@ -10,7 +10,11 @@ import {
   verifyWaveW2PortfolioRoutes,
 } from "./verify-api-contracts-w2.mjs";
 import { verifyDisciplineContracts } from "./verify-discipline-contracts.mjs";
-import { verifyFeedbackContracts, verifyFeedbackExport } from "./verify-feedback-contracts.mjs";
+import {
+  verifyFeedbackContracts,
+  verifyFeedbackExport,
+  verifyUsageContracts,
+} from "./verify-feedback-contracts.mjs";
 import { verifyIntakeContracts } from "./verify-intake-contracts.mjs";
 import { seedLabFixture, verifyLabContracts } from "./verify-lab-contracts.mjs";
 import { PRIVATE_FISCAL_YEAR, verifyPrivateManualFacts } from "./verify-manual-financials.mjs";
@@ -66,6 +70,7 @@ const KNOWN_ROUTES = [
   "sec/[ticker]/route.ts",
   "sec/[ticker]/segments/route.ts",
   "telemetry/client-errors/route.ts",
+  "telemetry/usage/route.ts",
   "theses/[id]/discipline/route.ts",
   "theses/[id]/earnings-delta/route.ts",
   "theses/[id]/forecasts/route.ts",
@@ -931,6 +936,7 @@ async function main() {
     await verifyHardenedEndpoints({ BASE, fetchJson }, createdId, nvdaId, cookieA, cookieB);
     await verifyIntakeContracts({ fetchJson, nvdaId, cookieA, cookieB });
     await verifyFeedbackContracts({ fetchJson, nvdaId, cookieA, cookieB });
+    await verifyUsageContracts({ fetchJson, nvdaId, cookieA, cookieB });
     await verifyDisciplineContracts({ fetchJson, nvdaId, cookieA, cookieB });
     await verifyLabContracts({ fetchJson, cookieA, cookieB });
     await verifyAiExportImportAndMcp(createdId, nvdaId, cookieA, cookieB);

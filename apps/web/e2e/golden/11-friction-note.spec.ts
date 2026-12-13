@@ -64,3 +64,48 @@ test.describe
       await owner.context.close();
     });
   });
+
+function hidePage(page: Page) {
+  return page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+}
+
+test.describe("11 · Usage counters", () => {
+  test("counts the canvas view and a palette pick when the page is hidden", async ({
+    browser,
+    baseURL,
+  }) => {
+    if (!baseURL) throw new Error("baseURL required");
+    const thesisId = readSharedState().nvdaThesisId;
+    if (!thesisId) throw new Error("Missing nvdaThesisId");
+    const owner = await createAuthenticatedContext(browser, baseURL, GOLDEN_ACTORS.owner);
+    const page = await owner.context.newPage();
+
+    await page.goto(`/thesis/${thesisId}?step=2`);
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.getByPlaceholder("搜索步骤、标的或术语...").fill("记一笔");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("textbox", { name: "记一笔" })).toBeFocused();
+    await page.keyboard.press("Escape");
+
+    const [request, response] = await Promise.all([
+      page.waitForRequest((req: Request) => req.url().endsWith("/api/telemetry/usage")),
+      page.waitForResponse((res) => res.url().endsWith("/api/telemetry/usage")),
+      hidePage(page),
+    ]);
+    expect(response.status()).toBe(202);
+    const { events } = request.postDataJSON() as {
+      events: { kind: string; name: string; count: number }[];
+    };
+    expect(events).toEqual(
+      expect.arrayContaining([
+        { kind: "view", name: `/thesis/${thesisId}?step=2`, count: 1 },
+        { kind: "action", name: "cmd:friction-note", count: 1 },
+      ]),
+    );
+
+    await owner.context.close();
+  });
+});

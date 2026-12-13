@@ -12,7 +12,7 @@
 ## 1. 每个工作包的执行规则
 
 - 开工前读 [AGENTS.md](../AGENTS.md) 和 [CODEBASE_MAP.md](CODEBASE_MAP.md)；完工后执行 AGENTS.md 第 4 节的完整交付循环（check → test → eval → build → test:api → test:e2e → 推送 → 部署 → 验证 `/api/health`）。
-- 新表：在 `packages/core/src/db/migrations/v5/` 追加 expand-only 迁移（下一个编号 `0053`），同步 Drizzle schema、RLS 策略与 `repository.test.ts` 反射校验。
+- 新表、新路由、新埋点：按 [AGENTS.md](../AGENTS.md) 第 4 节「Change Recipes」执行；下一个迁移编号看 [CODEBASE_MAP.md](CODEBASE_MAP.md) 里的 latest。
 - 新 API 路由：会被 `pnpm test:api` 动态盘点；README、AGENTS.md、PRD 中的路由数与表数要同步更新。
 - 合同放在 `packages/core/src/contracts/`，纯数学放在 `packages/core/src/math/`，客户端请求一律走 `kanonFetch`。
 - 一个 WP 一次提交（或一组相关提交），提交后直接推送 main。
@@ -134,11 +134,13 @@
   - 补齐模型价格注册表。
 - **验收**：在一台干净的机器上执行 `docker compose up`，然后依次完成：健康检查通过 → 用邀请码注册 → 建档 → 用 DeepSeek 密钥跑完一次 IC。
 
-### WP7 职业材料与公开写作
+### WP7 职业材料与公开写作（初稿已交付 2026-12-12）
+
+- **交付说明**：三篇文章初稿与项目一页纸在 [`docs/writing/`](writing/PORTFOLIO.md)，素材全部来自仓库代码、测试与评测基线；待创始人修改后发布。演示视频与 Python notebook 尚未开始。
 
 - **三篇技术文章**（Claude 起草，创始人修改并发布；只谈工程与方法，不谈个股观点）：
   1. 让大模型不编数字：逐句数值溯源 + 28 例对抗评测。
-  2. 53 张表的 fail-closed 多租户 RLS。
+  2. 54 张表的 fail-closed 多租户 RLS。
   3. 你的回测为什么在骗你：时点一致数据与 Deflated Sharpe（WP5 完成后写）。
 - **量化方向补充**（可选）：用 Python notebook 复现 WP5 的一个实验，作为统计与因子研究能力的辅证。
 - **个人项目页**：一页纸，链接到演示视频、CASES.md 和文章。

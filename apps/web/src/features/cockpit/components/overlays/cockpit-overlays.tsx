@@ -7,6 +7,7 @@ import type { SettingsTabId } from "@/features/ai-settings";
 import { FrictionNoteHost } from "@/features/feedback";
 import { useHasOpened } from "@/shared/hooks/use-has-opened";
 import { readByokConfig } from "@/shared/lib/client-provider-storage";
+import { withCommandUsage } from "@/shared/lib/usage-tracker";
 import { withOverlayCommandItems } from "../../data/command-actions";
 import type { useCockpitState } from "../../lib/cockpit-state";
 import type { LiveMarketQuotesState } from "../../lib/use-live-market-quotes";
@@ -150,7 +151,7 @@ export function CockpitOverlays(props: {
       <CommandMenu
         open={props.ui.modals.cmd}
         onOpenChange={(o) => props.ui.setModal("cmd", o)}
-        groups={groups}
+        groups={withCommandUsage(groups)}
       />
       <CoreWorkspaceModals {...props} />
       <PortfolioModals ui={props.ui} ext={props.ext} />

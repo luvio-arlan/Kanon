@@ -88,6 +88,7 @@ export async function kanonFetch<T>(
     fallbackError?: string;
     timeoutMs?: number;
     signal?: AbortSignal;
+    keepalive?: boolean;
   },
 ): Promise<KanonFetchResult<T>> {
   const fallback = options?.fallbackError ?? "请求失败，请重试";
@@ -102,6 +103,7 @@ export async function kanonFetch<T>(
       },
       body: hasBody ? JSON.stringify(options?.body) : undefined,
       signal: resolveAbortSignal(timeout.controller?.signal, options?.signal),
+      keepalive: options?.keepalive,
     });
     return await decodeFetchResponse(res, schema, fallback);
   } catch (err) {

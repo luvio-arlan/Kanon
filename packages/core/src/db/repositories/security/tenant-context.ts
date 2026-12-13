@@ -13,6 +13,7 @@ export type SystemDbReason =
   | "rate_limit"
   | "telemetry"
   | "feedback_export"
+  | "usage_export"
   | "demo_seed";
 
 export async function withTenantContext<T>(

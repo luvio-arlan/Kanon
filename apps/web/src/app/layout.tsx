@@ -1,7 +1,8 @@
 import { THEME_INIT_SCRIPT, ThemeProvider, Toaster } from "@kanon/ui/theme";
 import type { Metadata, Viewport } from "next";
 import { Geist, Instrument_Serif, JetBrains_Mono } from "next/font/google";
-import type { ReactNode } from "react";
+import { type ReactNode, Suspense } from "react";
+import { UsageBeacon } from "@/shared/components/usage-beacon";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -53,6 +54,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <ThemeProvider>
           {children}
           <Toaster />
+          <Suspense fallback={null}>
+            <UsageBeacon />
+          </Suspense>
         </ThemeProvider>
       </body>
     </html>

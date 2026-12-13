@@ -7,6 +7,7 @@ import { KANON_SIGNUP_INVITES_SQL } from "./0049-signup-invites";
 import { KANON_FEEDBACK_NOTES_SQL } from "./0050-feedback-notes";
 import { KANON_DISCIPLINE_DECISIONS_SQL } from "./0051-discipline-decisions";
 import { KANON_BACKTEST_RUNS_SQL } from "./0052-backtest-runs";
+import { KANON_USAGE_COUNTERS_SQL } from "./0053-usage-counters";
 
 export const KANON_V5_MIGRATIONS: ReadonlyArray<{
   id: string;
@@ -66,5 +67,11 @@ export const KANON_V5_MIGRATIONS: ReadonlyArray<{
     description:
       "WP5 expand-only backtest_runs Strategy Lab history (config, result, per-trial Sharpe for experiment DSR) with user-owned RLS (53/53)",
     sql: KANON_BACKTEST_RUNS_SQL,
+  },
+  {
+    id: "0053_usage_counters",
+    description:
+      "Expand-only usage_counters (per user, UTC day, view route template or action id, count) with user-owned RLS (54/54)",
+    sql: KANON_USAGE_COUNTERS_SQL,
   },
 ];

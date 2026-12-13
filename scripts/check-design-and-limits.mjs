@@ -370,7 +370,7 @@ function checkTablerIconStroke(relPath, sf, node, errors) {
       relPath,
       getLine(sf, node.getStart(sf)),
       "tabler-stroke-width",
-      `<${tag}> MUST specify stroke={1.5} (AGENTS.md §4).`,
+      `<${tag}> MUST specify stroke={1.5} (Tabler icon stroke parity).`,
     );
     return;
   }
@@ -381,7 +381,7 @@ function checkTablerIconStroke(relPath, sf, node, errors) {
       relPath,
       getLine(sf, node.getStart(sf)),
       "tabler-stroke-width",
-      `<${tag}> uses stroke=${initText}; MUST be stroke={1.5} (AGENTS.md §4).`,
+      `<${tag}> uses stroke=${initText}; MUST be stroke={1.5} (Tabler icon stroke parity).`,
     );
   }
 }

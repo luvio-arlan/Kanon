@@ -50,6 +50,41 @@ export async function verifyFeedbackContracts({ fetchJson, nvdaId, cookieA, cook
   assert.equal(saw429, true, "WP2: feedback must be rate-limited per user");
 }
 
+export async function verifyUsageContracts({ fetchJson, nvdaId, cookieA, cookieB }) {
+  const post = (events, cookie, headers = {}) =>
+    fetchJson(
+      "/api/telemetry/usage",
+      { method: "POST", body: JSON.stringify({ events }), headers },
+      cookie,
+    );
+  const view = (name, count = 1) => ({ kind: "view", name, count });
+
+  assert.equal(
+    (await post([view("/")], "")).status,
+    401,
+    "usage: anonymous counts must be rejected",
+  );
+  const csrf = await post([view("/")], cookieA, { "Sec-Fetch-Site": "cross-site" });
+  assert.equal(csrf.status, 403, "usage: cross-site counts must fail CSRF");
+  assert.equal((await post([], cookieA)).status, 400, "usage: empty batch must be rejected");
+  assert.equal(
+    (await post([view("/", 501)], cookieA)).status,
+    400,
+    "usage: count above 500 rejected",
+  );
+  const spoof = await post([{ ...view("/"), userId: "someone-else" }], cookieA);
+  assert.equal(spoof.status, 400, "usage: events must not carry a user id");
+
+  const okA = await post(
+    [view(`/thesis/${nvdaId}?step=4`, 3), { kind: "action", name: "cmd:stress-test", count: 1 }],
+    cookieA,
+  );
+  assert.equal(okA.status, 202, JSON.stringify(okA.data));
+  assert.equal(okA.data.accepted, 2);
+  const okB = await post([view(`/thesis/${nvdaId}?step=4`)], cookieB);
+  assert.equal(okB.status, 202);
+}
+
 export function verifyFeedbackExport({ root, dataDir }) {
   const md = execFileSync("pnpm", ["--silent", "--filter", "@kanon/core", "feedback:export"], {
     cwd: root,
@@ -62,4 +97,7 @@ export function verifyFeedbackExport({ root, dataDir }) {
   assert.match(md, /Step 4 · 构建 `contract` · 视口 1280×800/, "export must carry context");
   assert.ok(md.includes("> 搜索框没有清除按钮") && md.includes("> 估值表切换卡顿"));
   assert.ok(!md.includes("记记记记"), "rejected notes must not be stored");
+  assert.match(md, /^# 使用计数 · 近 28 天$/m, "export must append the usage section");
+  assert.match(md, /^\| `\/thesis\/\[id\]\?step=4` \| 4 \| 2 \| 1 \| /m, "usage must template ids");
+  assert.match(md, /^\| `cmd:stress-test` \| 1 \| 1 \| 1 \| /m);
 }

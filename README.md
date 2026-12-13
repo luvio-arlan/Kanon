@@ -208,7 +208,7 @@ pnpm build
 
 注册默认仅限邀请（`KANON_SIGNUP_MODE` 未设置即为 `invite`）：本地可在 `.env.local` 设 `KANON_SIGNUP_MODE=open`，或用 `KANON_DATA_DIR="$PWD/.data/kanon-pg" pnpm invite:create --uses 1 --days 14 --note "<备注>"` 生成邀请码；生产通过 `DATABASE_URL_MIGRATE` 执行同一命令，明文邀请码与注册链接只打印一次，库内仅存哈希。
 
-应用内按 `⌘⇧E`（或命令面板「记一笔」）随手记录使用摩擦，自动附带路由、标的、步骤、构建号与视口；每周用 `pnpm feedback:export > friction.md` 导出全部 open 条目（按路由分组，生产同样通过 `DATABASE_URL_MIGRATE`）。
+应用内按 `⌘⇧E`（或命令面板「记一笔」）随手记录使用摩擦，自动附带路由、标的、步骤、构建号与视口；登录后的页面访问与命令面板选择按「用户 × 天 × 名称」只计次数、不存内容。每周用 `pnpm feedback:export > friction.md` 导出全部 open 条目（按路由分组）与近 28 天使用计数，找出没人用的功能（生产同样通过 `DATABASE_URL_MIGRATE`）。技术文章初稿与项目一页纸见 [`docs/writing/`](docs/writing/PORTFOLIO.md)。
 
 演示：先停掉 `pnpm dev`，运行 `KANON_DATA_DIR="$PWD/.data/kanon-pg" pnpm demo:seed` 生成演示账号（三份五步完整的研究档案、估值、文档核验、IC Agent 记录、备忘录、季度复盘、零杠杆台账与纪律提醒，AI 记录全部来自本地确定性引擎），手机号与密码只打印一次；生产通过 `DATABASE_URL_MIGRATE` 执行。10 分钟演示脚本见 [`docs/demo/DEMO_SCRIPT.md`](docs/demo/DEMO_SCRIPT.md)，五项能力的代码与测试证据见 [`docs/demo/CASES.md`](docs/demo/CASES.md)。
 

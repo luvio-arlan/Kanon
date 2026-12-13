@@ -18,6 +18,8 @@ Re-measure with `pnpm perf` (local prod build, demo seed, median of 3, cache dis
 
 `/login` and `/register` are static; canvas steps render on the server; `/lab` loads charts on demand. Throttled numbers were not re-measured in this pass. Local SSR TTFB stays at 5–15 ms on every route.
 
+2026-12-12 re-measure after usage counters shipped: JS (gz) is +1 KB per route (283 / 443 / 440 / 450 / 478 / 486 / 478 / 195 / 324 KB in table order). The beacon keeps `zod` off first load by fetching its `kanonFetch` transport 3 s after load. CLS is unchanged. LCP on steps 3–4 varied between 72 and 196 ms across three runs on the same build, so differences under ~120 ms there are noise.
+
 ## 2. Production path
 
 | Request                   |    TLS |      TTFB | Edge → function                  |
@@ -41,11 +43,11 @@ Measured through a US-exit proxy, so the edge entry is `sfo1`; direct mainland t
 
 ## 5. Ranked cuts
 
-|   # | Cut                                                                                                                     | Status                                                                    |
-| --: | :---------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------ |
-|   1 | Serve `/login` `/register` statically; check entry region and cold starts for real users                                | Static shipped; production TTFB still dominated by network + cold start   |
-|   2 | Server-render canvas step content so LCP is not gated on hydration                                                      | Shipped — steps 1–3 LCP 168–204 ms → 68–80 ms local                       |
-|   3 | Shrink the shared client baseline: `zod/mini` on the client, CSS motion or `LazyMotion` instead of full `framer-motion` | Open — shared baseline still ~218 KB gz                                   |
-|   4 | Lazy-load `recharts` on `/lab`                                                                                          | Shipped — `/lab` 456 → 323 KB gz                                          |
-|   5 | Shared API body validation (`readValidatedBody`) and AI metering (`meterAiUsage`)                                       | Shipped for 27 body-parsing routes and all 3 AI routes; full factory open |
-|   6 | Retire low-use features                                                                                                 | Product decision — only lever that moves line count by multiples          |
+|   # | Cut                                                                                                                     | Status                                                                                                                                             |
+| --: | :---------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------- |
+|   1 | Serve `/login` `/register` statically; check entry region and cold starts for real users                                | Static shipped; production TTFB still dominated by network + cold start                                                                            |
+|   2 | Server-render canvas step content so LCP is not gated on hydration                                                      | Shipped — steps 1–3 LCP 168–204 ms → 68–80 ms local                                                                                                |
+|   3 | Shrink the shared client baseline: `zod/mini` on the client, CSS motion or `LazyMotion` instead of full `framer-motion` | Measured, rejected: `LazyMotion` + `domMax` (17 `layoutId`s) +5 KB on motion routes, +84 KB on `/present`; `zod/mini` would split shared contracts |
+|   4 | Lazy-load `recharts` on `/lab`                                                                                          | Shipped — `/lab` 456 → 323 KB gz                                                                                                                   |
+|   5 | Shared API body validation (`readValidatedBody`) and AI metering (`meterAiUsage`)                                       | Shipped for 27 body-parsing routes and all 3 AI routes; full factory open                                                                          |
+|   6 | Retire low-use features                                                                                                 | Product decision — only lever that moves line count by multiples                                                                                   |

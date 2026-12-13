@@ -26,7 +26,7 @@
 
 **做法**
 
-- 53 张业务表全部启用 Postgres RLS；每个请求在事务内绑定 `kanon.current_user_id`，系统任务必须声明审计理由（如 `auth_bootstrap`、`demo_seed`）。本地与 e2e 以非超级用户角色 fail-closed 运行。
+- 54 张业务表全部启用 Postgres RLS；每个请求在事务内绑定 `kanon.current_user_id`，系统任务必须声明审计理由（如 `auth_bootstrap`、`demo_seed`）。本地与 e2e 以非超级用户角色 fail-closed 运行。
 - 每个写接口逐 Handler 做同源 CSRF 校验（AST 门禁），并有持久化限流。
 - 组织 RBAC、IC 审批、合规限制名单（限制名单内的标的禁止买入）、只读观察员。
 - 邀请制注册：只存邀请码哈希，邀请在建号同一事务内原子扣减；纪律决策记录由触发器拒绝 UPDATE / DELETE / TRUNCATE，包括属主角色。
@@ -35,7 +35,7 @@
 **证据**
 
 - 代码：[`rls-policies.ts`](../../packages/core/src/db/repositories/security/rls-policies.ts) · [`tenant-context.ts`](../../packages/core/src/db/repositories/security/tenant-context.ts) · [`api-security-guards.mjs`](../../scripts/api-security-guards.mjs) · [`ic-and-compliance-store.ts`](../../packages/core/src/db/repositories/enterprise/ic-and-compliance-store.ts) · [`signup-invites-store.ts`](../../packages/core/src/db/repositories/security/signup-invites-store.ts) · [`rls-provision-app-role.sql`](../../deploy/rls-provision-app-role.sql)
-- 测试：[`rls-fail-closed.test.ts`](../../packages/core/src/db/repositories/security/rls-fail-closed.test.ts) · [`discipline-decisions.test.ts`](../../packages/core/src/db/repositories/discipline/discipline-decisions.test.ts) · [`repository.test.ts`](../../packages/core/src/db/repository.test.ts)（53/53 表 RLS 反射校验）· e2e [`08-org-invites-rbac`](../../apps/web/e2e/golden/08-org-invites-rbac.spec.ts) · [`10-viewer-readonly`](../../apps/web/e2e/golden/10-viewer-readonly.spec.ts)
+- 测试：[`rls-fail-closed.test.ts`](../../packages/core/src/db/repositories/security/rls-fail-closed.test.ts) · [`discipline-decisions.test.ts`](../../packages/core/src/db/repositories/discipline/discipline-decisions.test.ts) · [`repository.test.ts`](../../packages/core/src/db/repository.test.ts)（54/54 表 RLS 反射校验）· e2e [`08-org-invites-rbac`](../../apps/web/e2e/golden/08-org-invites-rbac.spec.ts) · [`10-viewer-readonly`](../../apps/web/e2e/golden/10-viewer-readonly.spec.ts)
 
 ## 3. 金融数据工程
 
