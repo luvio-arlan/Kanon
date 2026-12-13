@@ -26,6 +26,8 @@
     &nbsp;&nbsp;·&nbsp;&nbsp;
     <a href="https://kanon.hk/#film"><strong>观看 72s 4K60 旗舰影片 ▶</strong></a>
     &nbsp;&nbsp;·&nbsp;&nbsp;
+    <a href="./docs/GUIDE.md">新手指南</a>
+    &nbsp;&nbsp;·&nbsp;&nbsp;
     <a href="./docs/PRD.md">产品白皮书 PRD</a>
     &nbsp;&nbsp;·&nbsp;&nbsp;
     <a href="./docs/CODEBASE_MAP.md">架构与代码索引</a>
