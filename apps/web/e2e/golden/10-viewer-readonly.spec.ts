@@ -81,12 +81,16 @@ async function verifyViewerPresentAndPublicSample(
 
   const anonCtx = await browser.newContext({ baseURL });
   const anonPage = await anonCtx.newPage();
+  await anonPage.goto("/login");
+  const sampleLink = anonPage.getByRole("link", { name: "免登录看示例档案" });
+  await expect(sampleLink).toHaveAttribute("href", "/sample/nvda");
   const apiHits: string[] = [];
   anonPage.on("request", (req) => {
     if (req.url().includes("/api/")) apiHits.push(req.url());
   });
-  const res = await anonPage.goto("/sample/nvda");
-  expect(res?.status()).toBe(200);
+  await sampleLink.click();
+  await expect(anonPage).toHaveURL(/\/sample\/nvda$/);
+  await expect(anonPage.getByRole("link", { name: "进入工作台" })).toHaveAttribute("href", "/");
   await expect(anonPage.getByText("示例", { exact: true }).first()).toBeVisible();
   expect(apiHits).toHaveLength(0);
   await anonCtx.close();

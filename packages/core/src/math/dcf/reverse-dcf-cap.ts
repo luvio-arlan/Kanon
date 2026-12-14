@@ -24,23 +24,14 @@ export function evaluateValueAtCapYears(
   wacc: number,
   capYears: number,
 ): number {
-  const whole = Math.floor(capYears);
-  const frac = capYears - whole;
-  const reinvestRate = g > 0 && ronic > 0 ? Math.min(0.95, g / ronic) : 0;
-
-  let pv = 0;
-  let nopat = baseNopat;
-  for (let t = 1; t <= whole; t += 1) {
-    nopat *= 1 + g;
-    pv += (nopat * (1 - reinvestRate)) / (1 + wacc) ** t;
-  }
-  if (frac > 1e-6) {
-    const nextNopat = nopat * (1 + g) ** frac;
-    pv += (nextNopat * (1 - reinvestRate) * frac) / (1 + wacc) ** (whole + frac);
-    nopat = nextNopat;
-  }
-  const terminalVal = nopat / wacc;
-  return pv + terminalVal / (1 + wacc) ** capYears;
+  const steadyStateValue = baseNopat / wacc;
+  if (g <= 0 || ronic <= 0 || capYears <= 0) return steadyStateValue;
+  const annualInvestment = (baseNopat * g) / ronic;
+  const firstYearGrowthValue = annualInvestment * ((ronic - wacc) / wacc);
+  const logRatio = Math.log1p(g) - Math.log1p(wacc);
+  const discountedPeriods =
+    logRatio === 0 ? capYears : Math.expm1(capYears * logRatio) / Math.expm1(logRatio);
+  return steadyStateValue + firstYearGrowthValue * discountedPeriods;
 }
 
 export function solveMauboussinImpliedCap(input: MauboussinCapInput): MauboussinCapResult {

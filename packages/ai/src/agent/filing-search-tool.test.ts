@@ -180,7 +180,7 @@ describe("IC Agent v2: BM25 Filing Retrieval, Grounding & Ask IC", () => {
         },
       ],
       deterministic: [],
-      evidenceCorpus: corpus,
+      sources: new Map([["10-Q", { citation: "10-Q", finding: corpus }]]),
     });
     expect(merged).toHaveLength(1);
     expect(merged[0]?.id).toBe("llm-ok");

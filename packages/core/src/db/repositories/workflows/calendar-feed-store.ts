@@ -84,7 +84,7 @@ export async function resolveCalendarTokenUserId(
 }
 
 export async function buildCatalystIcsFeedForUser(db: KanonDb, userId: string): Promise<string> {
-  const accessWhere = await buildThesisReadAccessWhere(db, userId);
+  const accessWhere = buildThesisReadAccessWhere(db, userId);
   const rows = await db
     .select({
       id: thesisCatalystsTable.id,

@@ -6,7 +6,7 @@ import {
   scaleByNorm,
   type UnitKind,
 } from "../xbrl-helpers";
-import { diffDays, type SecFactUnit } from "../xbrl-period-utils";
+import { diffDays, PERIODIC_FORMS, type SecFactUnit } from "../xbrl-period-utils";
 
 export interface ExtractedPitFact {
   accession: string;
@@ -101,8 +101,6 @@ const PIT_CONCEPT_SPECS: readonly PitConceptSpec[] = [
   },
 ];
 
-const ALLOWED_PIT_FORMS = new Set(["10-K", "10-K/A", "10-Q", "10-Q/A", "20-F", "20-F/A", "40-F"]);
-
 function inferFactDuration(row: SecFactUnit, isInstant: boolean): FinancialFactDuration | null {
   if (isInstant) return "instant";
   const days = diffDays(row.start, row.end);
@@ -125,7 +123,7 @@ function toExtractedPitFact(
   matchedCurrency: string,
 ): { key: string; fact: ExtractedPitFact } | null {
   if (!row.accn || !row.filed || !row.end || !row.form) return null;
-  if (!ALLOWED_PIT_FORMS.has(row.form)) return null;
+  if (!PERIODIC_FORMS.has(row.form)) return null;
   if (typeof row.val !== "number" || !Number.isFinite(row.val)) return null;
   const duration = inferFactDuration(row, spec.isInstant);
   if (!duration) return null;

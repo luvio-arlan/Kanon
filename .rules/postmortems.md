@@ -453,3 +453,10 @@
 - **Mistake**: ① 只记录客户端错误，不知道哪些功能有人在用，「下线低使用功能」无从判断。② 按性能基线第 3 条把全部 `motion.*` 换成 `m.*`，并在根部挂 `LazyMotion` 异步加载 `domMax`（项目有 17 处 `layoutId`，只能用 `domMax`）；`pnpm perf` 实测首屏 JS 多数路由 +5 KB，`/thesis/[id]/present` 从 194 KB 涨到 278 KB，因为根部加载让原本不用动画的页面也拉取了动画功能包。③ AGENTS.md 与代码库地图标签里手写的路由数、表数、迁移编号每次加表都要人工同步；一条守卫的报错信息指向 AGENTS.md 里不存在的章节。
 - **Correct Pattern**: `usage_counters`（用户 × UTC 日 × view/action × 名称，原地累加，用户私有 RLS）只存次数；客户端 `trackUsage` 合并后用 `keepalive` 批量上报，命令面板经 `withCommandUsage` 自动计数，公开页（登录、注册、样本）不计，收到 401/403 后本会话停报；服务端 `normalizeUsageName` 重新模板化，路由 ID 与动作 ID 一律折叠为 `[id]`。LazyMotion 改动整体撤回：性能改动以 `pnpm perf` 实测为准，没有收益就不合入。客户端不换 `zod/mini`：契约与服务端共用，拆成两套的成本远高于 33 KB。会漂移的计数只保留在自动生成的 `CODEBASE_MAP.md` 与产品文档中，AGENTS.md 改为「Change Recipes」，并新增 `pnpm verify` 一条命令跑完整门禁。
 - **Why / Gate**: `usage-counters.test.ts`（模板化、跨租户不可见不可冒名、CHECK 约束、窗口汇总）；`verify-feedback-contracts.mjs`（401 / 403 / 400 / 202 与导出段落）；`repository.test.ts` 54/54；`pnpm perf` 对比 `docs/PERF_BASELINE.md`。
+
+### [2026-12-14] 来源与期间错配 · 估值求解边界
+
+- **原因**：将不同工具结果拼成同一证据池，可能使错误引用通过；跨期累计值直接相减可能构造错误单季值。固定增速区间未包住根时，反向 DCF 曾返回区间上界。
+- **L2 回归**：`autonomous-ic.test.ts` 对照错引、模拟情景与重复提案；`xbrl-period-selection.test.ts` 验证修订与期间；`valuation-advanced.test.ts` 和 `dcf.test.ts` 覆盖区间外增速与零超额收益。`agent-stream.spec.ts` 覆盖分片和终态。
+
+- **L2 首屏回归**：嵌套视图重复播放入场动画会将服务端正文初始透明度置零。`13-demo-walkthrough.spec.ts` 阻断应用脚本，检查估值情景首屏可见性；切换时仍保留动效。

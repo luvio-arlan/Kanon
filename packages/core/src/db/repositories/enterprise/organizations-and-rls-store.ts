@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
 import type { KanonDb } from "../../bootstrap";
 import { runInTransaction } from "../../client";
 import { membershipsTable, type OrgRole, organizationsTable, thesesTable } from "../../schema";
@@ -218,27 +218,4 @@ export async function assignThesisToOrganization(
     .where(and(eq(thesesTable.id, input.thesisId), eq(thesesTable.userId, input.userId)))
     .returning();
   return updated[0] ? { id: updated[0].id, orgId: updated[0].orgId } : null;
-}
-
-export async function listUserOrgIds(db: KanonDb, userId: string): Promise<string[]> {
-  return listUserOrgIdsByRoles(db, userId, ["owner", "pm", "analyst", "viewer", "compliance"]);
-}
-
-export async function listUserOrgIdsByRoles(
-  db: KanonDb,
-  userId: string,
-  roles: readonly OrgRole[],
-): Promise<string[]> {
-  if (roles.length === 0) return [];
-  const rows = await db
-    .select({ orgId: membershipsTable.orgId })
-    .from(membershipsTable)
-    .where(
-      and(
-        eq(membershipsTable.userId, userId),
-        isNotNull(membershipsTable.acceptedAt),
-        inArray(membershipsTable.role, [...roles]),
-      ),
-    );
-  return rows.map((r) => r.orgId);
 }

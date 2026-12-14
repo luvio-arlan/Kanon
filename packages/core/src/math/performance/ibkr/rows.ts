@@ -77,18 +77,31 @@ export function* xmlRows(raw: string) {
   if (state.stack.length) throw new Error("Incomplete Flex XML");
 }
 function* csvRecords(raw: string) {
-  const cell = /(?:"((?:[^"]|"")*)"|([^",\r\n]*))(,|\r\n|\r|\n|$)/gy;
+  const separator = /^(?:"(?:[^"]|"")*"|[^",;\t\r\n]*)([,;\t])/.exec(raw)?.[1] ?? ",";
+  const cell = new RegExp(
+    `(?:"((?:[^"]|"")*)"|([^"${separator}\\r\\n]*))(${separator}|\\r\\n|\\r|\\n|$)`,
+    "gy",
+  );
   let row: string[] = [];
   while (cell.lastIndex < raw.length) {
     const m = cell.exec(raw);
     if (!m) throw new Error("Invalid CSV quoting");
     row.push((m[1]?.replaceAll('""', '"') ?? m[2] ?? "").trim());
-    if (m[3] !== ",") {
+    if (m[3] !== separator) {
       yield row;
       row = [];
     }
   }
   if (row.length) yield [...row, ""];
+}
+function csvFields(header: string[], values: string[]) {
+  if (values.slice(header.length).some(Boolean)) {
+    throw new Error("Unexpected Flex CSV columns; quote dates or values containing the separator");
+  }
+  return Object.fromEntries(header.map((h, i) => [h, values[i] ?? ""]));
+}
+function isFlatHeader(kind: string | undefined, headerCount: number) {
+  return !headerCount && !["BOF", "BOS", "EOS", "EOF", "DATA"].includes(kind ?? "");
 }
 export function* csvRows(raw: string) {
   const headers = new Map<string, string[]>();
@@ -98,7 +111,7 @@ export function* csvRows(raw: string) {
       headers.set(section, row.slice(2).map(key));
       continue;
     }
-    if (kind !== "DATA" && !headers.size) {
+    if (isFlatHeader(kind, headers.size)) {
       headers.set("", row.map(key));
       continue;
     }
@@ -107,7 +120,6 @@ export function* csvRows(raw: string) {
     const header = headers.get(sectionKey);
     if (!header) continue;
     const values = scoped ? row.slice(2) : row;
-    const fields = Object.fromEntries(header.map((h, i) => [h, values[i] ?? ""]));
-    yield { section: sectionKey, fields };
+    yield { section: sectionKey, fields: csvFields(header, values) };
   }
 }

@@ -1,5 +1,5 @@
 import { eq, sql } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { DEFAULT_WORKSPACE_USER_ID } from "../../../contracts/auth-contracts";
 import { formatLocaleCurrency, translateKanon } from "../../../contracts/i18n";
 import { createMemoryKanonDb, type KanonDb } from "../../client";
@@ -35,16 +35,31 @@ import {
 
 describe("Enterprise Teams, Capability RBAC, IC Approval, Restricted List & Append-Only Audit Log", () => {
   let db: KanonDb;
+  let client: Awaited<ReturnType<typeof createMemoryKanonDb>>["pglite"];
   let close: () => Promise<void>;
 
   beforeAll(async () => {
     const mem = await createMemoryKanonDb();
     db = mem.db;
+    client = mem.pglite;
     close = mem.close;
   });
 
   afterAll(async () => {
     await close();
+  });
+
+  it("filters inaccessible theses in one statement without loading membership IDs", async () => {
+    const queries = vi.spyOn(client, "query");
+    try {
+      expect(await listTheses(db, "no-membership")).toEqual([]);
+      expect(queries).toHaveBeenCalledTimes(1);
+      queries.mockClear();
+      expect(await getThesisById(db, "thesis-mu", "")).toBeNull();
+      expect(queries).toHaveBeenCalledTimes(1);
+    } finally {
+      queries.mockRestore();
+    }
   });
 
   async function joinOrg(

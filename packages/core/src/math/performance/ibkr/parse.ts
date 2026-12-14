@@ -4,14 +4,21 @@ import { csvRows, type Fields, xmlRows } from "./rows";
 
 type Trade = ReturnType<typeof IbkrParsedTxSchema.parse>;
 function number(value: string | undefined) {
-  if (!value?.trim() || !Number.isFinite(Number(value)))
+  const text = value?.trim() ?? "";
+  const accounting = text.startsWith("(") && text.endsWith(")");
+  const decimal = accounting ? `-${text.slice(1, -1)}` : text;
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(decimal))
     throw new Error("Missing or invalid Flex number");
-  return Number(value);
+  const parsed = Number(decimal);
+  if (!Number.isFinite(parsed)) throw new Error("Missing or invalid Flex number");
+  return parsed;
 }
 function date(value: string) {
-  const match = /^(\d{4})-?(\d{2})-?(\d{2})(?:[;, ]+\d{2}:?\d{2}:?\d{2})?$/.exec(value);
+  const match = /^(\d{4})([-/]?)(\d{2})\2(\d{2})(?:(?:[;, ]+|T)\d{2}:?\d{2}:?\d{2})?$/.exec(
+    value.trim(),
+  );
   if (!match) throw new Error("Invalid Flex trade date");
-  return `${match[1]}-${match[2]}-${match[3]}`;
+  return `${match[1]}-${match[3]}-${match[4]}`;
 }
 function execution(f: Fields) {
   const side = f.buysell?.toUpperCase();

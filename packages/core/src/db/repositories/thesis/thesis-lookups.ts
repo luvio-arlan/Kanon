@@ -62,7 +62,7 @@ export async function getThesisByTicker(
   userId: string,
 ): Promise<ThesisDetail | null> {
   const upper = ticker.trim().toUpperCase();
-  const accessWhere = await buildThesisReadAccessWhere(db, userId);
+  const accessWhere = buildThesisReadAccessWhere(db, userId);
   const [row] = await db
     .select()
     .from(thesesTable)

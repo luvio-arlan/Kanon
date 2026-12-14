@@ -42,10 +42,17 @@ function recordQuarterRow(
   const filed = row.filed ?? "";
   const dur = classifyDuration(row);
   if ((row.frame && QUARTER_FRAME_RE.test(row.frame)) || dur === "q1") {
-    upsertStandalone(buckets.standalone, { periodLabel: label, endDate: row.end, val, filed });
+    upsertStandalone(buckets.standalone, {
+      periodLabel: label,
+      startDate: row.start,
+      endDate: row.end,
+      val,
+      filed,
+    });
     return;
   }
-  const ytd = { endDate: row.end, val, filed };
+  if (unitKind === "perShare") return;
+  const ytd = { startDate: row.start, endDate: row.end, val, filed };
   if (dur === "m6") upsertYtd(buckets.ytd6, label, ytd);
   if (dur === "m9") upsertYtd(buckets.ytd9, label, ytd);
 }
@@ -209,7 +216,6 @@ export function extractQuarterlyHistory(
     injectDerivedQ4(s.ni.points, s.ni.ytd9, annuals, (a) => a.netIncome);
     injectDerivedQ4(s.ocf.points, s.ocf.ytd9, annuals, (a) => a.operatingCashFlow);
     injectDerivedQ4(s.capex.points, s.capex.ytd9, annuals, (a) => a.capex);
-    injectDerivedQ4(s.eps.points, s.eps.ytd9, annuals, (a) => a.dilutedEps);
   }
   const labels = [...s.rev.points.values()]
     .sort((a, b) => a.endDate.localeCompare(b.endDate))

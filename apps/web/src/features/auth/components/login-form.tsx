@@ -57,14 +57,17 @@ function LoginSubmitFooter(props: {
           />
         ) : null}
       </button>
-      <div className="flex items-center justify-center pt-1 text-xs">
+      <div className="flex items-center justify-between gap-3 pt-1 text-xs">
         <button
           type="button"
           onClick={props.onSwitchToRegister}
           className="cursor-pointer text-ink-muted transition-colors hover:text-ink-primary"
         >
-          还没有账号？创建新账号
+          创建新账号
         </button>
+        <a className="text-ink-secondary hover:text-ink-primary" href="/sample/nvda">
+          免登录看示例档案
+        </a>
       </div>
     </div>
   );

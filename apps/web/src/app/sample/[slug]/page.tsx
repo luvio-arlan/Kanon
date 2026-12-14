@@ -154,7 +154,11 @@ export default async function PublicSampleDossierPage({
             {thesis.sectorTag} · 数据截止 {sample.asOfDate}
           </div>
         </div>
-        <Link href="/register" className={cn(buttonVariants({ variant: "primary", size: "sm" }))}>
+        <Link
+          href="/"
+          prefetch={false}
+          className={cn(buttonVariants({ variant: "primary", size: "sm" }))}
+        >
           进入工作台
         </Link>
       </header>

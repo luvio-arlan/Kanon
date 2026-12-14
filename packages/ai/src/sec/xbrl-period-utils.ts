@@ -42,12 +42,11 @@ const SecNamespaceSchema = z.record(
   z.object({ units: z.record(z.string(), z.array(SecFactUnitSchema).optional()).optional() }),
 );
 export const SecCompanyFactsSchema = z.object({
-  facts: z
-    .object({
-      "us-gaap": SecNamespaceSchema.optional(),
-      "ifrs-full": SecNamespaceSchema.optional(),
-    })
-    .optional(),
+  facts: z.object({
+    "us-gaap": SecNamespaceSchema.optional(),
+    "ifrs-full": SecNamespaceSchema.optional(),
+    dei: SecNamespaceSchema.optional(),
+  }),
 });
 
 export interface SecFactUnit {
@@ -63,7 +62,9 @@ export interface SecFactUnit {
 }
 
 export const QUARTER_FRAME_RE = /^CY(\d{4})Q([1-4])$/;
-export const VALID_Q_FORMS = new Set(["10-Q", "10-K", "6-K", "20-F"]);
+const ANNUAL_FORMS = new Set(["10-K", "10-K/A", "20-F", "20-F/A", "40-F", "40-F/A"]);
+export const PERIODIC_FORMS = new Set([...ANNUAL_FORMS, "10-Q", "10-Q/A"]);
+export const VALID_Q_FORMS = new Set([...PERIODIC_FORMS, "6-K", "6-K/A"]);
 
 export const KNOWN_CIK_MAP: Record<string, string> = {
   MU: "0000723125",
@@ -93,7 +94,7 @@ export function isValidAnnualRow(
   row: SecFactUnit,
   kind: "flow" | "instant",
 ): row is { val: number; fy: number; end?: string; filed?: string; frame?: string } {
-  const annualForm = row.form === "10-K" || row.form === "20-F";
+  const annualForm = ANNUAL_FORMS.has(row.form ?? "");
   if (!annualForm || typeof row.val !== "number" || typeof row.fy !== "number") return false;
   if (kind === "instant") {
     return !row.start || (diffDays(row.start, row.end) ?? 0) <= 5;
@@ -162,14 +163,12 @@ export function isBetterFiling(
   return next.endDate > prev.endDate;
 }
 
-export interface QuarterPoint {
+export interface QuarterPoint extends YtdBucket {
   periodLabel: string;
-  endDate: string;
-  val: number;
-  filed: string;
 }
 
 export interface YtdBucket {
+  startDate?: string;
   endDate: string;
   val: number;
   filed: string;
@@ -191,25 +190,19 @@ export function decumulateYtd(
   ytd9: Map<string, YtdBucket>,
 ): Map<string, QuarterPoint> {
   const out = new Map(standalone);
-  for (const [label, b6] of ytd6.entries()) {
-    const q1 = out.has(label) ? undefined : out.get(shiftQuarterLabel(label, -1) ?? "");
-    if (q1) {
+  for (const [current, previous] of [
+    [ytd6, standalone],
+    [ytd9, ytd6],
+  ] as const) {
+    for (const [label, cumulative] of current) {
+      if (out.has(label) || !cumulative.startDate) continue;
+      const prior = previous.get(shiftQuarterLabel(label, -1) ?? "");
+      if (prior?.startDate !== cumulative.startDate) continue;
       out.set(label, {
         periodLabel: label,
-        endDate: b6.endDate,
-        val: b6.val - q1.val,
-        filed: b6.filed,
-      });
-    }
-  }
-  for (const [label, b9] of ytd9.entries()) {
-    const b6 = out.has(label) ? undefined : ytd6.get(shiftQuarterLabel(label, -1) ?? "");
-    if (b6) {
-      out.set(label, {
-        periodLabel: label,
-        endDate: b9.endDate,
-        val: b9.val - b6.val,
-        filed: b9.filed,
+        endDate: cumulative.endDate,
+        val: cumulative.val - prior.val,
+        filed: cumulative.filed,
       });
     }
   }

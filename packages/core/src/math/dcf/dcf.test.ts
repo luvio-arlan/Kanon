@@ -166,6 +166,26 @@ describe("Institutional DCF, WACC, Equity Bridge & Mauboussin CAP (W2.1-W2.2)", 
     expect(destroying.terminalReinvestmentRatePct).toBeCloseTo(60, 1);
   });
 
+  it("values incremental investment at its cost when RONIC equals WACC", () => {
+    for (const years of [0, 1, 2.5, 10]) {
+      expect(evaluateValueAtCapYears(10, 0.05, 0.1, 0.1, years)).toBeCloseTo(100, 8);
+    }
+  });
+
+  it("prices growth from the spread on new investment, including fractional years", () => {
+    expect(evaluateValueAtCapYears(10, 0.1, 0.2, 0.1, 1)).toBeCloseTo(105, 8);
+    expect(evaluateValueAtCapYears(10, 0.1, 0.2, 0.1, 2.5)).toBeCloseTo(112.5, 8);
+    expect(
+      solveMauboussinImpliedCap({
+        currentValue: 112.5,
+        baseNopat: 10,
+        growthRatePct: 10,
+        ronicPct: 20,
+        waccPct: 10,
+      }).impliedCapYears,
+    ).toBe(2.5);
+  });
+
   it("recovers exact Mauboussin Competitive Advantage Period (CAP) years via bisection", () => {
     const targetEv = evaluateValueAtCapYears(10, 0.15, 0.3, 0.09, 8.5);
     const solved = solveMauboussinImpliedCap({

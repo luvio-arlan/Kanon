@@ -15,11 +15,11 @@ KANON 用来把一个投资想法写成可以检验、可以复盘的研究档�
 
 不要一上来就新建空白档案，先看完整档案长什么样：
 
-- **免登录**：[app.kanon.hk/sample/nvda](https://app.kanon.hk/sample/nvda)，一份完整的英伟达档案。
+- **免登录**：[app.kanon.hk/sample/nvda](https://app.kanon.hk/sample/nvda)，一份只读的英伟达档案摘要。登录页点「免登录看示例档案」，或在空工作台点「先看英伟达示例」。
 - **本地演示账号**：内含 MU、NVDA、TSM 三份五步完整的档案。先停掉 `pnpm dev`（PGlite 同一时间只允许一个进程打开），再运行：
 
 ```bash
-KANON_DATA_DIR="$PWD/.data/kanon-pg" pnpm demo:seed
+KANON_APP_URL=http://localhost:3000 KANON_DATA_DIR="$PWD/.data/kanon-pg" pnpm demo:seed
 ```
 
 ```bash

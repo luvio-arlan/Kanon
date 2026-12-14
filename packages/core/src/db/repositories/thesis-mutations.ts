@@ -111,7 +111,7 @@ async function verifyStepRowAccess(
   expectedUpdatedAt?: string | null,
 ): Promise<{ ok: true } | { ok: false; result: CheckedStepUpdateResult }> {
   const whereClause = userId
-    ? and(eq(thesesTable.id, thesisId), await buildThesisWriteAccessWhere(tx, userId))
+    ? and(eq(thesesTable.id, thesisId), buildThesisWriteAccessWhere(tx, userId))
     : eq(thesesTable.id, thesisId);
   const [row] = await tx
     .select({ id: thesesTable.id, updatedAt: thesesTable.updatedAt })

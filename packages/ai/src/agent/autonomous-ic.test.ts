@@ -14,7 +14,7 @@ import {
   buildGuidanceAuditPacket,
   formatFinancialsPacket,
 } from "./ic-context-packets";
-import { mergeGroundedProposals } from "./proposal-grounding";
+import { mergeGroundedProposals, proposalSources } from "./proposal-grounding";
 
 const sample = getStaticSampleDossier("mu");
 if (!sample) throw new Error("Missing thesis fixture");
@@ -118,13 +118,13 @@ it("executes and grounds deterministic tool results through an SDK tool-call ste
     title: "DCF comparison",
     content,
     rationale: "Computed scenario",
-    citation: "agent_valuation_what_if",
+    citation: `T${inv.traces.find((t) => t.toolName === "agent_valuation_what_if")?.stepIndex}`,
   };
   const claims = [content, "baseline.fairValuePerShare=$999999"].map((text) => ({
     text,
     citations: [draft.citation],
   }));
-  const chunkMap = new Map(inv.traces.map((t) => [t.toolName, t.finding]));
+  const chunkMap = new Map(inv.traces.map((t) => [`T${t.stepIndex}`, t.finding]));
   expect(verifyGroundedClaims({ claims, chunkMap }).results.map((r) => r.status)).toEqual([
     "verified",
     "unverified",
@@ -133,7 +133,7 @@ it("executes and grounds deterministic tool results through an SDK tool-call ste
     mergeGroundedProposals({
       llmDrafts: [draft, { ...draft, id: "false", content: "Invented $999999" }],
       deterministic: [],
-      evidenceCorpus: inv.rawEvidence,
+      sources: proposalSources("", inv.traces),
     }).map((p) => p.id),
   ).toEqual(["llm-calc"]);
 });
@@ -366,4 +366,42 @@ it("preserves reported zero dollars in the financial packet", () => {
   const packet = formatFinancialsPacket(ctx.secSnapshot);
   expect(packet).toContain("Rev=$0.0B");
   expect(packet).toContain("FCF=$0.0B");
+});
+
+it("binds each proposal to its cited step, never the pooled dossier or another step", () => {
+  const trace = {
+    stepIndex: 1,
+    toolName: "financials",
+    label: "核查财报",
+    status: "done" as const,
+    durationMs: 1,
+    citation: "SEC 10-Q",
+    finding: "Gross margin 61%",
+  };
+  const sources = proposalSources("Gross margin 42%", [
+    trace,
+    { ...trace, stepIndex: 2, finding: "Gross margin 72%" },
+    { ...trace, stepIndex: 3, finding: "[假设情景·非财报基数]" },
+  ]);
+  const draft = {
+    id: "proof",
+    target: "key_debate" as const,
+    title: "核对毛利率",
+    content: "核对毛利率 61% 与后续季度变化",
+    rationale: "检查定价权能否保持",
+    citation: "T1",
+  };
+  const result = mergeGroundedProposals({
+    sources,
+    deterministic: [],
+    llmDrafts: [
+      { ...draft, id: "wrong", citation: "T2" },
+      { ...draft, id: "pooled", content: "毛利率 42% 仍需核实" },
+      { ...draft, id: "unknown", citation: "T9", content: "缺少来源的纯文本建议也不能通过" },
+      { ...draft, id: "scenario", citation: "T3", content: "不把假设情景当成原始披露" },
+      draft,
+      { ...draft, id: "proof!" },
+    ],
+  });
+  expect(result).toEqual([{ ...draft, id: "llm-proof", citation: "步骤 1 · SEC 10-Q" }]);
 });

@@ -1,13 +1,13 @@
-# KANON — Engineering & AI Agent Constitution (`AGENTS.md`)
+# KANON — Contributor guide
 
-> Single source of truth for humans and AI agents. Every architectural, aesthetic, and code-size invariant is mechanically enforced by `pnpm check` and `pnpm test` — never duplicate enforced rules here.
+> Start with the user-visible behavior, then follow one request through its feature, route, contract and implementation. Use the generated map for paths, tests for examples and the PRD for intent. Historical postmortems are context, not a backlog.
 
 ## 1. Product Identity & Non-Goals
 
 - **KANON（卡农）** — `Conviction, composed.` / `在噪音里，谱出自己的确定性。`
 - Desktop-first fundamental value-investing OS for serious individual investors & buy-side teams: 5-step guided research canvas, forensic SEC XBRL verification, multi-role IC Agent & red-teaming, dual-engine valuation + Reverse-DCF + 5×5 sensitivity workbench, zero-leverage discipline & quarterly cognitive review, and portfolio risk controls.
 - **Hard Non-Goals**: No live candlestick trading terminal or broker execution, no buy/sell fortune-telling chat, no gamified streaks, no social feed.
-- **Docs**: [docs/CODEBASE_MAP.md](docs/CODEBASE_MAP.md) (auto-generated full index · G42) · [docs/GUIDE.md](docs/GUIDE.md) · [docs/PRD.md](docs/PRD.md) · [docs/STRATEGY.md](docs/STRATEGY.md) · [docs/ROADMAP.md](docs/ROADMAP.md) · [docs/PERF_BASELINE.md](docs/PERF_BASELINE.md) · [docs/demo/](docs/demo/DEMO_SCRIPT.md) · [docs/writing/](docs/writing/PORTFOLIO.md) · [.rules/editorial-craft.md](.rules/editorial-craft.md) · [.rules/postmortems.md](.rules/postmortems.md) · [deploy/README.md](deploy/README.md)
+- **Docs**: [docs/CODEBASE_MAP.md](docs/CODEBASE_MAP.md) (auto-generated full index · G42) · [docs/GUIDE.md](docs/GUIDE.md) · [docs/PRD.md](docs/PRD.md) · [docs/STRATEGY.md](docs/STRATEGY.md) · [docs/PERF_BASELINE.md](docs/PERF_BASELINE.md) · [docs/demo/](docs/demo/DEMO_SCRIPT.md) · [docs/writing/](docs/writing/PORTFOLIO.md) · [.rules/editorial-craft.md](.rules/editorial-craft.md) · [.rules/postmortems.md](.rules/postmortems.md) · [deploy/README.md](deploy/README.md)
 
 ## 2. Architecture & Instant Codebase Router (Enforced by `.dependency-cruiser.cjs` & G42)
 
@@ -24,20 +24,7 @@ packages/
 
 > **Need exact file paths?** Read [docs/CODEBASE_MAP.md](docs/CODEBASE_MAP.md) (1 file, always synced with live repo via `pnpm map:update` / G42).
 
-| Looking for…                                                                 | Go straight to                                                                                                                                            |
-| :--------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Web pages (Cockpit, Canvas, Present, Lab, Auth, Sample)                      | `apps/web/src/app/{page,thesis/[id],thesis/[id]/present,lab,(auth),sample/[slug]}/page.tsx`                                                               |
-| Frontend UI slices (Cockpit, Steps 1–5, Valuation, Ledger, Lab, Settings)    | `apps/web/src/features/{cockpit,thesis,research-steps,valuation,journal,portfolio,strategy-lab,ai-settings,auth,glossary,thesis-present}/`                |
-| Client fetch / autosave / dirty-guard primitives                             | `apps/web/src/shared/{lib/kanon-fetch.ts,hooks/use-thesis-step-draft.ts}`                                                                                 |
-| API route handlers & auth/CSRF/RLS wrappers                                  | `apps/web/src/app/api/<domain>/route.ts` · shared helpers in `apps/web/src/app/api/_lib/`                                                                 |
-| Drizzle tables (all RLS-protected) & expand-only migrations                  | `packages/core/src/db/schema*.ts` · `packages/core/src/db/migrations/{,v2,v3,v4,v5}/`                                                                     |
-| DB repositories & RLS policies/helpers                                       | `packages/core/src/db/repositories/{account,agent,discipline,enterprise,intel,lab,library,market,ops,portfolio,sec,security,thesis,warehouse,workflows}/` |
-| Pure financial formulas (Live FCFF, TWR/IBKR, FX, Forensics, Backtest, Risk) | `packages/core/src/math/{attribution,backtest,calibration,dcf,discipline,forensics,guidance,institutional,performance,risk,valuation}/`                   |
-| Shared Zod API / AI / Analytics / Earnings / Intel / Model contracts         | `packages/core/src/contracts/` · `packages/core/src/schemas/`                                                                                             |
-| SEC EDGAR XBRL / 8-K press guidance / Document intake / FTS / IC Agent       | `packages/ai/src/{sec,guidance,intake,retrieval,agent,copilot,market}/`                                                                                   |
-| Design tokens, HeroUI v3 wrappers & charts                                   | `packages/ui/src/{styles/tokens.css,components,charts,lib/motion.ts}`                                                                                     |
-| Mechanical quality guards (G1–G52) & API contract verifier                   | `scripts/{check-design-and-limits,garden-guards,api-security-guards,wave-guards*,verify-api-contracts}.mjs`                                               |
-| Production deploy, Neon `kanon_app` RLS role & break-glass SQL               | `deploy/{README.md,rls-provision-app-role.sql,rls-verify.sql,rls-break-glass.sql}`                                                                        |
+For a change spanning packages, start with the narrowest regression test. Financial inputs need a period, currency and unit; do not infer missing evidence from zeroes. Keep model output distinct from validated facts and user-approved mutations.
 
 ## 3. Single Source of Truth & Operational Conventions
 
@@ -55,7 +42,7 @@ packages/
 - **New usage signal**: call `trackUsage("action", "<scope>:<id>")` from `apps/web/src/shared/lib/usage-tracker.ts`; page views and command-palette picks are already counted.
 - **Agent sandboxes**: `pnpm build`, `test:api`, `test:e2e`, `perf` and `vercel deploy` bind local ports — run `pnpm exec turbo daemon stop` first and run them outside the sandbox.
 
-## 5. Verification Gates & Auto-Delivery Protocol (Single Source of Truth)
+## 5. Verification and release
 
 ```bash
 pnpm check        # Biome + tsc + depcruise + AST/Garden/Docs guards (G1–G52) + knip (zero-skip, zero-ratchet)
@@ -76,11 +63,6 @@ pnpm feedback:export > friction.md                     # Weekly triage: open 记
 pnpm demo:seed [--phone 138xxxxxxxx]                    # Demo login + 3 complete dossiers (MU/NVDA/TSM) via DATABASE_URL_MIGRATE or KANON_DATA_DIR; see docs/demo/
 ```
 
-**Mandatory Post-Task Delivery Loop** (execute automatically upon finishing every task without waiting for a separate prompt):
+Before delivery remove temporary artifacts, update affected docs and run `pnpm format`, `pnpm check` and `pnpm verify`. Report failures and skipped checks. A recurring bug needs a regression guard and an entry in [.rules/postmortems.md](.rules/postmortems.md).
 
-1. **Clean dead/junk code**: Remove unused exports, dead files, and temp artifacts; pass `pnpm format && pnpm check` (`knip` zero-issue).
-2. **Sync docs**: Keep `README.md`, `docs/PRD.md`, `marketing/index.html`, `.rules/editorial-craft.md`, and `.rules/postmortems.md` aligned with shipped changes.
-3. **Verify end-to-end**: Pass `pnpm verify`.
-4. **Push & deploy**: Commit cleanly and `git push origin main` (auto-deploys `https://kanon.hk` when `marketing/` changes), run `DATABASE_URL_MIGRATE=... pnpm db:migrate` when `KANON_RUNTIME_MIGRATIONS=off`, deploy web app from repo root via `npx --yes vercel deploy --prod --yes --regions sin1`, and verify live `https://app.kanon.hk/api/health`.
-
-> Any recurring bug (2+ occurrences) MUST be promoted to an Error-Driven L1/L2/L3 guard and logged in [.rules/postmortems.md](.rules/postmortems.md).
+For authorized releases, follow [deploy/README.md](deploy/README.md). Verify the commit, production health and the Pages deployment independently. Do not publish local secrets or demo credentials.

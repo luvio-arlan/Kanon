@@ -121,7 +121,7 @@ export async function deleteThesis(
   thesisId: string,
   userId?: string,
 ): Promise<boolean> {
-  const accessWhere = userId ? await buildThesisDeleteAccessWhere(db, userId) : undefined;
+  const accessWhere = userId ? buildThesisDeleteAccessWhere(db, userId) : undefined;
   const deleted = await db
     .delete(thesesTable)
     .where(

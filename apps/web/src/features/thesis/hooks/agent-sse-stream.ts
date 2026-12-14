@@ -69,9 +69,13 @@ export async function fetchAgentSse(
     body: { thesisId },
     headers: { ...buildByokHeaders(), ...buildMarketHeaders() },
     onEvent(evt) {
-      if (signal.aborted || outcome) return;
-      if (evt.type === "briefing_ready" || evt.type === "error") outcome = evt.type;
+      if (signal.aborted) return "stop";
       dispatchAgentEvent(evt, setters);
+      if (evt.type === "briefing_ready" || evt.type === "error") {
+        outcome = evt.type;
+        return "stop";
+      }
+      return undefined;
     },
   });
   if (!outcome && !signal.aborted) toast.error(error ?? "投研 Agent 连接中断，请重试");

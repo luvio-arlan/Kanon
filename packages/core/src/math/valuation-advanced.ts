@@ -70,28 +70,14 @@ function solveImpliedGrowthRate(
 ): number {
   const evalPv = (g: number) =>
     presentValueAtGrowth(base, g, discount, years, terminalMult, ronicRate);
-  const minG = -0.4;
-  const maxG = 1.5;
-  const steps = 38;
-  let low = minG;
-  let high = maxG;
-  let prevG = minG;
-  let prevDiff = evalPv(minG) - price;
-  for (let s = 1; s <= steps; s += 1) {
-    const curG = minG + ((maxG - minG) * s) / steps;
-    const curDiff = evalPv(curG) - price;
-    if ((prevDiff <= 0 && curDiff >= 0) || (prevDiff >= 0 && curDiff <= 0)) {
-      low = prevG;
-      high = curG;
-      break;
-    }
-    prevG = curG;
-    prevDiff = curDiff;
-  }
-  const lowBelow = evalPv(low) < price;
+  const flatValue = evalPv(0);
+  if (flatValue === price) return 0;
+  let low = price < flatValue ? -1 : 0;
+  let high = price < flatValue ? 0 : 1;
+  while (high > 0 && evalPv(high) < price && Number.isFinite(high)) high *= 2;
   for (let i = 0; i < 48; i += 1) {
     const mid = (low + high) / 2;
-    if (evalPv(mid) < price === lowBelow) low = mid;
+    if (evalPv(mid) < price) low = mid;
     else high = mid;
   }
   return (low + high) / 2;
@@ -129,11 +115,11 @@ export function calculateTrueReverseDcf(input: ReverseDcfInput): ReverseDcfResul
   const capResult = solveMauboussinImpliedCap({
     currentValue: price,
     baseNopat: base,
-    growthRatePct: Math.max(0.5, requiredCagrPct),
+    growthRatePct: requiredRate * 100,
     ronicPct: ronicRate ? ronicRate * 100 : Math.max(input.hurdleRatePct + 8, 22),
-    waccPct: input.hurdleRatePct,
+    waccPct: discount * 100,
   });
-  const impliedCapYears = Math.max(1, Math.round(capResult.impliedCapYears));
+  const impliedCapYears = capResult.impliedCapYears;
 
   return {
     requiredCagrPct,

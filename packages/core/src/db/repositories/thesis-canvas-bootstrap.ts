@@ -114,7 +114,7 @@ function buildSummaries(
 }
 
 async function fetchTargetAndSiblings(db: KanonDb, id: string, userId: string) {
-  const accessWhere = await buildThesisReadAccessWhere(db, userId);
+  const accessWhere = buildThesisReadAccessWhere(db, userId);
   return Promise.all([
     db
       .select()

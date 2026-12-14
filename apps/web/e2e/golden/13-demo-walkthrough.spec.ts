@@ -184,3 +184,30 @@ test("never rebases a conflicting draft without explicit approval", async ({ pag
   await overwrite.click();
   await expect.poll(() => versions[1]).toBe(remoteVersion);
 });
+
+test("renders valuation scenarios before hydration", async ({ page, browser }) => {
+  await loginAsDemo(page);
+  const link = page.getByRole("link", { name: "英伟达" });
+  await expect(link).toBeVisible();
+  const path = (await link.getAttribute("href"))?.split("?")[0];
+  const context = await browser.newContext({
+    storageState: await page.context().storageState(),
+  });
+  try {
+    const reader = await context.newPage();
+    let blocked = 0;
+    await reader.route("**/_next/static/**/*.js*", (route) => {
+      blocked += 1;
+      return route.abort();
+    });
+    await reader.goto(new URL(`${path}?step=4`, page.url()).href);
+    expect(blocked).toBeGreaterThan(0);
+    const scenario = reader.getByText(/^悲观 · /).first();
+    await expect(scenario).toBeVisible();
+    expect(await scenario.evaluate((el) => el.checkVisibility({ opacityProperty: true }))).toBe(
+      true,
+    );
+  } finally {
+    await context.close();
+  }
+});

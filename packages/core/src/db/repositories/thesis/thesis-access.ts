@@ -1,12 +1,7 @@
-import { and, eq, inArray, or } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, or } from "drizzle-orm";
 import type { KanonDb } from "../../client";
-import { type OrgRole, thesesTable } from "../../schema";
-import {
-  getOrgMemberRole,
-  hasOrgCapability,
-  listUserOrgIds,
-  listUserOrgIdsByRoles,
-} from "../enterprise/organizations-and-rls-store";
+import { membershipsTable, type OrgRole, thesesTable } from "../../schema";
+import { getOrgMemberRole, hasOrgCapability } from "../enterprise/organizations-and-rls-store";
 import { detectRestatementsBatch } from "../warehouse/facts-pit-store";
 import { getSecurityByTicker } from "../warehouse/securities-and-fx-store";
 
@@ -37,25 +32,30 @@ export interface BootstrapRestatementMarker {
 
 const RESTATEMENT_CONCEPTS = ["revenue", "net_income", "diluted_eps"] as const;
 
-export async function buildThesisReadAccessWhere(db: KanonDb, userId: string) {
-  const orgIds = await listUserOrgIds(db, userId);
-  return orgIds.length > 0
-    ? or(eq(thesesTable.userId, userId), inArray(thesesTable.orgId, orgIds))
-    : eq(thesesTable.userId, userId);
+function thesisAccessWhere(db: KanonDb, userId: string, roles: OrgRole[]) {
+  const organizations = db
+    .select({ orgId: membershipsTable.orgId })
+    .from(membershipsTable)
+    .where(
+      and(
+        eq(membershipsTable.userId, userId),
+        isNotNull(membershipsTable.acceptedAt),
+        inArray(membershipsTable.role, roles),
+      ),
+    );
+  return or(eq(thesesTable.userId, userId), inArray(thesesTable.orgId, organizations));
 }
 
-export async function buildThesisWriteAccessWhere(db: KanonDb, userId: string) {
-  const orgIds = await listUserOrgIdsByRoles(db, userId, ["owner", "pm", "analyst"]);
-  return orgIds.length > 0
-    ? or(eq(thesesTable.userId, userId), inArray(thesesTable.orgId, orgIds))
-    : eq(thesesTable.userId, userId);
+export function buildThesisReadAccessWhere(db: KanonDb, userId: string) {
+  return thesisAccessWhere(db, userId, ["owner", "pm", "analyst", "viewer", "compliance"]);
 }
 
-export async function buildThesisDeleteAccessWhere(db: KanonDb, userId: string) {
-  const orgIds = await listUserOrgIdsByRoles(db, userId, ["owner"]);
-  return orgIds.length > 0
-    ? or(eq(thesesTable.userId, userId), inArray(thesesTable.orgId, orgIds))
-    : eq(thesesTable.userId, userId);
+export function buildThesisWriteAccessWhere(db: KanonDb, userId: string) {
+  return thesisAccessWhere(db, userId, ["owner", "pm", "analyst"]);
+}
+
+export function buildThesisDeleteAccessWhere(db: KanonDb, userId: string) {
+  return thesisAccessWhere(db, userId, ["owner"]);
 }
 
 export function hasThesisCapability(access: ThesisAccess, need: ThesisCapability): boolean {
@@ -132,7 +132,7 @@ export async function getThesisIdentity(
   id: string,
   userId: string,
 ): Promise<{ ticker: string; companyName: string } | null> {
-  const access = await buildThesisReadAccessWhere(db, userId);
+  const access = buildThesisReadAccessWhere(db, userId);
   const [row] = await db
     .select({ ticker: thesesTable.ticker, companyName: thesesTable.companyName })
     .from(thesesTable)

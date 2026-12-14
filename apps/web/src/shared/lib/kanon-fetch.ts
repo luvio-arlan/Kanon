@@ -29,10 +29,31 @@ export function parseValidatedJson<T>(
   return { ok: true, data: parsed.data };
 }
 
-function parseValidatedSseLine<T>(line: string, schema: SafeParseSchema<T>): T | null {
-  if (!line.startsWith("data: ")) return null;
-  const parsed = parseValidatedJson(line.slice(6), schema);
-  return parsed.ok ? parsed.data : null;
+function createSseParser<T>(schema: SafeParseSchema<T>, onEvent: (evt: T) => "stop" | undefined) {
+  let data: string[] = [];
+  let line = "";
+  let afterCr = false;
+  function consumeLine(text: string) {
+    if (text.startsWith("data:")) data.push(text.slice(text[5] === " " ? 6 : 5));
+    if (text === "data") data.push("");
+    if (text || !data.length) return false;
+    const parsed = parseValidatedJson(data.join("\n"), schema);
+    data = [];
+    return parsed.ok && onEvent(parsed.data) === "stop";
+  }
+  return (chunk: string) => {
+    if (!chunk) return false;
+    const text = afterCr ? chunk.replace(/^\n/, "") : chunk;
+    afterCr = chunk.endsWith("\r");
+    let start = 0;
+    for (const match of text.matchAll(/\r\n|\r|\n/g)) {
+      if (consumeLine(line + text.slice(start, match.index))) return true;
+      line = "";
+      start = match.index + match[0].length;
+    }
+    line += text.slice(start);
+    return false;
+  };
 }
 
 function buildFetchError<T>(
@@ -172,7 +193,7 @@ export async function kanonStream<T>(
     signal: AbortSignal;
     headers: Record<string, string>;
     body: object;
-    onEvent: (evt: T) => void;
+    onEvent: (evt: T) => "stop" | undefined;
   },
 ) {
   const res = await fetch(url, {
@@ -188,26 +209,19 @@ export async function kanonStream<T>(
   const reader = res.body.getReader();
 
   const decoder = new TextDecoder();
-  let buffer = "";
-  const flushChunk = (chunk: string) => {
-    for (const line of chunk.split(/\r?\n/)) {
-      const evt = parseValidatedSseLine(line.trim(), schema);
-      if (evt) opts.onEvent(evt);
-    }
-  };
+  const parse = createSseParser(schema, opts.onEvent);
   try {
-    while (true) {
+    while (!opts.signal.aborted) {
       const { done, value } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const parts = buffer.split(/\r?\n\r?\n/);
-      buffer = parts.pop() ?? "";
-      for (const chunk of parts) flushChunk(chunk);
+      if (opts.signal.aborted) break;
+      if (done) {
+        parse(`${decoder.decode()}\n\n`);
+        break;
+      }
+      if (parse(decoder.decode(value, { stream: true }))) break;
     }
-    buffer += decoder.decode();
-    if (buffer.trim()) flushChunk(buffer);
   } finally {
-    await reader.cancel().catch(() => undefined);
+    void reader.cancel().catch(() => undefined);
     reader.releaseLock();
   }
   return null;

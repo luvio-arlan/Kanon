@@ -7,7 +7,14 @@ import {
   type SecQualitySummary,
   type SecQuarterlyFinancial,
 } from "@kanon/core";
-import { Badge, Card, KANON_LENS_VARIANTS, type SecChartDatum, SegmentedTabs } from "@kanon/ui";
+import {
+  Badge,
+  Card,
+  KANON_LENS_VARIANTS,
+  type SecChartDatum,
+  SegmentedTabs,
+  useFirstPaintInitial,
+} from "@kanon/ui";
 import { motion } from "framer-motion";
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
@@ -98,11 +105,12 @@ function SecTabContent({
     ) : (
       <SecTableGrid annuals={annuals} restatements={restatements} />
     );
+  const initial = useFirstPaintInitial(mode);
   return (
     <motion.div
       key={mode}
       variants={KANON_LENS_VARIANTS}
-      initial="enter"
+      initial={initial}
       animate="center"
       className="min-h-[220px]"
     >

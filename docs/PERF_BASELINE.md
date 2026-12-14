@@ -1,8 +1,30 @@
-# Performance & Size Baseline — 2026-12-13
+# Performance & Size Baseline — 2026-12-14
 
 Re-measure with `pnpm perf` (local prod build, demo seed, median of 3, cache disabled; `KANON_PERF_THROTTLE=1` adds 4× CPU + 10 Mbps / 60 ms RTT). Output: `apps/web/test-results/perf.json`.
 
-## 1. Page load (same machine, `d7b8a2b` → current)
+## 1. KANON 1.0 · local production build
+
+`pnpm perf` on Chrome, unthrottled, median of three reloads following warm-up. The script records transferred script bytes, not parsed size. No console errors were recorded.
+
+| Route        | JS (KiB) | LCP (ms) |   CLS |
+| ------------ | -------: | -------: | ----: |
+| Login        |      283 |       56 |     0 |
+| Cockpit      |      443 |       68 | 0.006 |
+| Canvas 1     |      440 |       84 |     0 |
+| Canvas 2     |      450 |       68 |     0 |
+| Canvas 3     |      478 |      172 |     0 |
+| Canvas 4     |      487 |      196 |     0 |
+| Canvas 5     |      478 |      164 |     0 |
+| Presentation |      195 |       52 |     0 |
+| Lab          |      324 |       48 |     0 |
+
+Nested financial and valuation panels now skip the initial fade. The demo walkthrough blocks application bundles and checks the scenario's rendered opacity. React streaming still needs inline scripts. LCP varies between runs; these measurements do not establish an end-to-end latency improvement.
+
+Marketing HTML, CSS and JS total 10,717 bytes before compression (previous single document: 121,675). The hero asset is 44,690 bytes instead of 508,832. These are file sizes, not full-page transfer totals.
+
+## Historical measurements (pre-1.0)
+
+### Page load (`d7b8a2b` → December 2026 baseline)
 
 | Route                  | JS (gz) before | JS (gz) now | LCP before | LCP now | CLS before | CLS now |
 | :--------------------- | -------------: | ----------: | ---------: | ------: | ---------: | ------: |

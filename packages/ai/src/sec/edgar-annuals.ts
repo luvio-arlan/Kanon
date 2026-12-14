@@ -11,7 +11,7 @@ import {
   resolveCurrencyNormalization,
   type SecFactsPayload,
 } from "./xbrl-helpers";
-import type { SecSubmissionsResponse } from "./xbrl-period-utils";
+import { type SecSubmissionsResponse, VALID_Q_FORMS } from "./xbrl-period-utils";
 
 export { formatUsdCompact, resolveCurrencyNormalization, type SecFactsPayload };
 
@@ -134,17 +134,7 @@ export function summarizeLatestFacts(annuals: readonly SecAnnualFinancial[]): Se
   return list;
 }
 
-const FINANCIAL_FORMS = new Set([
-  "10-K",
-  "10-K/A",
-  "10-Q",
-  "10-Q/A",
-  "20-F",
-  "20-F/A",
-  "40-F",
-  "6-K",
-  "DEF 14A",
-]);
+const FINANCIAL_FORMS = new Set([...VALID_Q_FORMS, "DEF 14A"]);
 const GOVERNANCE_FORMS = new Set(["8-K"]);
 const FORM4_FORMS = new Set(["4"]);
 const MAX_FINANCIAL_FILINGS = 10;

@@ -90,6 +90,20 @@ describe("KANON v4 Advanced Financial Math & Forensics Golden Suite", () => {
     expect(res.verdict).toBe("underpriced");
   });
 
+  it.each([-70, 200])("recovers implied growth outside the old search grid: %i%%", (growth) => {
+    const discountedGrowth = (1 + growth / 100) / 1.15;
+    const currentPrice = 5 * (discountedGrowth + 21 * discountedGrowth ** 2);
+    const result = calculateTrueReverseDcf({
+      currentPrice,
+      baseMetricPerShare: 5,
+      horizonYears: 2,
+      hurdleRatePct: 15,
+      terminalMultiple: 20,
+    });
+    expect(result.requiredCagrPct).toBe(growth);
+    if (growth < 0) expect(result.impliedCapYears).toBe(0);
+  });
+
   it("decomposes TSR into earnings growth, multiple re-rate, and capital return", () => {
     const res = calculateTsrDecomposition({
       currentPrice: 100,

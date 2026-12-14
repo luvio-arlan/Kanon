@@ -4,7 +4,6 @@ import {
   extractRecentFilings,
   formatUsdCompact,
   resolveCurrencyNormalization,
-  type SecFactsPayload,
   summarizeLatestFacts,
 } from "./edgar-annuals";
 import { extractQuarterlyHistory } from "./edgar-quarterlies";
@@ -101,13 +100,14 @@ async function parseEdgarResponses(subRes: Response, factsRes: Response) {
     };
   }
   const factsParsed = SecCompanyFactsSchema.safeParse(await factsRes.json());
-  return {
-    ok: true as const,
-    sub: subParsed.data,
-    factsPayload: (factsParsed.success ? factsParsed.data.facts : undefined) as
-      | SecFactsPayload
-      | undefined,
-  };
+  if (!factsParsed.success) {
+    return {
+      ok: false as const,
+      errorKind: "transient" as const,
+      error: "SEC XBRL 财务数据格式异常，已保留本地缓存。",
+    };
+  }
+  return { ok: true as const, sub: subParsed.data, factsPayload: factsParsed.data.facts };
 }
 
 async function buildSnapshotWithPitFromResponses(

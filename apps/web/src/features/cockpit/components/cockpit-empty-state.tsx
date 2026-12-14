@@ -63,10 +63,29 @@ function BenchmarkPresetCard({
         <div className="mt-0.5 text-xs text-ink-muted">{preset.sectorTag}</div>
       </div>
       <div className="mt-4 flex items-center justify-between border-t border-hairline pt-3 text-xs font-medium text-ink-secondary group-hover:text-ink-primary">
-        <span>{busy ? "获取实时报价并建档…" : "一键建立五步档案"}</span>
+        <span>{busy ? "获取报价并建档…" : "一键建立五步档案"}</span>
         {busy ? <Spinner size="xs" decorative /> : <IconArrowUpRight size={14} stroke={1.5} />}
       </div>
     </button>
+  );
+}
+
+function KickstartActions({ onNewThesis }: Pick<CockpitEmptyStateProps, "onNewThesis">) {
+  return (
+    <div className="flex flex-wrap items-center gap-4">
+      <a
+        className="text-sm text-ink-secondary hover:text-ink-primary"
+        href="/sample/nvda"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        先看英伟达示例 ↗
+      </a>
+      <Button variant="primary" size="md" onClick={onNewThesis}>
+        <IconPlus size={16} stroke={1.5} />
+        <span>新建标的</span>
+      </Button>
+    </div>
   );
 }
 
@@ -95,10 +114,7 @@ function ResearchKickstartDesk({
         <h2 className="text-xl font-semibold tracking-[-0.02em] text-ink-primary">
           开启第一份研究档案
         </h2>
-        <Button variant="primary" size="md" onClick={onNewThesis}>
-          <IconPlus size={16} stroke={1.5} />
-          <span>新建标的</span>
-        </Button>
+        <KickstartActions onNewThesis={onNewThesis} />
       </div>
       <div className="mt-6 grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-5">
         {INSTITUTIONAL_THESIS_PRESETS.map((preset) => (

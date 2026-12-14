@@ -1,7 +1,7 @@
 "use client";
 
 import { checkScenarioMonotonicity, type SecAnnualFinancial } from "@kanon/core";
-import { formatMoney, KANON_LENS_VARIANTS } from "@kanon/ui";
+import { formatMoney, KANON_LENS_VARIANTS, useFirstPaintInitial } from "@kanon/ui";
 import { IconAlertTriangle } from "@tabler/icons-react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
@@ -148,11 +148,12 @@ function renderLensPanel(p: ValuationLensBodyProps) {
 }
 
 export function ValuationLensBody(props: ValuationLensBodyProps) {
+  const initial = useFirstPaintInitial(props.lens);
   return (
     <motion.div
       key={props.lens}
       variants={KANON_LENS_VARIANTS}
-      initial="enter"
+      initial={initial}
       animate="center"
       className="min-h-[420px] space-y-6"
     >

@@ -91,6 +91,31 @@ it("handles CurrencyPrimary=BASE_SUMMARY, zero-amount cash rows, withholding tax
   expect(report.discrepancies).toEqual([]);
 });
 
+it.each([",", ";", "\t"])("preserves execution identity with delimiter %j", (separator) => {
+  const raw = [
+    ['"Symbol"', "TradeDate", "Buy/Sell", "Quantity", "TradePrice", "Currency", "Description"],
+    ["ABC", '"2025/01/02;120000"', "BUY", "2", "10", "HKD", '"A; B, C\t""quoted"""'],
+  ]
+    .map((row) => row.join(separator))
+    .join("\r\n");
+  expect(parseIbkrFlexReport(`﻿${raw}`)).toEqual(parseIbkrFlexReport(csv));
+});
+
+it("ignores Flex CSV file and statement envelopes around scoped data", () => {
+  const raw = `BOF\nBOS,TRNT,Account\n${csv}\nEOS,TRNT,1\nEOF,1`;
+  expect(parseIbkrFlexReport(raw)).toEqual(parseIbkrFlexReport(csv));
+});
+
+it("parses accounting withdrawals without guessing ambiguous separators, dates or shifted columns", () => {
+  const header = "Type;Amount;Currency;DateTime\nDeposits/Withdrawals;";
+  const raw = `${header}(42.50);USD;2025-01-02T12:00:00`;
+  expect(parseIbkrFlexReport(raw).trades[0]).toMatchObject({ action: "withdraw", quantity: 42.5 });
+  for (const invalid of ["0x10", "1,234", "(-5)", "1;234"]) {
+    expect(() => parseIbkrFlexReport(raw.replace("(42.50)", invalid))).toThrow();
+  }
+  expect(() => parseIbkrFlexReport(raw.replace("2025-01-02", "01/02/2025"))).toThrow();
+});
+
 it("bounds reverse_batch note length and trims whitespace", () => {
   expect(
     IbkrImportRequestSchema.safeParse({
