@@ -41,6 +41,8 @@
 
 ## 4. 官网与 SVG 光学精度（Optical Motion Precision）
 
+- **官网与工作台分开设计**：官网保留 Instrument Serif 正斜体、钛金建筑摄影、光影长卷和可操作的研究演示。不要把工作台的减法布局照搬成短版落地页。窄屏单独构图，动态效果须兼容减少动态偏好。
+
 - **配色克制**：95% 暖纸白 / 暗夜黑曜石 + 天然钛金中性灰，仅在核心结论或主行动点使用单一珊瑚橙（`--accent-coral`）。
 - **禁止圆点变形** `[svg-no-distorted-circles]`：含 `<circle>` 的 `<svg>` 严禁使用 `preserveAspectRatio="none"`，并为端点光晕预留安全 `viewBox` 边距与 `overflow: visible`。
 - **禁止动画飞出** `[svg-beacon-fill-box]`：所有带动画且使用 `transform-origin: center` 的 SVG 子元素样式**必须**同时声明 `transform-box: fill-box`。

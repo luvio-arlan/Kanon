@@ -20,7 +20,7 @@ Re-measure with `pnpm perf` (local prod build, demo seed, median of 3, cache dis
 
 Nested financial and valuation panels now skip the initial fade. The demo walkthrough blocks application bundles and checks the scenario's rendered opacity. React streaming still needs inline scripts. LCP varies between runs; these measurements do not establish an end-to-end latency improvement.
 
-Marketing HTML, CSS and JS total 10,717 bytes before compression (previous single document: 121,675). The hero asset is 44,690 bytes instead of 508,832. These are file sizes, not full-page transfer totals.
+At tag `v1.0.0` (before the cinematic site restoration), marketing HTML, CSS and JS totaled 10,717 bytes before compression (previous single document: 121,675). The hero asset is 44,690 bytes instead of 508,832. These are file sizes, not full-page transfer totals.
 
 ## Historical measurements (pre-1.0)
 

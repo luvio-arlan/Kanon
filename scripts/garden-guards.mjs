@@ -455,13 +455,15 @@ export function checkMarketingOpticalGuards(rootDir, errors) {
   }
 
   const strokeDrawClasses = new Set();
-  for (const match of html.matchAll(/\.([a-zA-Z0-9_-]+)\s*\{([^}]*)\}/g)) {
+  const cssPath = path.join(rootDir, "marketing/site.css");
+  const styles = fs.existsSync(cssPath) ? `${html}\n${fs.readFileSync(cssPath, "utf8")}` : html;
+  for (const match of styles.matchAll(/\.([a-zA-Z0-9_-]+)\s*\{([^}]*)\}/g)) {
     const cls = match[1] ?? "";
     const block = match[2] ?? "";
     if (/stroke-dashoffset\s*:/.test(block) && /animation\s*:/.test(block)) {
       strokeDrawClasses.add(cls);
     }
-    checkAnimatedSvgFillBox(html, relPath, cls, block, match.index ?? 0, errors);
+    checkAnimatedSvgFillBox(styles, relPath, cls, block, match.index ?? 0, errors);
   }
   checkSvgStrokeDrawPaths(html, relPath, strokeDrawClasses, errors);
 }
