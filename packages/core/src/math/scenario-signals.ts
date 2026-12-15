@@ -59,3 +59,25 @@ export function repriceWithQuotes<
     return valuation === item.valuation ? item : { ...item, valuation };
   });
 }
+
+export interface PriceBasis {
+  currentPrice: number;
+  referencePrice: number;
+  basis: "live" | "reference";
+  quoteAsOf: string | null;
+}
+
+export function resolvePriceBasis(
+  referencePrice: number,
+  quote: { effectivePrice: number; asOf: string } | undefined,
+): PriceBasis {
+  if (quote && Number.isFinite(quote.effectivePrice) && quote.effectivePrice > 0) {
+    return {
+      currentPrice: quote.effectivePrice,
+      referencePrice,
+      basis: "live",
+      quoteAsOf: quote.asOf,
+    };
+  }
+  return { currentPrice: referencePrice, referencePrice, basis: "reference", quoteAsOf: null };
+}

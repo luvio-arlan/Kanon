@@ -465,3 +465,9 @@ Quarterly YoY filled missing annual CAGR, revenue growth stood in for EPS, and a
 - **原因**：反向质询与 IC 审计是生成时的快照，界面没有生成日期或当时价格，价格大幅变化后仍呈现旧赔率（MU 3.72× 对现价 0.00×）。账本无日频行情时按成本估值，却显示「TWR +0.00% · 最大回撤 +0.00%」。FCF 转化率不论高低都标绿，四格指标没有期间。商业质量四道门槛可以在 10-K 显示毛利率为负、FCF 转化率 1.2% 时被判为「通过」，且没有任何提示。
 - **做法**：反向质询标注生成日期；IC 简报写入 `priceBasis`（运行时重定价后的价格），现价偏离 ≥10% 时提示可能过时。成本估值时 TWR 与回撤显示「—」并说明原因，回撤不再带正号。FCF 转化率按阈值着色，指标标注财年区间。`detectBusinessFilterConflicts` 在判定与 10-K 记录冲突时列出具体数字，不替用户改判定。
 - **L2 回归**：`business-filter-evidence.test.ts`（毛利率为负与 FCF 转化率不足触发，判定已谨慎或证据支持时不触发，不足两年不判断）。
+
+### [2026-12-14] MCP 上下文与界面价格不一致
+
+- **原因**：界面已按实时价重算赔率，但 `/api/mcp/context`、`list_portfolio_theses`、`get_thesis_dossier` 及对应资源仍读存档参考价。外部 Agent 读到 MU 赔率 3.72×，同时界面显示 0.00×。
+- **做法**：报价解析抽成 `_live-quotes.ts`，供行情接口与 MCP 共用（缓存优先，失败时回退为参考价）。MCP 价格敏感的调用先在事务外取报价，再用 `repriceValuationSummary` 重算组合分析与隐含预期。每个标的同时输出 `currentPrice`、`referencePrice`、`basis`（live/reference）与 `quoteAsOf`。`thesis` 原样保留，以与 `snapshotHash` 对应。
+- **L2 回归**：`valuation-scenarios.test.ts`（`resolvePriceBasis` 有报价取实时价并标注时间，无报价回退参考价）。

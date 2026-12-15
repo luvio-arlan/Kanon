@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { detectScenarioBreach, repriceWithQuotes, scenarioBreachMessage } from "./scenario-signals";
+import {
+  detectScenarioBreach,
+  repriceWithQuotes,
+  resolvePriceBasis,
+  scenarioBreachMessage,
+} from "./scenario-signals";
 import {
   calculateAverageRiskReward,
   calculatePriceMarkerPosition,
@@ -336,5 +341,27 @@ describe("repriceWithQuotes", () => {
   it("keeps identity when no quote moves the price", () => {
     const [mu] = repriceWithQuotes(items, { MU: { effectivePrice: 108 } });
     expect(mu).toBe(items[0]);
+  });
+});
+
+describe("resolvePriceBasis", () => {
+  it("labels a live quote and keeps the saved reference beside it", () => {
+    expect(
+      resolvePriceBasis(108, { effectivePrice: 739.65, asOf: "2026-12-14T21:00:00Z" }),
+    ).toEqual({
+      currentPrice: 739.65,
+      referencePrice: 108,
+      basis: "live",
+      quoteAsOf: "2026-12-14T21:00:00Z",
+    });
+  });
+
+  it("falls back to the reference price and says so when no quote is available", () => {
+    expect(resolvePriceBasis(108, undefined)).toEqual({
+      currentPrice: 108,
+      referencePrice: 108,
+      basis: "reference",
+      quoteAsOf: null,
+    });
   });
 });

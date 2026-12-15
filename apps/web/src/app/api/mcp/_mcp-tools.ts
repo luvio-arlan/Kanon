@@ -24,6 +24,7 @@ import {
   listTheses,
 } from "@kanon/core/db";
 import { z } from "zod";
+import { type LiveQuotes, priceTheses, priceThesis } from "./_mcp-pricing";
 import { handleDiffThesisVersions, handleReadDossierAsOf } from "./_mcp-v3-tools";
 import { executeMcpWriteToolCall, isMcpWriteTool } from "./_mcp-write-tools";
 
@@ -39,6 +40,7 @@ async function handleThesisDossier(
   db: KanonDb,
   userId: string,
   tickerRaw: string,
+  quotes: LiveQuotes = {},
 ): Promise<{ isError?: boolean; payload: unknown }> {
   const ticker = tickerRaw.trim().toUpperCase();
   const match = await getThesisByTicker(db, ticker, userId);
@@ -55,13 +57,16 @@ async function handleThesisDossier(
     secSnapshot?.annuals ?? [],
     secSnapshot?.quarterlies ?? [],
   );
+  const live = priceThesis(match, quotes);
   return {
     payload: {
       thesis: match,
       snapshotHash: (await buildServerThesisSnapshot(db, match.id))?.snapshotHash ?? null,
+      price: live.price,
+      liveValuation: live.valuation,
       readiness: calculateResearchReadiness(match),
       expectations: calculateImpliedExpectations({
-        summary: match.valuation,
+        summary: live.valuation,
         trailingEps: secQuality?.latestEps,
       }),
       secQuality,
@@ -73,11 +78,11 @@ async function handleThesisDossier(
   };
 }
 
-async function handlePortfolioSummary(db: KanonDb, userId: string) {
-  const theses = await listTheses(db, userId);
+async function handlePortfolioSummary(db: KanonDb, userId: string, quotes: LiveQuotes = {}) {
+  const priced = priceTheses(await listTheses(db, userId), quotes);
   return {
-    analytics: calculatePortfolioAnalytics(theses),
-    theses: theses.map((t) => ({
+    analytics: calculatePortfolioAnalytics(priced.map((p) => p.thesis)),
+    theses: priced.map(({ thesis: t, price }) => ({
       id: t.id,
       ticker: t.ticker,
       companyName: t.companyName,
@@ -85,7 +90,7 @@ async function handlePortfolioSummary(db: KanonDb, userId: string) {
       status: t.status,
       portfolioRole: t.portfolioRole,
       currentWeightPct: t.currentWeightPct,
-      currentPrice: t.currentPrice,
+      ...price,
       baseTargetPrice: t.valuation.base.targetPrice,
       riskRewardRatio: t.valuation.riskRewardRatio,
       baseCagrPct: t.valuation.base.cagrPct,
@@ -184,12 +189,13 @@ export async function executeMcpToolCall(
   name: string,
   args: Record<string, unknown>,
   scope: ApiTokenScope = "read",
+  quotes: LiveQuotes = {},
 ): Promise<{ isError?: boolean; payload: unknown }> {
   if (isMcpWriteTool(name)) return executeMcpWriteToolCall(db, userId, name, args, scope);
   if (name === "read_dossier_as_of") return handleReadDossierAsOf(db, userId, args);
   if (name === "diff_thesis_versions") return handleDiffThesisVersions(db, userId, args);
   if (name === "list_portfolio_theses")
-    return { payload: await handlePortfolioSummary(db, userId) };
+    return { payload: await handlePortfolioSummary(db, userId, quotes) };
   if (name === "get_portfolio_calibration") {
     return { payload: await handlePortfolioCalibration(db, userId) };
   }
@@ -198,7 +204,7 @@ export async function executeMcpToolCall(
   if (name === "search_sec_filing_excerpts") return handleSearchFilingExcerpts(db, args);
   const ticker = typeof args.ticker === "string" ? args.ticker : "";
   if (!ticker) return { isError: true, payload: { error: "Missing required argument: ticker" } };
-  if (name === "get_thesis_dossier") return handleThesisDossier(db, userId, ticker);
+  if (name === "get_thesis_dossier") return handleThesisDossier(db, userId, ticker, quotes);
   if (name === "get_sec_forensics") return handleSecForensics(db, userId, ticker);
   return { isError: true, payload: { error: `Unknown MCP tool: ${name}` } };
 }
@@ -221,14 +227,19 @@ export async function listMcpResources(db: KanonDb, userId: string) {
   ];
 }
 
-export async function readMcpResource(db: KanonDb, userId: string, uri: string) {
+export async function readMcpResource(
+  db: KanonDb,
+  userId: string,
+  uri: string,
+  quotes: LiveQuotes = {},
+) {
   if (uri === "kanon://portfolio/summary") {
-    const data = await handlePortfolioSummary(db, userId);
+    const data = await handlePortfolioSummary(db, userId, quotes);
     return { uri, mimeType: "application/json", text: JSON.stringify(data, null, 2) };
   }
   const match = /^kanon:\/\/thesis\/([A-Za-z0-9.-]{1,10})$/.exec(uri);
   if (match?.[1]) {
-    const res = await handleThesisDossier(db, userId, match[1]);
+    const res = await handleThesisDossier(db, userId, match[1], quotes);
     if (res.isError) return null;
     return { uri, mimeType: "application/json", text: JSON.stringify(res.payload, null, 2) };
   }

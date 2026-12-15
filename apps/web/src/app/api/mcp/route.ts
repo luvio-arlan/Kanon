@@ -9,6 +9,7 @@ import {
   checkPrincipalRateLimit,
   verifySameOrigin,
 } from "../_lib/request-guards";
+import { type LiveQuotes, liveQuoteScope, loadLiveQuotes } from "./_mcp-pricing";
 import {
   executeMcpToolCall,
   listMcpResources,
@@ -72,9 +73,10 @@ async function executeWorkspaceRpcInTx(
     userId: string;
     scope: ApiTokenScope;
     startedAt: number;
+    quotes: LiveQuotes;
   },
 ) {
-  const { id, method, rpcParams, userId, scope, startedAt } = params;
+  const { id, method, rpcParams, userId, scope, startedAt, quotes } = params;
   if (method === "tools/call") {
     const name = typeof rpcParams.name === "string" ? rpcParams.name : "";
     const args =
@@ -83,7 +85,7 @@ async function executeWorkspaceRpcInTx(
       !Array.isArray(rpcParams.arguments)
         ? (rpcParams.arguments as Record<string, unknown>)
         : {};
-    const outcome = await executeMcpToolCall(tx, userId, name, args, scope);
+    const outcome = await executeMcpToolCall(tx, userId, name, args, scope, quotes);
     return rpcSuccess(
       id,
       {
@@ -98,7 +100,7 @@ async function executeWorkspaceRpcInTx(
   }
   if (method === "resources/read") {
     const uri = typeof rpcParams.uri === "string" ? rpcParams.uri : "";
-    const resource = await readMcpResource(tx, userId, uri);
+    const resource = await readMcpResource(tx, userId, uri, quotes);
     if (!resource) return rpcError(id, -32602, `Resource not found: ${uri}`, startedAt);
     return rpcSuccess(id, { contents: [resource] }, startedAt);
   }
@@ -114,7 +116,11 @@ async function dispatchWorkspaceRpc(params: {
   withDb: <T>(fn: (tx: KanonDb) => Promise<T>) => Promise<T>;
   startedAt: number;
 }) {
-  return params.withDb((tx) => executeWorkspaceRpcInTx(tx, params));
+  const quoteScope = liveQuoteScope(params.method, params.rpcParams);
+  const quotes = quoteScope
+    ? await loadLiveQuotes(params.withDb, params.userId, quoteScope.ticker)
+    : {};
+  return params.withDb((tx) => executeWorkspaceRpcInTx(tx, { ...params, quotes }));
 }
 
 async function dispatchRpcMethod(params: {

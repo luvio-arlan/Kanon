@@ -18,6 +18,7 @@ import {
 import { requireMcpAuthContext } from "../../_lib/auth-session";
 import { jsonError, jsonOk } from "../../_lib/http";
 import { checkPersistentRateLimit, checkPrincipalRateLimit } from "../../_lib/request-guards";
+import { type LiveQuotes, loadLiveQuotes, priceTheses, priceThesis } from "../_mcp-pricing";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,7 @@ async function buildSingleTickerContext(
   db: KanonDb,
   thesis: Awaited<ReturnType<typeof listTheses>>[number],
   userId: string,
+  quotes: LiveQuotes,
 ) {
   const [secSnapshot, reviews, latestAgentRun, inboundCrossChecks] = await Promise.all([
     getSecSnapshotForUser(db, thesis.ticker, userId),
@@ -39,13 +41,16 @@ async function buildSingleTickerContext(
     secSnapshot?.annuals ?? [],
     secSnapshot?.quarterlies ?? [],
   );
+  const live = priceThesis(thesis, quotes);
   return {
     schemaVersion: "kanon-mcp-context/v1",
     scope: "ticker" as const,
     thesis,
+    price: live.price,
+    liveValuation: live.valuation,
     readiness: calculateResearchReadiness(thesis),
     expectations: calculateImpliedExpectations({
-      summary: thesis.valuation,
+      summary: live.valuation,
       trailingEps: secQuality?.latestEps,
     }),
     secQuality,
@@ -56,12 +61,16 @@ async function buildSingleTickerContext(
   };
 }
 
-function buildPortfolioContextPayload(theses: Awaited<ReturnType<typeof listTheses>>) {
+function buildPortfolioContextPayload(
+  theses: Awaited<ReturnType<typeof listTheses>>,
+  quotes: LiveQuotes,
+) {
+  const priced = priceTheses(theses, quotes);
   return {
     schemaVersion: "kanon-mcp-context/v1",
     scope: "portfolio" as const,
-    analytics: calculatePortfolioAnalytics(theses),
-    theses: theses.map((t) => ({
+    analytics: calculatePortfolioAnalytics(priced.map((p) => p.thesis)),
+    theses: priced.map(({ thesis: t, price }) => ({
       id: t.id,
       ticker: t.ticker,
       companyName: t.companyName,
@@ -70,7 +79,7 @@ function buildPortfolioContextPayload(theses: Awaited<ReturnType<typeof listThes
       portfolioRole: t.portfolioRole,
       currentWeightPct: t.currentWeightPct,
       targetMaxWeightPct: t.targetMaxWeightPct,
-      currentPrice: t.currentPrice,
+      ...price,
       baseTargetPrice: t.valuation.base.targetPrice,
       riskRewardRatio: t.valuation.riskRewardRatio,
       baseCagrPct: t.valuation.base.cagrPct,
@@ -99,9 +108,10 @@ export async function GET(request: Request) {
       return jsonError("无效的股票代码参数。", 400, startedAt, "INVALID_TICKER");
     }
     const ticker = parsedTicker.data;
+    const quotes = await loadLiveQuotes(auth.withDb, auth.user.id, ticker);
     const payload = await auth.withDb(async (tx) => {
       const match = await getThesisByTicker(tx, ticker, auth.user.id);
-      return match ? buildSingleTickerContext(tx, match, auth.user.id) : null;
+      return match ? buildSingleTickerContext(tx, match, auth.user.id, quotes) : null;
     });
     if (!payload) {
       return jsonError(`研究库中未找到代码为 ${ticker} 的标的。`, 404, startedAt, "NOT_FOUND");
@@ -109,5 +119,6 @@ export async function GET(request: Request) {
     return jsonOk(payload, startedAt);
   }
   const theses = await auth.withDb((tx) => listTheses(tx, auth.user.id));
-  return jsonOk(buildPortfolioContextPayload(theses), startedAt);
+  const quotes = await loadLiveQuotes(auth.withDb, auth.user.id);
+  return jsonOk(buildPortfolioContextPayload(theses, quotes), startedAt);
 }
