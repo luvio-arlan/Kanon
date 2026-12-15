@@ -5,18 +5,19 @@ import {
   type EvOwnerFcfResult,
   type ValuationDriverInputs,
 } from "@kanon/core";
-import { Badge, Button, Card, Input } from "@kanon/ui";
+import { Badge, Button, Card, Input, RollingNumber } from "@kanon/ui";
 import { IconArrowDownRight } from "@tabler/icons-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 export function DriverNumInput(props: {
   label: string;
   value: number | null;
   step?: number;
   placeholder?: string;
+  compact?: boolean;
   onChange: (v: number) => void;
 }) {
-  const inputId = `val-drv-${props.label}`;
+  const inputId = useId();
   const [editing, setEditing] = useState(false);
   const formatted = props.value == null ? "" : String(props.value);
   const [raw, setRaw] = useState(formatted);
@@ -32,7 +33,7 @@ export function DriverNumInput(props: {
 
   return (
     <div className="space-y-1">
-      <label htmlFor={inputId} className="block text-xs text-ink-muted">
+      <label htmlFor={inputId} className="block truncate text-xs text-ink-muted">
         {props.label}
       </label>
       <Input
@@ -47,7 +48,9 @@ export function DriverNumInput(props: {
         }}
         onBlur={() => setEditing(false)}
         onChange={(e) => handleChange(e.target.value)}
-        className="font-mono tabular-nums"
+        className={
+          props.compact ? "h-9 px-2.5 font-mono text-xs tabular-nums" : "font-mono tabular-nums"
+        }
       />
     </div>
   );
@@ -55,24 +58,27 @@ export function DriverNumInput(props: {
 
 function EvSummaryGrid({ ev }: { ev: EvOwnerFcfResult }) {
   return (
-    <div className="grid grid-cols-3 gap-2 border-t border-hairline pt-3.5 font-mono text-xs tabular-nums">
-      <div>
+    <div className="grid grid-cols-3 divide-x divide-hairline overflow-hidden rounded-panel border border-hairline bg-canvas/45 py-3 font-mono text-xs tabular-nums">
+      <div className="px-3.5">
         <div className="font-sans text-ink-muted">EV 悲观锚</div>
-        <div className="mt-0.5 text-sm font-semibold text-ink-secondary">
-          ${ev.bearTargetPrice.toFixed(1)}
+        <div className="mt-1 text-sm font-semibold text-ink-secondary">
+          <RollingNumber value={ev.bearTargetPrice} prefix="$" decimals={1} />
         </div>
       </div>
-      <div>
+      <div className="px-3.5">
         <div className="font-sans text-ink-muted">EV 中性目标</div>
-        <div className="mt-0.5 text-sm font-semibold text-ink-primary">
-          ${ev.baseTargetPrice.toFixed(1)} ({ev.baseUpsidePct > 0 ? "+" : ""}
-          {ev.baseUpsidePct}%)
+        <div className="mt-1 text-sm font-semibold text-ink-primary">
+          <RollingNumber value={ev.baseTargetPrice} prefix="$" decimals={1} />{" "}
+          <span className={ev.baseUpsidePct >= 0 ? "text-status-pass" : "text-status-fail"}>
+            ({ev.baseUpsidePct > 0 ? "+" : ""}
+            {ev.baseUpsidePct}%)
+          </span>
         </div>
       </div>
-      <div>
+      <div className="px-3.5">
         <div className="font-sans text-ink-muted">EV 乐观 / 赔率</div>
-        <div className="mt-0.5 text-sm font-semibold text-status-pass">
-          ${ev.bullTargetPrice.toFixed(1)} ·{" "}
+        <div className="mt-1 text-sm font-semibold text-status-pass">
+          <RollingNumber value={ev.bullTargetPrice} prefix="$" decimals={1} /> ·{" "}
           {ev.riskRewardRatio !== null ? `${ev.riskRewardRatio}×` : "∞"}
         </div>
       </div>

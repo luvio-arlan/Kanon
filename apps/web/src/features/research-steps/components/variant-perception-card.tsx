@@ -56,7 +56,9 @@ function QuadrantHeader({
   return (
     <div className="mb-3 flex items-center justify-between gap-2">
       <label htmlFor={`vp-${cfg.key}`} className="inline-flex items-center gap-2.5">
-        <span className="font-mono text-xs text-ink-muted tabular-nums">{cfg.code}</span>
+        <span className="font-mono text-xs text-ink-muted tabular-nums transition-colors duration-200 ease-[var(--ease-kanon)] group-focus-within/cell:text-accent-coral">
+          {cfg.code}
+        </span>
         <span className="text-sm font-semibold tracking-[-0.01em] text-ink-primary">
           {cfg.label}
         </span>
@@ -112,20 +114,26 @@ function EditorialQuadrantCell({
 }
 
 function CompletionDots({ filter }: { filter: BusinessFilter }) {
+  const filledCount = BUY_SIDE_FIELDS.filter((f) => filter[f.key].trim().length >= 8).length;
   return (
-    <div className="flex items-center gap-1.5" aria-hidden="true">
-      {BUY_SIDE_FIELDS.map((f) => {
-        const filled = filter[f.key].trim().length >= 8;
-        return (
-          <span
-            key={f.key}
-            className={cn(
-              "h-1.5 w-1.5 rounded-pill transition-colors duration-200",
-              filled ? "bg-ink-primary" : "bg-hairline",
-            )}
-          />
-        );
-      })}
+    <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5" aria-hidden="true">
+        {BUY_SIDE_FIELDS.map((f) => {
+          const filled = filter[f.key].trim().length >= 8;
+          return (
+            <span
+              key={f.key}
+              className={cn(
+                "h-1.5 w-1.5 rounded-pill transition-colors duration-200",
+                filled ? "bg-ink-primary" : "bg-hairline",
+              )}
+            />
+          );
+        })}
+      </div>
+      <span className="font-mono text-xs text-ink-muted tabular-nums">
+        {filledCount}/{BUY_SIDE_FIELDS.length}
+      </span>
     </div>
   );
 }

@@ -11,11 +11,12 @@ import {
   Button,
   cn,
   KANON_TRANSITION_FAST,
+  Kbd,
   MarketSessionBadge,
   RollingNumber,
   Spinner,
 } from "@kanon/ui";
-import { IconCheck } from "@tabler/icons-react";
+import { IconCheck, IconSparkles } from "@tabler/icons-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useMemo } from "react";
 import type { AutoSaveStatus } from "@/shared/hooks/use-thesis-step-draft";
@@ -133,7 +134,9 @@ export function CanvasContextRibbon({
             onClick={onOpenAgent}
             className="hidden lg:inline-flex"
           >
+            <IconSparkles size={13} stroke={1.5} className="text-accent-coral" />
             <span>IC Agent</span>
+            <Kbd className="ml-0.5">⌘J</Kbd>
           </Button>
         </div>
       </div>

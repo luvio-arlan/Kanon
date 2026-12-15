@@ -22,6 +22,12 @@ function ScenarioMetricHeader({
   result,
   targetTestId,
 }: Pick<ScenarioEditorCardProps, "label" | "tone" | "result" | "targetTestId">) {
+  const cagrTone =
+    result.cagrPct >= 15
+      ? "text-status-pass"
+      : result.cagrPct < 0
+        ? "text-status-fail"
+        : "text-ink-secondary";
   return (
     <div>
       <div className="flex items-center justify-between gap-2">
@@ -43,7 +49,7 @@ function ScenarioMetricHeader({
           testId={targetTestId}
           className="min-w-0 truncate text-4xl font-light tracking-[-0.04em] text-ink-primary"
         />
-        <span className="shrink-0 font-mono text-sm text-ink-secondary tabular-nums">
+        <span className={`shrink-0 font-mono text-sm tabular-nums ${cagrTone}`}>
           年化 <RollingNumber value={result.cagrPct} suffix="%" decimals={1} />
         </span>
       </div>
@@ -53,7 +59,7 @@ function ScenarioMetricHeader({
 
 export function ScenarioEditorCard(props: ScenarioEditorCardProps) {
   return (
-    <Card className="group flex min-w-0 flex-col justify-between overflow-hidden p-6 focus-within:border-strong focus-within:shadow-card-hover">
+    <Card className="group flex min-w-0 flex-col justify-between overflow-hidden p-6 transition-all duration-150 ease-[var(--ease-kanon)] focus-within:border-strong focus-within:shadow-card-hover">
       <ScenarioMetricHeader
         label={props.label}
         tone={props.tone}

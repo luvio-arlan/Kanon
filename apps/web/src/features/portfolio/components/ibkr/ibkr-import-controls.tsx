@@ -17,7 +17,7 @@ function IbkrAccountMenu({
   return (
     <ActionMenu
       ariaLabel="选择目标账本账户"
-      triggerClassName="h-8 px-3 text-xs"
+      triggerClassName="h-9 px-3 text-xs"
       trigger={
         <>
           <span className="max-w-[200px] truncate font-medium text-ink-primary">
@@ -26,7 +26,11 @@ function IbkrAccountMenu({
           <span className="font-mono text-xs text-ink-muted tabular-nums">
             {formatMoney(active.cashBalance, active.baseCurrency)}
           </span>
-          <IconChevronDown size={13} stroke={1.5} className="kanon-chevron text-ink-muted" />
+          <IconChevronDown
+            size={13}
+            stroke={1.5}
+            className="kanon-chevron text-ink-muted transition-transform duration-150 ease-[var(--ease-kanon)]"
+          />
         </>
       }
       items={accounts.map((a) => ({
@@ -85,20 +89,22 @@ function IbkrActionButtons(p: {
       <Button
         variant="outline"
         size="sm"
+        loading={p.busy === "preview"}
         disabled={!p.hasPayload || p.busy !== null}
         onClick={p.onPreview}
       >
-        <IconFileCheck size={14} stroke={1.5} />
-        <span>{p.busy === "preview" ? "对账中..." : "干跑对账"}</span>
+        {p.busy !== "preview" ? <IconFileCheck size={14} stroke={1.5} /> : null}
+        <span>干跑对账</span>
       </Button>
       <Button
         variant="primary"
         size="sm"
+        loading={p.busy === "commit"}
         disabled={!p.hasPayload || !p.noLeverage || p.busy !== null}
         onClick={p.onCommit}
       >
-        <IconCheck size={14} stroke={1.5} />
-        <span>{p.busy === "commit" ? "提交中..." : "确认导入"}</span>
+        {p.busy !== "commit" ? <IconCheck size={14} stroke={1.5} /> : null}
+        <span>确认导入</span>
       </Button>
     </div>
   );

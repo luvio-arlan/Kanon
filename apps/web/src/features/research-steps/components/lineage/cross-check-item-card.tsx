@@ -23,19 +23,23 @@ function CheckMetaBadges({
       <button
         type="button"
         onClick={onCycleAlignment}
-        title="切换口径一致状态"
-        className="cursor-pointer"
+        title="点击切换口径一致状态"
+        className="cursor-pointer rounded-badge transition-shadow duration-150 ease-[var(--ease-kanon)] hover:ring-2 hover:ring-strong/40"
       >
         <Badge variant={align.variant}>{align.label}</Badge>
       </button>
       {cc.linkedThesisId ? (
         <Link
           href={`/thesis/${cc.linkedThesisId}`}
-          className="inline-flex items-center gap-1 rounded-pill border border-hairline bg-muted/60 px-2 py-0.5 text-xs text-ink-secondary hover:border-strong hover:text-ink-primary"
+          className="group/link inline-flex items-center gap-1 rounded-pill border border-hairline bg-muted/60 px-2 py-0.5 text-xs text-ink-secondary transition-[border-color,color,background-color] duration-150 ease-[var(--ease-kanon)] hover:border-strong hover:bg-surface hover:text-ink-primary"
         >
           <IconLink size={11} stroke={1.5} />
           <span>联动</span>
-          <IconArrowUpRight size={11} stroke={1.5} />
+          <IconArrowUpRight
+            size={11}
+            stroke={1.5}
+            className="transition-transform duration-150 ease-[var(--ease-kanon)] group-hover/link:-translate-y-0.5 group-hover/link:translate-x-0.5"
+          />
         </Link>
       ) : null}
     </div>
@@ -70,7 +74,7 @@ function CrossCheckHeaderRow({
           type="button"
           aria-label="删除对照项"
           onClick={onDelete}
-          className="cursor-pointer rounded-item p-1 text-ink-muted opacity-0 transition-[opacity,background-color,color] duration-150 hover:bg-muted hover:text-status-fail focus-visible:opacity-100 group-hover/cc:opacity-100"
+          className="cursor-pointer rounded-item p-1 text-ink-muted opacity-0 transition-[opacity,background-color,color] duration-150 ease-[var(--ease-kanon)] hover:bg-status-fail-soft hover:text-status-fail focus-visible:opacity-100 group-focus-within/cc:opacity-100 group-hover/cc:opacity-100 [@media(hover:none)]:opacity-100"
         >
           <IconTrash size={14} stroke={1.5} />
         </button>

@@ -6,6 +6,7 @@ import {
   CartesianGrid,
   ComposedChart,
   Line,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -40,8 +41,10 @@ function SecTooltipCard({ active, payload }: ChartTooltipProps) {
   if (!active || !item) return null;
 
   return (
-    <div className="rounded-panel border border-strong bg-surface-elevated px-3.5 py-2.5 shadow-dropdown">
-      <div className="font-mono text-xs font-semibold text-ink-primary">{item.fiscalYear}</div>
+    <div className="kanon-glass-card rounded-panel px-3.5 py-2.5">
+      <div className="border-b border-hairline pb-1 font-mono text-xs font-semibold text-ink-primary">
+        {item.fiscalYear}
+      </div>
       <div className="mt-1.5 space-y-1 font-mono text-xs tabular-nums">
         <div className="flex items-center justify-between gap-4">
           <span className="font-sans text-ink-muted">营业收入</span>
@@ -76,11 +79,11 @@ function ChartLegendRow() {
   return (
     <div className="mb-3 flex flex-wrap items-center gap-4 px-1 text-xs text-ink-muted">
       <span className="inline-flex items-center gap-1.5">
-        <span className="h-2.5 w-2.5 rounded-badge bg-ink-primary/75" />
+        <span className="h-2 w-2 rounded-pill bg-ink-primary/75" />
         营业收入 ($B)
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <span className="h-2.5 w-2.5 rounded-badge bg-status-pass/80" />
+        <span className="h-2 w-2 rounded-pill bg-status-pass/80" />
         自由现金流 ($B)
       </span>
       <span className="inline-flex items-center gap-1.5">
@@ -105,18 +108,27 @@ const LINE_DOT = {
   stroke: "var(--accent-coral)",
   strokeWidth: 2,
 };
+const LINE_ACTIVE_DOT = {
+  r: 5,
+  fill: "var(--bg-surface)",
+  stroke: "var(--accent-coral)",
+  strokeWidth: 2,
+};
 
 const formatAxisBillions = (v: number) => (v < 0 ? `-$${Math.abs(v)}B` : `$${v}B`);
 
 function ChartBody({ data }: { data: SecChartDatum[] }) {
+  const hasNegative = data.some((d) => (d.fcfBillions ?? 0) < 0 || (d.revenueBillions ?? 0) < 0);
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 4, left: -8 }}>
+      <ComposedChart data={data} margin={{ top: 8, right: 4, bottom: 4, left: 0 }}>
         <CartesianGrid vertical={false} stroke="var(--border-hairline)" strokeDasharray="3 3" />
+        {hasNegative ? <ReferenceLine yAxisId="usd" y={0} stroke="var(--border-strong)" /> : null}
         <XAxis dataKey="fiscalYear" {...AXIS_BASE} />
-        <YAxis yAxisId="usd" tickFormatter={formatAxisBillions} {...AXIS_BASE} />
+        <YAxis yAxisId="usd" width={48} tickFormatter={formatAxisBillions} {...AXIS_BASE} />
         <YAxis
           yAxisId="pct"
+          width={40}
           orientation="right"
           tickFormatter={(v: number) => `${v}%`}
           {...AXIS_BASE}
@@ -131,6 +143,7 @@ function ChartBody({ data }: { data: SecChartDatum[] }) {
           stroke="var(--accent-coral)"
           strokeWidth={2}
           dot={LINE_DOT}
+          activeDot={LINE_ACTIVE_DOT}
           isAnimationActive={false}
         />
       </ComposedChart>
@@ -146,7 +159,14 @@ export function SecFinancialChart({ data }: SecFinancialChartProps) {
   }, []);
 
   if (!mounted) {
-    return <div aria-hidden="true" className="h-56 w-full rounded-control bg-muted/40" />;
+    return <div aria-hidden="true" className="kanon-shimmer h-56 w-full rounded-control" />;
+  }
+  if (data.length === 0) {
+    return (
+      <div className="flex h-52 w-full items-center justify-center text-xs text-ink-muted">
+        暂无财报年度曲线
+      </div>
+    );
   }
 
   return (

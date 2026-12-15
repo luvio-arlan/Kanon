@@ -1,8 +1,9 @@
 "use client";
 
 import { calculatePortfolioStress, type ThesisDetail } from "@kanon/core";
-import { Button, SegmentedTabs, Sheet } from "@kanon/ui";
+import { Button, KANON_LENS_VARIANTS, SegmentedTabs, Sheet } from "@kanon/ui";
 import { IconAlertTriangle, IconShieldCheck } from "@tabler/icons-react";
+import { motion } from "framer-motion";
 import { useMemo, useState } from "react";
 import { IbkrImportPanel } from "./ibkr/ibkr-import-panel";
 import { SizingLadderRow, StressKpiStrip, StressScenarioRow } from "./portfolio-stress-sections";
@@ -83,43 +84,40 @@ function StressSheetBody({
             </span>
           ) : null}
         </div>
-        <div className="divide-y divide-hairline rounded-card border border-hairline bg-surface px-4 py-2">
-          {report.sizingRows.map((row) => (
-            <SizingLadderRow key={row.id} row={row} onInspect={() => onInspectId(row.id)} />
-          ))}
+        <div className="kanon-surface-specular divide-y divide-hairline rounded-panel border border-hairline bg-surface px-4 py-2">
+          {report.sizingRows.length > 0 ? (
+            report.sizingRows.map((row) => (
+              <SizingLadderRow key={row.id} row={row} onInspect={() => onInspectId(row.id)} />
+            ))
+          ) : (
+            <div className="py-6 text-center text-xs text-ink-muted">暂无持仓标的</div>
+          )}
         </div>
       </section>
     </div>
   );
 }
 
-export function PortfolioStressSheet({
-  open,
-  theses,
-  onOpenChange,
-  onInspectThesis,
-}: PortfolioStressSheetProps) {
+export function PortfolioStressSheet(p: PortfolioStressSheetProps) {
   const [tab, setTab] = useState<PortfolioSheetTab>("stress");
-  const report = useMemo(() => calculatePortfolioStress(theses), [theses]);
-  const thesisById = useMemo(() => new Map(theses.map((t) => [t.id, t])), [theses]);
-
+  const report = useMemo(() => calculatePortfolioStress(p.theses), [p.theses]);
+  const thesisById = useMemo(() => new Map(p.theses.map((t) => [t.id, t])), [p.theses]);
   const handleInspect = (id: string) => {
     const found = thesisById.get(id);
     if (!found) return;
-    onOpenChange(false);
-    onInspectThesis(found);
+    p.onOpenChange(false);
+    p.onInspectThesis(found);
   };
-
   return (
     <Sheet
-      open={open}
-      onOpenChange={onOpenChange}
+      open={p.open}
+      onOpenChange={p.onOpenChange}
       size="lg"
       title="组合压力测试"
       footer={
         <StressSheetFooter
           hasBearAlert={report.weightedBearImpactPct <= -15}
-          onClose={() => onOpenChange(false)}
+          onClose={() => p.onOpenChange(false)}
         />
       }
     >
@@ -130,13 +128,21 @@ export function PortfolioStressSheet({
           onChange={setTab}
           items={PORTFOLIO_SHEET_TABS}
         />
-        {tab === "stress" ? (
-          <StressSheetBody open={open} report={report} onInspectId={handleInspect} />
-        ) : null}
-        {tab === "rebalance" ? (
-          <RebalancePreviewPanel open={open && tab === "rebalance"} theses={theses} />
-        ) : null}
-        {tab === "ibkr" ? <IbkrImportPanel open={open && tab === "ibkr"} /> : null}
+        <motion.div
+          key={tab}
+          variants={KANON_LENS_VARIANTS}
+          initial="enter"
+          animate="center"
+          className="min-h-[280px]"
+        >
+          {tab === "stress" ? (
+            <StressSheetBody open={p.open} report={report} onInspectId={handleInspect} />
+          ) : null}
+          {tab === "rebalance" ? (
+            <RebalancePreviewPanel open={p.open && tab === "rebalance"} theses={p.theses} />
+          ) : null}
+          {tab === "ibkr" ? <IbkrImportPanel open={p.open && tab === "ibkr"} /> : null}
+        </motion.div>
       </div>
     </Sheet>
   );

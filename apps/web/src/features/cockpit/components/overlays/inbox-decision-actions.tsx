@@ -19,23 +19,29 @@ function DecisionStamp({ decision }: { decision: Decision }) {
 
 function DismissReasonField({
   busy,
+  onCancel,
   onConfirm,
 }: {
   busy: boolean;
+  onCancel: () => void;
   onConfirm: (reason: string) => void;
 }) {
   const [reason, setReason] = useState("");
   const ready = reason.trim().length > 0;
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-center gap-1.5 pt-1">
       <Input
         autoFocus
         value={reason}
         maxLength={500}
         placeholder="理由"
         aria-label="忽略理由"
+        className="h-8 text-xs"
         onChange={(e) => setReason(e.target.value)}
-        onKeyDown={(e) => e.key === "Enter" && ready && onConfirm(reason.trim())}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && ready) onConfirm(reason.trim());
+          if (e.key === "Escape") onCancel();
+        }}
       />
       <Button
         variant="outline"
@@ -72,6 +78,7 @@ export function InboxDecisionActions({
     return (
       <DismissReasonField
         busy={busy}
+        onCancel={() => setDismissing(false)}
         onConfirm={(reason) => void submit({ inboxItemId: item.id, decision: "dismissed", reason })}
       />
     );

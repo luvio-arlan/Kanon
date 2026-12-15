@@ -103,13 +103,13 @@ function ManualSheetFooter({
   onSubmit: () => void;
 }) {
   return (
-    <div className="flex items-center justify-between border-t border-hairline pt-4">
+    <div className="flex items-center justify-between">
       <Button variant="outline" size="xs" onClick={onAdd}>
         <IconPlus size={13} stroke={1.5} />
         <span>新增财年</span>
       </Button>
       <Button variant="primary" size="sm" disabled={disabled} loading={saving} onClick={onSubmit}>
-        <IconCheck size={14} stroke={1.5} />
+        {!saving ? <IconCheck size={14} stroke={1.5} /> : null}
         <span>保存</span>
       </Button>
     </div>
@@ -144,6 +144,14 @@ function ManualFinancialsForm(props: ManualSheetProps) {
       onOpenChange={props.onOpenChange}
       title={`${props.ticker} · 全球财报录入`}
       size="lg"
+      footer={
+        <ManualSheetFooter
+          disabled={!canSubmitManualDraft(s)}
+          saving={s.saving}
+          onAdd={s.addRow}
+          onSubmit={() => void s.submit()}
+        />
+      }
     >
       <div className="space-y-5">
         <CurrencyControlsRow
@@ -166,12 +174,6 @@ function ManualFinancialsForm(props: ManualSheetProps) {
             s.setRows((p) => p.map((r) => (r.id === id ? { ...r, ...patch } : r)))
           }
           onDelete={(id) => s.setRows((p) => p.filter((r) => r.id !== id))}
-        />
-        <ManualSheetFooter
-          disabled={!canSubmitManualDraft(s)}
-          saving={s.saving}
-          onAdd={s.addRow}
-          onSubmit={() => void s.submit()}
         />
       </div>
     </Sheet>

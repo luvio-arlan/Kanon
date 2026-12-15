@@ -43,7 +43,7 @@ export function Card({
     <div
       ref={spotlight ? bindSpotlightRef : undefined}
       className={cn(
-        "kanon-surface-specular rounded-card border border-hairline transition-[border-color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
+        "kanon-surface-specular rounded-card border border-hairline transition-[border-color,box-shadow,transform] duration-200 ease-[var(--ease-kanon)] motion-reduce:transition-none",
         tone === "surface" && "bg-surface",
         tone === "titanium" && "bg-titanium-subtle",
         tone === "muted" && "bg-muted/75",

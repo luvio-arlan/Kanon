@@ -50,7 +50,7 @@ function TotpQrSvg({ uri }: { uri: string }) {
   return (
     <svg
       viewBox={pathData.viewBox}
-      className="h-32 w-32 shrink-0 rounded-item border border-hairline bg-canvas p-1 text-ink-primary"
+      className="h-32 w-32 shrink-0 rounded-item border border-hairline bg-qr-surface p-1.5 text-qr-ink shadow-card"
       role="img"
       aria-label="两步验证二维码"
     >
@@ -82,7 +82,8 @@ export function TotpEnrollPanel({
             <code className="break-all font-mono text-ink-primary">{secret}</code>
             <Button
               variant="ghost"
-              size="sm"
+              size="icon-sm"
+              aria-label="复制密钥"
               onClick={() => {
                 void navigator.clipboard.writeText(secret);
                 toast.success("已复制密钥");
@@ -96,7 +97,7 @@ export function TotpEnrollPanel({
               value={code}
               onChange={(e) => onCode(e.target.value)}
               placeholder="6 位验证码"
-              className="w-36"
+              className="h-9 w-36 font-mono tracking-[0.18em] tabular-nums"
             />
             <Button variant="primary" size="sm" onClick={onConfirm}>
               <span>验证并启用</span>
@@ -128,7 +129,7 @@ export function TotpRecoveryCodesPanel({
   return (
     <div className="space-y-3 border-t border-hairline bg-canvas/50 px-4 py-3 text-xs">
       <div className="font-medium text-ink-primary">请妥善保存以下一次性恢复码（仅展示一次）</div>
-      <div className="grid grid-cols-2 gap-1.5 font-mono text-ink-primary sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-1.5 font-mono text-ink-primary tabular-nums sm:grid-cols-4">
         {codes.map((c) => (
           <span
             key={c}
@@ -180,9 +181,9 @@ export function TotpDisableRow({
         value={code}
         onChange={(e) => onCode(e.target.value)}
         placeholder="输入 6 位验证码或恢复码"
-        className="w-48"
+        className="h-9 w-48 font-mono tracking-[0.14em] tabular-nums"
       />
-      <Button variant="outline" size="sm" onClick={onDisable}>
+      <Button variant="danger" size="sm" onClick={onDisable}>
         <span>确认停用</span>
       </Button>
       <Button variant="ghost" size="sm" onClick={onCancel}>

@@ -8,6 +8,7 @@ import {
 import { Badge, Button, buttonVariants, cn, ReadinessRing } from "@kanon/ui";
 import { IconArrowUpRight, IconCheck } from "@tabler/icons-react";
 import Link from "next/link";
+import { ValuationGapText } from "@/shared/components/valuation-signals";
 
 function zoneBadgeVariant(zone: ThesisDetail["valuation"]["convictionZone"]) {
   if (zone === "attractive") return "pass" as const;
@@ -35,7 +36,7 @@ function IdentityCell({
           disabled={!checked && disableCheck}
           aria-label={`选择对比 ${thesis.ticker}`}
           className={cn(
-            "flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded border transition-colors disabled:cursor-not-allowed disabled:opacity-35",
+            "flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-badge border transition-[background-color,border-color,color] duration-150 ease-[var(--ease-kanon)] focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70 disabled:cursor-not-allowed disabled:opacity-35",
             checked
               ? "border-ink-primary bg-ink-primary text-ink-inverse"
               : "border-strong bg-surface hover:border-ink-primary",
@@ -47,7 +48,7 @@ function IdentityCell({
           <div className="flex items-center gap-2 whitespace-nowrap">
             <Link
               href={`/thesis/${thesis.id}`}
-              className="text-base font-semibold text-ink-primary hover:text-accent-coral"
+              className="text-base font-semibold text-ink-primary transition-colors duration-150 ease-[var(--ease-kanon)] hover:text-accent-coral"
             >
               {thesis.companyName}
             </Link>
@@ -72,7 +73,7 @@ function ValuationMetricCells({ thesis }: { thesis: ThesisDetail }) {
   return (
     <>
       <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-sm text-ink-primary tabular-nums">
-        <div>${thesis.currentPrice.toFixed(2)}</div>
+        <div>${valuation.currentPrice.toFixed(2)}</div>
         <div className="text-xs text-ink-muted">买点 ${exp.hurdleEntry15.toFixed(1)}</div>
       </td>
       <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-sm tabular-nums">
@@ -92,9 +93,12 @@ function ValuationMetricCells({ thesis }: { thesis: ThesisDetail }) {
         {valuation.base.cagrPct.toFixed(1)}%
       </td>
       <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-sm tabular-nums">
-        <span className={exp.marginOfSafetyPct >= 25 ? "text-status-pass" : "text-ink-primary"}>
-          {exp.marginOfSafetyPct.toFixed(1)}%
-        </span>
+        <ValuationGapText
+          marginPct={exp.marginOfSafetyPct}
+          label="premium"
+          passAtPct={25}
+          className="text-ink-primary"
+        />
       </td>
       <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-sm text-ink-secondary tabular-nums">
         {valuation.bear.returnPct > 0 ? "+" : ""}
@@ -119,43 +123,45 @@ function RowActionsCell({
         </Button>
         <Link
           href={`/thesis/${thesis.id}`}
-          className={buttonVariants({ variant: "titanium", size: "xs" })}
+          className={cn(buttonVariants({ variant: "titanium", size: "xs" }), "group/cta")}
         >
           <span>进入</span>
-          <IconArrowUpRight size={13} stroke={1.5} />
+          <IconArrowUpRight
+            size={13}
+            stroke={1.5}
+            className="transition-transform duration-150 ease-[var(--ease-kanon)] group-hover/cta:-translate-y-0.5 group-hover/cta:translate-x-0.5"
+          />
         </Link>
       </div>
     </td>
   );
 }
 
-export function PortfolioComparisonRow({
-  thesis,
-  checked,
-  disableCheck,
-  onToggle,
-  onQuickInspect,
-}: {
+export function PortfolioComparisonRow(p: {
   thesis: ThesisDetail;
   checked: boolean;
   disableCheck: boolean;
   onToggle: () => void;
   onQuickInspect: (t: ThesisDetail) => void;
 }) {
-  const { valuation } = thesis;
-  const readiness = calculateResearchReadiness(thesis);
+  const { valuation } = p.thesis;
+  const readiness = calculateResearchReadiness(p.thesis);
   const ratioText =
     valuation.riskRewardRatio !== null ? `${valuation.riskRewardRatio.toFixed(2)}×` : "∞";
-
   return (
-    <tr className="border-t border-hairline transition-colors hover:bg-muted/45">
+    <tr
+      className={cn(
+        "border-t border-hairline transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-muted/45",
+        p.checked && "bg-accent-coral-soft/20",
+      )}
+    >
       <IdentityCell
-        thesis={thesis}
-        checked={checked}
-        disableCheck={disableCheck}
-        onToggle={onToggle}
+        thesis={p.thesis}
+        checked={p.checked}
+        disableCheck={p.disableCheck}
+        onToggle={p.onToggle}
       />
-      <ValuationMetricCells thesis={thesis} />
+      <ValuationMetricCells thesis={p.thesis} />
       <td className="whitespace-nowrap px-3 py-3.5 text-right">
         <Badge
           variant={zoneBadgeVariant(valuation.convictionZone)}
@@ -173,7 +179,7 @@ export function PortfolioComparisonRow({
           />
         </div>
       </td>
-      <RowActionsCell thesis={thesis} onQuickInspect={onQuickInspect} />
+      <RowActionsCell thesis={p.thesis} onQuickInspect={p.onQuickInspect} />
     </tr>
   );
 }

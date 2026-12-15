@@ -1,7 +1,7 @@
 "use client";
 
 import { DISCIPLINE_RULE_KINDS } from "@kanon/core";
-import { Badge, Button, formatMoney } from "@kanon/ui";
+import { Badge, Button, DisciplineSwitch, formatMoney } from "@kanon/ui";
 import { IconBell } from "@tabler/icons-react";
 import type { AlertRuleRow } from "../../lib/inbox-ledger-api";
 
@@ -75,17 +75,16 @@ export function AlertRulesStrip({
       {rules.length > 0 ? (
         <div className="divide-y divide-hairline border-t border-hairline pt-1.5">
           {rules.map((r) => (
-            <div key={r.id} className="flex items-center justify-between gap-2 py-1.5">
-              <span className="truncate font-mono text-ink-secondary tabular-nums">
-                {formatRuleLabel(r)}
+            <div key={r.id} className="flex items-center justify-between gap-2 py-2">
+              <DisciplineSwitch
+                compact
+                label={formatRuleLabel(r)}
+                isSelected={r.enabled}
+                onChange={() => onToggleRule(r)}
+              />
+              <span className="font-mono text-xs text-ink-muted">
+                {r.enabled ? "已开启" : "已暂停"}
               </span>
-              <button
-                type="button"
-                onClick={() => onToggleRule(r)}
-                className="cursor-pointer font-mono text-xs text-ink-muted hover:text-ink-primary"
-              >
-                {r.enabled ? "●" : "○"}
-              </button>
             </div>
           ))}
         </div>

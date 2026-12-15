@@ -6,7 +6,7 @@ import {
   type PortfolioAttributionResponse,
   PortfolioAttributionResponseSchema,
 } from "@kanon/core";
-import { Badge } from "@kanon/ui";
+import { Badge, Tooltip } from "@kanon/ui";
 import { IconLock } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { kanonFetch } from "@/shared/lib/kanon-fetch";
@@ -33,19 +33,26 @@ function EpisodeRow({ ep }: { ep: DecisionEpisode }) {
   const badge = QUADRANT_BADGE[ep.quadrant];
   const excessLabel = ep.outcomeBasis === "idiosyncratic" ? "特质超额" : "相对 SPY";
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-xs">
+    <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-xs transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45">
       <div className="flex items-center gap-2">
         <span className="font-mono font-semibold text-ink-primary">{ep.ticker}</span>
-        <span className="font-mono text-ink-muted">
+        <span className="font-mono text-ink-muted tabular-nums">
           {ep.openDate} → {ep.closeDate ?? "持仓中"}
         </span>
         {ep.snapshotHash ? (
-          <span
-            title={`买入快照锁定：${ep.snapshotHash}`}
-            className="inline-flex items-center text-ink-muted"
+          <Tooltip
+            variant="glass"
+            content={
+              <div className="px-3 py-2 font-mono text-xs text-ink-secondary tabular-nums">
+                <div className="font-sans font-medium text-ink-primary">买入快照已锁定</div>
+                <div className="mt-1 break-all text-ink-muted">{ep.snapshotHash}</div>
+              </div>
+            }
           >
-            <IconLock size={12} stroke={1.5} />
-          </span>
+            <span className="inline-flex cursor-help items-center text-ink-muted transition-colors hover:text-ink-primary">
+              <IconLock size={12} stroke={1.5} />
+            </span>
+          </Tooltip>
         ) : null}
       </div>
       <div className="flex items-center gap-2.5 font-mono tabular-nums">
@@ -67,17 +74,22 @@ function EpisodeRow({ ep }: { ep: DecisionEpisode }) {
 
 export function DecisionMatrixView() {
   const [data, setData] = useState<PortfolioAttributionResponse | null>(null);
-
+  const [loading, setLoading] = useState(true);
   useEffect(() => {
     const ctrl = new AbortController();
     void kanonFetch("/api/portfolio/attribution", PortfolioAttributionResponseSchema, {
       signal: ctrl.signal,
-    }).then((res) => {
-      if (!ctrl.signal.aborted && res.ok) setData(res.data);
-    });
+    })
+      .then((res) => {
+        if (!ctrl.signal.aborted && res.ok) setData(res.data);
+      })
+      .finally(() => {
+        if (!ctrl.signal.aborted) setLoading(false);
+      });
     return () => ctrl.abort();
   }, []);
-
+  if (loading && !data)
+    return <div className="kanon-shimmer h-36 rounded-panel border border-hairline" />;
   if (!data || data.status === "empty") {
     return <p className="border-y border-hairline py-3 text-xs text-ink-muted">暂无可归因的成交</p>;
   }

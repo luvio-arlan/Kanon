@@ -16,8 +16,7 @@ function RingGraphic(props: {
   size: number;
   strokeWidth: number;
   radius: number;
-  circumference: number;
-  dashOffset: number;
+  scorePct: number;
   complete: boolean;
 }) {
   const half = props.size / 2;
@@ -37,19 +36,22 @@ function RingGraphic(props: {
         stroke="var(--border-strong)"
         strokeWidth={props.strokeWidth}
       />
-      <motion.circle
-        cx={half}
-        cy={half}
-        r={props.radius}
-        fill="none"
-        stroke={props.complete ? "var(--status-pass)" : "var(--ink-primary)"}
-        strokeWidth={props.strokeWidth}
-        strokeLinecap="round"
-        strokeDasharray={props.circumference}
-        initial={false}
-        animate={{ strokeDashoffset: props.dashOffset }}
-        transition={KANON_SPRING}
-      />
+      {props.scorePct > 0 ? (
+        <motion.circle
+          cx={half}
+          cy={half}
+          r={props.radius}
+          pathLength={100}
+          fill="none"
+          stroke={props.complete ? "var(--status-pass)" : "var(--ink-primary)"}
+          strokeWidth={props.strokeWidth}
+          strokeLinecap="round"
+          strokeDasharray={100}
+          initial={false}
+          animate={{ strokeDashoffset: 100 - props.scorePct }}
+          transition={KANON_SPRING}
+        />
+      ) : null}
     </svg>
   );
 }
@@ -63,7 +65,6 @@ export function ReadinessRing({
 }: ReadinessRingProps) {
   const clamped = Math.min(100, Math.max(0, scorePct));
   const radius = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
 
   const accessibleLabel = label ?? `研究成熟度 ${clamped}%`;
   return (
@@ -77,8 +78,7 @@ export function ReadinessRing({
         size={size}
         strokeWidth={strokeWidth}
         radius={radius}
-        circumference={circumference}
-        dashOffset={circumference * (1 - clamped / 100)}
+        scorePct={clamped}
         complete={clamped >= 85}
       />
       {label ? (

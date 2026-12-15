@@ -1,7 +1,7 @@
 "use client";
 
 import type { LedgerPrefill } from "@kanon/core";
-import { Button, Sheet } from "@kanon/ui";
+import { ActionMenu, Button, Sheet } from "@kanon/ui";
 import { IconCalendar, IconCheck, IconChecks, IconDots } from "@tabler/icons-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -23,40 +23,68 @@ function severityRailClass(severity: InboxItemRow["severity"]): string {
   return "border-l-2 border-l-hairline";
 }
 
-function InboxItemList({
-  items,
-  onMarkRead,
-  onDecided,
-}: {
-  items: readonly InboxItemRow[];
+function InboxRowCard(p: {
+  item: InboxItemRow;
   onMarkRead: (id: string) => void;
   onDecided: (prefill: LedgerPrefill | null) => void;
 }) {
-  if (items.length === 0) {
+  const { item } = p;
+  return (
+    <div
+      className={`flex items-start justify-between gap-3 p-4 text-xs transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45 ${severityRailClass(item.severity)} ${item.readAt ? "opacity-75" : ""}`}
+    >
+      <div className="min-w-0 space-y-1">
+        <div className="flex items-center gap-2 font-semibold text-ink-primary">
+          {!item.readAt ? (
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 shrink-0 rounded-pill bg-accent-coral"
+            />
+          ) : null}
+          <span>{item.title}</span>
+        </div>
+        <p className="whitespace-pre-line leading-relaxed text-ink-secondary">{item.body}</p>
+        <InboxDecisionActions item={item} onDecided={p.onDecided} />
+      </div>
+      {!item.readAt ? (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="标为已读"
+          onClick={() => p.onMarkRead(item.id)}
+        >
+          <IconCheck size={14} stroke={1.5} />
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+function InboxItemList(p: {
+  items: readonly InboxItemRow[];
+  loading: boolean;
+  onMarkRead: (id: string) => void;
+  onDecided: (prefill: LedgerPrefill | null) => void;
+}) {
+  if (p.loading && p.items.length === 0) {
     return (
-      <div className="py-10 text-center text-xs text-ink-muted">
+      <div className="space-y-2">
+        <div className="kanon-shimmer h-20 rounded-panel border border-hairline" />
+        <div className="kanon-shimmer h-20 rounded-panel border border-hairline" />
+      </div>
+    );
+  }
+  if (p.items.length === 0) {
+    return (
+      <div className="rounded-panel border border-hairline bg-canvas/40 py-10 text-center text-xs text-ink-muted">
         暂无待处理的 8-K 警示或研究提醒。
       </div>
     );
   }
   return (
-    <div className="divide-y divide-hairline rounded-panel border border-hairline bg-surface">
-      {items.map((item) => (
-        <div
-          key={item.id}
-          className={`flex items-start justify-between gap-3 p-4 text-xs ${severityRailClass(item.severity)}`}
-        >
-          <div className="min-w-0 space-y-1">
-            <div className="font-semibold text-ink-primary">{item.title}</div>
-            <p className="whitespace-pre-line leading-relaxed text-ink-secondary">{item.body}</p>
-            <InboxDecisionActions item={item} onDecided={onDecided} />
-          </div>
-          {!item.readAt ? (
-            <Button variant="ghost" size="sm" onClick={() => onMarkRead(item.id)}>
-              <IconCheck size={14} stroke={1.5} />
-            </Button>
-          ) : null}
-        </div>
+    <div className="kanon-surface-specular divide-y divide-hairline overflow-hidden rounded-panel border border-hairline bg-surface">
+      {p.items.map((item) => (
+        <InboxRowCard key={item.id} item={item} onMarkRead={p.onMarkRead} onDecided={p.onDecided} />
       ))}
     </div>
   );
@@ -64,45 +92,38 @@ function InboxItemList({
 
 function InboxHeaderBar({
   unreadCount,
-  menuOpen,
-  onToggleMenu,
   onMarkAll,
   onRotateCal,
 }: {
   unreadCount: number;
-  menuOpen: boolean;
-  onToggleMenu: () => void;
   onMarkAll: () => void;
   onRotateCal: () => void;
 }) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <div className="text-xs text-ink-muted">
+      <div className="font-mono text-xs text-ink-muted tabular-nums">
         {unreadCount > 0 ? `${unreadCount} 条未读` : "全部已读"}
       </div>
-      <div className="relative flex items-center gap-1.5">
+      <div className="flex items-center gap-1.5">
         {unreadCount > 0 ? (
           <Button variant="ghost" size="sm" onClick={onMarkAll}>
             <IconChecks size={14} stroke={1.5} />
             <span>全部已读</span>
           </Button>
         ) : null}
-        <Button variant="outline" size="sm" aria-label="更多操作" onClick={onToggleMenu}>
-          <IconDots size={14} stroke={1.5} />
-        </Button>
-        {menuOpen ? (
-          <div className="absolute right-0 top-9 z-10 w-48 rounded-panel border border-hairline bg-surface p-1.5 shadow-sm">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="w-full justify-start"
-              onClick={onRotateCal}
-            >
-              <IconCalendar size={14} stroke={1.5} />
-              <span>生成并复制 .ics 订阅</span>
-            </Button>
-          </div>
-        ) : null}
+        <ActionMenu
+          ariaLabel="更多操作"
+          triggerClassName="h-9 w-9 px-0"
+          trigger={<IconDots size={15} stroke={1.5} />}
+          items={[
+            {
+              id: "rotate-ics",
+              label: "生成并复制 .ics 订阅",
+              icon: <IconCalendar size={14} stroke={1.5} />,
+              onSelect: onRotateCal,
+            },
+          ]}
+        />
       </div>
     </div>
   );
@@ -111,12 +132,16 @@ function InboxHeaderBar({
 function useInboxData(open: boolean) {
   const [items, setItems] = useState<InboxItemRow[]>([]);
   const [rules, setRules] = useState<AlertRuleRow[]>([]);
+  const [loading, setLoading] = useState(false);
   const reload = useCallback(() => {
     if (!open) return;
-    void apiLoadInbox().then((d) => {
-      setItems(d.items);
-      setRules(d.rules);
-    });
+    setLoading(true);
+    void apiLoadInbox()
+      .then((d) => {
+        setItems(d.items);
+        setRules(d.rules);
+      })
+      .finally(() => setLoading(false));
   }, [open]);
   useEffect(() => reload(), [reload]);
   const toggleRule = async (existing: AlertRuleRow) => {
@@ -129,7 +154,7 @@ function useInboxData(open: boolean) {
     if (!ok) return void toast.error("更新规则失败");
     reload();
   };
-  return { items, rules, reload, toggleRule };
+  return { items, rules, loading, reload, toggleRule };
 }
 
 export function ResearchInboxSheet({
@@ -141,14 +166,12 @@ export function ResearchInboxSheet({
   onClose: () => void;
   onExecuted: (prefill: LedgerPrefill) => void;
 }) {
-  const { items, rules, reload, toggleRule } = useInboxData(open);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const { items, rules, loading, reload, toggleRule } = useInboxData(open);
 
   async function copyRotatedCalendarUrl() {
     const token = await apiRotateCalendarToken();
     if (!token) return void toast.error("签发订阅地址失败");
     await navigator.clipboard.writeText(`${window.location.origin}/api/calendar/${token}.ics`);
-    setMenuOpen(false);
     toast.success("已签发并复制新的 .ics 订阅地址");
   }
 
@@ -157,13 +180,12 @@ export function ResearchInboxSheet({
       <div className="space-y-4">
         <InboxHeaderBar
           unreadCount={items.filter((i) => !i.readAt).length}
-          menuOpen={menuOpen}
-          onToggleMenu={() => setMenuOpen((v) => !v)}
           onMarkAll={() => void apiMarkAllInboxRead().then(reload)}
           onRotateCal={() => void copyRotatedCalendarUrl()}
         />
         <InboxItemList
           items={items}
+          loading={loading}
           onMarkRead={(id) => void apiMarkInboxRead(id).then(reload)}
           onDecided={(prefill) => (prefill ? onExecuted(prefill) : reload())}
         />

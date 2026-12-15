@@ -55,7 +55,9 @@ function ForensicFlagList({ flags }: { flags: readonly ForensicRedFlag[] }) {
       {flags.map((flag) => (
         <div
           key={flag.id}
-          className="flex items-start gap-2.5 rounded-control bg-muted/50 px-3.5 py-2.5 text-xs"
+          className={`flex items-start gap-2.5 rounded-control border border-hairline border-l-2 bg-muted/45 px-3.5 py-2.5 text-xs ${
+            flag.severity === "fail" ? "border-l-status-fail" : "border-l-status-warn"
+          }`}
         >
           <IconAlertTriangle
             size={15}
@@ -131,7 +133,7 @@ function QuarterlyRow({ q }: { q: SecQuarterlyFinancial }) {
       ? `${q.grossMarginYoYBps > 0 ? "+" : ""}${q.grossMarginYoYBps}bps`
       : "—";
   return (
-    <tr className="border-t border-hairline">
+    <tr className="border-t border-hairline transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/55">
       <td className="px-5 py-2.5 font-semibold text-ink-primary">{q.periodLabel}</td>
       <td className="px-3 py-2.5 text-right text-ink-primary">{formatCompact(q.revenue)}</td>
       <td className={`px-3 py-2.5 text-right ${revClass}`}>{formatPct(q.revenueYoYPct, true)}</td>
@@ -159,7 +161,7 @@ export function SecQuarterliesTable({
     );
   }
   return (
-    <div className="overflow-x-auto">
+    <div className="kanon-scroll-thin overflow-x-auto">
       <table className="w-full min-w-[580px] border-collapse font-mono text-xs tabular-nums">
         <thead>
           <tr className="bg-muted/45 font-sans text-ink-muted">

@@ -92,11 +92,7 @@ export function ConsensusCard({
     );
   }
   if (!extrapolation) {
-    return (
-      <div className="rounded-control border border-hairline bg-canvas/35 px-4 py-2.5 text-xs text-ink-muted">
-        外部市场预测未接入
-      </div>
-    );
+    return <Card className="flex items-center p-5 text-xs text-ink-muted">外部市场预测未接入</Card>;
   }
   return (
     <Card className="space-y-3 p-5">
@@ -134,11 +130,15 @@ function HistoricalBandCard({ b, thesisId }: { b: ValuationBand; thesisId?: stri
         </div>
       </div>
       <div className="space-y-2 border-t border-hairline pt-3">
-        <div className="relative h-2 w-full rounded-pill bg-muted">
+        <div className="relative h-2 w-full rounded-pill bg-muted/85 shadow-input">
+          <span
+            aria-hidden="true"
+            className="absolute left-1/2 top-0 bottom-0 w-px -translate-x-1/2 bg-strong/60"
+          />
           {posPct !== null ? (
             <div
               data-band-marker="true"
-              className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-pill border-2 border-surface bg-accent-coral"
+              className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-pill border-2 border-surface bg-accent-coral shadow-button transition-[left] duration-200 ease-[var(--ease-kanon)] motion-reduce:transition-none"
               style={{ left: `${posPct}%` }}
             />
           ) : null}
@@ -181,10 +181,10 @@ export function ValuationBandCard({
   if (b) return <HistoricalBandCard b={b} thesisId={thesisId} />;
   if (!peerRange) {
     return (
-      <div className="flex items-center justify-between gap-2 rounded-control border border-hairline bg-canvas/35 px-4 py-2.5 text-xs text-ink-muted">
+      <Card className="flex items-center justify-between gap-2 p-5 text-xs text-ink-muted">
         <span>拆股或日频行情未就绪，分位带暂不可用</span>
         {thesisId ? <AlertBellToggle rule={{ kind: "pe_band_breach", thesisId }} disabled /> : null}
-      </div>
+      </Card>
     );
   }
   return (

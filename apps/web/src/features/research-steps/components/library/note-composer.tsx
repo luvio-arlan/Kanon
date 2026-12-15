@@ -40,7 +40,11 @@ function NoteMetaRow({
         trigger={
           <>
             <span>{NOTE_KIND_LABELS[draft.kind]}</span>
-            <IconChevronDown size={12} stroke={1.5} className="kanon-chevron text-ink-muted" />
+            <IconChevronDown
+              size={12}
+              stroke={1.5}
+              className="kanon-chevron text-ink-muted transition-transform duration-150 ease-[var(--ease-kanon)]"
+            />
           </>
         }
         items={(Object.keys(NOTE_KIND_LABELS) as ResearchNoteKind[]).map((k) => ({
@@ -121,15 +125,19 @@ export function NoteRowItem({
   onDelete: () => void;
 }) {
   return (
-    <div className="flex items-start justify-between gap-3 px-6 py-3.5 transition-colors hover:bg-canvas/45 sm:px-7">
+    <div
+      className={`group/note flex items-start justify-between gap-3 border-l-2 px-6 py-3.5 transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/55 sm:px-7 ${
+        active ? "border-l-accent-coral bg-muted/45" : "border-l-transparent"
+      }`}
+    >
       <button type="button" onClick={onSelect} className="min-w-0 flex-1 cursor-pointer text-left">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant={active ? "coral" : "titanium"}>{NOTE_KIND_LABELS[note.kind]}</Badge>
-          <span className="font-mono text-xs text-ink-muted">{note.periodLabel}</span>
+          <span className="font-mono text-xs text-ink-muted tabular-nums">{note.periodLabel}</span>
           <span className="truncate text-sm font-medium text-ink-primary">{note.title}</span>
         </div>
         {note.guidancePromised ? (
-          <div className="mt-1 font-mono text-xs text-ink-secondary">
+          <div className="mt-1 font-mono text-xs text-ink-secondary tabular-nums">
             {note.guidanceMetric || "指引"}：承诺 {note.guidancePromised} → 兑现{" "}
             {note.guidanceDelivered || "待验证"}
           </div>
@@ -144,7 +152,7 @@ export function NoteRowItem({
         disabled={deleting}
         title="移除"
         aria-label={`移除纪要 ${note.title}`}
-        className="shrink-0 cursor-pointer rounded-item p-1.5 text-ink-muted hover:bg-status-fail-soft hover:text-status-fail disabled:cursor-not-allowed disabled:opacity-40"
+        className="shrink-0 cursor-pointer rounded-item p-1.5 text-ink-muted opacity-0 transition-[opacity,background-color,color] duration-150 ease-[var(--ease-kanon)] hover:bg-status-fail-soft hover:text-status-fail focus-visible:opacity-100 group-focus-within/note:opacity-100 group-hover/note:opacity-100 [@media(hover:none)]:opacity-100 disabled:cursor-not-allowed disabled:opacity-40"
       >
         <IconTrash size={13} stroke={1.5} />
       </button>

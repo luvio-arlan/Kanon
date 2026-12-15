@@ -69,7 +69,11 @@ function CompactPicker<T extends string>({
       trigger={
         <>
           <span>{active}</span>
-          <IconChevronDown size={12} stroke={1.5} className="kanon-chevron text-ink-muted" />
+          <IconChevronDown
+            size={12}
+            stroke={1.5}
+            className="kanon-chevron text-ink-muted transition-transform duration-150 ease-[var(--ease-kanon)]"
+          />
         </>
       }
     />
@@ -109,7 +113,7 @@ function CatalystMetaPickers({
         type="button"
         aria-label="删除催化剂"
         onClick={onRemove}
-        className="ml-1 flex h-7 w-7 cursor-pointer items-center justify-center rounded-item text-ink-muted opacity-0 transition-[opacity,background-color,color] duration-150 hover:bg-status-fail-soft hover:text-status-fail focus-visible:opacity-100 group-hover/cat:opacity-100"
+        className="ml-1 flex h-7 w-7 cursor-pointer items-center justify-center rounded-item text-ink-muted opacity-0 transition-[opacity,background-color,color] duration-150 ease-[var(--ease-kanon)] hover:bg-status-fail-soft hover:text-status-fail focus-visible:opacity-100 group-focus-within/cat:opacity-100 group-hover/cat:opacity-100 [@media(hover:none)]:opacity-100"
       >
         <IconTrash size={14} stroke={1.5} />
       </button>
@@ -133,8 +137,8 @@ function CatalystMetaHeader({
         <button
           type="button"
           onClick={() => onChange({ ...item, status: STATUS_CYCLE[item.status] })}
-          className="shrink-0 cursor-pointer"
-          title="切换状态"
+          className="shrink-0 cursor-pointer rounded-badge transition-shadow duration-150 ease-[var(--ease-kanon)] hover:ring-2 hover:ring-strong/40"
+          title="点击切换状态"
         >
           <Badge variant={st.variant}>{st.label}</Badge>
         </button>

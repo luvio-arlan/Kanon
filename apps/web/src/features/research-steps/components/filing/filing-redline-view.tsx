@@ -1,7 +1,7 @@
 "use client";
 
 import type { FilingRedlineResponse, RedlineChange, RedlineSection } from "@kanon/core";
-import { Badge, cn } from "@kanon/ui";
+import { Badge, ButtonGroup, ButtonGroupItem } from "@kanon/ui";
 import { useEffect, useState } from "react";
 import { fetchFilingRedline } from "../../lib/redline-api";
 import { FilingRedlineChangeRow } from "./filing-redline-change-row";
@@ -86,28 +86,23 @@ function RedlineToolbar(p: {
   const tabs = resolveSectionTabs(p.form);
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <div className="flex items-center gap-1.5">
+      <ButtonGroup ariaLabel="跨期对照章节">
         {tabs.map((tab) => (
-          <button
+          <ButtonGroupItem
             key={tab.id}
-            type="button"
+            size="sm"
+            selected={p.section === tab.id}
             onClick={() => p.onSection(tab.id)}
-            className={cn(
-              "cursor-pointer rounded-pill border px-2.5 py-1 text-xs font-medium transition-colors",
-              p.section === tab.id
-                ? "border-strong bg-titanium text-ink-primary"
-                : "border-hairline bg-surface text-ink-secondary hover:text-ink-primary",
-            )}
           >
             {tab.label}
-          </button>
+          </ButtonGroupItem>
         ))}
-      </div>
+      </ButtonGroup>
       {p.numbersOnlyCount > 0 ? (
         <button
           type="button"
           onClick={p.onToggleNumbers}
-          className="cursor-pointer font-mono text-xs text-ink-muted hover:text-ink-primary"
+          className="cursor-pointer font-mono text-xs text-ink-muted tabular-nums transition-colors duration-150 ease-[var(--ease-kanon)] hover:text-ink-primary"
         >
           {p.showNumbersOnly ? "隐藏纯数字变动" : `含纯数字变动 (${p.numbersOnlyCount})`}
         </button>
@@ -123,7 +118,12 @@ function RedlineBody(p: {
   onClipSnippet?: (snippet: string) => void;
 }) {
   if (p.loading || p.data?.status === "pending") {
-    return <p className="text-xs text-ink-muted">正在生成跨期逐词对照…</p>;
+    return (
+      <div className="space-y-2 py-2">
+        <div className="kanon-shimmer h-12 rounded-control" />
+        <div className="kanon-shimmer h-12 rounded-control" />
+      </div>
+    );
   }
   if (p.data && p.data.status !== "ready") {
     return <p className="text-xs text-ink-muted">{EMPTY_STATUS_LABELS[p.data.status]}</p>;
@@ -132,7 +132,7 @@ function RedlineBody(p: {
     return <p className="text-xs text-ink-muted">两期正文未发现实质性措辞变动。</p>;
   }
   return (
-    <div className="max-h-72 overflow-y-auto pr-1">
+    <div className="kanon-scroll-thin max-h-72 overflow-y-auto pr-1">
       {p.changes.map((change) => (
         <FilingRedlineChangeRow key={change.id} change={change} onClip={p.onClipSnippet} />
       ))}

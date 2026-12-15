@@ -1,15 +1,15 @@
 "use client";
 
 import type { DisciplineEntry, EmotionState, TradeAction } from "@kanon/core";
-import { Card } from "@kanon/ui";
+import { Badge, Card } from "@kanon/ui";
 import { IconCheck } from "@tabler/icons-react";
 
-const ACTION_LABEL: Record<TradeAction, string> = {
-  buy: "首次建仓",
-  add: "分批加仓",
-  hold: "耐心持有",
-  trim: "纪律减仓",
-  pass: "放弃观望",
+const ACTION_META: Record<TradeAction, { label: string; variant: "pass" | "warn" | "titanium" }> = {
+  buy: { label: "首次建仓", variant: "pass" },
+  add: { label: "分批加仓", variant: "pass" },
+  hold: { label: "耐心持有", variant: "titanium" },
+  trim: { label: "纪律减仓", variant: "warn" },
+  pass: { label: "放弃观望", variant: "titanium" },
 };
 
 const EMOTION_LABEL: Record<EmotionState, string> = {
@@ -24,13 +24,14 @@ function TimelineRow({ entry, currentPrice }: { entry: DisciplineEntry; currentP
   const deltaPct =
     entry.priceAnchor > 0 ? ((currentPrice - entry.priceAnchor) / entry.priceAnchor) * 100 : null;
   const deltaSign = deltaPct !== null && deltaPct > 0 ? "+" : "";
+  const actionMeta = ACTION_META[entry.action];
 
   return (
-    <article className="py-5 first:pt-1 last:pb-1">
+    <article className="-mx-6 px-6 py-4 transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="font-semibold text-ink-primary">{ACTION_LABEL[entry.action]}</span>
-          <span className="font-mono text-ink-secondary tabular-nums">
+          <Badge variant={actionMeta.variant}>{actionMeta.label}</Badge>
+          <span className="font-mono font-medium text-ink-primary tabular-nums">
             ${entry.priceAnchor.toFixed(2)}
           </span>
           {deltaPct !== null && Math.abs(deltaPct) >= 0.1 ? (

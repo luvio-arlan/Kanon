@@ -1,3 +1,39 @@
+@layer base {
+  :root,
+  .light,
+  [data-theme="light"],
+  .dark,
+  [data-theme="dark"] {
+    --background: var(--bg-canvas);
+    --foreground: var(--ink-primary);
+    --surface: var(--bg-surface);
+    --surface-foreground: var(--ink-primary);
+    --surface-secondary: var(--bg-muted);
+    --surface-tertiary: var(--bg-titanium-subtle);
+    --overlay: var(--bg-surface-elevated);
+    --overlay-foreground: var(--ink-primary);
+    --muted: var(--ink-muted);
+    --default: var(--bg-titanium);
+    --default-foreground: var(--ink-primary);
+    --accent: var(--ink-primary);
+    --accent-foreground: var(--ink-inverse);
+    --success: var(--status-pass);
+    --warning: var(--status-warn);
+    --danger: var(--status-fail);
+    --border: var(--border-hairline);
+    --separator: var(--border-hairline);
+    --focus: var(--accent-coral);
+    --field-background: var(--bg-surface);
+    --field-foreground: var(--ink-primary);
+    --field-border: var(--border-hairline);
+    --field-border-width: 1px;
+    --segment: var(--bg-surface);
+    --segment-foreground: var(--ink-primary);
+    --radius: 0.625rem;
+    --backdrop: var(--backdrop-scrim);
+  }
+}
+
 @layer components {
   .slider {
     --accent: var(--accent-coral);
@@ -22,9 +58,19 @@
 
   .popover,
   .dropdown__popover {
-    border: 1px solid var(--border-strong);
-    background-color: var(--bg-surface-elevated);
-    box-shadow: var(--shadow-dropdown);
+    border: 1px solid color-mix(in oklab, var(--border-strong) 86%, var(--surface-specular));
+    background:
+      linear-gradient(
+        160deg,
+        color-mix(in oklab, var(--surface-specular) 32%, transparent) 0%,
+        transparent 56%
+      ),
+      color-mix(in oklab, var(--bg-surface-elevated) 92%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    box-shadow:
+      var(--shadow-dropdown),
+      inset 0 1px 0 var(--surface-specular);
     border-radius: var(--radius-panel);
   }
 
@@ -58,6 +104,8 @@
   --color-status-warn-soft: var(--status-warn-soft);
   --color-status-fail: var(--status-fail);
   --color-status-fail-soft: var(--status-fail-soft);
+  --color-qr-surface: var(--qr-surface);
+  --color-qr-ink: var(--qr-ink);
   --font-sans:
     var(--font-kanon-sans), "Geist", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
     -apple-system, sans-serif;
@@ -80,6 +128,7 @@
   --shadow-button-primary: var(--shadow-button-primary);
   --shadow-pill-active: var(--shadow-pill-active);
   --shadow-overlay: var(--shadow-overlay);
+  --shadow-kbd: var(--shadow-kbd);
 }
 
 html,
@@ -169,60 +218,4 @@ a:focus:not(:focus-visible),
 .kanon-dialog-panel {
   background-color: var(--bg-surface-elevated);
   opacity: 1;
-}
-
-.kanon-scroll-thin {
-  overscroll-behavior: contain;
-}
-
-@supports not selector(::-webkit-scrollbar) {
-  .kanon-scroll-thin {
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in oklab, var(--ink-muted) 28%, transparent) transparent;
-  }
-}
-
-.kanon-scroll-thin::-webkit-scrollbar {
-  width: 9px;
-  height: 9px;
-}
-
-.kanon-scroll-thin::-webkit-scrollbar-button {
-  display: none;
-  width: 0;
-  height: 0;
-}
-
-.kanon-scroll-thin::-webkit-scrollbar-corner {
-  background: transparent;
-}
-
-.kanon-scroll-thin::-webkit-scrollbar-track {
-  background: transparent;
-  margin-block: 10px;
-  margin-inline: 6px;
-}
-
-.kanon-scroll-thin::-webkit-scrollbar-thumb {
-  border-radius: 9999px;
-  border: 2.5px solid transparent;
-  background-clip: padding-box;
-  background-color: color-mix(in oklab, var(--ink-muted) 15%, transparent);
-  transition:
-    background-color 180ms var(--ease-kanon),
-    border-width 180ms var(--ease-kanon);
-}
-
-.kanon-scroll-thin:hover::-webkit-scrollbar-thumb {
-  background-color: color-mix(in oklab, var(--ink-secondary) 30%, transparent);
-}
-
-.kanon-scroll-thin::-webkit-scrollbar-thumb:hover {
-  border-width: 2px;
-  background-color: color-mix(in oklab, var(--ink-secondary) 52%, transparent);
-}
-
-.kanon-scroll-thin::-webkit-scrollbar-thumb:active {
-  border-width: 1.5px;
-  background-color: color-mix(in oklab, var(--accent-coral) 62%, var(--ink-primary));
 }

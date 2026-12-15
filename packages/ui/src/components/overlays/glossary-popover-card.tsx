@@ -32,20 +32,24 @@ export function GlossaryPopoverCard({
       >
         {triggerText}
       </Popover.Trigger>
-      <Popover.Content placement="top" offset={8} className="z-50 max-w-sm">
+      <Popover.Content
+        placement="top"
+        offset={8}
+        className="kanon-glass-card z-50 max-w-sm rounded-panel"
+      >
         <Popover.Dialog className="p-4 focus:outline-none">
           <Popover.Arrow />
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 border-b border-hairline pb-2">
             <Popover.Heading className="text-sm font-semibold text-ink-primary">
               {heading}
             </Popover.Heading>
             {category ? (
-              <span className="shrink-0 whitespace-nowrap rounded-pill bg-titanium-subtle px-2 py-0.5 text-xs text-ink-secondary">
+              <span className="shrink-0 whitespace-nowrap rounded-pill border border-hairline bg-canvas/70 px-2 py-0.5 text-xs text-ink-secondary">
                 {category}
               </span>
             ) : null}
           </div>
-          <div className="mt-2 space-y-2 text-xs leading-relaxed text-ink-secondary">
+          <div className="mt-2.5 space-y-2 text-xs leading-relaxed text-ink-secondary">
             {children}
           </div>
         </Popover.Dialog>

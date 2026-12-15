@@ -53,7 +53,7 @@ export function MarketSessionBadge({
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-badge border px-2 py-0.5 font-mono text-xs font-medium leading-none tabular-nums",
+        "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-badge border px-2 py-1 font-mono text-xs font-medium leading-[1.15] tabular-nums",
         meta.badgeClass,
         className,
       )}

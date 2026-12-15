@@ -1,7 +1,7 @@
 "use client";
 
 import type { ResearchNote } from "@kanon/core";
-import { AgentThinking, Button, Card, cn, Textarea } from "@kanon/ui";
+import { AgentThinking, Button, ButtonGroup, ButtonGroupItem, Card, Textarea } from "@kanon/ui";
 import { IconPlus, IconScissors, IconSparkles } from "@tabler/icons-react";
 import { useRef, useState } from "react";
 import { apiCreateResearchNote, apiDeleteResearchNote } from "../../lib/notes-api";
@@ -13,21 +13,18 @@ function LibraryTabSwitch(p: {
   onTab: (t: "notes" | "guidance") => void;
 }) {
   return (
-    <div className="inline-flex rounded-pill border border-hairline bg-surface p-0.5 text-xs">
-      {(["notes", "guidance"] as const).map((t) => (
-        <button
-          key={t}
-          type="button"
-          onClick={() => p.onTab(t)}
-          className={cn(
-            "cursor-pointer rounded-pill px-2.5 py-0.5 transition-colors",
-            p.tab === t ? "bg-titanium font-medium text-ink-primary" : "text-ink-muted",
-          )}
-        >
-          {t === "notes" ? "纪要" : "指引"}
-        </button>
-      ))}
-    </div>
+    <ButtonGroup ariaLabel="资料库视图">
+      <ButtonGroupItem size="sm" selected={p.tab === "notes"} onClick={() => p.onTab("notes")}>
+        纪要
+      </ButtonGroupItem>
+      <ButtonGroupItem
+        size="sm"
+        selected={p.tab === "guidance"}
+        onClick={() => p.onTab("guidance")}
+      >
+        指引
+      </ButtonGroupItem>
+    </ButtonGroup>
   );
 }
 

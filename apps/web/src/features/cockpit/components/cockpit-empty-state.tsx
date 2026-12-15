@@ -1,7 +1,7 @@
 "use client";
 
 import type { ThesisDetail } from "@kanon/core";
-import { Button, Spinner } from "@kanon/ui";
+import { Button, Card, Spinner } from "@kanon/ui";
 import { IconArrowUpRight, IconPlus, IconRotate2 } from "@tabler/icons-react";
 import { useState } from "react";
 import {
@@ -51,20 +51,28 @@ function BenchmarkPresetCard({
       type="button"
       disabled={disabled}
       onClick={onSelect}
-      className="group flex cursor-pointer flex-col justify-between rounded-panel border border-hairline bg-canvas/70 p-4 text-left transition-[border-color,background-color,box-shadow] duration-150 ease-[var(--ease-kanon)] hover:border-strong hover:bg-surface hover:shadow-card disabled:cursor-not-allowed disabled:opacity-55"
+      className="kanon-surface-specular group flex cursor-pointer flex-col justify-between rounded-panel border border-hairline bg-canvas/70 p-4 text-left transition-[border-color,background-color,box-shadow] duration-150 ease-[var(--ease-kanon)] hover:border-strong hover:bg-surface hover:shadow-card disabled:cursor-not-allowed disabled:opacity-55"
     >
       <div>
         <span className="inline-flex rounded-badge border border-hairline bg-titanium px-2 py-0.5 font-mono text-xs font-semibold text-ink-primary tabular-nums">
           {preset.ticker}
         </span>
-        <div className="mt-3 text-base font-semibold text-ink-primary transition-colors group-hover:text-accent-coral">
+        <div className="mt-3 text-base font-semibold text-ink-primary transition-colors duration-150 ease-[var(--ease-kanon)] group-hover:text-accent-coral">
           {preset.companyName}
         </div>
         <div className="mt-0.5 text-xs text-ink-muted">{preset.sectorTag}</div>
       </div>
-      <div className="mt-4 flex items-center justify-between border-t border-hairline pt-3 text-xs font-medium text-ink-secondary group-hover:text-ink-primary">
+      <div className="mt-4 flex items-center justify-between border-t border-hairline pt-3 text-xs font-medium text-ink-secondary transition-colors duration-150 ease-[var(--ease-kanon)] group-hover:text-ink-primary">
         <span>{busy ? "获取报价并建档…" : "一键建立五步档案"}</span>
-        {busy ? <Spinner size="xs" decorative /> : <IconArrowUpRight size={14} stroke={1.5} />}
+        {busy ? (
+          <Spinner size="xs" decorative />
+        ) : (
+          <IconArrowUpRight
+            size={14}
+            stroke={1.5}
+            className="transition-transform duration-150 ease-[var(--ease-kanon)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+          />
+        )}
       </div>
     </button>
   );
@@ -74,12 +82,17 @@ function KickstartActions({ onNewThesis }: Pick<CockpitEmptyStateProps, "onNewTh
   return (
     <div className="flex flex-wrap items-center gap-4">
       <a
-        className="text-sm text-ink-secondary hover:text-ink-primary"
+        className="group inline-flex items-center gap-1 text-sm text-ink-secondary transition-colors duration-150 ease-[var(--ease-kanon)] hover:text-ink-primary"
         href="/sample/nvda"
         target="_blank"
         rel="noopener noreferrer"
       >
-        先看英伟达示例 ↗
+        <span>先看英伟达示例</span>
+        <IconArrowUpRight
+          size={14}
+          stroke={1.5}
+          className="transition-transform duration-150 ease-[var(--ease-kanon)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+        />
       </a>
       <Button variant="primary" size="md" onClick={onNewThesis}>
         <IconPlus size={16} stroke={1.5} />
@@ -109,7 +122,7 @@ function ResearchKickstartDesk({
   }
 
   return (
-    <section className="rounded-card border border-hairline bg-surface p-6 shadow-card sm:p-8">
+    <Card className="p-6 sm:p-8">
       <div className="flex flex-col justify-between gap-4 border-b border-hairline pb-5 sm:flex-row sm:items-center">
         <h2 className="text-xl font-semibold tracking-[-0.02em] text-ink-primary">
           开启第一份研究档案
@@ -127,7 +140,7 @@ function ResearchKickstartDesk({
           />
         ))}
       </div>
-    </section>
+    </Card>
   );
 }
 
@@ -137,7 +150,7 @@ export function CockpitEmptyState(props: CockpitEmptyStateProps) {
   }
   const copy = resolveEmptyCopy(props.filter, props.query);
   return (
-    <div className="flex min-h-[300px] flex-col items-center justify-center rounded-card border border-hairline bg-surface px-6 py-12 text-center shadow-card">
+    <Card className="flex min-h-[300px] flex-col items-center justify-center px-6 py-12 text-center">
       <h2 className="text-lg font-semibold text-ink-primary">{copy.title}</h2>
       <p className="mt-2 max-w-md text-sm leading-relaxed text-ink-secondary">{copy.hint}</p>
       <div className="mt-6 flex items-center gap-2.5">
@@ -150,6 +163,6 @@ export function CockpitEmptyState(props: CockpitEmptyStateProps) {
           <span>新建标的</span>
         </Button>
       </div>
-    </div>
+    </Card>
   );
 }

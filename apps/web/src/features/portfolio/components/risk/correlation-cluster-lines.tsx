@@ -14,14 +14,14 @@ export function CorrelationClusterLines({
   if (multi.length === 0) return null;
   return (
     <div className="space-y-1.5">
-      <div className="text-xs font-medium text-ink-muted">
+      <div className="text-xs font-medium text-ink-muted tabular-nums">
         相关性共振聚类（阈值 ρ ≥ 0.65，上限 {capPct}%）
       </div>
-      <div className="divide-y divide-hairline rounded-card border border-hairline bg-surface px-4">
+      <div className="kanon-surface-specular divide-y divide-hairline overflow-hidden rounded-panel border border-hairline bg-surface">
         {multi.map((c) => (
           <div
             key={c.id}
-            className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs"
+            className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45"
           >
             <span className="font-mono font-medium text-ink-primary">{c.tickers.join(" · ")}</span>
             <div className="flex items-center gap-2 font-mono tabular-nums">

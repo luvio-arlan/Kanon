@@ -38,6 +38,7 @@ export function buildMobileChrome(thesis: ThesisDetail, onOpenAgent: () => void)
 
 export interface ResearchSidebarProps {
   thesis: ThesisDetail;
+  livePrice?: number;
   allTheses: readonly ThesisSummary[];
   activeStep: StepId;
   collapsed: boolean;
@@ -54,6 +55,23 @@ export interface ResearchSidebarProps {
 
 function isModifiedClick(event: MouseEvent<HTMLAnchorElement>): boolean {
   return event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0;
+}
+
+function SidebarCollapseButton(p: { collapsed: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={p.onToggle}
+      aria-label={p.collapsed ? "展开侧栏" : "收起侧栏"}
+      className="hidden h-8 w-8 cursor-pointer items-center justify-center rounded-control text-ink-muted transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-muted hover:text-ink-primary lg:flex"
+    >
+      {p.collapsed ? (
+        <IconLayoutSidebarLeftExpand size={17} stroke={1.5} />
+      ) : (
+        <IconLayoutSidebarLeftCollapse size={17} stroke={1.5} />
+      )}
+    </button>
+  );
 }
 
 function SidebarTopHeader(p: {
@@ -81,9 +99,13 @@ function SidebarTopHeader(p: {
         onClick={handleHomeClick}
         title="返回研究工作台"
         aria-label="返回研究工作台"
-        className="inline-flex items-center gap-2 text-sm font-medium text-ink-secondary transition-colors hover:text-ink-primary"
+        className="group inline-flex items-center gap-2 text-sm font-medium text-ink-secondary transition-colors duration-150 ease-[var(--ease-kanon)] hover:text-ink-primary"
       >
-        <IconArrowLeft size={16} stroke={1.5} />
+        <IconArrowLeft
+          size={16}
+          stroke={1.5}
+          className="transition-transform duration-150 ease-[var(--ease-kanon)] group-hover:-translate-x-0.5"
+        />
         {!p.collapsed ? (
           <>
             <KanonMark size={16} accent />
@@ -91,18 +113,7 @@ function SidebarTopHeader(p: {
           </>
         ) : null}
       </Link>
-      <button
-        type="button"
-        onClick={p.onToggleCollapse}
-        aria-label={p.collapsed ? "展开侧栏" : "收起侧栏"}
-        className="hidden h-8 w-8 cursor-pointer items-center justify-center rounded-control text-ink-muted transition-colors hover:bg-muted hover:text-ink-primary lg:flex"
-      >
-        {p.collapsed ? (
-          <IconLayoutSidebarLeftExpand size={17} stroke={1.5} />
-        ) : (
-          <IconLayoutSidebarLeftCollapse size={17} stroke={1.5} />
-        )}
-      </button>
+      <SidebarCollapseButton collapsed={p.collapsed} onToggle={p.onToggleCollapse} />
     </div>
   );
 }
@@ -156,6 +167,7 @@ export function ResearchSidebar(props: ResearchSidebarProps) {
         />
         <CompanySwitcherTile
           thesis={props.thesis}
+          livePrice={props.livePrice}
           allTheses={props.allTheses}
           collapsed={props.collapsed}
           onBeforeSwitch={props.onBeforeSwitch}
@@ -164,6 +176,7 @@ export function ResearchSidebar(props: ResearchSidebarProps) {
           <StepRail
             activeStep={props.activeStep}
             thesis={props.thesis}
+            livePrice={props.livePrice}
             collapsed={props.collapsed}
             layoutId={props.isMobile ? "research-step-tab-mobile" : "research-step-tab"}
             onSelect={(step) => {

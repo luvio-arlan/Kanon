@@ -41,7 +41,7 @@ function DialogHeaderBar(p: {
         type="button"
         aria-label="关闭弹窗"
         onClick={p.onClose}
-        className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-pill border border-hairline bg-surface text-ink-secondary transition-colors duration-150 ease-[var(--ease-kanon)] hover:border-strong hover:bg-muted/60 hover:text-ink-primary"
+        className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-pill border border-hairline bg-surface text-ink-secondary shadow-button transition-[background-color,border-color,color,box-shadow] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none hover:border-strong hover:bg-muted/60 hover:text-ink-primary focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70"
       >
         <IconX size={15} stroke={1.5} />
       </button>

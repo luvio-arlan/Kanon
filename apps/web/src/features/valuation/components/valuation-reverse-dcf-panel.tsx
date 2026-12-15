@@ -9,7 +9,7 @@ import {
   type SecAnnualFinancial,
   type ValuationScenarioSummary,
 } from "@kanon/core";
-import { Badge, Card, cn, RollingNumber } from "@kanon/ui";
+import { Badge, ButtonGroup, ButtonGroupItem, Card, RollingNumber } from "@kanon/ui";
 import { useState } from "react";
 import { ExpectationsContrastCard } from "./drivers/expectations-contrast-card";
 import { TsrDecompositionCard } from "./drivers/tsr-decomposition-card";
@@ -34,24 +34,20 @@ function PillGroup(props: {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
       <span className="text-ink-muted">{props.label}</span>
-      <div className="flex flex-wrap items-center gap-1">
+      <ButtonGroup ariaLabel={props.label}>
         {props.options.map((opt) => (
-          <button
+          <ButtonGroupItem
             key={opt}
-            type="button"
+            size="sm"
+            selected={props.value === opt}
             onClick={() => props.onSelect(opt)}
-            className={cn(
-              "cursor-pointer rounded-pill border px-2.5 py-0.5 font-mono text-xs tabular-nums transition-colors",
-              props.value === opt
-                ? "border-strong bg-titanium font-semibold text-ink-primary"
-                : "border-hairline bg-surface text-ink-secondary hover:border-strong",
-            )}
+            className="font-mono tabular-nums"
           >
             {opt}
             {props.suffix}
-          </button>
+          </ButtonGroupItem>
         ))}
-      </div>
+      </ButtonGroup>
     </div>
   );
 }
@@ -60,20 +56,20 @@ function ReverseDcfMetrics({ r }: { r: ReverseDcfResult }) {
   const gapTone = (r.expectationsGapPct ?? 0) >= 0 ? "text-status-pass" : "text-status-warn";
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-3 gap-3 border-t border-hairline pt-3.5 font-mono text-xs tabular-nums">
-        <div>
+      <div className="grid grid-cols-3 divide-x divide-hairline overflow-hidden rounded-panel border border-hairline bg-canvas/45 py-3 font-mono text-xs tabular-nums">
+        <div className="px-3">
           <div className="font-sans text-ink-muted">隐含 EPS 年化</div>
           <div className="mt-1 text-lg font-semibold text-accent-coral">
             <RollingNumber value={r.requiredCagrPct} suffix="%" decimals={1} />
           </div>
         </div>
-        <div>
+        <div className="px-3">
           <div className="font-sans text-ink-muted">历史 EPS 年化</div>
           <div className="mt-1 text-lg font-semibold text-ink-primary">
             {r.historicalCagrPct !== null ? `${r.historicalCagrPct.toFixed(1)}%` : "—"}
           </div>
         </div>
-        <div>
+        <div className="px-3">
           <div className="whitespace-nowrap font-sans text-ink-muted">历史 − 隐含</div>
           <div className={`mt-1 text-lg font-semibold ${gapTone}`}>
             {r.expectationsGapPct !== null

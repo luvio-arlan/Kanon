@@ -34,7 +34,7 @@ function CollapsedThemeButton({
       aria-label={label}
       title={label}
       className={cn(
-        "flex h-10 w-10 cursor-pointer items-center justify-center rounded-control border border-hairline bg-surface text-ink-secondary shadow-button transition-colors hover:border-strong hover:text-ink-primary",
+        "flex h-10 w-10 cursor-pointer items-center justify-center rounded-control border border-hairline bg-surface text-ink-secondary shadow-button transition-[background-color,border-color,color,box-shadow] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none hover:border-strong hover:bg-muted/45 hover:text-ink-primary focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70",
         className,
       )}
     >
@@ -60,7 +60,7 @@ function ThemeModeOption({
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "relative flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-badge text-xs font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent-coral",
+        "relative flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-badge text-xs font-medium transition-colors duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none focus:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70",
         selected ? "text-ink-primary" : "text-ink-muted hover:text-ink-primary",
       )}
     >
@@ -102,7 +102,7 @@ export function SidebarThemeSwitch({ collapsed = false, className }: SidebarThem
     <fieldset
       aria-label="外观主题"
       className={cn(
-        "m-0 grid grid-cols-2 gap-1 rounded-control border border-hairline bg-canvas p-1",
+        "m-0 grid grid-cols-2 gap-1 rounded-control border border-hairline bg-canvas p-1 shadow-input",
         className,
       )}
     >

@@ -1,8 +1,10 @@
 "use client";
 
 import { AlertRuleUpsertResponseSchema } from "@kanon/core";
+import { Spinner } from "@kanon/ui";
 import { IconBell, IconBellFilled } from "@tabler/icons-react";
 import { useState } from "react";
+import { toast } from "sonner";
 import { kanonFetch } from "../lib/kanon-fetch";
 
 export type AlertToggleConfig =
@@ -20,6 +22,15 @@ async function persistAlertRuleToggle(rule: AlertToggleConfig, enabled: boolean)
     body: { op: "upsert_rule", thesisId: rule.thesisId, kind: rule.kind, configJson, enabled },
   });
   return res.ok;
+}
+
+function resolveBellClass(disabled: boolean, enabled: boolean): string {
+  const base =
+    "inline-flex h-7 w-7 items-center justify-center rounded-badge transition-[background-color,color] duration-150 ease-[var(--ease-kanon)] focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70";
+  if (disabled) return `${base} cursor-not-allowed text-ink-muted/35`;
+  if (enabled)
+    return `${base} cursor-pointer text-accent-coral hover:bg-accent-coral-soft active:bg-accent-coral-soft/80`;
+  return `${base} cursor-pointer text-ink-muted hover:bg-muted hover:text-ink-primary active:bg-titanium`;
 }
 
 export function AlertBellToggle({
@@ -43,6 +54,7 @@ export function AlertBellToggle({
     const ok = await persistAlertRuleToggle(rule, next);
     setBusy(false);
     if (ok) setEnabled(next);
+    else toast.error("提醒设置未保存，请重试");
   }
 
   return (
@@ -53,15 +65,15 @@ export function AlertBellToggle({
       title={title}
       aria-label={title ?? "切换自动提醒"}
       aria-pressed={enabled}
-      className={
-        disabled
-          ? "inline-flex h-5 w-5 cursor-not-allowed items-center justify-center rounded-badge text-ink-muted/35"
-          : enabled
-            ? "inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-badge text-accent-coral transition-colors hover:bg-accent-coral-soft"
-            : "inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-badge text-ink-muted transition-colors hover:bg-muted hover:text-ink-primary"
-      }
+      className={resolveBellClass(disabled, enabled)}
     >
-      {enabled ? <IconBellFilled size={14} stroke={1.5} /> : <IconBell size={14} stroke={1.5} />}
+      {busy ? (
+        <Spinner size="xs" decorative />
+      ) : enabled ? (
+        <IconBellFilled size={14} stroke={1.5} />
+      ) : (
+        <IconBell size={14} stroke={1.5} />
+      )}
     </button>
   );
 }

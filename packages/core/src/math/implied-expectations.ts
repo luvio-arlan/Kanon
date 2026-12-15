@@ -91,3 +91,18 @@ export function calculateImpliedExpectations(params: {
     expectationsGapPct,
   };
 }
+
+export type ValuationGapKind = "margin" | "premium";
+
+export interface ValuationGap {
+  kind: ValuationGapKind;
+  label: "安全边际" | "溢价";
+  magnitudePct: number;
+}
+
+export function describeValuationGap(marginOfSafetyPct: number): ValuationGap {
+  if (marginOfSafetyPct >= 0) {
+    return { kind: "margin", label: "安全边际", magnitudePct: marginOfSafetyPct };
+  }
+  return { kind: "premium", label: "溢价", magnitudePct: -marginOfSafetyPct };
+}

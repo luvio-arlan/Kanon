@@ -27,11 +27,12 @@ function PresetQuickPickRow({
           <button
             key={preset.ticker}
             type="button"
+            aria-pressed={activeTicker === preset.ticker}
             onClick={() => onPick(preset)}
-            className={`cursor-pointer rounded-control border px-3 py-1.5 font-mono text-xs transition-colors ${
+            className={`cursor-pointer rounded-control border px-3 py-1.5 font-mono text-xs transition-[background-color,border-color,color,box-shadow] duration-150 ease-[var(--ease-kanon)] focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70 active:bg-muted ${
               activeTicker === preset.ticker
-                ? "border-strong bg-titanium font-semibold text-ink-primary shadow-button"
-                : "border-hairline bg-surface text-ink-secondary hover:border-strong hover:text-ink-primary"
+                ? "border-strong bg-titanium font-semibold text-ink-primary shadow-pill-active"
+                : "border-hairline bg-surface text-ink-secondary hover:border-strong hover:text-ink-primary hover:shadow-button"
             }`}
           >
             {preset.ticker} · {preset.companyName}
@@ -74,7 +75,7 @@ function TickerInputControl(props: {
         />
         <Button
           variant="titanium"
-          size="sm"
+          size="md"
           disabled={props.bootstrapping || !props.ticker.trim()}
           onClick={props.onBootstrap}
           title="自动匹配 SEC CIK、近 5 年 XBRL 与收盘价"
@@ -170,9 +171,32 @@ function PriceField({
   );
 }
 
+function NewThesisFooter(p: {
+  submitting: boolean;
+  canSubmit: boolean;
+  onCancel: () => void;
+  onCreate: () => void;
+}) {
+  return (
+    <>
+      <Button variant="outline" size="md" onClick={p.onCancel}>
+        取消
+      </Button>
+      <Button
+        variant="primary"
+        size="md"
+        loading={p.submitting}
+        disabled={!p.canSubmit}
+        onClick={p.onCreate}
+      >
+        创建并开始研究
+      </Button>
+    </>
+  );
+}
+
 export function NewThesisModal({ open, onOpenChange, onCreated }: NewThesisModalProps) {
   const s = useNewThesisDraft(onOpenChange, onCreated);
-
   return (
     <DialogModal
       open={open}
@@ -180,14 +204,12 @@ export function NewThesisModal({ open, onOpenChange, onCreated }: NewThesisModal
       title="新建研究标的"
       icon={<IconSparkles size={18} stroke={1.5} />}
       footer={
-        <>
-          <Button variant="outline" size="md" onClick={() => onOpenChange(false)}>
-            取消
-          </Button>
-          <Button variant="primary" size="md" disabled={!s.canSubmit} onClick={s.handleCreate}>
-            {s.submitting ? "创建中..." : "创建并开始研究"}
-          </Button>
-        </>
+        <NewThesisFooter
+          submitting={s.submitting}
+          canSubmit={s.canSubmit}
+          onCancel={() => onOpenChange(false)}
+          onCreate={s.handleCreate}
+        />
       }
     >
       <PresetQuickPickRow activeTicker={s.draft.ticker} onPick={s.pickPreset} />

@@ -89,17 +89,25 @@ export function EmotionAndPriceRow(props: {
         <EmotionButtons emotion={props.emotion} onEmotion={props.onEmotion} />
         <div className="w-36">
           <label htmlFor="disc-price" className="mb-1.5 block text-xs text-ink-muted">
-            锚定参考价 ($)
+            锚定参考价
           </label>
-          <Input
-            id="disc-price"
-            type="number"
-            min={0.5}
-            step={0.5}
-            value={props.priceAnchor}
-            onChange={(e) => props.onPrice(Number(e.target.value) || 0)}
-            className="h-8 font-mono tabular-nums"
-          />
+          <div className="relative flex items-center">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 font-mono text-xs text-ink-muted"
+            >
+              $
+            </span>
+            <Input
+              id="disc-price"
+              type="number"
+              min={0.5}
+              step={0.5}
+              value={props.priceAnchor}
+              onChange={(e) => props.onPrice(Number(e.target.value) || 0)}
+              className="h-9 pl-6.5 font-mono tabular-nums"
+            />
+          </div>
         </div>
       </div>
       {highEmotion ? (
@@ -125,8 +133,14 @@ function SignatureButtons(props: {
           收起
         </Button>
       ) : null}
-      <Button variant="primary" size="sm" disabled={props.disabled} onClick={props.onSave}>
-        <span>{props.submitting ? "保存中..." : "签字入账"}</span>
+      <Button
+        variant="primary"
+        size="sm"
+        loading={props.submitting}
+        disabled={props.disabled}
+        onClick={props.onSave}
+      >
+        <span>签字入账</span>
       </Button>
     </div>
   );

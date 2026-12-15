@@ -39,7 +39,7 @@ function PhoneTrailingAction(props: {
           tabIndex={-1}
           onClick={props.onClear}
           aria-label="清空手机号"
-          className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-pill text-ink-muted transition-colors hover:text-ink-primary"
+          className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-pill text-ink-muted transition-[background-color,color] duration-150 ease-[var(--ease-kanon)] hover:bg-muted/80 hover:text-ink-primary"
         >
           <IconX size={14} stroke={1.5} />
         </button>
@@ -48,6 +48,17 @@ function PhoneTrailingAction(props: {
         <IconCheck size={15} stroke={1.5} aria-hidden="true" className="text-status-pass" />
       ) : null}
     </div>
+  );
+}
+
+function PhoneFocusLine({ hasError }: { hasError: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`pointer-events-none absolute inset-x-0 -bottom-px h-[1.5px] origin-left scale-x-0 transition-transform duration-300 ease-[var(--ease-kanon)] motion-reduce:transition-none group-focus-within:scale-x-100 ${
+        hasError ? "bg-status-fail" : "bg-accent-coral"
+      }`}
+    />
   );
 }
 
@@ -68,7 +79,9 @@ export function PhoneField({ value, onChange, disabled = false, externalError }:
           errorMsg ? "border-status-fail/70" : "border-strong hover:border-ink-primary/40"
         }`}
       >
-        <span className="shrink-0 font-mono text-sm text-ink-secondary select-none">+86</span>
+        <span className="shrink-0 font-mono text-sm text-ink-secondary tabular-nums select-none">
+          +86
+        </span>
         <span aria-hidden="true" className="mx-3 h-4 w-px shrink-0 bg-hairline" />
         <input
           id={inputId}
@@ -89,12 +102,7 @@ export function PhoneField({ value, onChange, disabled = false, externalError }:
           disabled={disabled}
           onClear={() => onChange("")}
         />
-        <span
-          aria-hidden="true"
-          className={`pointer-events-none absolute inset-x-0 -bottom-px h-[1.5px] origin-left scale-x-0 transition-transform duration-300 group-focus-within:scale-x-100 ${
-            errorMsg ? "bg-status-fail" : "bg-accent-coral"
-          }`}
-        />
+        <PhoneFocusLine hasError={Boolean(errorMsg)} />
       </div>
       {errorMsg ? <p className="text-xs text-status-fail">{errorMsg}</p> : null}
     </div>

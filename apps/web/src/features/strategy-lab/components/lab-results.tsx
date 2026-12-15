@@ -31,12 +31,13 @@ function MetricsStrip({ metrics, benchmark }: { metrics: Metrics; benchmark: Met
     { label: "年换手", value: pct(metrics.turnoverPct), caption: `${metrics.years.toFixed(1)} 年` },
   ];
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
       {items.map((m) => (
         <StatCard
           key={m.label}
+          size="compact"
           label={m.label}
-          value={<span className="font-mono tabular-nums">{m.value}</span>}
+          value={m.value}
           caption={m.caption}
         />
       ))}
@@ -66,7 +67,7 @@ function CostBreakdown({ run }: { run: BacktestRun }) {
         <CostRow label="成交笔数" value={String(t.trades)} />
         <CostRow label="期末净值" value={usd(run.result.metrics.finalNav)} />
       </div>
-      <p className="pt-3 font-mono text-xs text-ink-muted">
+      <p className="pt-3 font-mono text-xs tabular-nums text-ink-muted">
         {run.result.coverage.firstDate} → {run.result.coverage.lastDate} ·{" "}
         {run.result.coverage.bars} 日 · {run.priceSource}
       </p>

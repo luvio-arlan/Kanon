@@ -1,7 +1,14 @@
 "use client";
 
 import type { CurrencyCode } from "@kanon/core";
-import { Button, formatMoney, Input } from "@kanon/ui";
+import {
+  Button,
+  ButtonGroup,
+  ButtonGroupItem,
+  DisciplineSwitch,
+  formatMoney,
+  Input,
+} from "@kanon/ui";
 import { IconPlus } from "@tabler/icons-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -16,9 +23,12 @@ export function LedgerPositionsList({
 }) {
   if (positions.length === 0) return null;
   return (
-    <div className="divide-y divide-hairline rounded-panel border border-hairline bg-surface text-xs">
+    <div className="kanon-surface-specular divide-y divide-hairline rounded-panel border border-hairline bg-surface text-xs">
       {positions.map((pos) => (
-        <div key={pos.ticker} className="flex items-center justify-between px-4 py-2.5">
+        <div
+          key={pos.ticker}
+          className="flex items-center justify-between px-4 py-2.5 transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45"
+        >
           <span className="font-mono font-semibold text-ink-primary">{pos.ticker}</span>
           <span className="font-mono text-ink-secondary tabular-nums">
             {pos.shares} 股 · 均价 {formatMoney(pos.avgCostBasis, currency)}
@@ -39,18 +49,13 @@ function CurrencyPicker({
   onChange: (c: CurrencyCode) => void;
 }) {
   return (
-    <div className="flex gap-1.5">
+    <ButtonGroup ariaLabel="账户币种">
       {ACCOUNT_CURRENCIES.map((c) => (
-        <Button
-          key={c}
-          variant={value === c ? "primary" : "outline"}
-          size="sm"
-          onClick={() => onChange(c)}
-        >
-          <span>{c}</span>
-        </Button>
+        <ButtonGroupItem key={c} size="sm" selected={value === c} onClick={() => onChange(c)}>
+          {c}
+        </ButtonGroupItem>
       ))}
-    </div>
+    </ButtonGroup>
   );
 }
 
@@ -66,26 +71,26 @@ export function EmptyLedgerState({
   const [baseCurrency, setBaseCurrency] = useState<CurrencyCode>("USD");
 
   return (
-    <div className="space-y-4 rounded-panel border border-hairline bg-surface p-5 text-xs">
-      <div className="space-y-1.5">
+    <div className="kanon-surface-specular space-y-4 rounded-panel border border-hairline bg-surface p-5 text-xs">
+      <div className="space-y-2">
         <div className="font-medium text-ink-primary">初始化账户</div>
         <CurrencyPicker value={baseCurrency} onChange={setBaseCurrency} />
         <Input
           type="number"
+          inputMode="decimal"
           min="0"
           value={cashText}
           onChange={(e) => setCashText(e.target.value)}
           placeholder={`初始现金 (${baseCurrency})`}
+          className="font-mono tabular-nums"
         />
       </div>
-      <label className="flex cursor-pointer items-center gap-2 text-ink-secondary">
-        <input
-          type="checkbox"
-          checked={confirmed}
-          onChange={(e) => setConfirmed(e.target.checked)}
-        />
-        <span>本账户不使用融资与做空</span>
-      </label>
+      <DisciplineSwitch
+        compact
+        label="本账户不使用融资与做空"
+        isSelected={confirmed}
+        onChange={setConfirmed}
+      />
       <Button
         variant="primary"
         size="sm"

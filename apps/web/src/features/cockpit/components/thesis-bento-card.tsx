@@ -17,9 +17,10 @@ import {
   cn,
   KANON_CARD_HOVER,
   ReadinessRing,
+  Tooltip,
 } from "@kanon/ui";
 import { IconArrowRight, IconArrowUpRight } from "@tabler/icons-react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { memo, useMemo } from "react";
 import { ValuationAnchorPanel } from "./valuation-anchor-panel";
@@ -82,7 +83,7 @@ function CardIdentityHeader({
           </span>
         ) : null}
         {thesis.catalysts.some((c) => c.status === "upcoming") ? (
-          <Badge variant="default" className="font-mono">
+          <Badge variant="mono">
             催化 {thesis.catalysts.filter((c) => c.status === "upcoming").length}
           </Badge>
         ) : null}
@@ -105,6 +106,24 @@ function ThesisInsightExcerpt({ thesis }: { thesis: ThesisDetail }) {
   );
 }
 
+function HypothesisTooltipBody({ hypotheses }: { hypotheses: readonly Hypothesis[] }) {
+  if (hypotheses.length === 0) {
+    return (
+      <span className="block px-3 py-2 text-xs text-ink-secondary">查看核心假设与速览校准</span>
+    );
+  }
+  return (
+    <div className="max-w-xs space-y-1.5 px-3 py-2.5">
+      {hypotheses.slice(0, 4).map((h) => (
+        <div key={h.id} className="flex items-start gap-2 text-xs">
+          <span className={cn("mt-1.5 h-1.5 w-1.5 shrink-0 rounded-pill", DOT_CLASS[h.status])} />
+          <span className="line-clamp-1 text-ink-primary">{h.title}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function HypothesisSignalButton({
   hypotheses,
   onClick,
@@ -122,28 +141,28 @@ function HypothesisSignalButton({
         : validated === hypotheses.length
           ? `${validated}/${hypotheses.length} 已验证`
           : `假设 ${validated}/${hypotheses.length}`;
-
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="inline-flex min-w-0 cursor-pointer items-center gap-2 rounded-control px-2 py-1.5 text-sm transition-colors hover:bg-muted/80"
-      title="查看全部核心假设与速览校准"
-    >
-      <span className="flex shrink-0 items-center gap-1" aria-hidden="true">
-        {hypotheses.map((h) => (
-          <span key={h.id} className={cn("h-2 w-2 rounded-pill", DOT_CLASS[h.status])} />
-        ))}
-      </span>
-      <span
-        className={cn(
-          "truncate font-medium",
-          warnings > 0 ? "text-status-fail" : "text-ink-secondary",
-        )}
+    <Tooltip variant="glass" content={<HypothesisTooltipBody hypotheses={hypotheses} />}>
+      <button
+        type="button"
+        onClick={onClick}
+        className="inline-flex min-w-0 cursor-pointer items-center gap-2 rounded-control px-2 py-1.5 text-sm transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-muted/80"
       >
-        {label}
-      </span>
-    </button>
+        <span className="flex shrink-0 items-center gap-1" aria-hidden="true">
+          {hypotheses.map((h) => (
+            <span key={h.id} className={cn("h-2 w-2 rounded-pill", DOT_CLASS[h.status])} />
+          ))}
+        </span>
+        <span
+          className={cn(
+            "truncate font-medium tabular-nums",
+            warnings > 0 ? "text-status-fail" : "text-ink-secondary",
+          )}
+        >
+          {label}
+        </span>
+      </button>
+    </Tooltip>
   );
 }
 
@@ -196,11 +215,15 @@ export const ThesisBentoCard = memo(function ThesisBentoCard({
   liveQuote,
   onQuickInspect,
 }: ThesisBentoCardProps) {
+  const reducedMotion = useReducedMotion();
   const readiness = useMemo(() => calculateResearchReadiness(thesis), [thesis]);
   const next = resolveNextStepHref(thesis.id, readiness);
 
   return (
-    <motion.article whileHover={KANON_CARD_HOVER} className="flex h-full">
+    <motion.article
+      whileHover={reducedMotion ? undefined : KANON_CARD_HOVER}
+      className="flex h-full"
+    >
       <Card interactive spotlight className="group relative flex w-full flex-col overflow-hidden">
         <CardIdentityHeader thesis={thesis} readiness={readiness} targetHref={next.href} />
         <ValuationAnchorPanel
@@ -208,6 +231,7 @@ export const ThesisBentoCard = memo(function ThesisBentoCard({
           priceHistory={thesis.priceHistory}
           liveQuote={liveQuote}
           modelMode={thesis.valuationModelMode}
+          reviewHref={`/thesis/${thesis.id}?step=4`}
         />
         <ThesisInsightExcerpt thesis={thesis} />
         <CardActionFooter thesis={thesis} readiness={readiness} onQuickInspect={onQuickInspect} />

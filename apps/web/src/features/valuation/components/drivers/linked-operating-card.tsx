@@ -8,7 +8,7 @@ import {
   type OperatingCaseDrivers,
   type SecAnnualFinancial,
 } from "@kanon/core";
-import { Badge, Button, Card, formatMoney } from "@kanon/ui";
+import { Badge, Button, Card, DisciplineSwitch, formatMoney } from "@kanon/ui";
 import { IconArrowDownRight, IconTableOptions } from "@tabler/icons-react";
 import { useState } from "react";
 import { DriverNumInput } from "../ev-owner-fcf-card";
@@ -82,8 +82,8 @@ function CaseDriverRow(p: {
   onPatch: (next: Partial<OperatingCaseDrivers>) => void;
 }) {
   return (
-    <div className="grid grid-cols-2 items-end gap-2.5 py-3 sm:grid-cols-7">
-      <div className="col-span-2 flex items-center justify-between sm:col-span-1 sm:block">
+    <div className="grid grid-cols-2 items-end gap-2.5 py-3 md:grid-cols-3 xl:grid-cols-7">
+      <div className="col-span-2 flex items-center justify-between md:col-span-3 xl:col-span-1 xl:block">
         <span className="text-xs font-semibold text-ink-primary">{p.label}</span>
         <div className="font-mono text-xs text-accent-coral tabular-nums">
           {formatMoney(p.targetPrice, "USD", { maximumFractionDigits: 1 })} · EPS{" "}
@@ -97,6 +97,7 @@ function CaseDriverRow(p: {
       {CORE_FIELDS.map((f) => (
         <DriverNumInput
           key={f.key}
+          compact
           label={f.label}
           value={f.read(p.val)}
           step={f.step}
@@ -145,13 +146,12 @@ function LinkedModelBody(p: {
             <strong className="text-ink-primary">{fmtUsdB(p.model.base.cumulativeFcfB)}</strong> ·
             年化 <strong className="text-accent-coral">{p.model.base.cagrPct}%</strong>
           </span>
-          <button
-            type="button"
-            onClick={p.onToggleSbc}
-            className="cursor-pointer rounded-pill border border-hairline px-2.5 py-0.5 font-sans text-xs text-ink-secondary transition-colors hover:border-strong hover:text-ink-primary"
-          >
-            {p.drivers.treatSbcAsCashCost ? "SBC 按现金成本再扣减：开" : "GAAP EBIT 已含 SBC：默认"}
-          </button>
+          <DisciplineSwitch
+            compact
+            label={p.drivers.treatSbcAsCashCost ? "SBC 再扣减" : "GAAP 已含 SBC"}
+            isSelected={Boolean(p.drivers.treatSbcAsCashCost)}
+            onChange={p.onToggleSbc}
+          />
         </div>
         <Button variant="primary" size="sm" onClick={p.onApply}>
           <IconArrowDownRight size={14} stroke={1.5} />

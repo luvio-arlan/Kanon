@@ -1,7 +1,7 @@
 "use client";
 
 import type { SecFilingItem, SecFilingReaderResponse } from "@kanon/core";
-import { Badge, Button, cn } from "@kanon/ui";
+import { Badge, Button, ButtonGroup, ButtonGroupItem, cn } from "@kanon/ui";
 import { IconCloudDownload, IconExternalLink, IconRefresh } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -182,21 +182,22 @@ function ViewModeToggle(p: {
   onChange: (m: "source" | "redline") => void;
 }) {
   return (
-    <div className="inline-flex rounded-pill border border-hairline bg-surface p-0.5 text-xs">
-      {(["source", "redline"] as const).map((mode) => (
-        <button
-          key={mode}
-          type="button"
-          onClick={() => p.onChange(mode)}
-          className={cn(
-            "cursor-pointer rounded-pill px-2.5 py-0.5 transition-colors",
-            p.mode === mode ? "bg-titanium font-medium text-ink-primary" : "text-ink-muted",
-          )}
-        >
-          {mode === "source" ? "原文" : "对照"}
-        </button>
-      ))}
-    </div>
+    <ButtonGroup ariaLabel="原文与对照切换">
+      <ButtonGroupItem
+        size="sm"
+        selected={p.mode === "source"}
+        onClick={() => p.onChange("source")}
+      >
+        原文
+      </ButtonGroupItem>
+      <ButtonGroupItem
+        size="sm"
+        selected={p.mode === "redline"}
+        onClick={() => p.onChange("redline")}
+      >
+        对照
+      </ButtonGroupItem>
+    </ButtonGroup>
   );
 }
 
@@ -215,7 +216,7 @@ export function FilingLivePanel({
   const loader = useFilingLoader(ticker, filings, onLoadedText);
   const picks = filings.filter((f) => f.form !== "4").slice(0, 4);
   return (
-    <div className="mb-4 space-y-3 rounded-card border border-hairline bg-titanium-subtle/60 p-3.5">
+    <div className="kanon-surface-specular mb-4 space-y-3 rounded-panel border border-hairline bg-titanium-subtle/60 p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <FilingPickRow
           picks={picks}

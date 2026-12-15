@@ -22,7 +22,7 @@ function buildPolylinePoints(
   return pts.join(" ");
 }
 
-function NavSvgSparkline({ series }: { series: readonly NavPoint[] }) {
+function computeSparklineLines(series: readonly NavPoint[]) {
   if (series.length < 2) return null;
   const twrVals = series.map((p) => p.twrCumPct);
   const spyVals = series.map((p) => p.spyTrCumPct);
@@ -31,12 +31,17 @@ function NavSvgSparkline({ series }: { series: readonly NavPoint[] }) {
   );
   if (allNums.length < 2) return null;
   const minY = Math.min(0, ...allNums);
-  const maxY = Math.max(0, ...allNums);
-  const spanY = Math.max(1, maxY - minY);
-  const twrLine = buildPolylinePoints(twrVals, minY, spanY);
-  const spyLine = buildPolylinePoints(spyVals, minY, spanY);
-  const zeroY = 84 - 6 - ((0 - minY) / spanY) * 72;
+  const spanY = Math.max(1, Math.max(0, ...allNums) - minY);
+  return {
+    twrLine: buildPolylinePoints(twrVals, minY, spanY),
+    spyLine: buildPolylinePoints(spyVals, minY, spanY),
+    zeroY: 84 - 6 - ((0 - minY) / spanY) * 72,
+  };
+}
 
+function NavSvgSparkline({ series }: { series: readonly NavPoint[] }) {
+  const geom = computeSparklineLines(series);
+  if (!geom) return null;
   return (
     <svg
       viewBox="0 0 320 84"
@@ -46,18 +51,33 @@ function NavSvgSparkline({ series }: { series: readonly NavPoint[] }) {
     >
       <line
         x1="0"
-        y1={zeroY}
+        y1={geom.zeroY}
         x2="320"
-        y2={zeroY}
+        y2={geom.zeroY}
         className="stroke-hairline"
         strokeWidth="1"
         strokeDasharray="2 3"
       />
-      {spyLine ? (
-        <polyline fill="none" className="stroke-ink-muted/60" strokeWidth="1.2" points={spyLine} />
+      {geom.spyLine ? (
+        <polyline
+          fill="none"
+          className="stroke-ink-muted/60"
+          strokeWidth="1.2"
+          strokeDasharray="3 2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          points={geom.spyLine}
+        />
       ) : null}
-      {twrLine ? (
-        <polyline fill="none" className="stroke-ink-primary" strokeWidth="1.75" points={twrLine} />
+      {geom.twrLine ? (
+        <polyline
+          fill="none"
+          className="stroke-ink-primary"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          points={geom.twrLine}
+        />
       ) : null}
     </svg>
   );
@@ -83,10 +103,10 @@ function UnrecordedDividendAlert({
   const first = items[0];
   if (!first) return null;
   return (
-    <p className="text-xs text-status-warn">
+    <div className="rounded-control border border-status-warn/25 bg-status-warn-soft/45 px-3 py-2 font-mono text-xs text-status-warn tabular-nums">
       发现 {items.length} 笔未入账除息分红（最近：{first.ticker} {first.exDate} 约{" "}
       {formatMoney(first.estimatedTotal, currency)}）。
-    </p>
+    </div>
   );
 }
 
@@ -112,7 +132,7 @@ export function LedgerPerformanceLine({
   const series = perf?.series ?? [];
   const basisLabel = perf?.basis ? (BASIS_BADGE_LABELS[perf.basis] ?? null) : null;
   return (
-    <div className="space-y-3 rounded-panel border border-hairline bg-canvas/50 p-4 text-xs">
+    <div className="kanon-surface-specular space-y-3 rounded-panel border border-hairline bg-canvas/55 p-4 text-xs">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="font-semibold text-ink-primary">{accountName}</span>

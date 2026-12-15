@@ -1,7 +1,15 @@
 "use client";
 
 import type { CreateQuarterlyReviewInput, HypothesisVerdictItem, ThesisDetail } from "@kanon/core";
-import { Button, Card, cn, DisciplineSwitch, Input, Textarea } from "@kanon/ui";
+import {
+  Button,
+  ButtonGroup,
+  ButtonGroupItem,
+  Card,
+  DisciplineSwitch,
+  Input,
+  Textarea,
+} from "@kanon/ui";
 import { IconCheck } from "@tabler/icons-react";
 import { useState } from "react";
 
@@ -9,23 +17,11 @@ type Verdict = HypothesisVerdictItem["verdict"];
 
 export const VERDICT_META: Record<
   Verdict,
-  { label: string; badge: "pass" | "default" | "warn"; activeClass: string }
+  { label: string; badge: "pass" | "default" | "warn"; tone: "pass" | "neutral" | "warn" }
 > = {
-  strengthened: {
-    label: "强化",
-    badge: "pass",
-    activeClass: "border-status-pass/40 bg-status-pass-soft text-status-pass font-medium",
-  },
-  unchanged: {
-    label: "持平",
-    badge: "default",
-    activeClass: "border-strong bg-titanium text-ink-primary font-medium",
-  },
-  weakened: {
-    label: "削弱",
-    badge: "warn",
-    activeClass: "border-status-warn/40 bg-status-warn-soft text-status-warn font-medium",
-  },
+  strengthened: { label: "强化", badge: "pass", tone: "pass" },
+  unchanged: { label: "持平", badge: "default", tone: "neutral" },
+  weakened: { label: "削弱", badge: "warn", tone: "warn" },
 };
 
 function defaultQuarterLabel(): string {
@@ -58,23 +54,19 @@ function VerdictRow({
           <span className="mr-1.5 font-mono text-ink-muted">0{index + 1}</span>
           {item.title}
         </span>
-        <div className="flex items-center gap-1.5">
+        <ButtonGroup ariaLabel={`复核假设 ${item.title}`}>
           {(["strengthened", "unchanged", "weakened"] as const).map((v) => (
-            <button
+            <ButtonGroupItem
               key={v}
-              type="button"
+              size="sm"
+              tone={VERDICT_META[v].tone}
+              selected={item.verdict === v}
               onClick={() => onChange({ ...item, verdict: v })}
-              className={cn(
-                "cursor-pointer rounded-pill border px-2.5 py-1 text-xs transition-colors",
-                item.verdict === v
-                  ? VERDICT_META[v].activeClass
-                  : "border-hairline bg-surface text-ink-secondary hover:border-strong",
-              )}
             >
               {VERDICT_META[v].label}
-            </button>
+            </ButtonGroupItem>
           ))}
-        </div>
+        </ButtonGroup>
       </div>
       <Input
         value={item.evidence}
@@ -178,9 +170,15 @@ function ComposerActionBar(p: {
           取消
         </Button>
       ) : null}
-      <Button variant="primary" size="md" disabled={!p.valid || p.submitting} onClick={p.onSubmit}>
+      <Button
+        variant="primary"
+        size="md"
+        loading={p.submitting}
+        disabled={!p.valid || p.submitting}
+        onClick={p.onSubmit}
+      >
         <IconCheck size={14} stroke={1.5} />
-        <span>{p.submitting ? "归档中..." : "归档本季复盘"}</span>
+        <span>归档本季复盘</span>
       </Button>
     </div>
   );

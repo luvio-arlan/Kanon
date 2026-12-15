@@ -2,7 +2,7 @@
 
 import type { CrossCheck, Hypothesis, ThesisSummary } from "@kanon/core";
 import { ActionMenu, cn } from "@kanon/ui";
-import { IconGitBranch, IconLink } from "@tabler/icons-react";
+import { IconChevronDown, IconGitBranch, IconLink } from "@tabler/icons-react";
 
 const ALIGN_DOT: Record<CrossCheck["alignment"], string> = {
   aligned: "bg-status-pass",
@@ -91,19 +91,29 @@ export function HypothesisLinkedEvidence({ checks }: { checks: readonly CrossChe
             title={`${cc.peerCompany} · ${cc.topic} · ${cc.sourceAnchor}`}
             className="inline-flex items-center gap-1.5 rounded-pill border border-hairline bg-surface px-2.5 py-0.5 text-xs text-ink-secondary"
           >
-            <span className={cn("h-1.5 w-1.5 rounded-full", ALIGN_DOT[cc.alignment])} />
+            <span className={cn("h-1.5 w-1.5 rounded-pill", ALIGN_DOT[cc.alignment])} />
             <span className="max-w-[160px] truncate">{cc.peerCompany}</span>
           </span>
         ))}
       {conflicts.map((c) => (
-        <details key={c.id} className="w-full text-xs leading-relaxed text-ink-secondary">
-          <summary className="cursor-pointer text-ink-primary">
-            分歧 · {c.peerCompany} · {c.topic}
+        <details
+          key={c.id}
+          className="group w-full rounded-control border border-status-fail/25 bg-status-fail-soft/20 px-3 py-2 text-xs leading-relaxed text-ink-secondary"
+        >
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-medium text-ink-primary [&::-webkit-details-marker]:hidden">
+            <span>
+              分歧 · {c.peerCompany} · {c.topic}
+            </span>
+            <IconChevronDown
+              size={13}
+              stroke={1.5}
+              className="shrink-0 text-ink-muted transition-transform duration-150 ease-[var(--ease-kanon)] group-open:rotate-180"
+            />
           </summary>
-          <p className="mt-1 break-words">
+          <p className="mt-1.5 break-words border-t border-hairline pt-1.5">
             {c.statement} · {c.sourceAnchor}
           </p>
-          <p className="break-words">解读：{c.takeaway}</p>
+          <p className="mt-0.5 break-words text-ink-primary">解读：{c.takeaway}</p>
         </details>
       ))}
     </div>

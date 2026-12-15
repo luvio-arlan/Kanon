@@ -46,8 +46,8 @@ function CommandRow({
       onSelect={() => onRun(item)}
       className={cn(
         "group flex h-10 cursor-pointer items-center justify-between gap-3 rounded-item px-2.5",
-        "text-sm text-ink-primary outline-none transition-colors duration-150 ease-[var(--ease-kanon)]",
-        "data-[selected=true]:bg-muted data-[selected=true]:text-ink-primary",
+        "text-sm text-ink-primary outline-none transition-[background-color,box-shadow,color] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none",
+        "data-[selected=true]:bg-muted/90 data-[selected=true]:text-ink-primary data-[selected=true]:shadow-[inset_2px_0_0_var(--accent-coral)]",
       )}
     >
       <span className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -90,7 +90,7 @@ function ScopeSwitcher({
     { id: "glossary", label: "术语" },
   ];
   return (
-    <div className="flex shrink-0 items-center gap-0.5 rounded-control border border-hairline bg-canvas p-0.5">
+    <div className="flex shrink-0 items-center gap-0.5 rounded-control border border-hairline bg-muted/75 p-0.5 shadow-input">
       {tabs.map((tab) => {
         const active = scope === tab.id;
         return (
@@ -99,7 +99,7 @@ function ScopeSwitcher({
             type="button"
             onClick={() => onScope(tab.id)}
             className={cn(
-              "relative h-7 cursor-pointer rounded-badge px-2.5 text-xs font-medium transition-colors",
+              "relative h-7 cursor-pointer rounded-badge px-2.5 text-xs font-medium transition-colors duration-150 ease-[var(--ease-kanon)]",
               active ? "text-ink-primary" : "text-ink-muted hover:text-ink-primary",
             )}
           >
@@ -107,7 +107,7 @@ function ScopeSwitcher({
               <motion.span
                 layoutId="command-scope-pill"
                 transition={KANON_TAB_TRANSITION}
-                className="pointer-events-none absolute inset-0 rounded-badge bg-muted shadow-pill-active"
+                className="pointer-events-none absolute inset-0 rounded-badge border border-hairline bg-surface shadow-pill-active"
               />
             ) : null}
             <span className="relative z-10">{tab.label}</span>
@@ -120,7 +120,7 @@ function ScopeSwitcher({
 
 function CommandFooterBar() {
   return (
-    <div className="flex h-10 items-center justify-between border-t border-hairline px-4 text-xs text-ink-muted">
+    <div className="flex h-10 items-center justify-between border-t border-hairline bg-canvas/45 px-4 text-xs text-ink-muted">
       <span className="inline-flex items-center gap-1.5">
         <Kbd>↑</Kbd>
         <Kbd>↓</Kbd>
@@ -177,7 +177,7 @@ function CommandPaletteBody({
   });
 
   return (
-    <Command label="快捷检索" className="flex w-full flex-col bg-surface">
+    <Command label="快捷检索" className="flex w-full flex-col bg-surface-elevated">
       <CommandSearchBar
         query={query}
         placeholder={placeholder}

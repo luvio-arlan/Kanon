@@ -12,12 +12,14 @@ import {
 } from "@kanon/core";
 import { Badge, MarketSessionBadge, RollingNumber, ValuationSparkline } from "@kanon/ui";
 import { useMemo } from "react";
+import { ScenarioBreachNotice, ValuationGapText } from "@/shared/components/valuation-signals";
 
 export interface ValuationAnchorPanelProps {
   valuation: ValuationScenarioSummary;
   priceHistory: readonly SparklinePoint[];
   liveQuote?: MarketQuoteSnapshot;
   modelMode?: ValuationModelMode;
+  reviewHref?: string;
 }
 
 const ZONE_STYLE: Record<
@@ -62,25 +64,25 @@ function ScenarioRangeRail({
 
   return (
     <div className="mt-5">
-      <div className="relative h-1.5 w-full rounded-pill bg-muted">
+      <div className="relative h-1.5 w-full rounded-pill bg-muted shadow-input">
         <div
-          className={`absolute inset-y-0 rounded-pill transition-[left,width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+          className={`absolute inset-y-0 rounded-pill transition-[left,width] duration-500 ease-[var(--ease-kanon)] motion-reduce:transition-none ${
             belowHurdle ? "bg-status-pass/35" : "bg-ink-primary/18"
           }`}
           style={{ left: `${Math.min(curPos, basePos)}%`, width: `${Math.abs(basePos - curPos)}%` }}
         />
         <div
-          className="absolute top-1/2 h-3 w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-pill bg-status-pass/75 transition-[left] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          className="absolute top-1/2 h-3 w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-pill bg-status-pass/75 transition-[left] duration-500 ease-[var(--ease-kanon)] motion-reduce:transition-none"
           style={{ left: `${pct(hurdle15)}%` }}
           title={`15% 安全买点 ${formatCompactPrice(hurdle15)}`}
         />
         <div
-          className="absolute top-1/2 h-3.5 w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-pill bg-ink-primary/45 transition-[left] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          className="absolute top-1/2 h-3.5 w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-pill bg-ink-primary/45 transition-[left] duration-500 ease-[var(--ease-kanon)] motion-reduce:transition-none"
           style={{ left: `${basePos}%` }}
           title={`中性目标 ${formatCompactPrice(valuation.base.targetPrice)}`}
         />
         <div
-          className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-pill bg-accent-coral ring-4 ring-surface transition-[left] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-pill bg-accent-coral shadow-button ring-4 ring-surface transition-[left] duration-500 ease-[var(--ease-kanon)] motion-reduce:transition-none"
           style={{ left: `${curPos}%` }}
           title={`现价 ${formatCompactPrice(valuation.currentPrice)}`}
         />
@@ -103,14 +105,14 @@ function TargetMetaRow({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-x-2 text-xs text-ink-muted">
-      <span>{horizonYears} 年中性目标</span>
+      <span className="tabular-nums">{horizonYears} 年中性目标</span>
       {modelMode === "ev_fcf" ? (
         <span className="rounded-badge border border-hairline bg-titanium-subtle px-1.5 py-0.5 font-mono text-xs text-ink-secondary">
           EV/FCF
         </span>
       ) : null}
       <span aria-hidden="true">·</span>
-      <span className="font-mono tabular-nums">安全边际 {marginPct.toFixed(0)}%</span>
+      <ValuationGapText marginPct={marginPct} decimals={0} />
       {belowHurdle ? (
         <span className="font-mono font-medium text-status-pass">· 买点内</span>
       ) : null}
@@ -198,6 +200,7 @@ export function ValuationAnchorPanel({
   priceHistory,
   liveQuote,
   modelMode,
+  reviewHref,
 }: ValuationAnchorPanelProps) {
   const valuation = useMemo(
     () => repriceValuationSummary(anchored, liveQuote?.effectivePrice),
@@ -230,6 +233,9 @@ export function ValuationAnchorPanel({
         hurdle15={exp.hurdleEntry15}
         belowHurdle={exp.isBelowHurdle15}
       />
+      <div className="mt-3">
+        <ScenarioBreachNotice summary={valuation} reviewHref={reviewHref} compact />
+      </div>
     </div>
   );
 }

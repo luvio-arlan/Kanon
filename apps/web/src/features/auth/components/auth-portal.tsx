@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion, type Variants } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion, type Variants } from "framer-motion";
 import { useState } from "react";
 import { useAuthEntry } from "../lib/use-auth-entry";
 import { type AuthMode, AuthShell } from "./auth-shell";
@@ -39,51 +39,50 @@ function syncBrowserAuthUrl(nextMode: AuthMode, nextPath?: string) {
 }
 
 export function AuthPortal(props: AuthPortalProps) {
+  const reducedMotion = useReducedMotion();
   const [mode, setMode] = useState<AuthMode>(props.initialMode);
   const [direction, setDirection] = useState<1 | -1>(1);
   const [phoneDigits, setPhoneDigits] = useState("");
-  const { nextPath, inviteRequired, inviteCode, setInviteCode } = useAuthEntry(
-    props.inviteRequired,
-  );
-
-  function handleModeChange(next: AuthMode) {
+  const entry = useAuthEntry(props.inviteRequired);
+  const handleModeChange = (next: AuthMode) => {
     if (next === mode) return;
     setDirection(next === "register" ? 1 : -1);
     setMode(next);
-    syncBrowserAuthUrl(next, nextPath);
-  }
-
+    syncBrowserAuthUrl(next, entry.nextPath);
+  };
   return (
     <AuthShell mode={mode} onModeChange={handleModeChange}>
-      <AnimatePresence mode="popLayout" initial={false} custom={direction}>
-        <motion.div
-          key={mode}
-          custom={direction}
-          variants={AUTH_PANEL_VARIANTS}
-          initial="enter"
-          animate="center"
-          exit="exit"
-          className="space-y-8"
-        >
-          {mode === "login" ? (
-            <LoginForm
-              nextPath={nextPath}
-              phoneDigits={phoneDigits}
-              onPhoneChange={setPhoneDigits}
-              onSwitchToRegister={() => handleModeChange("register")}
-            />
-          ) : (
-            <RegisterForm
-              phoneDigits={phoneDigits}
-              onPhoneChange={setPhoneDigits}
-              inviteRequired={inviteRequired}
-              inviteCode={inviteCode}
-              onInviteCodeChange={setInviteCode}
-              onSwitchToLogin={() => handleModeChange("login")}
-            />
-          )}
-        </motion.div>
-      </AnimatePresence>
+      <div className="min-h-[340px]">
+        <AnimatePresence mode="popLayout" initial={false} custom={direction}>
+          <motion.div
+            key={mode}
+            custom={direction}
+            variants={reducedMotion ? undefined : AUTH_PANEL_VARIANTS}
+            initial={reducedMotion ? { opacity: 0 } : "enter"}
+            animate={reducedMotion ? { opacity: 1 } : "center"}
+            exit={reducedMotion ? { opacity: 0 } : "exit"}
+            className="space-y-8"
+          >
+            {mode === "login" ? (
+              <LoginForm
+                nextPath={entry.nextPath}
+                phoneDigits={phoneDigits}
+                onPhoneChange={setPhoneDigits}
+                onSwitchToRegister={() => handleModeChange("register")}
+              />
+            ) : (
+              <RegisterForm
+                phoneDigits={phoneDigits}
+                onPhoneChange={setPhoneDigits}
+                inviteRequired={entry.inviteRequired}
+                inviteCode={entry.inviteCode}
+                onInviteCodeChange={entry.setInviteCode}
+                onSwitchToLogin={() => handleModeChange("login")}
+              />
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </div>
     </AuthShell>
   );
 }

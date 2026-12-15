@@ -1,7 +1,7 @@
 "use client";
 
 import type { CreateDisciplineEntryInput, EmotionState, TradeAction } from "@kanon/core";
-import { Card, Input, Textarea } from "@kanon/ui";
+import { Card, DisciplineSwitch, Input, Textarea } from "@kanon/ui";
 import { IconSparkles } from "@tabler/icons-react";
 import { useState } from "react";
 import { DisciplineSignatureStrip, EmotionAndPriceRow, TradeActionRow } from "./discipline-fields";
@@ -124,7 +124,7 @@ function WeightSyncRow({
 }) {
   if (action !== "buy" && action !== "add" && action !== "trim") return null;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-hairline bg-canvas/35 px-4 py-2.5 text-xs">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-panel border border-hairline bg-canvas/35 px-4 py-2.5 text-xs">
       <div className="flex items-center gap-2">
         <span className="text-ink-muted">本次{action === "trim" ? "减仓" : "增仓"}比例 (%)</span>
         <Input
@@ -135,18 +135,15 @@ function WeightSyncRow({
           value={weightDelta}
           onChange={(e) => onDelta(e.target.value)}
           placeholder="如 3.0"
-          className="h-7 w-24 font-mono text-xs tabular-nums"
+          className="h-8 w-24 font-mono text-xs tabular-nums"
         />
       </div>
-      <label className="inline-flex cursor-pointer items-center gap-1.5 text-ink-secondary">
-        <input
-          type="checkbox"
-          checked={syncPosition}
-          onChange={(e) => onSync(e.target.checked)}
-          className="accent-accent-coral"
-        />
-        <span>自动重算持仓权重与均价</span>
-      </label>
+      <DisciplineSwitch
+        compact
+        label="自动重算持仓权重与均价"
+        isSelected={syncPosition}
+        onChange={onSync}
+      />
     </div>
   );
 }

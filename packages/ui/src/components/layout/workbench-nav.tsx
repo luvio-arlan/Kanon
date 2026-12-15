@@ -143,8 +143,8 @@ export function SidebarNavItem({
       aria-label={collapsed ? label : undefined}
       title={collapsed ? label : undefined}
       className={cn(
-        "group relative flex w-full cursor-pointer items-center justify-between gap-2 rounded-control text-left transition-colors",
-        "focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral/70",
+        "group relative flex w-full cursor-pointer items-center justify-between gap-2 rounded-control text-left transition-[background-color,color] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none",
+        "focus:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70",
         collapsed ? "h-10 justify-center px-0" : "h-10 px-3",
         active ? "text-ink-primary" : "text-ink-secondary hover:bg-muted/75 hover:text-ink-primary",
         className,
@@ -182,7 +182,7 @@ export function SidebarSearchTrigger({
       aria-label={placeholder}
       title={collapsed ? `${placeholder} (${shortcut})` : undefined}
       className={cn(
-        "flex h-10 w-full cursor-pointer items-center rounded-control border border-hairline bg-muted/65 text-sm text-ink-secondary transition-colors hover:border-strong hover:bg-muted hover:text-ink-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral/70",
+        "flex h-10 w-full cursor-pointer items-center rounded-control border border-hairline bg-muted/65 text-sm text-ink-secondary shadow-input transition-[background-color,border-color,color,box-shadow] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none hover:border-strong hover:bg-muted hover:text-ink-primary focus:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70",
         collapsed ? "justify-center px-0" : "justify-between px-3",
       )}
     >

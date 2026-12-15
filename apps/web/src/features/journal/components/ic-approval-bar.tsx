@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge, Button, Input } from "@kanon/ui";
+import { Badge, Button, Card, Input, Tooltip } from "@kanon/ui";
 import { IconCheck, IconShieldCheck, IconX } from "@tabler/icons-react";
 import { useState } from "react";
 import type { IcApprovalRow } from "../lib/forecasts-ic-api";
@@ -29,9 +29,8 @@ function resolveIcBadge(latest: IcApprovalRow | undefined, isPersonal: boolean) 
 function buildIcMetaLine(latest: IcApprovalRow | undefined, isPersonal: boolean): string | null {
   if (!latest) return null;
   const datePart = (latest.updatedAt ?? latest.createdAt).slice(0, 10);
-  const hashPart = latest.snapshotHash ? ` · ${latest.snapshotHash.slice(0, 8)}` : "";
   const notePart = latest.decisionNote ? ` · ${latest.decisionNote}` : "";
-  return `${isPersonal ? "个人自审" : "团队 IC"} · ${datePart}${hashPart}${notePart}`;
+  return `${isPersonal ? "个人自审" : "团队 IC"} · ${datePart}${notePart}`;
 }
 
 function IcRejectForm({
@@ -44,27 +43,31 @@ function IcRejectForm({
   onCancel: () => void;
 }) {
   const [note, setNote] = useState("");
+  const submit = () => {
+    if (note.trim() && !busy) onConfirm(note);
+  };
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+      className="flex flex-wrap items-center gap-2"
+    >
       <Input
         value={note}
         onChange={(e) => setNote(e.target.value)}
+        onKeyDown={(e) => e.key === "Escape" && onCancel()}
         placeholder="填写驳回理由"
-        className="w-48"
+        className="h-8 w-48 text-xs"
       />
-      <Button
-        variant="outline"
-        size="sm"
-        loading={busy}
-        disabled={!note.trim()}
-        onClick={() => onConfirm(note)}
-      >
+      <Button type="submit" variant="outline" size="sm" loading={busy} disabled={!note.trim()}>
         <span>确认驳回</span>
       </Button>
-      <Button variant="ghost" size="sm" onClick={onCancel}>
+      <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
         <span>取消</span>
       </Button>
-    </div>
+    </form>
   );
 }
 
@@ -119,6 +122,39 @@ function IcDecisionControls({
   );
 }
 
+function IcApprovalMeta({ latest, isPersonal }: { latest?: IcApprovalRow; isPersonal: boolean }) {
+  const badge = resolveIcBadge(latest, isPersonal);
+  const metaLine = buildIcMetaLine(latest, isPersonal);
+  return (
+    <div className="space-y-1">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <IconShieldCheck size={16} stroke={1.5} className="text-ink-muted" />
+        <span className="text-sm font-semibold text-ink-primary">
+          {isPersonal ? "备忘录自审" : "投委会审批"}
+        </span>
+        {badge ? <Badge variant={badge.variant}>{badge.label}</Badge> : null}
+        {latest?.snapshotHash ? (
+          <Tooltip
+            variant="glass"
+            content={
+              <span className="font-mono text-xs tabular-nums">
+                快照校验摘要：{latest.snapshotHash.slice(0, 16)}
+              </span>
+            }
+          >
+            <span className="cursor-default rounded-pill border border-hairline bg-canvas/55 px-2 py-0.5 text-xs text-ink-muted">
+              快照已锚定
+            </span>
+          </Tooltip>
+        ) : null}
+      </div>
+      {metaLine ? (
+        <div className="font-mono text-xs text-ink-muted tabular-nums">{metaLine}</div>
+      ) : null}
+    </div>
+  );
+}
+
 export function IcApprovalBar({
   latest,
   busy,
@@ -131,23 +167,9 @@ export function IcApprovalBar({
   onDecide: (id: string, decision: "approved" | "rejected" | "archived", note?: string) => void;
 }) {
   const isPersonal = !latest?.orgId;
-  const badge = resolveIcBadge(latest, isPersonal);
-  const metaLine = buildIcMetaLine(latest, isPersonal);
-
   return (
-    <section className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-hairline bg-surface p-5">
-      <div className="space-y-1">
-        <div className="flex items-center gap-2.5">
-          <IconShieldCheck size={16} stroke={1.5} className="text-ink-muted" />
-          <span className="text-sm font-semibold text-ink-primary">
-            {isPersonal ? "备忘录自审" : "投委会审批"}
-          </span>
-          {badge ? <Badge variant={badge.variant}>{badge.label}</Badge> : null}
-        </div>
-        {metaLine ? (
-          <div className="font-mono text-xs text-ink-muted tabular-nums">{metaLine}</div>
-        ) : null}
-      </div>
+    <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
+      <IcApprovalMeta latest={latest} isPersonal={isPersonal} />
       <div className="flex items-center gap-2">
         {latest?.state === "in_review" ? (
           <IcDecisionControls
@@ -162,6 +184,6 @@ export function IcApprovalBar({
           </Button>
         )}
       </div>
-    </section>
+    </Card>
   );
 }

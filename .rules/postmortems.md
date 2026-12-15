@@ -453,3 +453,9 @@ Quarterly YoY filled missing annual CAGR, revenue growth stood in for EPS, and a
 - **L2 回归**：`autonomous-ic.test.ts` 对照错引、模拟情景与重复提案；`xbrl-period-selection.test.ts` 验证修订与期间；`valuation-advanced.test.ts` 和 `dcf.test.ts` 覆盖区间外增速与零超额收益。`agent-stream.spec.ts` 覆盖分片和终态。
 
 - **L2 首屏回归**：嵌套视图重复播放入场动画会将服务端正文初始透明度置零。`13-demo-walkthrough.spec.ts` 阻断应用脚本，检查估值情景首屏可见性；切换时仍保留动效。
+
+### [2026-12-14] 同一标的跨视图价格不一致 · 负安全边际难读
+
+- **原因**：研究总览卡片用实时价重算赔率，而赔率矩阵、高赔率筛选、侧栏赔率、买点计数与速览仍读存档参考价（MU 卡片 0.00×、表格 3.72×）。估值页把可编辑参考价标成「现价」，与顶栏实时价并列。价格远高于中性目标时显示「安全边际 −323%」，与卡片上的「−76%」并存，读者无法判断。
+- **做法**：驾驶舱经 `usePricedTheses` 用 `repriceWithQuotes` 统一重算一次，所有视图、筛选、计数与速览共用结果；保存与校准仍读存档 `thesis.currentPrice`。估值页一律称「参考价」，实时价偏离超过 0.25% 时提供一键采用。负安全边际改由 `describeValuationGap` 显示为「溢价」。价格越过乐观或悲观目标时由 `detectScenarioBreach` 提示重审假设。
+- **L2 回归**：`valuation-scenarios.test.ts`（`repriceWithQuotes` 仅重算有报价的标的且保持引用不变，越界判定与文案）；`analytics.test.ts`（溢价与安全边际互斥表达）。

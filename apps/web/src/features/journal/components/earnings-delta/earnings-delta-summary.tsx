@@ -78,20 +78,20 @@ function PreSnapshotBar({ delta }: { delta: EarningsDeltaRecord }) {
           快照 {formatIsoDate(preSnapshot.capturedAt)}
         </span>
       </div>
-      <div className="grid grid-cols-1 gap-3 border-t border-hairline pt-3 sm:grid-cols-3">
-        <div className="space-y-1">
+      <div className="grid grid-cols-1 divide-y divide-hairline overflow-hidden rounded-panel border border-hairline bg-canvas/45 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <div className="space-y-1 px-4 py-3">
           <div className="text-xs text-ink-muted">事前中性目标价</div>
           <div className="font-mono text-sm font-semibold text-ink-primary tabular-nums">
             ${preSnapshot.priorBaseTarget.toFixed(2)}
           </div>
         </div>
-        <div className="space-y-1">
+        <div className="space-y-1 px-4 py-3">
           <div className="text-xs text-ink-muted">事前三情景权重</div>
           <div className="font-mono text-sm text-ink-primary tabular-nums">
             {formatProbPct(probs.bear)} / {formatProbPct(probs.base)} / {formatProbPct(probs.bull)}
           </div>
         </div>
-        <div className="space-y-1">
+        <div className="space-y-1 px-4 py-3">
           <div className="text-xs text-ink-muted">目标价变动</div>
           <TargetDeltaValue
             priorBaseTarget={preSnapshot.priorBaseTarget}
@@ -109,25 +109,28 @@ function ComparisonsTable({ items }: { items: readonly EarningsComparisonItem[] 
     return <div className="pt-3 text-xs text-ink-muted">本季暂未录入实际与预期对比项。</div>;
   }
   return (
-    <div className="overflow-x-auto border-t border-hairline pt-3">
+    <div className="kanon-scroll-thin overflow-x-auto border-t border-hairline pt-3">
       <table className="w-full min-w-[520px] border-collapse text-left text-xs">
         <thead>
           <tr className="border-b border-hairline text-ink-muted">
             <th className="pb-2 pr-3 font-medium">指标</th>
-            <th className="pb-2 pr-3 font-medium">实际</th>
-            <th className="pb-2 pr-3 font-medium">团队预测</th>
+            <th className="pb-2 pr-3 text-right font-medium">实际</th>
+            <th className="pb-2 pr-3 text-right font-medium">团队预测</th>
             <th className="pb-2 pr-3 font-medium">管理层指引</th>
             <th className="pb-2 font-medium">指引对照</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-hairline">
           {items.map((item) => (
-            <tr key={`${item.metric}|${item.unit}|${item.actual ?? ""}|${item.teamForecast ?? ""}`}>
+            <tr
+              key={`${item.metric}|${item.unit}|${item.actual ?? ""}|${item.teamForecast ?? ""}`}
+              className="transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45"
+            >
               <td className="py-2.5 pr-3 font-medium text-ink-primary">{item.metric}</td>
-              <td className="py-2.5 pr-3 font-mono text-ink-primary tabular-nums">
+              <td className="py-2.5 pr-3 text-right font-mono text-ink-primary tabular-nums">
                 {formatOptionalNumber(item.actual, item.unit)}
               </td>
-              <td className="py-2.5 pr-3 font-mono text-ink-secondary tabular-nums">
+              <td className="py-2.5 pr-3 text-right font-mono text-ink-secondary tabular-nums">
                 {formatOptionalNumber(item.teamForecast, item.unit)}
               </td>
               <td className="py-2.5 pr-3 text-ink-secondary">{item.managementGuidance || "—"}</td>

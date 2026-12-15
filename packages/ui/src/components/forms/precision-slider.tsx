@@ -37,7 +37,7 @@ function NudgeButton({
       aria-label={ariaLabel}
       disabled={disabled}
       onClick={onClick}
-      className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-badge border border-hairline bg-surface text-ink-muted transition-colors duration-150 hover:border-strong hover:bg-muted/60 hover:text-ink-primary active:bg-muted disabled:opacity-35"
+      className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-badge border border-hairline bg-surface text-ink-muted shadow-button transition-[background-color,border-color,color,box-shadow] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none hover:border-strong hover:bg-muted/60 hover:text-ink-primary active:bg-titanium focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70 disabled:opacity-35"
     >
       {kind === "dec" ? <IconMinus size={11} stroke={1.5} /> : <IconPlus size={11} stroke={1.5} />}
     </button>
@@ -85,7 +85,7 @@ export function PrecisionSlider({
           kind="dec"
           onClick={() => onChange(clampStep(safeVal, -safeStep, safeMin, safeMax, safeStep))}
         />
-        <Slider.Output className="min-w-[46px] text-center font-mono text-sm font-semibold text-ink-primary tabular-nums">
+        <Slider.Output className="min-w-[56px] text-center font-mono text-sm font-semibold text-ink-primary tabular-nums">
           {displayValue}
         </Slider.Output>
         <NudgeButton

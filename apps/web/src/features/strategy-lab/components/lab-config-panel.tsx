@@ -1,7 +1,7 @@
 "use client";
 
 import type { BacktestConfig, BacktestStrategyKind } from "@kanon/core";
-import { Button, Card, DisciplineSwitch, Input, SegmentedTabs } from "@kanon/ui";
+import { Button, Card, cn, DisciplineSwitch, Input, SegmentedTabs } from "@kanon/ui";
 import { useId } from "react";
 import { PARAM_FIELDS, STRATEGY_TABS } from "../lib/lab-defaults";
 
@@ -47,8 +47,42 @@ function TextField(p: {
         type={p.type ?? "text"}
         value={p.value}
         onChange={(e) => p.onChange(e.target.value)}
-        className="font-mono"
+        className={p.type === "date" ? "px-2.5 font-mono text-xs tabular-nums" : "font-mono"}
       />
+    </div>
+  );
+}
+
+function StrategyKindGrid(p: {
+  value: BacktestStrategyKind;
+  onChange: (kind: BacktestStrategyKind) => void;
+}) {
+  return (
+    <div
+      role="tablist"
+      aria-label="策略类型"
+      className="grid grid-cols-3 gap-1 rounded-control border border-hairline bg-muted/80 p-1 shadow-input"
+    >
+      {STRATEGY_TABS.map((tab) => {
+        const active = tab.id === p.value;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => p.onChange(tab.id)}
+            className={cn(
+              "cursor-pointer truncate rounded-item border px-2 py-1.5 text-xs font-medium transition-all duration-150 ease-[var(--ease-kanon)]",
+              active
+                ? "border-hairline/80 bg-surface text-ink-primary shadow-button"
+                : "border-transparent text-ink-muted hover:bg-surface/45 hover:text-ink-primary",
+            )}
+          >
+            {tab.label}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -166,28 +200,37 @@ export function LabConfigPanel(p: {
   onRun: () => void;
 }) {
   return (
-    <Card className="space-y-5 p-5">
-      <CommonFields config={p.config} onConfig={p.onConfig} />
-      <div className="space-y-3 border-t border-hairline pt-5">
-        <SegmentedTabs
-          className="flex-wrap"
-          layoutId="lab-strategy-kind"
-          value={p.config.strategy.kind}
-          onChange={p.onKind}
-          items={STRATEGY_TABS}
-        />
-        <StrategyParams config={p.config} onStrategy={p.onStrategy} />
-      </div>
-      {p.error ? <p className="text-sm text-status-fail">{p.error}</p> : null}
-      <Button
-        variant="primary"
-        className="w-full"
-        loading={p.pending}
-        disabled={p.pending}
-        onClick={p.onRun}
+    <Card className="p-5">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          p.onRun();
+        }}
+        className="space-y-5"
       >
-        运行回测
-      </Button>
+        <CommonFields config={p.config} onConfig={p.onConfig} />
+        <div className="space-y-3 border-t border-hairline pt-5">
+          <StrategyKindGrid value={p.config.strategy.kind} onChange={p.onKind} />
+          <StrategyParams config={p.config} onStrategy={p.onStrategy} />
+        </div>
+        {p.error ? (
+          <p
+            role="alert"
+            className="rounded-control border border-status-fail/25 bg-status-fail-soft px-3 py-2 text-xs text-status-fail"
+          >
+            {p.error}
+          </p>
+        ) : null}
+        <Button
+          type="submit"
+          variant="primary"
+          className="w-full"
+          loading={p.pending}
+          disabled={p.pending}
+        >
+          运行回测
+        </Button>
+      </form>
     </Card>
   );
 }

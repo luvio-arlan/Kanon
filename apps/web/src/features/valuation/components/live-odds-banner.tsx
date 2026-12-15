@@ -3,11 +3,13 @@
 import {
   calculateImpliedExpectations,
   calculatePriceMarkerPosition,
+  describeValuationGap,
   type ImpliedExpectations,
   type ValuationScenarioSummary,
 } from "@kanon/core";
 import { Badge, Card, RollingNumber } from "@kanon/ui";
 import { AlertBellToggle } from "@/shared/components/alert-bell-toggle";
+import { ScenarioBreachNotice } from "@/shared/components/valuation-signals";
 
 const ZONE_META = {
   attractive: { label: "具吸引力", variant: "pass" as const },
@@ -41,7 +43,7 @@ function OddsRangeLegend({
         </span>
         <span className="inline-flex items-center gap-1.5 font-medium text-accent-coral">
           <span aria-hidden="true" className="h-2 w-2 rounded-pill bg-accent-coral" />
-          现价 <RollingNumber value={summary.currentPrice} prefix="$" decimals={2} />
+          参考价 <RollingNumber value={summary.currentPrice} prefix="$" decimals={2} />
         </span>
       </span>
       <span className="text-ink-muted">
@@ -50,6 +52,9 @@ function OddsRangeLegend({
     </div>
   );
 }
+
+const TRACK_TRANSITION =
+  "transition-[left] duration-200 ease-[var(--ease-kanon)] motion-reduce:transition-none";
 
 function OddsRangeTrack({
   summary,
@@ -64,33 +69,33 @@ function OddsRangeTrack({
   const pct = (val: number) =>
     calculatePriceMarkerPosition(val, bear.targetPrice, bull.targetPrice);
   const curPos = pct(currentPrice);
+  const clampedCur = Math.max(1.5, Math.min(98.5, curPos));
   const basePos = pct(base.targetPrice);
-  const bandLeft = Math.min(curPos, basePos);
-  const bandWidth = Math.abs(basePos - curPos);
-
   return (
     <div className="mt-5">
-      <div className="relative h-2 w-full rounded-pill bg-muted">
+      <div
+        role="img"
+        aria-label={`当前价格位于情景区间 ${Math.round(curPos)}% 分位`}
+        className="relative h-2 w-full rounded-pill bg-muted/85 shadow-input"
+      >
         <div
-          className={`absolute inset-y-0 rounded-pill transition-[left,width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-            belowHurdle ? "bg-status-pass/35" : "bg-ink-primary/18"
-          }`}
-          style={{ left: `${bandLeft}%`, width: `${bandWidth}%` }}
+          className={`absolute inset-y-0 rounded-pill transition-[left,width] duration-200 ease-[var(--ease-kanon)] motion-reduce:transition-none ${belowHurdle ? "bg-status-pass/35" : "bg-ink-primary/18"}`}
+          style={{ left: `${Math.min(curPos, basePos)}%`, width: `${Math.abs(basePos - curPos)}%` }}
         />
         <div
-          className="absolute top-1/2 h-3.5 w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-pill bg-status-pass/80 transition-[left] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          className={`absolute top-1/2 h-3.5 w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-pill bg-status-pass/80 ${TRACK_TRANSITION}`}
           style={{ left: `${pct(hurdle15)}%` }}
           title={`15% 买点 $${hurdle15.toFixed(1)}`}
         />
         <div
-          className="absolute top-1/2 h-4 w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-pill bg-ink-primary/50 transition-[left] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          className={`absolute top-1/2 h-4 w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-pill bg-ink-primary/50 ${TRACK_TRANSITION}`}
           style={{ left: `${basePos}%` }}
           title={`中性目标 $${base.targetPrice.toFixed(1)}`}
         />
         <div
-          className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-pill bg-accent-coral ring-4 ring-surface transition-[left] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-          style={{ left: `${curPos}%` }}
-          title={`现价 $${currentPrice.toFixed(2)}`}
+          className={`absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-pill bg-accent-coral shadow-button ring-4 ring-surface ${TRACK_TRANSITION}`}
+          style={{ left: `${clampedCur}%` }}
+          title={`参考价 $${currentPrice.toFixed(2)}`}
         />
       </div>
       <OddsRangeLegend summary={summary} hurdle15={hurdle15} />
@@ -100,9 +105,9 @@ function OddsRangeTrack({
 
 function ImpliedEpsCell({ exp }: { exp: ImpliedExpectations }) {
   return (
-    <div className="min-w-0">
+    <div className="min-w-0 sm:pl-4">
       <div className="font-sans text-xs text-ink-muted">
-        {exp.impliedEpsCagrPct !== null ? "市场隐含 EPS 增速" : "现价隐含远期 EPS"}
+        {exp.impliedEpsCagrPct !== null ? "市场隐含 EPS 增速" : "参考价隐含远期 EPS"}
       </div>
       <div className="mt-1 truncate text-lg font-medium text-ink-primary">
         {exp.impliedEpsCagrPct !== null ? (
@@ -123,15 +128,21 @@ function ImpliedEpsCell({ exp }: { exp: ImpliedExpectations }) {
 }
 
 function ExpectationsRow({ exp, thesisId }: { exp: ImpliedExpectations; thesisId?: string }) {
+  const gap = describeValuationGap(exp.marginOfSafetyPct);
+  const mosTone = exp.marginOfSafetyPct >= 15 ? "text-status-pass" : "text-ink-primary";
   return (
-    <div className="mt-6 grid grid-cols-2 gap-4 border-t border-hairline pt-5 font-mono tabular-nums sm:grid-cols-4">
-      <div className="min-w-0">
-        <div className="font-sans text-xs text-ink-muted">安全边际 · 现价较目标的折让</div>
-        <div className="mt-1 truncate text-lg font-medium text-ink-primary">
-          <RollingNumber value={exp.marginOfSafetyPct} suffix="%" decimals={1} />
+    <div className="mt-6 grid grid-cols-2 gap-4 border-t border-hairline pt-5 font-mono tabular-nums sm:grid-cols-4 sm:gap-0 sm:divide-x sm:divide-hairline">
+      <div className="min-w-0 sm:pr-4">
+        <div className="font-sans text-xs text-ink-muted">
+          {gap.kind === "premium" ? "溢价 · 参考价高于中性目标" : "安全边际 · 参考价较目标的折让"}
+        </div>
+        <div
+          className={`mt-1 truncate text-lg font-medium ${gap.kind === "premium" ? "text-status-warn" : mosTone}`}
+        >
+          <RollingNumber value={gap.magnitudePct} suffix="%" decimals={1} />
         </div>
       </div>
-      <div className="min-w-0">
+      <div className="min-w-0 sm:px-4">
         <div className="flex items-center gap-1 font-sans text-xs text-ink-muted">
           <span>15% 年化安全买点</span>
           {thesisId && exp.hurdleEntry15 > 0 ? (
@@ -152,7 +163,7 @@ function ExpectationsRow({ exp, thesisId }: { exp: ImpliedExpectations; thesisId
           <RollingNumber value={exp.hurdleEntry15} prefix="$" decimals={1} />
         </div>
       </div>
-      <div className="min-w-0">
+      <div className="min-w-0 sm:px-4">
         <div className="font-sans text-xs text-ink-muted">20% 年化安全买点</div>
         <div className="mt-1 truncate text-lg font-medium text-ink-secondary">
           <RollingNumber value={exp.hurdleEntry20} prefix="$" decimals={1} />
@@ -179,7 +190,7 @@ function BannerHeadline({ summary }: { summary: ValuationScenarioSummary }) {
             decimals={1}
             className="text-5xl font-light leading-none tracking-[-0.045em] text-ink-primary"
           />
-          <span className="font-sans text-xs text-ink-muted">较现价</span>
+          <span className="font-sans text-xs text-ink-muted">较参考价</span>
           <RollingNumber
             value={summary.upsidePct}
             suffix="%"
@@ -227,6 +238,9 @@ export function LiveOddsBanner({
         hurdle15={expectations.hurdleEntry15}
         belowHurdle={expectations.isBelowHurdle15}
       />
+      <div className="mt-5">
+        <ScenarioBreachNotice summary={summary} priceLabel="参考价" />
+      </div>
       <ExpectationsRow exp={expectations} thesisId={thesisId} />
     </Card>
   );

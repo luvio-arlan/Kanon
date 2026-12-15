@@ -1,11 +1,19 @@
 "use client";
 
+import { Badge, Button, buttonVariants, Card, KanonMark } from "@kanon/ui";
+import { IconRefresh } from "@tabler/icons-react";
 import { useEffect } from "react";
 
 export interface RecoveryProps {
   error: Error & { digest?: string };
   reset: () => void;
 }
+
+const SCOPE_TITLE: Record<"app" | "canvas" | "global", string> = {
+  app: "页面加载暂时中断",
+  canvas: "研究画布渲染中断",
+  global: "工作台服务暂时不可用",
+};
 
 export function RecoveryPanel({
   error,
@@ -19,33 +27,32 @@ export function RecoveryPanel({
       )
       .catch(() => undefined);
   }, [error, scope]);
-  const title = {
-    app: "页面加载暂时中断",
-    canvas: "研究画布渲染中断",
-    global: "工作台服务暂时不可用",
-  };
+
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-canvas px-5 py-12 text-ink-primary">
-      <div className="w-full max-w-md space-y-5 rounded-card border border-hairline bg-surface p-7 shadow-elevated">
-        <h1 className="text-lg font-semibold tracking-tight">{title[scope]}</h1>
-        {error.digest ? (
-          <div className="font-mono text-xs text-ink-muted">Ref · {error.digest}</div>
-        ) : null}
-        <div className="flex items-center justify-end gap-3 text-sm">
+    <main className="kanon-ambient-canvas flex min-h-dvh items-center justify-center bg-canvas px-5 py-12 text-ink-primary">
+      <Card className="w-full max-w-md space-y-5 p-7 shadow-overlay">
+        <div className="flex items-center justify-between gap-2">
+          <div className="inline-flex items-center gap-2 text-ink-primary">
+            <KanonMark size={18} accent />
+            <span className="text-xs font-semibold tracking-[0.22em]">KANON</span>
+          </div>
+          {error.digest ? <Badge variant="mono">Ref · {error.digest}</Badge> : null}
+        </div>
+        <h1 className="text-lg font-semibold tracking-tight text-ink-primary">
+          {SCOPE_TITLE[scope]}
+        </h1>
+        <div className="flex items-center justify-end gap-2.5 border-t border-hairline pt-4">
           {scope !== "global" ? (
-            <a href="/" className="text-ink-secondary hover:text-ink-primary">
+            <a href="/" className={buttonVariants({ variant: "ghost", size: "sm" })}>
               返回驾驶舱
             </a>
           ) : null}
-          <button
-            type="button"
-            onClick={reset}
-            className="cursor-pointer rounded-control bg-ink-primary px-4 py-2 font-medium text-ink-inverse transition-opacity hover:opacity-90"
-          >
-            {scope === "canvas" ? "恢复画布" : "重新加载"}
-          </button>
+          <Button variant="primary" size="sm" onClick={reset}>
+            <IconRefresh size={14} stroke={1.5} />
+            <span>{scope === "canvas" ? "恢复画布" : "重新加载"}</span>
+          </Button>
         </div>
-      </div>
+      </Card>
     </main>
   );
 }

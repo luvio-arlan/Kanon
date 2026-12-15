@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "test": "node --experimental-transform-types --import ../../packages/core/scripts/ts-resolve-loader.mjs --test 'src/**/*.test.ts'",
     "e2e": "playwright test"
   },
   "dependencies": {

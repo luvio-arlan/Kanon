@@ -12,6 +12,7 @@ import {
   IconFocus2,
   IconListCheck,
   IconMoon,
+  IconPresentation,
   IconSettings,
   IconSparkles,
   IconSun,
@@ -43,6 +44,7 @@ export interface CanvasCommandParams {
   theme: "light" | "dark";
   onSelectStep: (step: StepId) => void;
   onSwitchThesis: (thesisId: string) => void;
+  onOpenPresent: () => void;
   onGoHome: () => void;
   onOpenAgent: () => void;
   onRunRedTeam: () => void;
@@ -67,7 +69,6 @@ function buildCopilotActions(p: CanvasCommandParams): CommandActionItem[] {
       id: "run-red-team",
       label: "启动空头反向质询",
       description: "Step 02",
-      shortcut: "R",
       icon: <IconFlame size={16} stroke={1.5} />,
       onSelect: p.onRunRedTeam,
     },
@@ -75,7 +76,6 @@ function buildCopilotActions(p: CanvasCommandParams): CommandActionItem[] {
       id: "run-digest",
       label: "提炼电话会要点",
       description: "Step 03",
-      shortcut: "D",
       icon: <IconSparkles size={16} stroke={1.5} />,
       onSelect: p.onRunDigest,
     },
@@ -83,7 +83,6 @@ function buildCopilotActions(p: CanvasCommandParams): CommandActionItem[] {
       id: "run-memo",
       label: "生成一页纸备忘录",
       description: "Step 05",
-      shortcut: "M",
       icon: <IconFileText size={16} stroke={1.5} />,
       onSelect: p.onRunMemo,
     },
@@ -94,6 +93,13 @@ function buildWorkspaceActions(p: CanvasCommandParams): CommandActionItem[] {
   const themeIcon =
     p.theme === "dark" ? <IconSun size={16} stroke={1.5} /> : <IconMoon size={16} stroke={1.5} />;
   return [
+    {
+      id: "open-present",
+      label: "投委会全屏演示",
+      description: "6 页汇报视图",
+      icon: <IconPresentation size={16} stroke={1.5} />,
+      onSelect: p.onOpenPresent,
+    },
     {
       id: "toggle-focus",
       label: "切换专注阅读模式",
@@ -110,14 +116,12 @@ function buildWorkspaceActions(p: CanvasCommandParams): CommandActionItem[] {
     {
       id: "toggle-theme",
       label: p.theme === "dark" ? "切换浅色纸面" : "切换暗夜黑曜石",
-      shortcut: "T",
       icon: themeIcon,
       onSelect: p.onToggleTheme,
     },
     {
       id: "go-home",
       label: "返回研究工作台",
-      shortcut: "H",
       icon: <IconArrowLeft size={16} stroke={1.5} />,
       onSelect: p.onGoHome,
     },

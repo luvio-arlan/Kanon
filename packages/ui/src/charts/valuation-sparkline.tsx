@@ -11,6 +11,7 @@ export interface ValuationSparklineProps {
   data: readonly ValuationSparklinePoint[];
   tone?: "pass" | "coral" | "ink";
   targetPrice?: number;
+  currencyPrefix?: string;
 }
 
 interface PlotPoint {
@@ -176,14 +177,17 @@ function SparklineSvgCanvas(p: {
   );
 }
 
-function SparklineHoverBadge({ point }: { point: PlotPoint }) {
+function SparklineHoverBadge({ point, prefix }: { point: PlotPoint; prefix: string }) {
   const alignClass = point.x < VIEW_W * 0.45 ? "left-0" : "right-0";
   return (
     <div
-      className={`pointer-events-none absolute bottom-full z-20 mb-1.5 whitespace-nowrap rounded-badge border border-strong bg-surface-elevated px-2 py-0.5 font-mono text-xs text-ink-primary shadow-dropdown tabular-nums ${alignClass}`}
+      className={`kanon-glass-card pointer-events-none absolute bottom-full z-20 mb-1.5 whitespace-nowrap rounded-badge px-2 py-0.5 font-mono text-xs text-ink-primary tabular-nums ${alignClass}`}
     >
       <span className="mr-1.5 font-sans text-ink-muted">{point.label}</span>
-      <span className="font-semibold">${point.price.toFixed(2)}</span>
+      <span className="font-semibold">
+        {prefix}
+        {point.price.toFixed(2)}
+      </span>
     </div>
   );
 }
@@ -192,6 +196,7 @@ export const ValuationSparkline = memo(function ValuationSparkline({
   data,
   tone = "ink",
   targetPrice,
+  currencyPrefix = "$",
 }: ValuationSparklineProps) {
   const gradientId = useId();
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
@@ -207,7 +212,9 @@ export const ValuationSparkline = memo(function ValuationSparkline({
   const hoveredPoint = hoverIndex !== null ? points[hoverIndex] : null;
   const handleMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / Math.max(rect.width, 1)));
+    const padRatio = PAD_X / VIEW_W;
+    const raw = (e.clientX - rect.left) / Math.max(rect.width, 1);
+    const ratio = Math.min(1, Math.max(0, (raw - padRatio) / (1 - padRatio * 2)));
     setHoverIndex(Math.round(ratio * (points.length - 1)));
   };
 
@@ -215,7 +222,7 @@ export const ValuationSparkline = memo(function ValuationSparkline({
     <div
       onPointerMove={handleMove}
       onPointerLeave={() => setHoverIndex(null)}
-      className="relative h-16 w-full select-none"
+      className="relative h-16 w-full touch-none select-none"
     >
       <div className="kanon-sparkline-reveal h-full w-full">
         <SparklineSvgCanvas
@@ -227,7 +234,7 @@ export const ValuationSparkline = memo(function ValuationSparkline({
           hoverIndex={hoverIndex}
         />
       </div>
-      {hoveredPoint ? <SparklineHoverBadge point={hoveredPoint} /> : null}
+      {hoveredPoint ? <SparklineHoverBadge point={hoveredPoint} prefix={currencyPrefix} /> : null}
     </div>
   );
 });

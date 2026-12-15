@@ -7,7 +7,7 @@ import {
   type ThesisDetail,
   type ThesisSummary,
 } from "@kanon/core";
-import { Button, CommandMenu, DialogModal, useTheme } from "@kanon/ui";
+import { Button, CommandMenu, DialogModal, Kbd, useTheme } from "@kanon/ui";
 import { IconAlertTriangle, IconArrowLeft, IconArrowRight } from "@tabler/icons-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -25,6 +25,45 @@ const AiSettingsModal = dynamic(
   { ssr: false },
 );
 
+function StepNavButton(p: {
+  step: StepId;
+  direction: "prev" | "next";
+  onSelect: (step: StepId) => void;
+}) {
+  const meta = getResearchStepMeta(p.step);
+  const isPrev = p.direction === "prev";
+  return (
+    <Button
+      variant={isPrev ? "outline" : "titanium"}
+      size="md"
+      onClick={() => p.onSelect(p.step)}
+      className="group"
+    >
+      {isPrev ? (
+        <IconArrowLeft
+          size={16}
+          stroke={1.5}
+          className="transition-transform duration-150 ease-[var(--ease-kanon)] group-hover:-translate-x-0.5"
+        />
+      ) : (
+        <Kbd className="hidden sm:inline-flex">{p.step}</Kbd>
+      )}
+      <span>
+        {meta.code} · {meta.title}
+      </span>
+      {isPrev ? (
+        <Kbd className="hidden sm:inline-flex">{p.step}</Kbd>
+      ) : (
+        <IconArrowRight
+          size={16}
+          stroke={1.5}
+          className="transition-transform duration-150 ease-[var(--ease-kanon)] group-hover:translate-x-0.5"
+        />
+      )}
+    </Button>
+  );
+}
+
 export function StepFooterNav({
   activeStep,
   onSelectStep,
@@ -34,26 +73,15 @@ export function StepFooterNav({
 }) {
   const prevStep = activeStep > 1 ? ((activeStep - 1) as StepId) : null;
   const nextStep = activeStep < 5 ? ((activeStep + 1) as StepId) : null;
-
   return (
     <div className="mt-10 flex items-center justify-between gap-4 border-t border-hairline pt-6">
       {prevStep ? (
-        <Button variant="outline" size="md" onClick={() => onSelectStep(prevStep)}>
-          <IconArrowLeft size={16} stroke={1.5} />
-          <span>
-            {getResearchStepMeta(prevStep).code} · {getResearchStepMeta(prevStep).title}
-          </span>
-        </Button>
+        <StepNavButton step={prevStep} direction="prev" onSelect={onSelectStep} />
       ) : (
         <span aria-hidden="true" />
       )}
       {nextStep ? (
-        <Button variant="titanium" size="md" onClick={() => onSelectStep(nextStep)}>
-          <span>
-            {getResearchStepMeta(nextStep).code} · {getResearchStepMeta(nextStep).title}
-          </span>
-          <IconArrowRight size={16} stroke={1.5} />
-        </Button>
+        <StepNavButton step={nextStep} direction="next" onSelect={onSelectStep} />
       ) : (
         <span aria-hidden="true" />
       )}
@@ -79,8 +107,8 @@ function DeleteThesisDialog(p: {
           <Button variant="outline" size="md" onClick={() => p.onOpenChange(false)}>
             取消
           </Button>
-          <Button variant="danger" size="md" disabled={p.deleting} onClick={p.onConfirm}>
-            {p.deleting ? "正在删除..." : "确认删除标的"}
+          <Button variant="danger" size="md" loading={p.deleting} onClick={p.onConfirm}>
+            确认删除标的
           </Button>
         </>
       }
@@ -127,6 +155,7 @@ export function useCanvasShellActions(params: {
       theme,
       onSelectStep,
       onSwitchThesis: (id) => navigateSafe(`/thesis/${id}`),
+      onOpenPresent: () => navigateSafe(`/thesis/${ctrl.thesis.id}/present`),
       onGoHome: () => navigateSafe(resolveCockpitHref()),
       onOpenAgent: params.onOpenAgent,
       onRunRedTeam: () => trigger(2, "red_team"),

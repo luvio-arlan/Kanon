@@ -174,7 +174,7 @@ export function AgentHistoryBar({ runs, activeRunId, onSelect, onDelete }: Agent
   const isLatest = latestRun?.id === activeRun.id;
 
   return (
-    <div className="overflow-hidden rounded-panel border border-hairline bg-surface">
+    <div className="kanon-surface-specular overflow-hidden rounded-panel border border-hairline bg-surface">
       <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
         <HistoryTrigger
           createdAt={activeRun.createdAt}

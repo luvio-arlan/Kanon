@@ -59,7 +59,11 @@ function AccountSelector({
           <span className="max-w-[160px] truncate">
             {active ? `${active.name} (${active.baseCurrency})` : "自动匹配账本"}
           </span>
-          <IconChevronDown size={13} stroke={1.5} className="kanon-chevron text-ink-muted" />
+          <IconChevronDown
+            size={13}
+            stroke={1.5}
+            className="kanon-chevron text-ink-muted transition-transform duration-150 ease-[var(--ease-kanon)]"
+          />
         </>
       }
       items={accounts.map((a) => ({
@@ -128,7 +132,7 @@ function QuickTickerPills({
             key={t.id}
             type="button"
             onClick={() => (held ? onPickTrim(t.ticker) : onPickAdd(t.ticker))}
-            className="cursor-pointer rounded-pill border border-hairline bg-surface px-2 py-0.5 font-mono text-xs text-ink-secondary transition-colors hover:border-strong hover:text-ink-primary"
+            className="cursor-pointer rounded-pill border border-hairline bg-surface px-2.5 py-0.5 font-mono text-xs text-ink-secondary transition-[border-color,background-color,color,box-shadow] duration-150 ease-[var(--ease-kanon)] hover:border-strong hover:text-ink-primary hover:shadow-button active:bg-muted"
           >
             {held ? "减" : "加"} {t.ticker}
           </button>
@@ -180,9 +184,9 @@ function RebalanceInputForm(p: {
         onPickAdd={(ticker) => p.onAddLeg({ ...p.addLeg, ticker })}
       />
       <div className="flex items-center justify-end pt-1">
-        <Button variant="primary" size="sm" disabled={p.loading} onClick={p.onSubmit}>
-          <IconArrowsLeftRight size={14} stroke={1.5} />
-          <span>{p.loading ? "测算中..." : "预演调仓"}</span>
+        <Button variant="primary" size="sm" loading={p.loading} onClick={p.onSubmit}>
+          {!p.loading ? <IconArrowsLeftRight size={14} stroke={1.5} /> : null}
+          <span>预演调仓</span>
         </Button>
       </div>
     </div>

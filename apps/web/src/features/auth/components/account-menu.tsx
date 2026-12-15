@@ -54,21 +54,23 @@ function AccountTriggerContent({
   displayName: string;
   collapsed: boolean;
 }) {
+  const avatar = (
+    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-badge border border-hairline bg-titanium text-xs font-semibold text-ink-primary shadow-button">
+      {displayName.slice(0, 1)}
+    </span>
+  );
+  if (collapsed) return avatar;
   return (
     <span className="inline-flex min-w-0 flex-1 items-center justify-between gap-2">
       <span className="inline-flex min-w-0 items-center gap-2.5 text-sm font-medium text-ink-primary">
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-badge bg-titanium text-xs font-semibold text-ink-primary">
-          {displayName.slice(0, 1)}
-        </span>
-        {!collapsed ? <span className="truncate">{displayName}</span> : null}
+        {avatar}
+        <span className="truncate">{displayName}</span>
       </span>
-      {!collapsed ? (
-        <IconChevronDown
-          size={14}
-          stroke={1.5}
-          className="kanon-chevron shrink-0 text-ink-muted transition-transform duration-150 ease-[var(--ease-kanon)]"
-        />
-      ) : null}
+      <IconChevronDown
+        size={14}
+        stroke={1.5}
+        className="kanon-chevron shrink-0 text-ink-muted transition-transform duration-150 ease-[var(--ease-kanon)]"
+      />
     </span>
   );
 }

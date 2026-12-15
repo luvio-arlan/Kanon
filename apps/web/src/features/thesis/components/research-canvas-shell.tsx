@@ -12,7 +12,14 @@ import type {
   ThesisRevision,
   ThesisSummary,
 } from "@kanon/core";
-import { Button, cn, KANON_STEP_VARIANTS, useFirstPaintInitial, WorkbenchShell } from "@kanon/ui";
+import {
+  Button,
+  cn,
+  KANON_STEP_VARIANTS,
+  Kbd,
+  useFirstPaintInitial,
+  WorkbenchShell,
+} from "@kanon/ui";
 import { IconFocus2 } from "@tabler/icons-react";
 import { motion } from "framer-motion";
 import { Suspense, useState } from "react";
@@ -99,10 +106,16 @@ function StageTopBanner({ b }: { b: ReturnType<typeof useCanvasBindings> }) {
   const { ui, ctrl, live } = b;
   if (ui.focusMode) {
     return (
-      <div className="no-print mb-6 flex justify-end">
-        <Button variant="outline" size="sm" onClick={ui.toggleFocus}>
+      <div className="no-print sticky top-3 z-20 mb-6 flex justify-end">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={ui.toggleFocus}
+          className="kanon-glass-ribbon rounded-pill border-hairline"
+        >
           <IconFocus2 size={15} stroke={1.5} />
-          <span>退出专注模式 (F)</span>
+          <span>退出专注</span>
+          <Kbd>F</Kbd>
         </Button>
       </div>
     );
@@ -134,7 +147,7 @@ function CanvasStageSection(p: {
     >
       <StageTopBanner b={p.b} />
       <section className="min-h-[540px] min-w-0">
-        <Suspense fallback={<div className="kanon-shimmer h-64 rounded-panel" aria-busy="true" />}>
+        <Suspense fallback={<div className="kanon-shimmer h-64 rounded-card" aria-busy="true" />}>
           <motion.div
             key={ui.nav.step}
             custom={ui.nav.dir}
@@ -171,11 +184,7 @@ export function ResearchCanvasShell(props: ResearchCanvasShellProps) {
   const { ui, ctrl, agent, actions, promoteRule } = b;
   const openAgent = () => ui.setModal("agent", true);
   const applyProposals = (proposalIds: readonly string[]) =>
-    agent.applyProposals({
-      proposalIds,
-      ctrl,
-      onPromoteExitRule: promoteRule,
-    });
+    agent.applyProposals({ proposalIds, ctrl, onPromoteExitRule: promoteRule });
   const mobile = buildMobileChrome(ctrl.thesis, openAgent);
   return (
     <>
@@ -186,6 +195,7 @@ export function ResearchCanvasShell(props: ResearchCanvasShellProps) {
         sidebar={(ctx) => (
           <ResearchSidebar
             thesis={ctrl.thesis}
+            livePrice={b.live.quote?.effectivePrice}
             allTheses={props.allTheses}
             activeStep={ui.nav.step}
             collapsed={ctx.collapsed}

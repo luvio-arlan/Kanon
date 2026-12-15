@@ -12,6 +12,7 @@ import type {
 import {
   AgentThinking,
   Button,
+  ComposerLoader,
   KANON_LENS_VARIANTS,
   SegmentedTabs,
   useFirstPaintInitial,
@@ -75,9 +76,11 @@ function HypothesesRedTeamSlot({
   return (
     <>
       {loading ? (
-        <div className="rounded-panel border border-hairline bg-surface px-5 py-4 shadow-card">
-          <AgentThinking variant="stars" label="正在从空头视角审视核心假设盲区" />
-        </div>
+        <ComposerLoader active radius={14}>
+          <div className="kanon-surface-specular rounded-panel border border-hairline bg-surface px-5 py-4">
+            <AgentThinking variant="stars" label="正在从空头视角审视核心假设盲区" />
+          </div>
+        </ComposerLoader>
       ) : null}
       {report ? <RedTeamResultCard report={report} onPromoteRule={onPromote} /> : null}
     </>

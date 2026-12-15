@@ -18,13 +18,16 @@ function SortableTh(props: {
   dir: ComparisonSortDir;
   onClick: () => void;
 }) {
-  const iconCls = `transition-transform duration-150 ${props.active ? "text-accent-coral" : "opacity-45"} ${props.active && props.dir === "asc" ? "rotate-180" : ""}`;
+  const iconCls = `transition-transform duration-150 ease-[var(--ease-kanon)] ${props.active ? "text-accent-coral" : "opacity-45"} ${props.active && props.dir === "asc" ? "rotate-180" : ""}`;
   return (
-    <th className="whitespace-nowrap px-3 py-3.5 text-right">
+    <th
+      aria-sort={props.active ? (props.dir === "asc" ? "ascending" : "descending") : "none"}
+      className="whitespace-nowrap px-3 py-3.5 text-right"
+    >
       <button
         type="button"
         onClick={props.onClick}
-        className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap font-medium text-ink-muted transition-colors hover:text-ink-primary"
+        className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap font-medium text-ink-muted transition-colors duration-150 ease-[var(--ease-kanon)] hover:text-ink-primary"
       >
         <span className={props.active ? "text-ink-primary" : ""}>{props.label}</span>
         <IconChevronDown size={12} stroke={1.5} className={iconCls} />
@@ -46,7 +49,7 @@ function TableHeaderBar({
       {selectedCount >= 2 ? (
         <Button variant="primary" size="sm" onClick={onOpenCompare}>
           <IconColumns3 size={15} stroke={1.5} />
-          <span>{`并排对比 (${selectedCount})`}</span>
+          <span className="tabular-nums">{`并排对比 (${selectedCount})`}</span>
         </Button>
       ) : null}
     </div>
@@ -111,7 +114,7 @@ export function PortfolioComparisonTable({
   return (
     <Card className="overflow-hidden">
       <TableHeaderBar selectedCount={selectedIds.length} onOpenCompare={onOpenCompare} />
-      <div className="overflow-x-auto">
+      <div className="kanon-scroll-thin overflow-x-auto">
         <table className="w-full min-w-[820px] border-collapse text-left">
           <ComparisonTableHead sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
           <tbody>

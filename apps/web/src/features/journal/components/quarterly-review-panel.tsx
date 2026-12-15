@@ -1,8 +1,9 @@
 "use client";
 
 import type { CreateQuarterlyReviewInput, QuarterlyReview, ThesisDetail } from "@kanon/core";
-import { Badge, Button, Card } from "@kanon/ui";
-import { IconPlus } from "@tabler/icons-react";
+import { Badge, Button, Card, KANON_TRANSITION_FAST } from "@kanon/ui";
+import { IconChevronUp, IconPlus } from "@tabler/icons-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useState } from "react";
 import { QuarterlyReviewComposer, VERDICT_META } from "./quarterly-review-composer";
 
@@ -15,7 +16,7 @@ export interface QuarterlyReviewPanelProps {
 
 function ReviewHistoryItem({ review }: { review: QuarterlyReview }) {
   return (
-    <article className="space-y-3 py-5 first:pt-1 last:pb-1">
+    <article className="-mx-6 space-y-3 px-6 py-4 transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="titanium">{review.quarterLabel}</Badge>
@@ -29,7 +30,7 @@ function ReviewHistoryItem({ review }: { review: QuarterlyReview }) {
         </time>
       </div>
       <p className="text-sm leading-relaxed text-ink-primary">{review.summary}</p>
-      <div className="space-y-1.5 rounded-control bg-muted/50 px-3.5 py-3">
+      <div className="space-y-1.5 rounded-panel border border-hairline bg-canvas/45 px-3.5 py-3">
         {review.hypothesisVerdicts.map((v) => (
           <div key={v.hypothesisId} className="flex flex-wrap items-baseline gap-2 text-xs">
             <Badge variant={VERDICT_META[v.verdict].badge}>{VERDICT_META[v.verdict].label}</Badge>
@@ -44,24 +45,36 @@ function ReviewHistoryItem({ review }: { review: QuarterlyReview }) {
 
 export function QuarterlyReviewPanel(props: QuarterlyReviewPanelProps) {
   const [composerOpen, setComposerOpen] = useState(props.reviews.length === 0);
+  const reduced = useReducedMotion();
+  const ToggleIcon = composerOpen ? IconChevronUp : IconPlus;
 
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-end">
         <Button variant="primary" size="sm" onClick={() => setComposerOpen((v) => !v)}>
-          <IconPlus size={14} stroke={1.5} />
+          <ToggleIcon size={14} stroke={1.5} />
           <span>{composerOpen ? "收起复盘单" : "记录季度复盘"}</span>
         </Button>
       </div>
-      {composerOpen ? (
-        <QuarterlyReviewComposer
-          thesis={props.thesis}
-          submitting={props.submitting}
-          canCollapse={props.reviews.length > 0}
-          onClose={() => setComposerOpen(false)}
-          onSubmit={props.onSubmitReview}
-        />
-      ) : null}
+      <AnimatePresence initial={false}>
+        {composerOpen ? (
+          <motion.div
+            key="review-composer"
+            initial={reduced ? false : { opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduced ? undefined : { opacity: 0, y: -6 }}
+            transition={KANON_TRANSITION_FAST}
+          >
+            <QuarterlyReviewComposer
+              thesis={props.thesis}
+              submitting={props.submitting}
+              canCollapse={props.reviews.length > 0}
+              onClose={() => setComposerOpen(false)}
+              onSubmit={props.onSubmitReview}
+            />
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
       {props.reviews.length > 0 ? (
         <Card className="px-6 py-4">
           <div className="divide-y divide-hairline">

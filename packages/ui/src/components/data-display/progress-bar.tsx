@@ -80,21 +80,21 @@ export function ProgressBar({
       <ProgressLabelRow label={label} valueLabel={valueLabel} />
       <div
         className={cn(
-          "relative w-full rounded-pill bg-titanium/80",
+          "relative w-full rounded-pill bg-titanium/80 shadow-input",
           SIZE_CLASS[size],
           TONE_CLASS[tone],
         )}
       >
         {indeterminate ? (
           <IndeterminateSweep />
-        ) : (
+        ) : pct > 0 ? (
           <span className="absolute inset-0 overflow-hidden rounded-pill">
             <span
-              className="absolute inset-0 rounded-pill bg-current transition-[translate] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+              className="absolute inset-0 rounded-pill bg-current transition-[translate] duration-500 ease-[var(--ease-kanon)] motion-reduce:transition-none"
               style={{ translate: `${-(100 - pct)}% 0` }}
             />
           </span>
-        )}
+        ) : null}
       </div>
     </div>
   );

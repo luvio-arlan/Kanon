@@ -15,7 +15,7 @@ import {
   StatCard,
 } from "@kanon/ui";
 import { IconBrain, IconChartDots3, IconMoodSmile, IconShieldCheck } from "@tabler/icons-react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { useMemo } from "react";
 
 const ACTION_LABEL: Record<DisciplineAlphaRow["action"], string> = {
@@ -44,7 +44,7 @@ function AlphaAuditTable({ rows }: { rows: readonly DisciplineAlphaRow[] }) {
         {rows.map((row) => (
           <div
             key={row.id}
-            className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-sm transition-colors hover:bg-muted/35"
+            className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-sm transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45"
           >
             <div className="flex items-center gap-2.5">
               <Badge variant="titanium">{ACTION_LABEL[row.action]}</Badge>
@@ -154,11 +154,12 @@ function CalibrationStatsGrid({
 }: {
   report: ReturnType<typeof calculateCognitiveCalibration>;
 }) {
+  const reduced = useReducedMotion();
   const items = buildCalibrationCards(report);
   return (
     <motion.div
       variants={KANON_STAGGER_CONTAINER}
-      initial="hidden"
+      initial={reduced ? false : "hidden"}
       animate="visible"
       className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
     >

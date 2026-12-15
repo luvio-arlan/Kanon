@@ -1,11 +1,19 @@
 "use client";
 
 import type { InvestmentMemo } from "@kanon/ai";
-import { AgentThinking, Button, Card, ComposerLoader } from "@kanon/ui";
-import { IconCopy, IconFileText, IconPrinter, IconRefresh } from "@tabler/icons-react";
+import { AgentThinking, Button, buttonVariants, Card, ComposerLoader } from "@kanon/ui";
+import {
+  IconCopy,
+  IconFileText,
+  IconPresentation,
+  IconPrinter,
+  IconRefresh,
+} from "@tabler/icons-react";
+import Link from "next/link";
 import { toast } from "sonner";
 
 export interface InvestmentMemoCardProps {
+  thesisId?: string;
   memo: InvestmentMemo | null;
   loading: boolean;
   onGenerate: () => Promise<void>;
@@ -22,10 +30,21 @@ function formatMemoClipboard(memo: InvestmentMemo): string {
   ].join("\n");
 }
 
-function MemoBulletColumn({ title, items }: { title: string; items: readonly string[] }) {
+function MemoBulletColumn({
+  index,
+  title,
+  items,
+}: {
+  index: string;
+  title: string;
+  items: readonly string[];
+}) {
   return (
     <div>
-      <div className="text-xs font-semibold tracking-wide text-ink-muted">{title}</div>
+      <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-ink-muted">
+        <span className="font-mono tabular-nums text-accent-coral">{index}</span>
+        <span>{title}</span>
+      </div>
       <ul className="mt-2.5 space-y-2 text-sm leading-relaxed text-ink-secondary">
         {items.map((item) => (
           <li key={item} className="flex gap-2">
@@ -49,8 +68,12 @@ function MemoArticleBody({ memo }: { memo: InvestmentMemo }) {
         </p>
       </div>
       <div className="grid grid-cols-1 gap-6 border-t border-hairline pt-6 md:grid-cols-2">
-        <MemoBulletColumn title="证据与缺口" items={memo.keyEvidence} />
-        <MemoBulletColumn title="下季财报复盘必查清单" items={memo.nextQuarterChecklist} />
+        <MemoBulletColumn index="01" title="证据与缺口" items={memo.keyEvidence} />
+        <MemoBulletColumn
+          index="02"
+          title="下季财报复盘必查清单"
+          items={memo.nextQuarterChecklist}
+        />
       </div>
       <div className="border-t border-hairline pt-5 text-[15px] leading-relaxed text-ink-primary">
         <span className="font-medium text-ink-muted">离场执行纪律：</span>
@@ -64,6 +87,7 @@ function MemoArticleBody({ memo }: { memo: InvestmentMemo }) {
 }
 
 function MemoActionButtons(props: {
+  thesisId?: string;
   hasMemo: boolean;
   loading: boolean;
   onCopy: () => void;
@@ -71,6 +95,15 @@ function MemoActionButtons(props: {
 }) {
   return (
     <div className="no-print flex flex-wrap items-center gap-2">
+      {props.thesisId ? (
+        <Link
+          href={`/thesis/${props.thesisId}/present`}
+          className={buttonVariants({ variant: "outline", size: "sm" })}
+        >
+          <IconPresentation size={15} stroke={1.5} />
+          <span>投委会演示</span>
+        </Link>
+      ) : null}
       {props.hasMemo ? (
         <>
           <Button variant="outline" size="sm" onClick={props.onCopy}>
@@ -83,21 +116,24 @@ function MemoActionButtons(props: {
           </Button>
         </>
       ) : null}
-      <Button variant="primary" size="sm" disabled={props.loading} onClick={props.onGenerate}>
+      <Button variant="primary" size="sm" loading={props.loading} onClick={props.onGenerate}>
         {props.hasMemo ? (
           <IconRefresh size={15} stroke={1.5} />
         ) : (
           <IconFileText size={15} stroke={1.5} />
         )}
-        <span>
-          {props.loading ? "凝练中..." : props.hasMemo ? "刷新备忘录" : "生成一页纸备忘录"}
-        </span>
+        <span>{props.hasMemo ? "刷新备忘录" : "生成一页纸备忘录"}</span>
       </Button>
     </div>
   );
 }
 
-export function InvestmentMemoCard({ memo, loading, onGenerate }: InvestmentMemoCardProps) {
+export function InvestmentMemoCard({
+  thesisId,
+  memo,
+  loading,
+  onGenerate,
+}: InvestmentMemoCardProps) {
   async function handleCopy() {
     if (!memo) return;
     await navigator.clipboard.writeText(formatMemoClipboard(memo));
@@ -113,6 +149,7 @@ export function InvestmentMemoCard({ memo, loading, onGenerate }: InvestmentMemo
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-base font-semibold text-ink-primary">投研备忘录</h3>
         <MemoActionButtons
+          thesisId={thesisId}
           hasMemo={Boolean(memo)}
           loading={loading}
           onCopy={handleCopy}
@@ -120,8 +157,8 @@ export function InvestmentMemoCard({ memo, loading, onGenerate }: InvestmentMemo
         />
       </div>
       {loading ? (
-        <ComposerLoader active radius={20} className="mt-5">
-          <div className="flex items-center justify-center rounded-card border border-hairline bg-muted/45 px-5 py-8">
+        <ComposerLoader active radius={14} className="mt-5">
+          <div className="flex items-center justify-center rounded-panel border border-hairline bg-muted/45 px-5 py-8">
             <AgentThinking variant="infinity" label="正在基于前 4 步一阶档案凝练 IC 投研备忘录" />
           </div>
         </ComposerLoader>

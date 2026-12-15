@@ -11,8 +11,20 @@ import {
 } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
 
-function SwitcherTrigger({ thesis, collapsed }: { thesis: ThesisDetail; collapsed: boolean }) {
+function SwitcherTrigger({
+  thesis,
+  livePrice,
+  collapsed,
+}: {
+  thesis: ThesisDetail;
+  livePrice?: number;
+  collapsed: boolean;
+}) {
   if (collapsed) return <span>{thesis.ticker.slice(0, 3)}</span>;
+  const displayPrice =
+    livePrice !== undefined && Number.isFinite(livePrice) && livePrice > 0
+      ? livePrice
+      : thesis.currentPrice;
   return (
     <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
       <span className="min-w-0">
@@ -20,7 +32,7 @@ function SwitcherTrigger({ thesis, collapsed }: { thesis: ThesisDetail; collapse
           {thesis.companyName}
         </span>
         <span className="mt-0.5 block font-mono text-xs text-ink-muted tabular-nums">
-          {thesis.ticker} · ${thesis.currentPrice.toFixed(1)}
+          {thesis.ticker} · ${displayPrice.toFixed(1)}
         </span>
       </span>
       <IconChevronDown
@@ -34,6 +46,7 @@ function SwitcherTrigger({ thesis, collapsed }: { thesis: ThesisDetail; collapse
 
 export function CompanySwitcherTile(p: {
   thesis: ThesisDetail;
+  livePrice?: number;
   allTheses: readonly ThesisSummary[];
   collapsed: boolean;
   onBeforeSwitch?: () => Promise<void>;
@@ -64,9 +77,11 @@ export function CompanySwitcherTile(p: {
         triggerClassName={cn(
           p.collapsed
             ? "h-10 w-10 justify-center px-0 font-mono text-xs font-semibold"
-            : "h-auto w-full justify-between rounded-control bg-surface px-3 py-2.5 text-left shadow-card",
+            : "kanon-surface-specular h-auto w-full justify-between rounded-control bg-surface px-3 py-2.5 text-left shadow-card",
         )}
-        trigger={<SwitcherTrigger thesis={p.thesis} collapsed={p.collapsed} />}
+        trigger={
+          <SwitcherTrigger thesis={p.thesis} livePrice={p.livePrice} collapsed={p.collapsed} />
+        }
       />
     </div>
   );
@@ -78,7 +93,7 @@ export function ResearchUtilityBar(p: {
   onOpenSettings: () => void;
 }) {
   const btnCls =
-    "flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-control border border-hairline bg-surface text-xs font-medium text-ink-secondary shadow-button transition-colors hover:border-strong hover:text-ink-primary";
+    "flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-control border border-hairline bg-surface text-xs font-medium text-ink-secondary shadow-button transition-[border-color,background-color,color,box-shadow] duration-150 ease-[var(--ease-kanon)] hover:border-strong hover:bg-muted/50 hover:text-ink-primary focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70";
 
   return (
     <div className="flex items-center gap-1.5">

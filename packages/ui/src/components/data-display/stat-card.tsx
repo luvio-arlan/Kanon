@@ -20,6 +20,7 @@ export interface StatCardProps {
   caption?: ReactNode;
   delta?: ReactNode;
   deltaTone?: StatDeltaTone;
+  size?: "md" | "compact";
   onClick?: () => void;
   className?: string;
 }
@@ -28,14 +29,21 @@ function StatFooterBand({
   caption,
   delta,
   deltaTone = "neutral",
+  compact = false,
 }: {
   caption?: ReactNode;
   delta?: ReactNode;
   deltaTone?: StatDeltaTone;
+  compact?: boolean;
 }) {
   if (!caption && !delta) return null;
   return (
-    <div className="mt-auto flex items-center justify-between gap-2 border-t border-hairline px-5 py-3">
+    <span
+      className={cn(
+        "mt-auto flex items-center justify-between gap-2 border-t border-hairline",
+        compact ? "px-4 py-2.5" : "px-5 py-3",
+      )}
+    >
       <span className="min-w-0 truncate text-xs text-ink-muted">{caption}</span>
       {delta ? (
         <span
@@ -47,7 +55,47 @@ function StatFooterBand({
           {delta}
         </span>
       ) : null}
-    </div>
+    </span>
+  );
+}
+
+function StatCardBody(
+  p: Pick<StatCardProps, "label" | "value" | "icon" | "caption" | "delta" | "deltaTone"> & {
+    compact: boolean;
+  },
+) {
+  return (
+    <>
+      <span
+        className={cn(
+          "flex items-center justify-between gap-2",
+          p.compact ? "px-4 pt-3.5" : "px-5 pt-4",
+        )}
+      >
+        <span className="truncate text-xs font-medium text-ink-secondary sm:text-sm">
+          {p.label}
+        </span>
+        {p.icon ? (
+          <span aria-hidden="true" className="shrink-0 text-ink-muted">
+            {p.icon}
+          </span>
+        ) : null}
+      </span>
+      <span
+        className={cn(
+          "block font-mono font-light leading-none tracking-[-0.04em] text-ink-primary tabular-nums",
+          p.compact ? "px-4 pb-3.5 pt-2.5 text-2xl" : "px-5 pb-4 pt-3 text-[32px]",
+        )}
+      >
+        {p.value}
+      </span>
+      <StatFooterBand
+        caption={p.caption}
+        delta={p.delta}
+        deltaTone={p.deltaTone}
+        compact={p.compact}
+      />
+    </>
   );
 }
 
@@ -58,39 +106,33 @@ export function StatCard({
   caption,
   delta,
   deltaTone = "neutral",
+  size = "md",
   onClick,
   className,
 }: StatCardProps) {
-  const body = (
-    <>
-      <div className="flex items-center justify-between gap-2 px-5 pt-4">
-        <span className="truncate text-sm font-medium text-ink-secondary">{label}</span>
-        {icon ? (
-          <span aria-hidden="true" className="shrink-0 text-ink-muted">
-            {icon}
-          </span>
-        ) : null}
-      </div>
-      <div className="px-5 pb-4 pt-3 font-mono text-[32px] font-light leading-none tracking-[-0.04em] text-ink-primary tabular-nums">
-        {value}
-      </div>
-      <StatFooterBand caption={caption} delta={delta} deltaTone={deltaTone} />
-    </>
-  );
-
   const shellClass = cn(
-    "kanon-surface-specular flex min-w-0 flex-col rounded-card border border-hairline bg-surface transition-[border-color,box-shadow,transform] duration-200 ease-[var(--ease-kanon)]",
+    "kanon-surface-specular flex min-w-0 flex-col rounded-card border border-hairline bg-surface transition-[background-color,border-color,box-shadow,transform] duration-200 ease-[var(--ease-kanon)] motion-reduce:transition-none",
     onClick &&
-      "cursor-pointer text-left hover:-translate-y-[1.5px] hover:border-strong hover:shadow-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral",
+      "cursor-pointer text-left hover:-translate-y-[1.5px] hover:border-strong hover:shadow-card-hover active:translate-y-0 active:bg-canvas/45 active:border-strong motion-reduce:hover:translate-y-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral",
     className,
   );
-
+  const content = (
+    <StatCardBody
+      label={label}
+      value={value}
+      icon={icon}
+      caption={caption}
+      delta={delta}
+      deltaTone={deltaTone}
+      compact={size === "compact"}
+    />
+  );
   if (onClick) {
     return (
       <button type="button" onClick={onClick} className={shellClass}>
-        {body}
+        {content}
       </button>
     );
   }
-  return <section className={shellClass}>{body}</section>;
+  return <section className={shellClass}>{content}</section>;
 }

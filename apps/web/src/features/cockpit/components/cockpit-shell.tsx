@@ -12,7 +12,6 @@ import { useMemo, useState } from "react";
 import type { SettingsTabId } from "@/features/ai-settings";
 import { useCockpitState } from "../lib/cockpit-state";
 import type { CockpitViewState } from "../lib/cockpit-view-params";
-import { useLiveMarketQuotes } from "../lib/use-live-market-quotes";
 import { usePortfolioOverlayState } from "../lib/use-portfolio-overlays";
 import { CockpitHeader } from "./cockpit-header";
 import { CockpitSidebar } from "./cockpit-sidebar";
@@ -69,11 +68,7 @@ function useCockpitRuntime(
     setSettingsTab(tab);
     ui.setModal("ai", true);
   };
-  const activeTickers = useMemo(
-    () => ui.theses.filter((t) => t.status === "active").map((t) => t.ticker),
-    [ui.theses],
-  );
-  const market = useLiveMarketQuotes(activeTickers);
+  const market = ui.market;
   const ext = usePortfolioOverlayState(ui, market.mergeQuotes);
   ui.externalOverlayOpenRef.current =
     ext.compareOpen || ext.importOpen || ext.stressOpen || ext.calibrationOpen || ledgerOpen;

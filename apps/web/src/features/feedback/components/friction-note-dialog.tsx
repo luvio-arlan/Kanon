@@ -53,10 +53,11 @@ export function FrictionNoteDialog(p: { open: boolean; onOpenChange: (open: bool
         <Button
           variant="titanium"
           size="md"
+          loading={draft.saving}
           disabled={!draft.canSave}
           onClick={() => void draft.save()}
         >
-          {draft.saving ? "保存中..." : "保存"}
+          保存
         </Button>
       }
     >

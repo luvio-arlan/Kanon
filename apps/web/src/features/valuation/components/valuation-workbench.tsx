@@ -26,6 +26,7 @@ export interface ValuationWorkbenchProps {
   thesis: ThesisDetail;
   secAnnuals?: readonly SecAnnualFinancial[];
   latestSecEps?: number | null;
+  livePrice?: number | null;
   onSyncChange?: (status: AutoSaveStatus, flush: (() => Promise<void>) | null) => void;
   onSave: (payload: ValuationSavePayload) => Promise<boolean>;
   onGoToSec?: () => void;
@@ -171,6 +172,7 @@ export function ValuationWorkbench(props: ValuationWorkbenchProps) {
       <LiveOddsBanner thesisId={thesis.id} summary={d.summary} trailingEps={latestSecEps} />
       <ValuationControlsBar
         currentPrice={d.currentPrice}
+        livePrice={props.livePrice}
         horizonYears={d.horizonYears}
         latestSecEps={latestSecEps}
         activePreset={d.activePreset}

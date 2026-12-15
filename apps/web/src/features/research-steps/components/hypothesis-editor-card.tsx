@@ -60,7 +60,7 @@ function ReorderActions(props: {
   onRemove?: () => void;
 }) {
   return (
-    <div className="flex items-center gap-0.5 opacity-0 transition-opacity duration-150 focus-within:opacity-100 group-hover/hyp:opacity-100 [@media(hover:none)]:opacity-100">
+    <div className="flex items-center gap-0.5 opacity-0 transition-opacity duration-150 ease-[var(--ease-kanon)] focus-within:opacity-100 group-focus-within/hyp:opacity-100 group-hover/hyp:opacity-100 [@media(hover:none)]:opacity-100">
       <button
         type="button"
         disabled={props.index === 0}
@@ -105,7 +105,7 @@ function MetricStrip({
 }) {
   return (
     <div className="grid grid-cols-1 divide-y divide-hairline border-b border-hairline bg-canvas/35 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-      <div className="px-6 py-3.5 transition-colors focus-within:bg-surface/85 sm:px-7">
+      <div className="px-6 py-3.5 transition-colors duration-200 ease-[var(--ease-kanon)] focus-within:bg-surface/85 sm:px-7">
         <div className="mb-1 text-xs text-ink-muted">观测指标</div>
         <Input
           variant="editorial"
@@ -114,7 +114,7 @@ function MetricStrip({
           placeholder="例如：数据中心营收增速"
         />
       </div>
-      <div className="px-6 py-3.5 transition-colors focus-within:bg-surface/85 sm:px-7">
+      <div className="px-6 py-3.5 transition-colors duration-200 ease-[var(--ease-kanon)] focus-within:bg-surface/85 sm:px-7">
         <div className="mb-1 text-xs text-ink-muted">证伪阈值</div>
         <Input
           variant="editorial"
@@ -137,9 +137,9 @@ function HypothesisHeaderRow(p: {
   onRemove?: () => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-6 py-4 transition-colors focus-within:bg-canvas/35 sm:px-7">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-6 py-4 transition-colors duration-200 ease-[var(--ease-kanon)] focus-within:bg-canvas/35 sm:px-7">
       <div className="flex min-w-0 flex-1 items-center gap-3">
-        <span className="shrink-0 font-mono text-xs text-ink-muted tabular-nums">
+        <span className="shrink-0 font-mono text-xs text-ink-muted tabular-nums transition-colors duration-200 group-focus-within/hyp:text-accent-coral">
           {String(p.index + 1).padStart(2, "0")}
         </span>
         <Input
@@ -178,7 +178,7 @@ export function HypothesisEditorCard(props: {
     <Card className="group/hyp overflow-hidden">
       <HypothesisHeaderRow {...props} />
       <MetricStrip item={item} onChange={onChange} />
-      <div className="space-y-3 px-6 py-4 transition-colors focus-within:bg-canvas/35 sm:px-7">
+      <div className="space-y-3 px-6 py-4 transition-colors duration-200 ease-[var(--ease-kanon)] focus-within:bg-canvas/35 sm:px-7">
         <Textarea
           variant="editorial"
           value={item.note}

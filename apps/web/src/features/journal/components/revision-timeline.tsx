@@ -7,7 +7,7 @@ import { useState } from "react";
 
 const STEP_LABELS: Record<RevisionStep, string> = {
   create: "建档立项",
-  business_filter: "商业模式",
+  business_filter: "商业质量",
   hypotheses: "核心假设",
   catalysts: "催化剂日程",
   cross_checks: "交叉验证",
@@ -31,25 +31,20 @@ function formatDeltaPct(before: number, after: number): string {
   return `${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%`;
 }
 
-function DiffMetricCell({
-  label,
-  before,
-  after,
-  delta,
-}: {
-  label: string;
-  before: string;
-  after: string;
-  delta?: string;
-}) {
+function DiffMetricCell(p: { label: string; before: string; after: string; delta?: string }) {
+  const deltaTone = p.delta?.startsWith("+")
+    ? "text-status-pass"
+    : p.delta?.startsWith("-")
+      ? "text-status-fail"
+      : "text-ink-secondary";
   return (
-    <div className="rounded-control border border-hairline bg-surface px-3.5 py-2.5">
-      <div className="text-xs text-ink-muted">{label}</div>
+    <div className="px-3.5 py-2.5">
+      <div className="text-xs text-ink-muted">{p.label}</div>
       <div className="mt-1 flex items-center gap-1.5 font-mono text-xs tabular-nums">
-        <span className="text-ink-muted">{before}</span>
+        <span className="text-ink-muted">{p.before}</span>
         <IconArrowRight size={12} stroke={1.5} className="text-ink-muted" />
-        <span className="font-semibold text-ink-primary">{after}</span>
-        {delta ? <span className="ml-auto text-ink-secondary">{delta}</span> : null}
+        <span className="font-semibold text-ink-primary">{p.after}</span>
+        {p.delta ? <span className={`ml-auto ${deltaTone}`}>{p.delta}</span> : null}
       </div>
     </div>
   );
@@ -103,7 +98,7 @@ function DiffMetricGrid({ older, latest }: { older: RevisionSnapshot; latest: Re
   const fmtRatio = (r: number | null) => (r !== null ? `${r.toFixed(2)}×` : "∞");
   const readinessDiff = latest.readinessScore - older.readinessScore;
   return (
-    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-1 divide-y divide-hairline overflow-hidden rounded-control border border-hairline bg-surface sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
       <DiffMetricCell
         label="参考现价"
         before={`$${older.currentPrice.toFixed(1)}`}
@@ -161,7 +156,7 @@ function CognitiveDiffPanel({
             items={menuItems}
             trigger={
               <>
-                <span className="font-mono">{olderLabel}</span>
+                <span className="font-mono tabular-nums">{olderLabel}</span>
                 <IconChevronDown
                   size={13}
                   stroke={1.5}
@@ -182,7 +177,7 @@ function CognitiveDiffPanel({
 function RevisionRow({ item }: { item: ThesisRevision }) {
   const ratio = item.riskRewardRatio !== null ? `${item.riskRewardRatio.toFixed(2)}×` : "∞";
   return (
-    <article className="py-4 first:pt-1 last:pb-1">
+    <article className="-mx-6 px-6 py-4 transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="titanium">{STEP_LABELS[item.step]}</Badge>

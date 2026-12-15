@@ -13,8 +13,7 @@ export function Toaster() {
       offset={68}
       toastOptions={{
         classNames: {
-          toast:
-            "!rounded-card !border !border-hairline !bg-surface-elevated !text-ink-primary !shadow-overlay !font-sans",
+          toast: "kanon-glass-card !rounded-panel !text-ink-primary !font-sans",
           title: "!text-sm !font-medium !text-ink-primary",
           description: "!text-xs !text-ink-secondary",
           actionButton: "!rounded-control !bg-ink-primary !text-ink-inverse !text-xs !font-medium",

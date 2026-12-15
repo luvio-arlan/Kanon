@@ -1,7 +1,7 @@
 "use client";
 
 import { inferCurrencyFromTicker, type LedgerPrefill } from "@kanon/core";
-import { Button, Input } from "@kanon/ui";
+import { Button, ButtonGroup, ButtonGroupItem, Input } from "@kanon/ui";
 import { useState } from "react";
 import { toast } from "sonner";
 import type { LedgerMutationResult, LedgerTxInput } from "../../lib/inbox-ledger-api";
@@ -29,9 +29,11 @@ function NumberField({
   return (
     <Input
       type="number"
+      inputMode="decimal"
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
+      className="font-mono tabular-nums"
     />
   );
 }
@@ -42,15 +44,12 @@ function foreignTradeCurrency(draft: TxDraft, baseCurrency: string): string | nu
   return c && c !== baseCurrency ? c : null;
 }
 
-function TxInputs({
-  draft,
-  baseCurrency,
-  onPatch,
-}: {
+function TxInputs(p: {
   draft: TxDraft;
   baseCurrency: string;
   onPatch: (patch: Partial<TxDraft>) => void;
 }) {
+  const { draft, baseCurrency, onPatch } = p;
   const isCash = CASH_ACTIONS.has(draft.action);
   const isAmount = AMOUNT_ACTIONS.has(draft.action);
   const fxCurrency = foreignTradeCurrency(draft, baseCurrency);
@@ -61,6 +60,7 @@ function TxInputs({
           value={draft.ticker}
           onChange={(e) => onPatch({ ticker: e.target.value.toUpperCase() })}
           placeholder="代码"
+          className="font-mono uppercase"
         />
       ) : null}
       <NumberField
@@ -88,6 +88,7 @@ function TxInputs({
         value={draft.tradeDate}
         max={todayDateInput()}
         onChange={(e) => onPatch({ tradeDate: e.target.value })}
+        className="font-mono tabular-nums"
       />
     </div>
   );
@@ -101,18 +102,13 @@ function ActionBar({
   onChange: (a: LedgerAction) => void;
 }) {
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <ButtonGroup ariaLabel="交易类型">
       {ACTION_LABELS.map(([act, label]) => (
-        <Button
-          key={act}
-          variant={value === act ? "primary" : "outline"}
-          size="sm"
-          onClick={() => onChange(act)}
-        >
-          <span>{label}</span>
-        </Button>
+        <ButtonGroupItem key={act} size="sm" selected={value === act} onClick={() => onChange(act)}>
+          {label}
+        </ButtonGroupItem>
       ))}
-    </div>
+    </ButtonGroup>
   );
 }
 
@@ -151,7 +147,7 @@ export function LedgerTxForm({
     void send(built.payload);
   };
   return (
-    <div className="space-y-2.5 rounded-panel border border-hairline bg-surface p-4">
+    <div className="kanon-surface-specular space-y-3 rounded-panel border border-hairline bg-surface p-4">
       <ActionBar value={draft.action} onChange={(action) => patch({ action })} />
       <TxInputs draft={draft} baseCurrency={baseCurrency} onPatch={patch} />
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">

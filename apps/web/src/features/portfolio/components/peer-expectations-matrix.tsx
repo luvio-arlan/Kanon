@@ -11,6 +11,7 @@ import { Badge, buttonVariants, Card, cn, formatMoney, MarketSessionBadge } from
 import { IconArrowUpRight, IconChartHistogram } from "@tabler/icons-react";
 import Link from "next/link";
 import { useMemo } from "react";
+import { ValuationGapText } from "@/shared/components/valuation-signals";
 
 function formatPct(val: number | null, signed = false): string {
   if (val === null) return "—";
@@ -44,9 +45,12 @@ function PeerMetricsCells({ row }: { row: PeerCompRow }) {
         {row.baseCagrPct.toFixed(1)}%
       </td>
       <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-sm tabular-nums">
-        <span className={row.marginOfSafetyPct >= 25 ? "text-status-pass" : "text-ink-primary"}>
-          {row.marginOfSafetyPct.toFixed(1)}%
-        </span>
+        <ValuationGapText
+          marginPct={row.marginOfSafetyPct}
+          label="premium"
+          passAtPct={25}
+          className="text-ink-primary"
+        />
       </td>
       <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-sm tabular-nums">
         <Badge variant={(row.riskRewardRatio ?? 99) >= 2.5 ? "pass" : "titanium"}>
@@ -68,12 +72,12 @@ function PeerMetricsCells({ row }: { row: PeerCompRow }) {
 
 function PeerCompTr({ row }: { row: PeerCompRow }) {
   return (
-    <tr className="border-t border-hairline transition-colors hover:bg-muted/35">
+    <tr className="border-t border-hairline transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-muted/35">
       <td className="whitespace-nowrap px-4 py-3.5">
         <div className="flex items-center gap-2">
           <Link
             href={`/thesis/${row.thesisId}`}
-            className="text-sm font-semibold text-ink-primary hover:text-accent-coral"
+            className="text-sm font-semibold text-ink-primary transition-colors duration-150 ease-[var(--ease-kanon)] hover:text-accent-coral"
           >
             {row.companyName}
           </Link>
@@ -135,6 +139,19 @@ function MediansFooterRow({ medians }: { medians: PeerCompsMedians }) {
   );
 }
 
+const PEER_TABLE_HEADERS = [
+  { label: "标的与赛道", cls: "px-4" },
+  { label: "实时价 / 买点", cls: "px-3 text-right" },
+  { label: "距 52W 高", cls: "px-3 text-right" },
+  { label: "中性目标", cls: "px-3 text-right" },
+  { label: "年化 CAGR", cls: "px-3 text-right" },
+  { label: "安全边际", cls: "px-3 text-right" },
+  { label: "赔率比", cls: "px-3 text-right" },
+  { label: "现仓 / 凯利", cls: "px-3 text-right" },
+  { label: "待验催化", cls: "px-3 text-right" },
+  { label: "画布", cls: "px-4 text-right" },
+] as const;
+
 export function PeerExpectationsMatrix({
   theses,
   liveQuotes,
@@ -143,7 +160,6 @@ export function PeerExpectationsMatrix({
   liveQuotes: Readonly<Record<string, MarketQuoteSnapshot>>;
 }) {
   const table = useMemo(() => calculatePeerCompsTable(theses, liveQuotes), [theses, liveQuotes]);
-
   return (
     <Card className="overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-5 py-4">
@@ -152,27 +168,32 @@ export function PeerExpectationsMatrix({
           <span className="text-sm font-semibold text-ink-primary">同业预期横评</span>
         </div>
       </div>
-      <div className="overflow-x-auto">
+      <div className="kanon-scroll-thin overflow-x-auto">
         <table className="w-full min-w-[960px] border-collapse text-left">
           <thead>
             <tr className="bg-muted/45 text-xs font-medium text-ink-muted">
-              <th className="whitespace-nowrap px-4 py-3">标的与赛道</th>
-              <th className="whitespace-nowrap px-3 py-3 text-right">实时价 / 买点</th>
-              <th className="whitespace-nowrap px-3 py-3 text-right">距 52W 高</th>
-              <th className="whitespace-nowrap px-3 py-3 text-right">中性目标</th>
-              <th className="whitespace-nowrap px-3 py-3 text-right">年化 CAGR</th>
-              <th className="whitespace-nowrap px-3 py-3 text-right">安全边际</th>
-              <th className="whitespace-nowrap px-3 py-3 text-right">赔率比</th>
-              <th className="whitespace-nowrap px-3 py-3 text-right">现仓 / 凯利</th>
-              <th className="whitespace-nowrap px-3 py-3 text-right">待验催化</th>
-              <th className="whitespace-nowrap px-4 py-3 text-right">画布</th>
+              {PEER_TABLE_HEADERS.map((h) => (
+                <th key={h.label} className={`whitespace-nowrap py-3 ${h.cls}`}>
+                  {h.label}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
-            {table.rows.map((row) => (
-              <PeerCompTr key={row.thesisId} row={row} />
-            ))}
-            {table.rows.length > 0 ? <MediansFooterRow medians={table.medians} /> : null}
+            {table.rows.length > 0 ? (
+              <>
+                {table.rows.map((row) => (
+                  <PeerCompTr key={row.thesisId} row={row} />
+                ))}
+                <MediansFooterRow medians={table.medians} />
+              </>
+            ) : (
+              <tr>
+                <td colSpan={10} className="px-4 py-10 text-center text-xs text-ink-muted">
+                  暂无可横评的跟踪标的
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { detectScenarioBreach, repriceWithQuotes, scenarioBreachMessage } from "./scenario-signals";
 import {
   calculateAverageRiskReward,
   calculatePriceMarkerPosition,
@@ -263,5 +264,77 @@ describe("repriceValuationSummary", () => {
     expect(repriceValuationSummary(anchored, Number.NaN)).toBe(anchored);
     expect(repriceValuationSummary(anchored, 0)).toBe(anchored);
     expect(repriceValuationSummary(anchored, 108.001)).toBe(anchored);
+  });
+});
+
+describe("detectScenarioBreach", () => {
+  const summary = calculateValuationScenarios({
+    currentPrice: 120,
+    horizonYears: 3,
+    bear: { eps: 7, peMultiple: 14 },
+    base: { eps: 12.5, peMultiple: 14 },
+    bull: { eps: 16, peMultiple: 16 },
+  });
+
+  it("stays quiet while the price sits between the bear and bull targets", () => {
+    expect(detectScenarioBreach(summary)).toEqual({ kind: "within" });
+    expect(detectScenarioBreach(repriceValuationSummary(summary, 256))).toEqual({ kind: "within" });
+  });
+
+  it("flags a price above the bull target with its distance from that bound", () => {
+    expect(detectScenarioBreach(repriceValuationSummary(summary, 739.65))).toEqual({
+      kind: "above_bull",
+      boundPrice: 256,
+      distancePct: 188.9,
+    });
+  });
+
+  it("flags a price below the bear target", () => {
+    expect(detectScenarioBreach(repriceValuationSummary(summary, 73.5))).toEqual({
+      kind: "below_bear",
+      boundPrice: 98,
+      distancePct: 25,
+    });
+  });
+});
+
+describe("scenarioBreachMessage", () => {
+  it("names the breached bound and stays silent within range", () => {
+    expect(scenarioBreachMessage({ kind: "within" })).toBeNull();
+    expect(
+      scenarioBreachMessage({ kind: "above_bull", boundPrice: 256, distancePct: 188.9 })?.title,
+    ).toBe("现价高于乐观目标 188.9%");
+    expect(
+      scenarioBreachMessage({ kind: "below_bear", boundPrice: 98, distancePct: 25 }, "参考价")
+        ?.title,
+    ).toBe("参考价低于悲观目标 25.0%");
+  });
+});
+
+describe("repriceWithQuotes", () => {
+  const valuation = calculateValuationScenarios({
+    currentPrice: 108,
+    horizonYears: 3,
+    bear: { eps: 7, peMultiple: 14 },
+    base: { eps: 12.5, peMultiple: 14 },
+    bull: { eps: 16, peMultiple: 16 },
+  });
+  const items = [
+    { ticker: "MU", valuation },
+    { ticker: "TSM", valuation },
+  ];
+
+  it("reprices only tickers with a quote so every view reads the same live odds", () => {
+    const [mu, tsm] = repriceWithQuotes(items, { MU: { effectivePrice: 739.65 } });
+    if (!mu) throw new Error("MU missing");
+    expect(mu.valuation.currentPrice).toBe(739.65);
+    expect(mu.valuation.convictionZone).toBe("stretched");
+    expect(detectScenarioBreach(mu.valuation).kind).toBe("above_bull");
+    expect(tsm).toBe(items[1]);
+  });
+
+  it("keeps identity when no quote moves the price", () => {
+    const [mu] = repriceWithQuotes(items, { MU: { effectivePrice: 108 } });
+    expect(mu).toBe(items[0]);
   });
 });

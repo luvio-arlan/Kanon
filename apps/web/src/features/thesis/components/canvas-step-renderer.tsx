@@ -150,6 +150,7 @@ function LateSteps(p: LateStepsProps) {
         thesis={ctrl.thesis}
         secAnnuals={ctrl.secSnapshot?.annuals}
         latestSecEps={ctrl.secSnapshot?.annuals.at(-1)?.dilutedEps ?? null}
+        livePrice={livePrice}
         onSyncChange={onSyncChange}
         onGoToSec={() => p.onSelectStep(3)}
         onSave={({ modelMode, driverInputs, ...valuationInput }) =>

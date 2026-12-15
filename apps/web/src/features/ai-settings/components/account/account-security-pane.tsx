@@ -50,7 +50,7 @@ function ProfileSection({ user }: { user?: PublicUser }) {
               maxLength={24}
               onChange={(e) => setName(e.target.value)}
               placeholder="输入称呼"
-              className="w-full sm:w-40"
+              className="h-9 w-full sm:w-40"
             />
             <Button variant="outline" size="sm" loading={saving} onClick={() => void handleSave()}>
               {!saving ? <IconCheck size={14} stroke={1.5} /> : null}
@@ -100,17 +100,26 @@ function usePasswordForm() {
   };
 }
 
+const STRENGTH_TONE = {
+  empty: "text-ink-muted",
+  weak: "text-status-fail",
+  fair: "text-status-warn",
+  good: "text-accent-coral",
+  strong: "text-status-pass",
+} as const;
+
 function PasswordSection() {
   const f = usePasswordForm();
+  const mismatch = f.newPassword !== f.confirmPassword;
   return (
     <div>
       <SettingsSectionLabel>修改登录密码</SettingsSectionLabel>
-      <div className="space-y-3 rounded-panel border border-hairline bg-surface p-4">
+      <div className="kanon-surface-specular space-y-3 rounded-panel border border-hairline bg-muted/40 p-4">
         <Input
           type="password"
           maxLength={PASSWORD_MAX_LENGTH}
           value={f.currentPassword}
-          onChange={(e) => f.setCurrentPassword(e.target.value)}
+          onChange={(e) => f.setCurrentPassword(e.target.value.slice(0, PASSWORD_MAX_LENGTH))}
           placeholder="当前密码"
         />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -118,29 +127,27 @@ function PasswordSection() {
             type="password"
             maxLength={PASSWORD_MAX_LENGTH}
             value={f.newPassword}
-            onChange={(e) => f.setNewPassword(e.target.value)}
+            onChange={(e) => f.setNewPassword(e.target.value.slice(0, PASSWORD_MAX_LENGTH))}
             placeholder={`新密码（${PASSWORD_RULE_HINT}）`}
           />
           <Input
             type="password"
             maxLength={PASSWORD_MAX_LENGTH}
             value={f.confirmPassword}
-            onChange={(e) => f.setConfirmPassword(e.target.value)}
+            onChange={(e) => f.setConfirmPassword(e.target.value.slice(0, PASSWORD_MAX_LENGTH))}
             placeholder="再次确认新密码"
           />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
             <IconKey size={14} stroke={1.5} />
-            <span>强度：{f.strength.label}</span>
+            <span className={STRENGTH_TONE[f.strength.level]}>强度：{f.strength.label}</span>
           </span>
           <Button
             variant="primary"
             size="sm"
             loading={f.saving}
-            disabled={
-              !f.currentPassword || !f.strength.isValid || f.newPassword !== f.confirmPassword
-            }
+            disabled={!f.currentPassword || !f.strength.isValid || mismatch}
             onClick={() => void f.submit()}
           >
             <span>更新密码</span>

@@ -38,13 +38,32 @@ const HYP_META: Record<
 export const fmtSignedPct = (v: number) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}%`;
 const fmtRatio = (v: number | null, digits = 1) => (v !== null ? `${v.toFixed(digits)}×` : "∞");
 
-export function KpiStrip({ items }: { items: ReadonlyArray<{ label: string; value: string }> }) {
+export interface KpiStripItem {
+  label: string;
+  value: string;
+  tone?: "pass" | "fail";
+}
+
+function toneClass(tone?: "pass" | "fail"): string {
+  if (tone === "pass") return "text-status-pass";
+  if (tone === "fail") return "text-status-fail";
+  return "text-ink-primary";
+}
+
+function pctTone(v: number, passFloor = 15): "pass" | "fail" | undefined {
+  if (v >= passFloor) return "pass";
+  return v < 0 ? "fail" : undefined;
+}
+
+export function KpiStrip({ items }: { items: readonly KpiStripItem[] }) {
   return (
-    <div className="grid grid-cols-2 divide-x divide-hairline border-y border-hairline py-4 sm:grid-cols-4">
+    <div className="grid grid-cols-2 divide-y divide-hairline border-y border-hairline sm:grid-cols-4 sm:divide-x sm:divide-y-0">
       {items.map((item) => (
-        <div key={item.label} className="px-4 first:pl-0">
+        <div key={item.label} className="px-4 py-3.5 sm:py-4 sm:first:pl-0">
           <div className="text-xs text-ink-muted">{item.label}</div>
-          <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-ink-primary">
+          <div
+            className={`mt-1 font-mono text-2xl font-light tracking-[-0.03em] tabular-nums ${toneClass(item.tone)}`}
+          >
             {item.value}
           </div>
         </div>
@@ -55,17 +74,28 @@ export function KpiStrip({ items }: { items: ReadonlyArray<{ label: string; valu
 
 export function SlideConclusion({ data }: { data: PresentSlideData }) {
   const { thesis, currency } = data;
-  const kpis = [
+  const kpis: KpiStripItem[] = [
     { label: "参考价", value: formatMoney(thesis.currentPrice, currency) },
-    { label: "期望回报", value: fmtSignedPct(thesis.valuation.expectedReturnPct) },
-    { label: "赔率", value: fmtRatio(thesis.valuation.riskRewardRatio) },
+    {
+      label: "期望回报",
+      value: fmtSignedPct(thesis.valuation.expectedReturnPct),
+      tone: pctTone(thesis.valuation.expectedReturnPct, 15),
+    },
+    {
+      label: "赔率",
+      value: fmtRatio(thesis.valuation.riskRewardRatio),
+      tone:
+        thesis.valuation.riskRewardRatio !== null && thesis.valuation.riskRewardRatio >= 2
+          ? "pass"
+          : undefined,
+    },
     { label: "期限", value: thesis.horizonLabel },
   ];
   return (
     <section className="space-y-6">
-      <div className="space-y-2">
+      <div className="space-y-2.5">
         <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-ink-muted">
-          <span>{thesis.ticker}</span>
+          <span className="font-semibold text-ink-primary">{thesis.ticker}</span>
           <span>·</span>
           <span>{thesis.sectorTag}</span>
           <Badge variant="default">{thesis.status === "active" ? "跟踪中" : "暂不纳入"}</Badge>
@@ -81,7 +111,7 @@ export function SlideConclusion({ data }: { data: PresentSlideData }) {
       {thesis.businessFilter.variantPerception ? (
         <div className="border-t border-hairline pt-4">
           <div className="text-xs font-medium text-ink-muted">核心预期差</div>
-          <p className="mt-1 text-sm leading-relaxed text-ink-primary">
+          <p className="mt-1.5 text-sm leading-relaxed text-ink-primary">
             {thesis.businessFilter.variantPerception}
           </p>
         </div>
@@ -94,52 +124,81 @@ function ValuationCaseRow(p: {
   label: string;
   currency: string;
   row: ThesisDetail["valuation"]["base"];
+  emphasized?: boolean;
 }) {
   return (
-    <tr>
-      <td className="py-3 font-sans font-medium text-ink-primary">{p.label}</td>
-      <td className="py-3 text-right text-ink-secondary">
+    <tr
+      className={`transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/55 ${p.emphasized ? "bg-canvas/45" : ""}`}
+    >
+      <td className="px-2 py-3 font-sans font-medium text-ink-primary">{p.label}</td>
+      <td className="px-2 py-3 text-right text-ink-secondary">
         {(p.row.probability * 100).toFixed(0)}%
       </td>
-      <td className="py-3 text-right text-ink-primary">
+      <td className="px-2 py-3 text-right font-semibold text-ink-primary">
         {formatMoney(p.row.targetPrice, p.currency)}
       </td>
-      <td className="py-3 text-right text-ink-primary">{fmtSignedPct(p.row.returnPct)}</td>
-      <td className="py-3 text-right text-ink-secondary">{fmtSignedPct(p.row.cagrPct)}</td>
+      <td className={`px-2 py-3 text-right ${toneClass(pctTone(p.row.returnPct, 0.1))}`}>
+        {fmtSignedPct(p.row.returnPct)}
+      </td>
+      <td className={`px-2 py-3 text-right ${toneClass(pctTone(p.row.cagrPct, 15))}`}>
+        {fmtSignedPct(p.row.cagrPct)}
+      </td>
     </tr>
   );
 }
 
+function buildValuationSummary(data: PresentSlideData): KpiStripItem[] {
+  const { valuation } = data.thesis;
+  const rr = valuation.riskRewardRatio;
+  return [
+    { label: "期望目标价", value: formatMoney(valuation.expectedTargetPrice, data.currency) },
+    {
+      label: "中性上行",
+      value: fmtSignedPct(valuation.upsidePct),
+      tone: pctTone(valuation.upsidePct, 0.1),
+    },
+    {
+      label: "悲观回撤",
+      value: fmtSignedPct(valuation.downsidePct),
+      tone: valuation.downsidePct < 0 ? "fail" : undefined,
+    },
+    {
+      label: "非对称赔率",
+      value: fmtRatio(rr, 2),
+      tone: rr !== null && rr >= 2 ? "pass" : undefined,
+    },
+  ];
+}
+
 export function SlideValuation({ data }: { data: PresentSlideData }) {
   const { valuation } = data.thesis;
-  const summary = [
-    { label: "期望目标价", value: formatMoney(valuation.expectedTargetPrice, data.currency) },
-    { label: "中性上行", value: fmtSignedPct(valuation.upsidePct) },
-    { label: "悲观回撤", value: fmtSignedPct(valuation.downsidePct) },
-    { label: "非对称赔率", value: fmtRatio(valuation.riskRewardRatio, 2) },
-  ];
   return (
     <section className="space-y-6">
       <h2 className="text-2xl font-semibold tracking-tight text-ink-primary">三情景估值与赔率</h2>
-      <div className="overflow-x-auto border-y border-hairline">
+      <div className="kanon-scroll-thin overflow-x-auto border-y border-hairline">
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="border-b border-hairline text-xs text-ink-muted">
-              <th className="py-3 font-medium">情景</th>
-              <th className="py-3 text-right font-medium">概率</th>
-              <th className="py-3 text-right font-medium">目标价</th>
-              <th className="py-3 text-right font-medium">潜在收益</th>
-              <th className="py-3 text-right font-medium">年化复合</th>
+              <th className="px-2 py-3 font-medium">情景</th>
+              <th className="px-2 py-3 text-right font-medium">概率</th>
+              <th className="px-2 py-3 text-right font-medium">目标价</th>
+              <th className="px-2 py-3 text-right font-medium">潜在收益</th>
+              <th className="px-2 py-3 text-right font-medium">年化复合</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-hairline font-mono tabular-nums">
             <ValuationCaseRow label="悲观情景" currency={data.currency} row={valuation.bear} />
-            <ValuationCaseRow label="中性情景" currency={data.currency} row={valuation.base} />
+            <ValuationCaseRow
+              label="中性情景"
+              currency={data.currency}
+              row={valuation.base}
+              emphasized
+            />
             <ValuationCaseRow label="乐观情景" currency={data.currency} row={valuation.bull} />
           </tbody>
         </table>
       </div>
-      <KpiStrip items={summary} />
+      <KpiStrip items={buildValuationSummary(data)} />
     </section>
   );
 }
@@ -149,16 +208,19 @@ export function SlideHypotheses({ data }: { data: PresentSlideData }) {
     <section className="space-y-6">
       <h2 className="text-2xl font-semibold tracking-tight text-ink-primary">核心假设状态</h2>
       <div className="divide-y divide-hairline border-y border-hairline">
-        {data.thesis.hypotheses.map((h) => (
-          <div key={h.id} className="space-y-1 py-3.5">
-            <div className="flex items-center gap-2">
+        {data.thesis.hypotheses.map((h, idx) => (
+          <div key={h.id} className="space-y-1.5 py-3.5">
+            <div className="flex items-center gap-2.5">
+              <span className="font-mono text-xs tabular-nums text-ink-muted">
+                {String(idx + 1).padStart(2, "0")}
+              </span>
               <Badge variant={HYP_META[h.status].variant}>{HYP_META[h.status].label}</Badge>
               <span className="text-sm font-semibold text-ink-primary">{h.title}</span>
             </div>
-            <div className="font-mono text-xs text-ink-muted">
+            <div className="pl-7 font-mono text-xs tabular-nums text-ink-muted">
               {h.metricLabel} · 阈值 {h.threshold}
             </div>
-            {h.note ? <p className="text-sm text-ink-secondary">{h.note}</p> : null}
+            {h.note ? <p className="pl-7 text-sm text-ink-secondary">{h.note}</p> : null}
           </div>
         ))}
       </div>

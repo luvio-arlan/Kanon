@@ -7,7 +7,7 @@ import {
 } from "@kanon/core";
 import { KANON_TRANSITION_FAST } from "@kanon/ui";
 import { IconCheck, IconEye, IconEyeOff } from "@tabler/icons-react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { type KeyboardEvent, useId, useState } from "react";
 
 export interface PasswordFieldProps {
@@ -38,15 +38,16 @@ const STRENGTH_TEXT_TONES: Record<PasswordStrengthResult["level"], string> = {
 };
 
 function PasswordStrengthRail({ strength }: { strength: PasswordStrengthResult }) {
+  const reducedMotion = useReducedMotion();
   const activeColor =
     strength.score > 0 ? STRENGTH_BAR_TONES[Math.min(3, strength.score - 1)] : "bg-hairline";
   const nextMissing = strength.rules.find((r) => r.required && !r.passed);
 
   return (
     <motion.div
-      initial={{ opacity: 0, height: 0 }}
-      animate={{ opacity: 1, height: "auto" }}
-      exit={{ opacity: 0, height: 0 }}
+      initial={reducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
+      animate={reducedMotion ? { opacity: 1 } : { opacity: 1, height: "auto" }}
+      exit={reducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
       transition={KANON_TRANSITION_FAST}
       className="overflow-hidden pt-1"
     >
@@ -87,7 +88,7 @@ function PasswordTrailingSlot(props: {
         tabIndex={-1}
         onClick={props.onToggleVisible}
         aria-label={props.visible ? "隐藏密码" : "显示密码"}
-        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-pill text-ink-muted transition-colors hover:text-ink-primary"
+        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-pill text-ink-muted transition-[background-color,color] duration-150 ease-[var(--ease-kanon)] hover:bg-muted/80 hover:text-ink-primary"
       >
         {props.visible ? <IconEyeOff size={16} stroke={1.5} /> : <IconEye size={16} stroke={1.5} />}
       </button>
@@ -139,7 +140,7 @@ function PasswordInputLine(props: PasswordInputLineProps) {
       />
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-x-0 -bottom-px h-[1.5px] origin-left scale-x-0 transition-transform duration-300 group-focus-within:scale-x-100 ${
+        className={`pointer-events-none absolute inset-x-0 -bottom-px h-[1.5px] origin-left scale-x-0 transition-transform duration-300 ease-[var(--ease-kanon)] motion-reduce:transition-none group-focus-within:scale-x-100 ${
           props.hasError ? "bg-status-fail" : "bg-accent-coral"
         }`}
       />

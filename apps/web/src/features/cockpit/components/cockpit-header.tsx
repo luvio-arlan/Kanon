@@ -54,20 +54,16 @@ const VIEW_TITLES: Record<string, string> = {
   archived: "已归档观察",
 };
 
-function TelemetryLink({
-  label,
-  tone,
-  onClick,
-}: {
-  label: string;
-  tone: string;
-  onClick: () => void;
-}) {
+function TelemetryLink(p: { label: string; tone: string; onClick: () => void }) {
   return (
     <>
       <span aria-hidden="true">·</span>
-      <button type="button" onClick={onClick} className={`cursor-pointer ${tone}`}>
-        {label}
+      <button
+        type="button"
+        onClick={p.onClick}
+        className={`-mx-1 cursor-pointer rounded-badge px-1 transition-[color,background-color] duration-150 ease-[var(--ease-kanon)] hover:bg-muted/70 ${p.tone}`}
+      >
+        {p.label}
       </button>
     </>
   );
@@ -118,19 +114,16 @@ function SingleLineTelemetry({
   );
 }
 
-function SortCompactDropdown({
-  sortBy,
-  onSortChange,
-}: {
+function SortCompactDropdown(p: {
   sortBy: CockpitSortBy;
   onSortChange: (next: CockpitSortBy) => void;
 }) {
-  const activeLabel = SORT_OPTIONS.find((opt) => opt.id === sortBy)?.label ?? "默认";
+  const activeLabel = SORT_OPTIONS.find((opt) => opt.id === p.sortBy)?.label ?? "默认";
   const items = SORT_OPTIONS.map((opt) => ({
     id: opt.id,
     label: opt.label,
-    selected: sortBy === opt.id,
-    onSelect: () => onSortChange(opt.id),
+    selected: p.sortBy === opt.id,
+    onSelect: () => p.onSortChange(opt.id),
   }));
   return (
     <ActionMenu
@@ -140,7 +133,11 @@ function SortCompactDropdown({
       trigger={
         <>
           <span>{activeLabel}</span>
-          <IconChevronDown size={13} stroke={1.5} className="kanon-chevron text-ink-muted" />
+          <IconChevronDown
+            size={13}
+            stroke={1.5}
+            className="kanon-chevron text-ink-muted transition-transform duration-150 ease-[var(--ease-kanon)]"
+          />
         </>
       }
     />
@@ -160,6 +157,7 @@ function MastheadActions(
           placeholder="筛选代码或公司 ( / )"
           ariaLabel="筛选标的"
           className={props.viewMode === "cards" ? "w-44 sm:w-48" : "w-full sm:w-52"}
+          inputClassName={props.viewMode === "cards" ? "rounded-r-none" : undefined}
         />
         {props.viewMode === "cards" ? (
           <SortCompactDropdown sortBy={props.sortBy} onSortChange={props.onSortChange} />

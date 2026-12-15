@@ -67,9 +67,7 @@ function LedgerPanel(props: Omit<Step5ContentProps, "tab">) {
   return (
     <div className="space-y-5">
       {props.onPositionUpdated ? (
-        <div className="rounded-card border border-hairline bg-surface p-5">
-          <PositionEditorPanel thesis={props.thesis} onUpdated={props.onPositionUpdated} />
-        </div>
+        <PositionEditorPanel thesis={props.thesis} onUpdated={props.onPositionUpdated} />
       ) : null}
       <AnimatePresence initial={false}>
         {props.composerOpen ? (
@@ -122,6 +120,7 @@ function Step5TabContent(props: Step5ContentProps) {
         </div>
       ) : props.tab === "memo" ? (
         <InvestmentMemoCard
+          thesisId={props.thesis.id}
           memo={props.investmentMemo}
           loading={props.memoLoading}
           onGenerate={props.onGenerateMemo}

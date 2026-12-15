@@ -24,7 +24,7 @@ function VerdictTrackCard({ report }: { report: PortfolioCalibrationReport }) {
   const v = report.verdictSummary;
   return (
     <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
-      <div className="text-xs font-medium text-ink-secondary">
+      <div className="text-xs font-medium text-ink-secondary tabular-nums">
         季度复盘裁决轨迹（共 {v.totalVerdicts} 条假设裁决）
       </div>
       <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">
@@ -48,7 +48,7 @@ function PositionRowCells({ row }: { row: PortfolioCalibrationReport["positionRo
       ? `${row.unrealisedReturnPct >= 0 ? "+" : ""}${row.unrealisedReturnPct.toFixed(1)}%`
       : "—";
   return (
-    <tr>
+    <tr className="transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45">
       <td className="px-4 py-2.5 font-sans font-medium text-ink-primary">
         {row.ticker} <span className="text-ink-muted">{row.companyName}</span>
       </td>
@@ -69,10 +69,10 @@ function PositionEfficiencyTable({ report }: { report: PortfolioCalibrationRepor
   return (
     <section className="space-y-2">
       <h3 className="text-xs font-semibold text-ink-muted">在仓标的 Kelly 上限与未实现盈亏</h3>
-      <div className="overflow-x-auto rounded-card border border-hairline bg-surface">
+      <div className="kanon-surface-specular kanon-scroll-thin overflow-x-auto rounded-panel border border-hairline bg-surface">
         <table className="w-full min-w-[520px] text-left text-xs">
           <thead className="border-b border-hairline bg-canvas/50 text-ink-muted">
-            <tr>
+            <tr className="transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45">
               <th className="px-4 py-2.5 font-medium">标的</th>
               <th className="px-4 py-2.5 text-right font-medium">现仓位</th>
               <th className="px-4 py-2.5 text-right font-medium">Kelly 建议</th>

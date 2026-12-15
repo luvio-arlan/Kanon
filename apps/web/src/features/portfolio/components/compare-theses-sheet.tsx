@@ -9,6 +9,7 @@ import { Badge, Button, formatMoney, Sheet } from "@kanon/ui";
 import { IconArrowUpRight } from "@tabler/icons-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ValuationGapText } from "@/shared/components/valuation-signals";
 
 export interface CompareThesesSheetProps {
   open: boolean;
@@ -24,7 +25,7 @@ interface CompareRowSpec {
 
 function CompareRow({ label, cells }: CompareRowSpec) {
   return (
-    <tr className="border-t border-hairline align-top">
+    <tr className="border-t border-hairline align-top transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45">
       <th className="w-28 whitespace-nowrap bg-muted/40 px-3 py-3 text-left text-xs font-medium text-ink-muted">
         {label}
       </th>
@@ -47,7 +48,7 @@ function buildPriceAndReturnRows(theses: readonly ThesisDetail[]): CompareRowSpe
           id: t.id,
           content: (
             <div className="font-mono tabular-nums">
-              <div className="font-semibold">{formatMoney(t.currentPrice, "USD")}</div>
+              <div className="font-semibold">{formatMoney(t.valuation.currentPrice, "USD")}</div>
               <div className={exp.isBelowHurdle15 ? "text-status-pass" : "text-ink-muted"}>
                 15%买点 {formatMoney(exp.hurdleEntry15, "USD", { maximumFractionDigits: 1 })}
               </div>
@@ -101,7 +102,7 @@ function buildRiskAndReadinessRows(theses: readonly ThesisDetail[]): CompareRowS
           id: t.id,
           content: (
             <div className="flex flex-wrap items-center gap-1.5 font-mono tabular-nums">
-              <span>{exp.marginOfSafetyPct.toFixed(1)}%</span>
+              <ValuationGapText marginPct={exp.marginOfSafetyPct} />
               <Badge variant={t.valuation.convictionZone === "attractive" ? "pass" : "titanium"}>
                 {ratio}
               </Badge>
@@ -139,7 +140,7 @@ function CompareTable({ theses }: { theses: readonly ThesisDetail[] }) {
     ...buildNarrativeRows(theses),
   ];
   return (
-    <div className="overflow-x-auto rounded-card border border-hairline bg-surface">
+    <div className="kanon-surface-specular kanon-scroll-thin overflow-x-auto rounded-panel border border-hairline bg-surface">
       <table className="w-full border-collapse">
         <thead>
           <tr className="bg-muted/50 text-left text-xs">
@@ -148,11 +149,15 @@ function CompareTable({ theses }: { theses: readonly ThesisDetail[] }) {
               <th key={t.id} className="px-3.5 py-3">
                 <Link
                   href={`/thesis/${t.id}`}
-                  className="inline-flex items-center gap-1 font-semibold text-ink-primary hover:text-accent-coral"
+                  className="group inline-flex items-center gap-1 font-semibold text-ink-primary transition-colors duration-150 ease-[var(--ease-kanon)] hover:text-accent-coral"
                 >
                   <span>{t.companyName}</span>
-                  <span className="font-mono text-ink-muted">({t.ticker})</span>
-                  <IconArrowUpRight size={13} stroke={1.5} />
+                  <span className="font-mono text-ink-muted tabular-nums">({t.ticker})</span>
+                  <IconArrowUpRight
+                    size={13}
+                    stroke={1.5}
+                    className="transition-transform duration-150 ease-[var(--ease-kanon)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                  />
                 </Link>
               </th>
             ))}

@@ -15,8 +15,16 @@ import { ConsensusCard, ValuationBandCard } from "./benchmark-summary-cards";
 function PeerTableRow({ p }: { p: IndustryPeerRow }) {
   const fmtPct = (v: number | null) => (v !== null ? `${v}%` : "—");
   const fmtMult = (v: number | null) => (v !== null ? `${v}×` : "—");
+  const roicTone =
+    p.roicPct === null
+      ? "text-ink-muted"
+      : p.roicPct >= 15
+        ? "text-status-pass"
+        : p.roicPct < 0
+          ? "text-status-fail"
+          : "text-ink-primary";
   return (
-    <tr className="hover:bg-canvas/40">
+    <tr className="transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/55">
       <td className="px-4 py-3 font-sans">
         <span className="font-mono font-semibold text-ink-primary">{p.ticker}</span>{" "}
         <span className="text-ink-muted">{p.companyName}</span>
@@ -26,7 +34,7 @@ function PeerTableRow({ p }: { p: IndustryPeerRow }) {
       </td>
       <td className="px-3 py-3 text-right text-ink-primary">{fmtPct(p.revenueGrowthPct)}</td>
       <td className="px-3 py-3 text-right text-ink-primary">{fmtPct(p.grossMarginPct)}</td>
-      <td className="px-3 py-3 text-right text-status-pass">{fmtPct(p.roicPct)}</td>
+      <td className={`px-3 py-3 text-right ${roicTone}`}>{fmtPct(p.roicPct)}</td>
       <td className="px-3 py-3 text-right text-ink-primary">
         {p.trailingPe !== null && p.trailingPe !== undefined
           ? `${p.trailingPe}×`
@@ -65,7 +73,7 @@ function PeerBenchmarksTable({
           暂未收录 {ticker} 的行业可比图谱，不以默认大盘科技股代替同业对照。
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="kanon-scroll-thin overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-hairline bg-canvas/45 text-ink-muted">
               <tr>
@@ -122,6 +130,18 @@ function useMarketBenchmarks(ticker: string, currentPrice: number) {
   return { data, loading, retry: () => setReloadNonce((n) => n + 1) };
 }
 
+function BenchmarksSkeleton() {
+  return (
+    <div aria-busy="true" className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="kanon-shimmer h-36 rounded-card border border-hairline" />
+        <div className="kanon-shimmer h-36 rounded-card border border-hairline" />
+      </div>
+      <div className="kanon-shimmer h-44 rounded-card border border-hairline" />
+    </div>
+  );
+}
+
 export function MarketBenchmarksCard({
   thesisId,
   ticker,
@@ -132,9 +152,7 @@ export function MarketBenchmarksCard({
   currentPrice: number;
 }) {
   const { data, loading, retry } = useMarketBenchmarks(ticker, currentPrice);
-  if (loading && !data) {
-    return <div className="kanon-shimmer h-56 w-full rounded-card border border-hairline" />;
-  }
+  if (loading && !data) return <BenchmarksSkeleton />;
   if (!data) {
     return (
       <Card className="flex flex-col items-center gap-3 p-6 text-center text-sm text-ink-muted">

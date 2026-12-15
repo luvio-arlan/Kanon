@@ -1,7 +1,7 @@
 "use client";
 
 import type { ThesisCatalyst } from "@kanon/core";
-import { Button } from "@kanon/ui";
+import { Button, Card } from "@kanon/ui";
 import { IconPlus } from "@tabler/icons-react";
 import { useMemo } from "react";
 import { type AutoSaveStatus, useThesisStepDraft } from "@/shared/hooks/use-thesis-step-draft";
@@ -47,7 +47,7 @@ function areValidCatalysts(items: readonly ThesisCatalyst[]): boolean {
 
 function CatalystEmptyCard({ onAdd }: { onAdd: () => void }) {
   return (
-    <div className="rounded-card border border-hairline bg-surface px-6 py-10 text-center">
+    <Card className="px-6 py-10 text-center">
       <p className="text-sm text-ink-secondary">暂无催化事件</p>
       <div className="mt-4">
         <Button variant="outline" size="sm" onClick={onAdd}>
@@ -55,7 +55,7 @@ function CatalystEmptyCard({ onAdd }: { onAdd: () => void }) {
           <span>新增催化剂</span>
         </Button>
       </div>
-    </div>
+    </Card>
   );
 }
 

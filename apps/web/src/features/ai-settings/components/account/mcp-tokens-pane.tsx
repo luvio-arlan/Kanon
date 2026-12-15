@@ -31,9 +31,9 @@ function TokenRow({
     <SettingsRow label={token.name} description={`${token.tokenPrefix} · ${usedLabel}`}>
       <div className="flex items-center gap-2">
         <Badge variant="titanium">{token.scope === "read" ? "只读" : "读写"}</Badge>
-        <Button variant="ghost" size="xs" disabled={revoking} onClick={() => onRevoke(token.id)}>
-          <IconTrash size={14} stroke={1.5} className="text-status-fail" />
-          <span>{revoking ? "撤销中" : "撤销"}</span>
+        <Button variant="ghost" size="xs" loading={revoking} onClick={() => onRevoke(token.id)}>
+          {!revoking ? <IconTrash size={14} stroke={1.5} className="text-status-fail" /> : null}
+          <span>撤销</span>
         </Button>
       </div>
     </SettingsRow>
@@ -129,7 +129,7 @@ function CreateTokenBar(p: { ctrl: ReturnType<typeof useMcpTokensController> }) 
         maxLength={40}
         onChange={(e) => p.ctrl.setName(e.target.value)}
         placeholder="令牌用途（如 Antigravity 桌面端）"
-        className="min-w-[180px] flex-1"
+        className="h-9 min-w-[180px] flex-1"
       />
       <ButtonGroup ariaLabel="访问令牌权限">
         <ButtonGroupItem
@@ -162,7 +162,12 @@ function CreateTokenBar(p: { ctrl: ReturnType<typeof useMcpTokensController> }) 
 
 function TokenListCard({ ctrl }: { ctrl: ReturnType<typeof useMcpTokensController> }) {
   if (ctrl.loading) {
-    return <div className="px-4 py-5 text-xs text-ink-muted">正在读取访问令牌…</div>;
+    return (
+      <div className="space-y-2 py-4 pr-4">
+        <div className="kanon-shimmer h-10 rounded-control" />
+        <div className="kanon-shimmer h-10 rounded-control" />
+      </div>
+    );
   }
   if (ctrl.loadError) {
     return (

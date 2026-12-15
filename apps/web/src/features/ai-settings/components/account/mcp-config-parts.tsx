@@ -50,7 +50,7 @@ export function McpConfigCard({ snippet }: { snippet: string }) {
   return (
     <div>
       <SettingsSectionLabel>标准 MCP 接入配置</SettingsSectionLabel>
-      <div className="space-y-3 rounded-panel border border-hairline bg-surface p-4">
+      <div className="kanon-surface-specular space-y-3 rounded-panel border border-hairline bg-muted/40 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-primary">
             <IconPlugConnected size={16} stroke={1.5} className="text-accent-coral" />
@@ -61,7 +61,7 @@ export function McpConfigCard({ snippet }: { snippet: string }) {
             <span>复制 JSON</span>
           </Button>
         </div>
-        <pre className="overflow-x-auto rounded-control border border-hairline bg-muted/45 p-3 font-mono text-xs leading-relaxed text-ink-secondary">
+        <pre className="kanon-scroll-thin overflow-x-auto rounded-control border border-hairline bg-surface p-3 font-mono text-xs leading-relaxed text-ink-secondary shadow-input">
           {snippet}
         </pre>
       </div>

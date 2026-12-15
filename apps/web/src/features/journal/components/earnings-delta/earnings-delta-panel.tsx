@@ -6,7 +6,7 @@ import type {
   EarningsDeltaSignInput,
   ThesisDetail,
 } from "@kanon/core";
-import { Badge, Button, cn, Spinner } from "@kanon/ui";
+import { Badge, Button, Card, cn, Spinner } from "@kanon/ui";
 import { IconFileDiff, IconPlus, IconX } from "@tabler/icons-react";
 import { formatQuarterCode, STAGE_LABEL, VERDICT_META } from "./earnings-delta-meta";
 import { EarningsDeltaOpenForm } from "./earnings-delta-open-form";
@@ -75,9 +75,9 @@ function QuarterPillBar(p: {
             aria-pressed={selected}
             onClick={() => p.onSelect(d.id)}
             className={cn(
-              "inline-flex cursor-pointer items-center gap-1.5 rounded-pill border px-3 py-1 text-xs transition-colors",
+              "inline-flex cursor-pointer items-center gap-1.5 rounded-pill border px-3 py-1 text-xs transition-all duration-150 ease-[var(--ease-kanon)]",
               selected
-                ? "border-strong bg-titanium font-medium text-ink-primary"
+                ? "border-strong bg-titanium font-medium text-ink-primary shadow-button"
                 : "border-hairline bg-surface text-ink-secondary hover:border-strong hover:text-ink-primary",
             )}
           >
@@ -195,7 +195,7 @@ export function EarningsDeltaPanel({ thesis, livePrice, onClose }: EarningsDelta
   const active = s.deltas.find((d) => d.id === s.activeId) ?? s.deltas[0] ?? null;
 
   return (
-    <section className="space-y-4 rounded-card border border-hairline bg-surface p-5">
+    <Card className="space-y-4 p-5">
       <PanelHeader
         ticker={thesis.ticker}
         livePrice={livePrice ?? thesis.currentPrice}
@@ -225,6 +225,6 @@ export function EarningsDeltaPanel({ thesis, livePrice, onClose }: EarningsDelta
         onOpenOrUpdate={s.handleOpenOrUpdate}
         onSign={s.handleSign}
       />
-    </section>
+    </Card>
   );
 }

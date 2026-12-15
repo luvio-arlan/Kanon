@@ -104,7 +104,7 @@ export function AgentBriefingCard({ briefing }: { briefing: AgentBriefing }) {
       <VerdictMonolith briefing={briefing} />
       <motion.section
         variants={KANON_ROW_STAGGER}
-        className="divide-y divide-hairline overflow-hidden rounded-panel border border-hairline bg-surface"
+        className="kanon-surface-specular divide-y divide-hairline overflow-hidden rounded-panel border border-hairline bg-surface"
       >
         <DebateDossierRow roleLabel="基本面多头" tone="pass" body={briefing.bullSynthesis} />
         <DebateDossierRow roleLabel="法证空头" tone="warn" body={briefing.bearCritique} />

@@ -31,12 +31,12 @@ export interface HeatGridProps {
 
 function toneClass(tone: HeatTone, isCenter: boolean, isCrosshair: boolean): string {
   if (isCenter) {
-    return "bg-accent-coral text-ink-inverse font-semibold shadow-coral-glow ring-1 ring-accent-coral";
+    return "border border-accent-coral bg-accent-coral text-ink-inverse font-semibold shadow-coral-glow";
   }
-  const ring = isCrosshair ? "ring-1 ring-strong" : "border border-hairline";
-  if (tone === "pass") return cn("bg-status-pass-soft/75 text-status-pass", ring);
-  if (tone === "fail") return cn("bg-status-fail-soft/70 text-status-fail", ring);
-  return cn("bg-surface text-ink-primary", ring);
+  const edge = isCrosshair ? "border border-strong shadow-button" : "border border-hairline";
+  if (tone === "pass") return cn("bg-status-pass-soft/75 text-status-pass", edge);
+  if (tone === "fail") return cn("bg-status-fail-soft/70 text-status-fail", edge);
+  return cn("bg-surface text-ink-primary", edge);
 }
 
 function GridCell(p: { cell: HeatGridCell | null; coord: HeatGridCoord; grid: HeatGridProps }) {
@@ -48,22 +48,25 @@ function GridCell(p: { cell: HeatGridCell | null; coord: HeatGridCoord; grid: He
   const isCrosshair =
     grid.hovered !== null && (grid.hovered.r === coord.r || grid.hovered.c === coord.c);
   const onSelect = grid.onSelect;
+  const cellCls = cn(
+    "block w-full rounded-control px-2.5 py-3 text-center transition-[background-color,border-color,box-shadow,transform] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral",
+    onSelect
+      ? "cursor-pointer hover:-translate-y-px hover:shadow-button active:translate-y-0 motion-reduce:hover:translate-y-0"
+      : "cursor-default",
+    toneClass(cell.tone, isCenter, isCrosshair),
+    grid.flashKey === cell.key && "kanon-cell-flash",
+  );
   return (
     <td className="p-0">
       <button
         type="button"
         onMouseEnter={() => grid.onHover(coord)}
+        onMouseLeave={() => grid.onHover(null)}
         onFocus={() => grid.onHover(coord)}
+        onBlur={() => grid.onHover(null)}
         onClick={onSelect ? () => onSelect(coord) : undefined}
         title={onSelect ? grid.selectTitle : undefined}
-        className={cn(
-          "block w-full rounded-control px-2.5 py-3 text-center transition-[background-color,border-color,box-shadow,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral",
-          onSelect
-            ? "cursor-pointer hover:-translate-y-px hover:shadow-button active:translate-y-0"
-            : "cursor-default",
-          toneClass(cell.tone, isCenter, isCrosshair),
-          grid.flashKey === cell.key && "kanon-cell-flash",
-        )}
+        className={cellCls}
       >
         <div className="text-base font-medium">{cell.primary}</div>
         {cell.secondary ? <div className="mt-0.5 text-xs opacity-80">{cell.secondary}</div> : null}
@@ -89,7 +92,7 @@ function HeadRow({
           <th
             key={label}
             className={cn(
-              "rounded-control px-2 py-1.5 text-center font-medium transition-colors",
+              "rounded-badge px-2 py-1.5 text-center font-medium transition-colors duration-150 ease-[var(--ease-kanon)]",
               activeCol === c ? "bg-muted text-ink-primary" : "text-ink-secondary",
             )}
           >
@@ -103,7 +106,7 @@ function HeadRow({
 
 export function HeatGrid(props: HeatGridProps) {
   return (
-    <div className="overflow-x-auto">
+    <div className="kanon-scroll-thin overflow-x-auto">
       <table className="w-full min-w-[520px] border-separate border-spacing-1.5 font-mono text-xs tabular-nums">
         <HeadRow corner={props.corner} colLabels={props.colLabels} activeCol={props.hovered?.c} />
         <tbody>
@@ -111,7 +114,7 @@ export function HeatGrid(props: HeatGridProps) {
             <tr key={label}>
               <td
                 className={cn(
-                  "rounded-control px-2 py-2 font-medium transition-colors",
+                  "rounded-badge px-2 py-2 font-medium transition-colors duration-150 ease-[var(--ease-kanon)]",
                   props.hovered?.r === r ? "bg-muted text-ink-primary" : "text-ink-secondary",
                 )}
               >

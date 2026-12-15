@@ -5,7 +5,7 @@ import type {
   EarningsDeltaVerdict,
   EarningsHypothesisDelta,
 } from "@kanon/core";
-import { Badge, ButtonGroup, ButtonGroupItem, Input } from "@kanon/ui";
+import { Badge, ButtonGroup, ButtonGroupItem, Input, Tooltip } from "@kanon/ui";
 import { IconShieldCheck } from "@tabler/icons-react";
 import {
   formatIsoDate,
@@ -26,17 +26,25 @@ export interface SignDraft {
 
 export function SignedDecisionView({ delta }: { delta: EarningsDeltaRecord }) {
   const verdictMeta = delta.verdict ? VERDICT_META[delta.verdict] : null;
-  const hashPrefix = delta.replayHash ? delta.replayHash.slice(0, 8) : null;
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <IconShieldCheck size={15} stroke={1.5} className="text-ink-muted" />
           {verdictMeta ? <Badge variant={verdictMeta.badge}>{verdictMeta.label}</Badge> : null}
-          {hashPrefix && delta.replayHash ? (
-            <Badge variant="mono" title={delta.replayHash}>
-              {hashPrefix}
-            </Badge>
+          {delta.replayHash ? (
+            <Tooltip
+              variant="glass"
+              content={
+                <span className="font-mono text-xs tabular-nums">
+                  重放校验摘要：{delta.replayHash.slice(0, 16)}
+                </span>
+              }
+            >
+              <span className="cursor-default rounded-pill border border-hairline bg-canvas/55 px-2 py-0.5 text-xs text-ink-muted">
+                已签字锚定
+              </span>
+            </Tooltip>
           ) : null}
         </div>
         <span className="font-mono text-xs text-ink-muted tabular-nums">

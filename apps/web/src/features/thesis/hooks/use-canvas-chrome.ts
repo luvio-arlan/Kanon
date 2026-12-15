@@ -46,7 +46,10 @@ function useSyncTracker() {
 function syncCanvasStepUrl(currentId: string, step: StepId) {
   if (typeof window === "undefined") return;
   window.history.replaceState(null, "", `/thesis/${currentId}?step=${step}`);
-  if (window.scrollY > 120) {
+  const main = document.querySelector("main");
+  if (main && main.scrollTop > 100) {
+    main.scrollTo({ top: 0, behavior: "smooth" });
+  } else if (window.scrollY > 120) {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 }

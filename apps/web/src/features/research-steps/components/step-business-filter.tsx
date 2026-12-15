@@ -51,7 +51,7 @@ function DimensionRow(props: {
   onSelect: (next: FilterVerdict) => void;
 }) {
   return (
-    <div className="flex flex-col justify-between gap-4 py-5 first:pt-1 last:pb-1 lg:flex-row lg:items-center lg:gap-8">
+    <div className="-mx-6 flex flex-col justify-between gap-4 px-6 py-5 transition-colors duration-150 ease-[var(--ease-kanon)] first:pt-1 last:pb-1 hover:bg-canvas/40 sm:-mx-7 sm:px-7 lg:flex-row lg:items-center lg:gap-8">
       <div className="flex min-w-0 items-baseline gap-3.5">
         <span className="w-5 shrink-0 font-mono text-xs text-ink-muted tabular-nums">
           {props.code}
@@ -119,7 +119,7 @@ function StepOneMasthead({
               key={step}
               type="button"
               onClick={() => onJumpToStep(step)}
-              className="cursor-pointer rounded-pill border border-hairline bg-surface px-3 py-1 text-ink-secondary transition-[border-color,color,background-color] duration-150 ease-[var(--ease-kanon)] hover:border-strong hover:text-ink-primary active:bg-muted/70"
+              className="cursor-pointer rounded-pill border border-hairline bg-surface px-3 py-1 text-ink-secondary shadow-button transition-[border-color,color,background-color,box-shadow] duration-150 ease-[var(--ease-kanon)] hover:border-strong hover:text-ink-primary active:bg-muted/70"
             >
               {label}
             </button>

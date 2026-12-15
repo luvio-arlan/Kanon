@@ -82,9 +82,9 @@ export function FilingRedlineChangeRow({
           <span
             key={tok.key}
             className={cn(
-              tok.op === "ins" && "rounded-xs bg-status-pass-soft px-0.5 text-status-pass",
+              tok.op === "ins" && "rounded-badge bg-status-pass-soft px-1 text-status-pass",
               tok.op === "del" &&
-                "rounded-xs bg-status-fail-soft px-0.5 text-status-fail line-through",
+                "rounded-badge bg-status-fail-soft px-1 text-status-fail line-through",
             )}
           >
             {tok.text}{" "}

@@ -93,7 +93,7 @@ function LiveAuditCard(p: { stages: readonly AuditStageItem[]; revealedDone: num
   const pct = Math.round((p.revealedDone / Math.max(1, total)) * 100);
   return (
     <ComposerLoader active radius={14}>
-      <div className="rounded-panel border border-hairline bg-surface p-5 shadow-card sm:p-6">
+      <div className="kanon-surface-specular rounded-panel border border-hairline bg-surface p-5 sm:p-6">
         <div className="flex items-center justify-between gap-3">
           <AgentThinking variant="wave" label="投委会深度审计中" />
           <span className="font-mono text-xs text-ink-muted tabular-nums">
@@ -102,7 +102,7 @@ function LiveAuditCard(p: { stages: readonly AuditStageItem[]; revealedDone: num
         </div>
         <div className="mt-3.5 mb-5 h-0.5 w-full overflow-hidden rounded-pill bg-hairline">
           <div
-            className="h-full rounded-pill bg-status-pass/75 transition-[width] duration-300 ease-[var(--ease-kanon)]"
+            className="h-full rounded-pill bg-accent-coral/80 transition-[width] duration-300 ease-[var(--ease-kanon)] motion-reduce:transition-none"
             style={{ width: `${pct}%` }}
           />
         </div>
@@ -203,7 +203,7 @@ export function AgentTraceLogSection({
   if (running) return <LiveAuditCard stages={stages} revealedDone={revealedDone} />;
 
   return (
-    <div className="overflow-hidden rounded-panel border border-hairline bg-surface">
+    <div className="kanon-surface-specular overflow-hidden rounded-panel border border-hairline bg-surface">
       <TraceDisclosureHeader
         doneCount={doneCount}
         expanded={expanded}

@@ -2,7 +2,7 @@
 
 import type { calculatePortfolioAnalytics } from "@kanon/core";
 import { cn, KANON_FADE_UP_ITEM, KANON_STAGGER_CONTAINER, KANON_TRANSITION_FAST } from "@kanon/ui";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import dynamic from "next/dynamic";
 import type { useCockpitState } from "../../lib/cockpit-state";
 import type { LiveMarketQuotesState } from "../../lib/use-live-market-quotes";
@@ -51,8 +51,9 @@ function ThesisCardsGrid({ ui, market }: Pick<CockpitStageProps, "ui" | "market"
           key={thesis.id}
           variants={KANON_FADE_UP_ITEM}
           className={cn(
-            "flex h-full rounded-card transition-shadow",
-            idx === ui.selectedIndex && "ring-1 ring-accent-coral/70",
+            "flex h-full rounded-card transition-shadow duration-150 ease-[var(--ease-kanon)]",
+            idx === ui.selectedIndex &&
+              "ring-[1.5px] ring-accent-coral/75 ring-offset-2 ring-offset-canvas",
           )}
         >
           <ThesisBentoCard
@@ -99,6 +100,7 @@ function renderCollectionBody({ ui, ext, market, analytics }: CockpitStageProps)
 }
 
 export function ThesisCollectionView(p: CockpitStageProps) {
+  const reducedMotion = useReducedMotion();
   const emptyTag = p.ui.visibleTheses.length === 0 ? "empty" : "list";
   const key =
     p.ui.viewMode === "table" ? `table:${emptyTag}` : `${p.ui.viewMode}:${p.ui.filter}:${emptyTag}`;
@@ -106,7 +108,7 @@ export function ThesisCollectionView(p: CockpitStageProps) {
     <div className="min-h-[340px]">
       <motion.div
         key={key}
-        initial={{ opacity: 0.78 }}
+        initial={reducedMotion ? false : { opacity: 0.78 }}
         animate={{ opacity: 1 }}
         transition={KANON_TRANSITION_FAST}
       >

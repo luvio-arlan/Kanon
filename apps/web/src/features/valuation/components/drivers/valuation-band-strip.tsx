@@ -1,7 +1,7 @@
 "use client";
 
 import { formatMoney, Input } from "@kanon/ui";
-import { IconChevronDown, IconChevronRight } from "@tabler/icons-react";
+import { IconChevronRight } from "@tabler/icons-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -109,11 +109,11 @@ export function ImplicitAssumptionsBar({
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="rounded-control border border-hairline bg-canvas/40 px-3.5 py-2 text-xs">
+    <div className="rounded-panel border border-hairline bg-canvas/45 px-3.5 py-2.5 text-xs">
       <button
         type="button"
         aria-expanded={open}
-        className="flex w-full items-center justify-between text-left text-ink-secondary hover:text-ink-primary"
+        className="flex w-full cursor-pointer items-center justify-between text-left text-ink-secondary transition-colors duration-150 ease-[var(--ease-kanon)] hover:text-ink-primary"
         onClick={() => setOpen((v) => !v)}
       >
         <span className="font-mono tabular-nums">
@@ -121,11 +121,11 @@ export function ImplicitAssumptionsBar({
           {vals.effectiveTaxRatePct.toFixed(0)}% · RONIC {vals.terminalRonicPct.toFixed(0)}% ·
           EV/NOPAT {vals.exitMultiple.toFixed(0)}×
         </span>
-        {open ? (
-          <IconChevronDown size={14} stroke={1.5} />
-        ) : (
-          <IconChevronRight size={14} stroke={1.5} />
-        )}
+        <IconChevronRight
+          size={14}
+          stroke={1.5}
+          className={`shrink-0 transition-transform duration-150 ease-[var(--ease-kanon)] ${open ? "rotate-90" : ""}`}
+        />
       </button>
       {open ? <ImplicitFieldsGrid vals={vals} onChange={onChange} /> : null}
     </div>
@@ -149,28 +149,29 @@ function BandAxisTrack({
 }) {
   const minVal = Math.max(0, Math.min(mcP10, dcfFairValue, currentPrice) * 0.85);
   const maxVal = Math.max(mcP90, dcfFairValue, currentPrice, minVal + 1) * 1.1;
-  const pct = (v: number) => Math.max(0, Math.min(100, ((v - minVal) / (maxVal - minVal)) * 100));
+  const pct = (v: number) =>
+    Math.max(1.5, Math.min(98.5, ((v - minVal) / (maxVal - minVal)) * 100));
 
   return (
     <div className="relative h-6 w-full">
-      <div className="absolute left-0 right-0 top-2.5 h-1 rounded-pill bg-hairline" />
+      <div className="absolute left-0 right-0 top-2.5 h-1.5 rounded-pill bg-muted/85 shadow-input" />
       <div
-        className="absolute top-2 h-2 rounded-pill bg-titanium/35"
+        className="absolute top-2 h-2.5 rounded-pill border border-ink-primary/20 bg-ink-primary/15 transition-[left,width] duration-200 ease-[var(--ease-kanon)] motion-reduce:transition-none"
         style={{ left: `${pct(mcP10)}%`, width: `${Math.max(2, pct(mcP90) - pct(mcP10))}%` }}
       />
       <div
         title={`蒙特卡洛 P50 现值 ${formatMoney(mcP50, currency, { maximumFractionDigits: 1 })}`}
-        className="absolute top-1.5 h-3 w-0.5 bg-ink-secondary"
+        className="absolute top-1.5 h-3.5 w-0.5 -translate-x-1/2 rounded-pill bg-ink-secondary transition-[left] duration-200 ease-[var(--ease-kanon)] motion-reduce:transition-none"
         style={{ left: `${pct(mcP50)}%` }}
       />
       <div
         title={`FCFF DCF 现值 ${formatMoney(dcfFairValue, currency, { maximumFractionDigits: 1 })}`}
-        className="absolute top-1 h-4 w-1 rounded-pill bg-ink-primary"
+        className="absolute top-1 h-4 w-1 -translate-x-1/2 rounded-pill bg-ink-primary transition-[left] duration-200 ease-[var(--ease-kanon)] motion-reduce:transition-none"
         style={{ left: `${pct(dcfFairValue)}%` }}
       />
       <div
         title={`当前价格 ${formatMoney(currentPrice, currency, { maximumFractionDigits: 1 })}`}
-        className="absolute top-0.5 h-5 w-1 rounded-pill bg-accent-coral"
+        className="absolute top-0.5 h-5 w-1.5 -translate-x-1/2 rounded-pill bg-accent-coral shadow-button transition-[left] duration-200 ease-[var(--ease-kanon)] motion-reduce:transition-none"
         style={{ left: `${pct(currentPrice)}%` }}
       />
     </div>
@@ -193,7 +194,7 @@ export interface UnifiedValuationBandProps {
 export function UnifiedValuationBand(p: UnifiedValuationBandProps) {
   const currency = p.currency ?? "USD";
   return (
-    <div className="space-y-3 rounded-control border border-hairline bg-canvas/50 p-4 text-xs">
+    <div className="space-y-3 rounded-panel border border-hairline bg-canvas/50 p-4 text-xs">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="flex flex-wrap items-baseline gap-4 font-mono tabular-nums">
           <span className="text-ink-primary">

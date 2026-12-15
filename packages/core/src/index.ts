@@ -71,11 +71,14 @@ export {
 } from "./math/hurdle-ladder";
 export {
   calculateImpliedExpectations,
+  describeValuationGap,
   type ImpliedExpectations,
   matchProbabilityPreset,
   PROBABILITY_PRESETS,
   type ProbabilityPreset,
   type ProbabilityPresetId,
+  type ValuationGap,
+  type ValuationGapKind,
 } from "./math/implied-expectations";
 export * from "./math/institutional";
 export * from "./math/models";
@@ -105,6 +108,7 @@ export {
   type StepReadinessItem,
 } from "./math/research-readiness";
 export * from "./math/risk";
+export * from "./math/scenario-signals";
 export {
   analyzeSecQuality,
   type SecQualityGrade,

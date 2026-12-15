@@ -1,7 +1,8 @@
 "use client";
 
 import type { PortfolioCalibrationReport, WeeklyIcDigest } from "@kanon/core";
-import { AgentThinking, Button, SegmentedTabs, Sheet } from "@kanon/ui";
+import { AgentThinking, Button, KANON_LENS_VARIANTS, SegmentedTabs, Sheet } from "@kanon/ui";
+import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { apiGetPortfolioCalibration } from "../../lib/portfolio-api";
 import { CalibrationMetricsView } from "./calibration-metrics-view";
@@ -24,14 +25,14 @@ function CalibrationBody({
 }) {
   if (loading && !data) {
     return (
-      <div className="rounded-card border border-hairline bg-surface p-6">
+      <div className="kanon-surface-specular rounded-panel border border-hairline bg-surface p-6">
         <AgentThinking variant="wave" label="正在聚合组合交易纪律与复盘裁决" />
       </div>
     );
   }
   if (error && !data) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-card border border-hairline bg-surface p-8 text-center">
+      <div className="kanon-surface-specular flex flex-col items-center gap-3 rounded-panel border border-hairline bg-surface p-8 text-center">
         <p className="text-sm text-ink-secondary">组合校准数据加载失败，请重试。</p>
         <Button variant="outline" size="sm" onClick={onRetry}>
           重新加载
@@ -40,10 +41,20 @@ function CalibrationBody({
     );
   }
   if (!data) return null;
-  return tab === "attribution" ? (
-    <CalibrationMetricsView report={data.calibration} />
-  ) : (
-    <WeeklyDigestView digest={data.digest} />
+  return (
+    <motion.div
+      key={tab}
+      variants={KANON_LENS_VARIANTS}
+      initial="enter"
+      animate="center"
+      className="min-h-[260px]"
+    >
+      {tab === "attribution" ? (
+        <CalibrationMetricsView report={data.calibration} />
+      ) : (
+        <WeeklyDigestView digest={data.digest} />
+      )}
+    </motion.div>
   );
 }
 

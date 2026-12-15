@@ -4,6 +4,7 @@ import { getSecSnapshot } from "../db/repositories/discipline-mutations";
 import { listTheses } from "../db/repositories/thesis-queries";
 import {
   calculateImpliedExpectations,
+  describeValuationGap,
   matchProbabilityPreset,
   PROBABILITY_PRESETS,
 } from "./implied-expectations";
@@ -33,6 +34,31 @@ describe("Institutional Analytics Engines (Expectations, SEC Quality, Portfolio)
     expect(exp.expectationsGapPct).toBe(17.6);
     expect(matchProbabilityPreset(0.25, 0.5, 0.25)).toBe("balanced");
     expect(PROBABILITY_PRESETS).toHaveLength(3);
+  });
+
+  it("reports a price above the neutral target as a premium, never a negative margin", () => {
+    const summary = calculateValuationScenarios({
+      currentPrice: 739.65,
+      horizonYears: 3,
+      bear: { eps: 7, peMultiple: 14 },
+      base: { eps: 12.5, peMultiple: 14 },
+      bull: { eps: 16, peMultiple: 16 },
+    });
+    const exp = calculateImpliedExpectations({ summary });
+    const gap = describeValuationGap(exp.marginOfSafetyPct);
+    expect(gap.kind).toBe("premium");
+    expect(gap.magnitudePct).toBeCloseTo((739.65 / 175 - 1) * 100, 0);
+    expect(describeValuationGap(38.3)).toEqual({
+      kind: "margin",
+      label: "安全边际",
+      magnitudePct: 38.3,
+    });
+    expect(describeValuationGap(-322.7)).toEqual({
+      kind: "premium",
+      label: "溢价",
+      magnitudePct: 322.7,
+    });
+    expect(describeValuationGap(0).kind).toBe("margin");
   });
 
   it("keeps EPS history separate from sales and rejects incomparable periods", () => {

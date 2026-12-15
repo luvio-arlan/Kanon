@@ -7,7 +7,7 @@ import {
   SegmentsResponseSchema,
   type SotpSegment,
 } from "@kanon/core";
-import { Badge, Button, cn, formatMoney } from "@kanon/ui";
+import { Badge, Button, ButtonGroup, ButtonGroupItem, formatMoney } from "@kanon/ui";
 import { IconCloudDownload, IconRefresh } from "@tabler/icons-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -30,22 +30,19 @@ function SegmentMetricToggle(p: {
   onChange: (m: "revenue" | "operatingIncome") => void;
 }) {
   return (
-    <div className="inline-flex rounded-pill border border-hairline bg-surface p-0.5">
+    <ButtonGroup ariaLabel="SEC 分部口径">
       {(["revenue", "operatingIncome"] as const).map((m) => (
-        <button
+        <ButtonGroupItem
           key={m}
-          type="button"
+          size="sm"
+          selected={p.metric === m}
           disabled={m === "operatingIncome" && !p.canOperatingIncome}
           onClick={() => p.onChange(m)}
-          className={cn(
-            "cursor-pointer rounded-pill px-2 py-0.5 disabled:cursor-not-allowed disabled:opacity-40",
-            p.metric === m ? "bg-titanium font-medium text-ink-primary" : "text-ink-muted",
-          )}
         >
           {m === "revenue" ? `营收 (${p.currency})` : `EBIT (${p.currency})`}
-        </button>
+        </ButtonGroupItem>
       ))}
-    </div>
+    </ButtonGroup>
   );
 }
 
@@ -82,7 +79,7 @@ function SegmentPreviewBox(p: {
   const segLines = p.report.lines.filter((l) => l.kind === "segment");
   const diffBadgeVariant = p.report.status === "reconciled" ? "pass" : "warn";
   return (
-    <div className="space-y-3 rounded-card border border-hairline bg-canvas/45 p-3.5 text-xs">
+    <div className="space-y-3 rounded-panel border border-hairline bg-canvas/45 p-3.5 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 font-mono text-ink-secondary">
           <span>
@@ -191,8 +188,14 @@ function ImportTriggerRow(p: {
         <span>从 SEC 分部带入</span>
       </Button>
       {p.open ? (
-        <Button variant="ghost" size="xs" disabled={p.loading} onClick={p.onRefresh}>
-          <IconRefresh size={12} stroke={1.5} />
+        <Button
+          variant="ghost"
+          size="xs"
+          aria-label="刷新 SEC 分部"
+          disabled={p.loading}
+          onClick={p.onRefresh}
+        >
+          <IconRefresh size={12} stroke={1.5} className={p.loading ? "animate-spin" : ""} />
         </Button>
       ) : null}
     </div>

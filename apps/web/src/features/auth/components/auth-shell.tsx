@@ -23,7 +23,7 @@ function AuthTopBar() {
         href={OFFICIAL_SITE_URL}
         aria-label="返回 KANON 官网"
         title="返回 KANON 官网"
-        className="inline-flex items-center gap-3 text-ink-primary transition-opacity hover:opacity-75 lg:hidden"
+        className="inline-flex items-center gap-3 text-ink-primary transition-opacity duration-150 ease-[var(--ease-kanon)] hover:opacity-75 lg:hidden"
       >
         <KanonMark size={22} accent />
         <span className="text-sm font-medium tracking-[0.24em]">KANON</span>
@@ -62,7 +62,7 @@ function AuthModeTabs({
             role="tab"
             aria-selected={active}
             onClick={() => onModeChange(tab.key)}
-            className={`relative cursor-pointer pb-3 text-sm transition-colors duration-200 focus:outline-none focus-visible:outline-none focus-visible:text-accent-coral ${
+            className={`relative cursor-pointer rounded-badge pb-3 text-sm transition-colors duration-200 ease-[var(--ease-kanon)] focus:outline-none focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70 focus-visible:ring-offset-4 focus-visible:ring-offset-canvas ${
               active ? "font-medium text-ink-primary" : "text-ink-muted hover:text-ink-primary"
             }`}
           >

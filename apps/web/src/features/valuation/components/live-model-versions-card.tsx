@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, formatMoney } from "@kanon/ui";
+import { Badge, Button, Card, formatMoney } from "@kanon/ui";
 import { IconFileSpreadsheet, IconHistory } from "@tabler/icons-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -71,20 +71,16 @@ function SnapshotRow({ version: v, model }: { version: SavedModelVersion; model:
   const isVerified = v.outputs.serverRecomputed === true && Boolean(live);
   const isAligned = isVerified && model.activeVersionId === v.id && model.reopenParityOk;
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-xs">
+    <li className="-mx-5 flex flex-wrap items-center justify-between gap-3 px-5 py-2.5 text-xs transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium text-ink-primary">
           v{v.versionNum} · {v.label}
         </span>
         <time className="font-mono text-ink-muted tabular-nums">{v.createdAt.slice(0, 10)}</time>
         {isAligned ? (
-          <span className="rounded-badge bg-canvas px-2 py-0.5 text-ink-secondary">
-            当前快照 · 数值一致
-          </span>
+          <Badge variant="pass">当前快照 · 数值一致</Badge>
         ) : !isVerified ? (
-          <span className="rounded-badge border border-hairline px-2 py-0.5 text-ink-muted">
-            历史快照
-          </span>
+          <Badge variant="default">历史快照</Badge>
         ) : null}
       </div>
       <div className="flex items-center gap-2">
@@ -115,9 +111,9 @@ function SnapshotRow({ version: v, model }: { version: SavedModelVersion; model:
 export function LiveModelVersionsCard(props: Props) {
   if (!props.versions.length) return null;
   return (
-    <section className="space-y-2 rounded-card border border-hairline bg-surface p-5">
+    <Card className="space-y-2 p-5">
       <div className="flex items-center gap-2 text-xs font-semibold text-ink-primary">
-        <IconHistory size={14} stroke={1.5} />
+        <IconHistory size={14} stroke={1.5} className="text-ink-muted" />
         <h3>已归档模型快照 ({props.versions.length})</h3>
       </div>
       <ul className="divide-y divide-hairline">
@@ -125,6 +121,6 @@ export function LiveModelVersionsCard(props: Props) {
           <SnapshotRow key={version.id} version={version} model={props} />
         ))}
       </ul>
-    </section>
+    </Card>
   );
 }

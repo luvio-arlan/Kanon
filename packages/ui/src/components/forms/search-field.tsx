@@ -13,6 +13,7 @@ export interface SearchFieldProps {
   loading?: boolean;
   inputRef?: RefObject<HTMLInputElement | null>;
   className?: string;
+  inputClassName?: string;
 }
 
 function SearchLeadingGlyph({ loading }: { loading: boolean }) {
@@ -51,7 +52,7 @@ function SearchClearButton({ visible, onClear }: { visible: boolean; onClear: ()
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClear}
       className={cn(
-        "absolute right-2 flex h-5 w-5 cursor-pointer items-center justify-center rounded-pill bg-muted/90 text-ink-muted transition-[opacity,transform,color] duration-150 hover:text-ink-primary",
+        "absolute right-2 flex h-5 w-5 cursor-pointer items-center justify-center rounded-pill bg-muted/90 text-ink-muted transition-[opacity,transform,color,background-color] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none hover:bg-titanium hover:text-ink-primary",
         visible ? "scale-100 opacity-100" : "pointer-events-none scale-50 opacity-0",
       )}
     >
@@ -68,6 +69,7 @@ export function SearchField({
   loading = false,
   inputRef,
   className,
+  inputClassName,
 }: SearchFieldProps) {
   const hasValue = value.length > 0;
   return (
@@ -86,7 +88,10 @@ export function SearchField({
         }}
         placeholder={placeholder}
         aria-label={ariaLabel}
-        className="h-10 w-full rounded-control border border-hairline bg-surface pl-9 pr-9 text-sm text-ink-primary shadow-input transition-[border-color,box-shadow,background-color] duration-150 ease-[var(--ease-kanon)] placeholder:text-ink-muted hover:border-strong focus:border-accent-coral focus:outline-none focus:ring-[3px] focus:ring-accent-coral-soft [&::-webkit-search-cancel-button]:hidden"
+        className={cn(
+          "h-10 w-full rounded-control border border-hairline bg-surface pl-9 pr-9 text-sm text-ink-primary shadow-input transition-[border-color,box-shadow,background-color] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none placeholder:text-ink-muted hover:border-strong focus:border-accent-coral focus:outline-none focus:ring-[3px] focus:ring-accent-coral-soft [&::-webkit-search-cancel-button]:hidden",
+          inputClassName,
+        )}
       />
       <SearchClearButton visible={hasValue} onClear={() => onChange("")} />
     </div>

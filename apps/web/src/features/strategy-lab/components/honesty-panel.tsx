@@ -19,9 +19,11 @@ function HonestyFact(p: { label: string; value: string; tone?: "pass" | "fail" }
         ? "text-status-pass"
         : "text-ink-primary";
   return (
-    <div className="space-y-1">
+    <div className="space-y-1 px-4 py-3.5">
       <div className="text-xs text-ink-muted">{p.label}</div>
-      <div className={`font-mono text-xl font-semibold tabular-nums ${tone}`}>{p.value}</div>
+      <div className={`font-mono text-xl font-semibold tracking-[-0.02em] tabular-nums ${tone}`}>
+        {p.value}
+      </div>
     </div>
   );
 }
@@ -55,7 +57,7 @@ function SensitivityHeat(p: {
   );
   return (
     <HeatGrid
-      corner={`${rowLabel} \\ ${colLabel}`}
+      corner={`${rowLabel} / ${colLabel}`}
       rowLabels={heat.rows.map(String)}
       colLabels={heat.cols.map(String)}
       cells={cells}
@@ -75,7 +77,7 @@ export function HonestyPanel({ run }: { run: BacktestRun }) {
   return (
     <Card className="space-y-6 p-5" onMouseLeave={() => setHovered(null)}>
       <h3 className="text-[15px] font-semibold text-ink-primary">诚实面板</h3>
-      <div className="grid grid-cols-2 gap-5 md:grid-cols-4">
+      <div className="grid grid-cols-2 divide-y divide-hairline overflow-hidden rounded-panel border border-hairline bg-canvas/45 md:grid-cols-4 md:divide-x md:divide-y-0">
         <HonestyFact
           label="Deflated Sharpe"
           value={dsr === null ? "—" : `${(dsr * 100).toFixed(0)}%`}
@@ -93,10 +95,15 @@ export function HonestyPanel({ run }: { run: BacktestRun }) {
         />
       </div>
       <SensitivityHeat heat={h.sensitivity} hovered={hovered} onHover={setHovered} />
-      <p className="border-t border-hairline pt-4 font-mono text-xs text-status-fail tabular-nums">
-        {mirror.leverage}× 杠杆镜像 · 最大回撤 {mirror.maxDrawdownPct.toFixed(1)}% ·{" "}
-        {mirror.horizonDays} 日内强平概率 {mirror.marginCallProbabilityPct.toFixed(1)}%
-        {mirror.wipedOut ? " · 曾归零" : ""}
+      <p className="rounded-control border border-status-fail/20 bg-status-fail-soft/45 px-3.5 py-2.5 font-mono text-xs tabular-nums text-ink-secondary">
+        <span className="font-semibold text-status-fail">{mirror.leverage}× 杠杆镜像</span> ·
+        最大回撤{" "}
+        <span className="font-semibold text-status-fail">{mirror.maxDrawdownPct.toFixed(1)}%</span>{" "}
+        · {mirror.horizonDays} 日内强平概率{" "}
+        <span className="font-semibold text-status-fail">
+          {mirror.marginCallProbabilityPct.toFixed(1)}%
+        </span>
+        {mirror.wipedOut ? <span className="font-semibold text-status-fail"> · 曾归零</span> : ""}
       </p>
     </Card>
   );

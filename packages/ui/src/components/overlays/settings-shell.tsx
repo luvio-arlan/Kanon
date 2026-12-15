@@ -40,7 +40,7 @@ export function SettingsCard({ children, className }: { children: ReactNode; cla
   return (
     <div
       className={cn(
-        "flex w-full flex-col rounded-panel border border-hairline bg-muted/40 pl-4",
+        "kanon-surface-specular flex w-full flex-col rounded-panel border border-hairline bg-muted/40 pl-4",
         className,
       )}
     >
@@ -187,7 +187,7 @@ function SettingsPanelHeader({ title, onClose }: { title: string; onClose: () =>
         type="button"
         aria-label="关闭设置"
         onClick={onClose}
-        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-pill bg-muted/80 text-ink-secondary transition-colors hover:bg-muted hover:text-ink-primary"
+        className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-pill border border-hairline bg-surface text-ink-secondary shadow-button transition-[background-color,border-color,color,box-shadow] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none hover:border-strong hover:bg-muted/60 hover:text-ink-primary focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70"
       >
         <IconX size={16} stroke={1.5} />
       </button>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge } from "@kanon/ui";
+import { Badge, Card } from "@kanon/ui";
 import { IconLock } from "@tabler/icons-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -95,7 +95,7 @@ export function ForecastAndIcPanel({ thesisId, ticker }: ForecastAndIcPanelProps
   const s = useForecastsAndIcState(thesisId, ticker);
   return (
     <div className="space-y-5">
-      <section className="space-y-4 rounded-card border border-hairline bg-surface p-5">
+      <Card className="space-y-4 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <IconLock size={15} stroke={1.5} className="text-ink-muted" />
@@ -115,7 +115,7 @@ export function ForecastAndIcPanel({ thesisId, ticker }: ForecastAndIcPanelProps
             ))}
           </div>
         ) : null}
-      </section>
+      </Card>
       <IcApprovalBar
         latest={s.approvals[0]}
         busy={s.busy}

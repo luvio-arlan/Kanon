@@ -1,7 +1,7 @@
 "use client";
 
 import type { LiveModelReadyResult } from "@kanon/core";
-import { Button, formatMoney, Input } from "@kanon/ui";
+import { Button, Card, formatMoney, Input } from "@kanon/ui";
 import { IconBookmark } from "@tabler/icons-react";
 import {
   type InstitutionalModelsPanelProps,
@@ -131,21 +131,17 @@ export function InstitutionalModelsPanel(props: InstitutionalModelsPanelProps) {
   const m = useInstitutionalModels(props);
   if (m.liveModel.status === "template_inapplicable") {
     return (
-      <section className="rounded-card border border-hairline bg-surface p-5 text-xs text-ink-secondary">
+      <Card className="p-5 text-xs text-ink-secondary">
         请切换至同业估值，或结合 P/B-ROE、内含价值、FFO/AFFO 框架评估本标的。
-      </section>
+      </Card>
     );
   }
   if (m.liveModel.status !== "ready") {
-    return (
-      <section className="rounded-card border border-hairline bg-surface p-5 text-xs text-ink-muted">
-        {m.liveModel.reason}
-      </section>
-    );
+    return <Card className="p-5 text-xs text-ink-muted">{m.liveModel.reason}</Card>;
   }
   return (
     <div className="space-y-5">
-      <section className="space-y-4 rounded-card border border-hairline bg-surface p-5">
+      <Card className="space-y-4 p-5">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-sm font-semibold text-ink-primary">
             三阶段 FCFF DCF（基期 {m.liveModel.base.fiscalYear} · {m.liveModel.currency}）
@@ -167,7 +163,7 @@ export function InstitutionalModelsPanel(props: InstitutionalModelsPanelProps) {
         </header>
         <ModelFields m={m} />
         {m.band ? <ModelResults live={m.liveModel} band={m.band} /> : null}
-      </section>
+      </Card>
       <LiveModelVersionsCard {...m} currency={props.currency} />
     </div>
   );

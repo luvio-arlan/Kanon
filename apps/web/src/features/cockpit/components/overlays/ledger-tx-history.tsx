@@ -36,7 +36,7 @@ function TxHistoryRow({
   onClick: () => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 px-4 py-2">
+    <div className="flex items-center justify-between gap-3 px-4 py-2 transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45">
       <span
         className={cn(
           "min-w-0 truncate font-mono tabular-nums",
@@ -47,7 +47,12 @@ function TxHistoryRow({
         {describeAmount(row, baseCurrency)}
       </span>
       {reversed ? null : (
-        <Button variant="ghost" size="xs" loading={busy && confirming} onClick={onClick}>
+        <Button
+          variant={confirming ? "danger" : "ghost"}
+          size="xs"
+          loading={busy && confirming}
+          onClick={onClick}
+        >
           <span>{confirming ? "确认冲销" : "冲销"}</span>
         </Button>
       )}
@@ -73,7 +78,7 @@ export function LedgerTxHistory({
   const rows = transactions.filter((t) => !t.reversesTxId);
   if (rows.length === 0) return null;
   return (
-    <div className="divide-y divide-hairline rounded-panel border border-hairline bg-surface text-xs">
+    <div className="kanon-surface-specular divide-y divide-hairline rounded-panel border border-hairline bg-surface text-xs">
       {rows.map((row) => (
         <TxHistoryRow
           key={row.id}

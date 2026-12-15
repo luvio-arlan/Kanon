@@ -6,8 +6,17 @@ import {
   suggestKellyCappedWeight,
   type ThesisDetail,
 } from "@kanon/core";
-import { Badge, Button, cn, formatMoney, Input } from "@kanon/ui";
+import {
+  Badge,
+  Button,
+  ButtonGroup,
+  ButtonGroupItem,
+  formatMoney,
+  Input,
+  KANON_TRANSITION_FAST,
+} from "@kanon/ui";
 import { IconAdjustmentsHorizontal, IconCheck } from "@tabler/icons-react";
+import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { apiUpdatePortfolioPosition } from "../lib/portfolio-api";
 
@@ -116,35 +125,30 @@ function PositionEditForm(p: {
 }) {
   return (
     <div className="space-y-3 border-t border-hairline pt-3">
-      <div className="flex flex-wrap gap-1.5">
+      <ButtonGroup ariaLabel="组合定位">
         {ROLE_OPTIONS.map((opt) => (
-          <button
+          <ButtonGroupItem
             key={opt.id}
-            type="button"
+            size="sm"
+            selected={p.draft.role === opt.id}
             onClick={() => p.onPatch({ role: opt.id })}
-            className={cn(
-              "cursor-pointer rounded-pill border px-2.5 py-1 text-xs transition-colors",
-              p.draft.role === opt.id
-                ? "border-ink-primary bg-ink-primary font-medium text-ink-inverse"
-                : "border-hairline bg-surface text-ink-secondary hover:border-strong",
-            )}
           >
             {opt.label}
-          </button>
+          </ButtonGroupItem>
         ))}
-      </div>
+      </ButtonGroup>
       <PositionNumericInputs draft={p.draft} onPatch={p.onPatch} />
       <div className="flex items-center justify-between gap-3">
         <span className="min-w-0 flex-1 text-xs leading-relaxed text-ink-muted">{p.rationale}</span>
         <Button
           variant="titanium"
           size="sm"
-          disabled={p.saving}
+          loading={p.saving}
           onClick={() => void p.onSave()}
           className="shrink-0 whitespace-nowrap"
         >
-          <IconCheck size={13} stroke={1.5} />
-          <span>{p.saving ? "保存中..." : "保存仓位"}</span>
+          {!p.saving ? <IconCheck size={13} stroke={1.5} /> : null}
+          <span>保存仓位</span>
         </Button>
       </div>
     </div>
@@ -167,7 +171,7 @@ function PositionPanelHeader(p: {
       <button
         type="button"
         onClick={p.onToggle}
-        className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-ink-secondary hover:text-ink-primary"
+        className="inline-flex cursor-pointer items-center gap-1 rounded-badge px-1.5 py-0.5 text-xs font-medium text-ink-secondary transition-[color,background-color] duration-150 ease-[var(--ease-kanon)] hover:bg-muted/70 hover:text-ink-primary"
       >
         <IconAdjustmentsHorizontal size={13} stroke={1.5} />
         <span>{p.expanded ? "收起" : "编辑仓位"}</span>
@@ -208,7 +212,7 @@ export function PositionEditorPanel({ thesis, onUpdated }: PositionEditorPanelPr
   const overCap = thesis.currentWeightPct > thesis.targetMaxWeightPct;
 
   return (
-    <div className="space-y-3 rounded-card border border-hairline bg-surface p-4">
+    <div className="kanon-surface-specular space-y-3 rounded-panel border border-hairline bg-surface p-4">
       <PositionPanelHeader
         role={thesis.portfolioRole}
         overCap={overCap}
@@ -216,15 +220,25 @@ export function PositionEditorPanel({ thesis, onUpdated }: PositionEditorPanelPr
         onToggle={() => ed.setExpanded((v) => !v)}
       />
       <PositionSummaryGrid thesis={thesis} kelly={kelly} />
-      {ed.expanded ? (
-        <PositionEditForm
-          draft={ed.draft}
-          saving={ed.saving}
-          rationale={kelly.rationale}
-          onPatch={(p) => ed.setDraft((prev) => ({ ...prev, ...p }))}
-          onSave={ed.handleSave}
-        />
-      ) : null}
+      <AnimatePresence initial={false}>
+        {ed.expanded ? (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={KANON_TRANSITION_FAST}
+            className="overflow-hidden"
+          >
+            <PositionEditForm
+              draft={ed.draft}
+              saving={ed.saving}
+              rationale={kelly.rationale}
+              onPatch={(p) => ed.setDraft((prev) => ({ ...prev, ...p }))}
+              onSave={ed.handleSave}
+            />
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }

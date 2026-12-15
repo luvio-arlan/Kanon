@@ -10,6 +10,13 @@ export interface RangePositionBarProps {
   className?: string;
 }
 
+const TONE_DOT = { coral: "bg-accent-coral", pass: "bg-status-pass", ink: "bg-ink-primary" };
+const TONE_FILL = {
+  coral: "bg-accent-coral/45",
+  pass: "bg-status-pass/45",
+  ink: "bg-ink-primary/35",
+};
+
 export function RangePositionBar({
   positionPct,
   lowLabel,
@@ -18,31 +25,28 @@ export function RangePositionBar({
   className,
 }: RangePositionBarProps) {
   const clamped = Math.min(100, Math.max(0, positionPct));
-  const dotCls =
-    tone === "pass" ? "bg-status-pass" : tone === "ink" ? "bg-ink-primary" : "bg-accent-coral";
-  const fillCls =
-    tone === "pass"
-      ? "bg-status-pass/45"
-      : tone === "ink"
-        ? "bg-ink-primary/35"
-        : "bg-accent-coral/45";
+  const insetPct = clamped * 0.94 + 3;
 
   return (
-    <div className={cn("w-full", className)}>
-      <div className="relative h-1.5 w-full rounded-pill bg-muted">
+    <div
+      role="img"
+      aria-label={`当前区间位置 ${Math.round(clamped)}%`}
+      className={cn("w-full", className)}
+    >
+      <div className="relative h-1.5 w-full rounded-pill bg-muted shadow-input">
         <div
           className={cn(
-            "absolute inset-y-0 left-0 rounded-pill transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-            fillCls,
+            "absolute inset-y-0 left-0 rounded-pill transition-[width] duration-500 ease-[var(--ease-kanon)] motion-reduce:transition-none",
+            TONE_FILL[tone],
           )}
           style={{ width: `${clamped}%` }}
         />
         <div
           className={cn(
-            "absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-pill ring-2 ring-surface transition-[left] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-            dotCls,
+            "absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-pill shadow-button ring-2 ring-surface transition-[left] duration-500 ease-[var(--ease-kanon)] motion-reduce:transition-none",
+            TONE_DOT[tone],
           )}
-          style={{ left: `${clamped}%` }}
+          style={{ left: `${insetPct}%` }}
         />
       </div>
       {lowLabel || highLabel ? (

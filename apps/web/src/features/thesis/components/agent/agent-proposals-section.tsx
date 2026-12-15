@@ -130,16 +130,19 @@ export function AgentProposalsSection({
   appliedIds: readonly string[];
   onApplyProposals: (proposalIds: readonly string[]) => Promise<void>;
 }) {
+  const reduce = useReducedMotion() ?? false;
   const q = useProposalApplyQueue(proposals, appliedIds, onApplyProposals);
   return (
     <motion.section
       variants={KANON_ROW_STAGGER}
-      initial="hidden"
+      initial={reduce ? false : "hidden"}
       animate="visible"
-      className="overflow-hidden rounded-panel border border-hairline bg-surface"
+      className="kanon-surface-specular overflow-hidden rounded-panel border border-hairline bg-surface"
     >
       <div className="flex items-center justify-between gap-2 border-b border-hairline px-5 py-3.5 sm:px-6">
-        <span className="text-xs font-medium text-ink-muted">修订提案 · {proposals.length}</span>
+        <span className="font-mono text-xs font-medium text-ink-muted tabular-nums">
+          修订提案 · {proposals.length}
+        </span>
         {q.pending.length >= 2 ? (
           <Button variant="ghost" size="xs" loading={q.batching} onClick={() => void q.applyAll()}>
             {!q.batching ? <IconChecks size={13} stroke={1.5} /> : null}

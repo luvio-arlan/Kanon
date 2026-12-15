@@ -25,7 +25,7 @@ function RiskHairlineMetric(p: { label: string; value: string }) {
 
 function RiskContribTable({ rows }: { rows: RiskBreakdownBlock["contributions"] }) {
   return (
-    <div className="overflow-x-auto border-y border-hairline">
+    <div className="kanon-scroll-thin overflow-x-auto border-y border-hairline">
       <table className="w-full min-w-[440px] text-left text-xs">
         <thead className="border-b border-hairline text-ink-muted">
           <tr>
@@ -38,7 +38,10 @@ function RiskContribTable({ rows }: { rows: RiskBreakdownBlock["contributions"] 
         </thead>
         <tbody className="divide-y divide-hairline font-mono tabular-nums">
           {rows.map((r) => (
-            <tr key={r.ticker}>
+            <tr
+              key={r.ticker}
+              className="transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45"
+            >
               <td className="px-3 py-2 font-medium text-ink-primary">{r.ticker}</td>
               <td className="px-3 py-2 text-right text-ink-secondary">{r.weightPct.toFixed(1)}%</td>
               <td className="px-3 py-2 text-right text-ink-secondary">
@@ -61,7 +64,7 @@ function RiskContribTable({ rows }: { rows: RiskBreakdownBlock["contributions"] 
 function RiskHeaderMeta({ risk, windowDays }: { risk: PortfolioRiskResponse; windowDays: number }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <h3 className="text-xs font-semibold text-ink-muted">
+      <h3 className="text-xs font-semibold text-ink-muted tabular-nums">
         账本日频风险分解{windowDays > 0 ? `（近 ${windowDays} 交易日）` : ""}
       </h3>
       {risk.navCoveragePct !== null ? (
@@ -217,11 +220,7 @@ export function RiskDecompositionSection({ open }: { open: boolean }) {
   const { risk, loading, errorMsg, retry } = usePortfolioRisk(open);
 
   if (loading && !risk) {
-    return (
-      <div className="border-y border-hairline py-3 text-xs text-ink-muted">
-        正在计算组合风险分解...
-      </div>
-    );
+    return <div className="kanon-shimmer h-28 rounded-panel border border-hairline" />;
   }
   if (errorMsg && !risk) {
     return (

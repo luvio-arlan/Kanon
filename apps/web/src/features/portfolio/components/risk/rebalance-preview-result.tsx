@@ -74,7 +74,7 @@ function FxExposureTable({ data }: { data: RebalancePreviewData }) {
   return (
     <div className="space-y-2">
       <div className="text-xs font-semibold text-ink-muted">币种敞口分布</div>
-      <div className="overflow-x-auto border-y border-hairline">
+      <div className="kanon-scroll-thin overflow-x-auto border-y border-hairline">
         <table className="w-full min-w-[360px] text-left text-xs">
           <thead className="border-b border-hairline text-ink-muted">
             <tr>
@@ -86,7 +86,10 @@ function FxExposureTable({ data }: { data: RebalancePreviewData }) {
           </thead>
           <tbody className="divide-y divide-hairline font-mono tabular-nums">
             {data.fxExposure.rows.map((r) => (
-              <tr key={r.currency}>
+              <tr
+                key={r.currency}
+                className="transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45"
+              >
                 <td className="px-3 py-2 font-medium text-ink-primary">
                   {r.currency}
                   {r.currency === data.baseCurrency ? (
@@ -113,7 +116,7 @@ function FxExposureTable({ data }: { data: RebalancePreviewData }) {
 
 function RiskDeltaRows({ rows }: { rows: RebalancePreviewData["riskDelta"]["rows"] }) {
   return (
-    <div className="overflow-x-auto border-y border-hairline">
+    <div className="kanon-scroll-thin overflow-x-auto border-y border-hairline">
       <table className="w-full min-w-[460px] text-left text-xs">
         <thead className="border-b border-hairline text-ink-muted">
           <tr>
@@ -126,7 +129,10 @@ function RiskDeltaRows({ rows }: { rows: RebalancePreviewData["riskDelta"]["rows
         </thead>
         <tbody className="divide-y divide-hairline font-mono tabular-nums">
           {rows.map((r) => (
-            <tr key={r.ticker}>
+            <tr
+              key={r.ticker}
+              className="transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45"
+            >
               <td className="px-3 py-2 font-medium text-ink-primary">{r.ticker}</td>
               <td className="px-3 py-2 text-right text-ink-secondary">
                 {r.beforeWeightPct.toFixed(1)}% → {r.afterWeightPct.toFixed(1)}%

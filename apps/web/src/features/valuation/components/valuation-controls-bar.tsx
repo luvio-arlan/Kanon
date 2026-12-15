@@ -6,9 +6,10 @@ import {
   type ProbabilityPreset,
   type ValuationModelMode,
 } from "@kanon/core";
-import { cn, Input } from "@kanon/ui";
+import { ButtonGroup, ButtonGroupItem, Card, Input } from "@kanon/ui";
 import { useState } from "react";
 import { CustomProbabilityPopover } from "./drivers/custom-probability-strip";
+import { hasLiveDrift, LivePriceSyncChip } from "./live-price-sync-chip";
 
 const HORIZONS = [2, 3, 5] as const;
 const MODEL_MODES: ReadonlyArray<{ id: ValuationModelMode; label: string }> = [
@@ -21,23 +22,19 @@ function HorizonPills({ value, onChange }: { value: number; onChange: (y: number
   return (
     <div className="flex items-center gap-2">
       <span className="text-xs text-ink-muted">投资周期</span>
-      <div className="inline-flex rounded-pill border border-hairline bg-muted/70 p-1">
+      <ButtonGroup ariaLabel="投资周期">
         {HORIZONS.map((year) => (
-          <button
+          <ButtonGroupItem
             key={year}
-            type="button"
+            size="sm"
+            selected={value === year}
             onClick={() => onChange(year)}
-            className={cn(
-              "cursor-pointer rounded-pill px-3 py-1 font-mono text-xs font-medium transition-colors",
-              value === year
-                ? "bg-surface text-ink-primary shadow-card"
-                : "text-ink-secondary hover:text-ink-primary",
-            )}
+            className="font-mono tabular-nums"
           >
             {year} 年
-          </button>
+          </ButtonGroupItem>
         ))}
-      </div>
+      </ButtonGroup>
     </div>
   );
 }
@@ -50,23 +47,18 @@ function ModelModePills({
   onModelMode: (mode: ValuationModelMode) => void;
 }) {
   return (
-    <div className="inline-flex rounded-pill border border-hairline bg-muted/70 p-0.5">
+    <ButtonGroup ariaLabel="估值模型">
       {MODEL_MODES.map((m) => (
-        <button
+        <ButtonGroupItem
           key={m.id}
-          type="button"
+          size="sm"
+          selected={modelMode === m.id}
           onClick={() => onModelMode(m.id)}
-          className={cn(
-            "cursor-pointer rounded-pill px-2.5 py-1 text-xs font-medium transition-colors",
-            modelMode === m.id
-              ? "bg-surface text-ink-primary shadow-card"
-              : "text-ink-muted hover:text-ink-primary",
-          )}
         >
           {m.label}
-        </button>
+        </ButtonGroupItem>
       ))}
-    </div>
+    </ButtonGroup>
   );
 }
 
@@ -81,24 +73,22 @@ function ProbabilityPresetRow(props: {
   onModelMode: (mode: ValuationModelMode) => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 text-xs text-ink-muted">概率权重</span>
-        {PROBABILITY_PRESETS.map((preset) => (
-          <button
-            key={preset.id}
-            type="button"
-            onClick={() => props.onApplyPreset(preset)}
-            className={cn(
-              "cursor-pointer rounded-pill border px-3 py-1 font-mono text-xs transition-colors",
-              props.activePreset === preset.id
-                ? "border-strong bg-titanium text-ink-primary font-semibold"
-                : "border-hairline bg-surface text-ink-secondary hover:border-strong",
-            )}
-          >
-            {preset.label}
-          </button>
-        ))}
+    <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-hairline pt-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs text-ink-muted">概率权重</span>
+        <ButtonGroup ariaLabel="情景概率预设">
+          {PROBABILITY_PRESETS.map((preset) => (
+            <ButtonGroupItem
+              key={preset.id}
+              size="sm"
+              selected={props.activePreset === preset.id}
+              onClick={() => props.onApplyPreset(preset)}
+              className="font-mono tabular-nums"
+            >
+              {preset.label}
+            </ButtonGroupItem>
+          ))}
+        </ButtonGroup>
         <CustomProbabilityPopover
           bearProb={props.bearProb}
           baseProb={props.baseProb}
@@ -111,54 +101,79 @@ function ProbabilityPresetRow(props: {
   );
 }
 
+function PriceContextChips(p: {
+  currentPrice: number;
+  livePrice?: number | null;
+  latestSecEps?: number | null;
+  onPrice: (next: number) => void;
+}) {
+  return (
+    <>
+      {hasLiveDrift(p.currentPrice, p.livePrice) ? (
+        <LivePriceSyncChip
+          currentPrice={p.currentPrice}
+          livePrice={p.livePrice}
+          onPrice={p.onPrice}
+        />
+      ) : null}
+      {p.latestSecEps && p.latestSecEps > 0 ? (
+        <span className="rounded-pill border border-hairline bg-titanium-subtle px-2.5 py-1 font-mono text-xs tabular-nums text-ink-secondary">
+          年报 EPS ${p.latestSecEps.toFixed(2)}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
 function CurrentPriceControl(p: {
   currentPrice: number;
+  livePrice?: number | null;
   latestSecEps?: number | null;
   onPrice: (next: number) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [raw, setRaw] = useState(String(p.currentPrice));
-  const displayed = editing ? raw : String(p.currentPrice);
-
   const handleChange = (text: string) => {
     setRaw(text);
     const parsed = Number(text);
-    if (Number.isFinite(parsed) && parsed > 0 && parsed <= MAX_VALUATION_PRICE) {
-      p.onPrice(parsed);
-    }
+    if (Number.isFinite(parsed) && parsed > 0 && parsed <= MAX_VALUATION_PRICE) p.onPrice(parsed);
   };
-
   return (
     <div className="flex flex-wrap items-center gap-3">
       <label htmlFor="kanon-current-price" className="text-sm font-medium text-ink-primary">
-        当前参考价 ($)
+        当前参考价
       </label>
-      <Input
-        id="kanon-current-price"
-        type="number"
-        min={0.5}
-        max={MAX_VALUATION_PRICE}
-        step={0.5}
-        value={displayed}
-        onFocus={() => {
-          setRaw(String(p.currentPrice));
-          setEditing(true);
-        }}
-        onBlur={() => setEditing(false)}
-        onChange={(e) => handleChange(e.target.value)}
-        className="w-28 font-mono tabular-nums"
-      />
-      {p.latestSecEps && p.latestSecEps > 0 ? (
-        <span className="rounded-pill bg-titanium-subtle px-2.5 py-1 font-mono text-xs text-ink-secondary tabular-nums">
-          年报 EPS ${p.latestSecEps.toFixed(2)}
+      <div className="relative flex items-center">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3 font-mono text-xs text-ink-muted"
+        >
+          $
         </span>
-      ) : null}
+        <Input
+          id="kanon-current-price"
+          type="number"
+          min={0.5}
+          max={MAX_VALUATION_PRICE}
+          step={0.5}
+          value={editing ? raw : String(p.currentPrice)}
+          onFocus={() => {
+            setRaw(String(p.currentPrice));
+            setEditing(true);
+          }}
+          onBlur={() => setEditing(false)}
+          onChange={(e) => handleChange(e.target.value)}
+          className="h-9 w-28 pl-6.5 font-mono tabular-nums"
+        />
+      </div>
+      <PriceContextChips {...p} />
     </div>
   );
 }
 
 export function ValuationControlsBar(props: {
   currentPrice: number;
+  livePrice?: number | null;
   horizonYears: number;
   latestSecEps?: number | null;
   activePreset: string | null;
@@ -173,10 +188,11 @@ export function ValuationControlsBar(props: {
   onModelMode: (mode: ValuationModelMode) => void;
 }) {
   return (
-    <div className="space-y-3 rounded-card border border-hairline bg-surface px-5 py-4">
+    <Card className="space-y-3 px-5 py-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <CurrentPriceControl
           currentPrice={props.currentPrice}
+          livePrice={props.livePrice}
           latestSecEps={props.latestSecEps}
           onPrice={props.onPrice}
         />
@@ -192,6 +208,6 @@ export function ValuationControlsBar(props: {
         onCustomProb={props.onCustomProb}
         onModelMode={props.onModelMode}
       />
-    </div>
+    </Card>
   );
 }

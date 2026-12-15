@@ -3,14 +3,19 @@
 import {
   calculateImpliedExpectations,
   calculateResearchReadiness,
+  describeValuationGap,
+  type ImpliedExpectations,
   RESEARCH_STEP_META,
   type ResearchStepId,
+  repriceValuationSummary,
   type ThesisDetail,
+  type ValuationScenarioSummary,
 } from "@kanon/core";
 import { ReadinessRing, RollingNumber, SidebarNavItem, SidebarSection } from "@kanon/ui";
 import { IconCheck } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
+import { ValuationGapText } from "@/shared/components/valuation-signals";
 
 export type StepId = ResearchStepId;
 
@@ -53,48 +58,66 @@ function AnchorHeadline({
   );
 }
 
-function ValuationAnchorCard({ thesis }: { thesis: ThesisDetail }) {
-  const { valuation } = thesis;
+function ValuationAnchorCard({ thesis, livePrice }: { thesis: ThesisDetail; livePrice?: number }) {
+  const valuation = useMemo(
+    () => repriceValuationSummary(thesis.valuation, livePrice),
+    [thesis.valuation, livePrice],
+  );
   const exp = useMemo(() => calculateImpliedExpectations({ summary: valuation }), [valuation]);
   const ratio =
     valuation.riskRewardRatio !== null ? `${valuation.riskRewardRatio.toFixed(2)}×` : "∞";
-  const hurdleCls = exp.isBelowHurdle15
-    ? "font-mono font-semibold text-status-pass tabular-nums"
-    : "font-mono text-ink-secondary tabular-nums";
 
   return (
-    <div className="overflow-hidden rounded-control border border-hairline bg-surface p-3 shadow-card">
+    <div className="kanon-surface-specular overflow-hidden rounded-control border border-hairline bg-surface p-3 shadow-card">
       <AnchorHeadline
         horizonYears={valuation.horizonYears}
         targetPrice={valuation.base.targetPrice}
         ratio={ratio}
       />
-      <div className="mt-2.5 space-y-1.5 border-t border-hairline pt-2 text-xs">
-        <AnchorMetricRow
-          label="当前参考"
-          value={
-            <span className="font-mono font-medium text-ink-primary tabular-nums">
-              ${thesis.currentPrice.toFixed(1)}
-            </span>
-          }
-        />
-        <AnchorMetricRow
-          label="安全边际"
-          value={
-            <span className="font-mono font-medium text-ink-primary tabular-nums">
-              {exp.marginOfSafetyPct.toFixed(0)}%
-            </span>
-          }
-        />
-        <AnchorMetricRow
-          label="15% 安全买点"
-          value={
-            <span className={hurdleCls}>
-              <RollingNumber value={exp.hurdleEntry15} prefix="$" decimals={1} />
-            </span>
-          }
-        />
-      </div>
+      <AnchorMetrics valuation={valuation} exp={exp} />
+    </div>
+  );
+}
+
+function AnchorMetrics({
+  valuation,
+  exp,
+}: {
+  valuation: ValuationScenarioSummary;
+  exp: ImpliedExpectations;
+}) {
+  const hurdleCls = exp.isBelowHurdle15
+    ? "font-mono font-semibold text-status-pass tabular-nums"
+    : "font-mono text-ink-secondary tabular-nums";
+  return (
+    <div className="mt-2.5 space-y-1.5 border-t border-hairline pt-2 text-xs">
+      <AnchorMetricRow
+        label="当前参考"
+        value={
+          <span className="font-mono font-medium text-ink-primary tabular-nums">
+            ${valuation.currentPrice.toFixed(1)}
+          </span>
+        }
+      />
+      <AnchorMetricRow
+        label={describeValuationGap(exp.marginOfSafetyPct).label}
+        value={
+          <ValuationGapText
+            marginPct={exp.marginOfSafetyPct}
+            decimals={0}
+            label="never"
+            className="font-medium text-ink-primary"
+          />
+        }
+      />
+      <AnchorMetricRow
+        label="15% 安全买点"
+        value={
+          <span className={hurdleCls}>
+            <RollingNumber value={exp.hurdleEntry15} prefix="$" decimals={1} />
+          </span>
+        }
+      />
     </div>
   );
 }
@@ -119,12 +142,14 @@ function StepProgressHeader({
 export function StepRail({
   activeStep,
   thesis,
+  livePrice,
   collapsed = false,
   layoutId = "research-step-tab",
   onSelect,
 }: {
   activeStep: StepId;
   thesis: ThesisDetail;
+  livePrice?: number;
   collapsed?: boolean;
   layoutId?: string;
   onSelect: (step: StepId) => void;
@@ -157,7 +182,7 @@ export function StepRail({
           />
         ))}
       </SidebarSection>
-      {!collapsed ? <ValuationAnchorCard thesis={thesis} /> : null}
+      {!collapsed ? <ValuationAnchorCard thesis={thesis} livePrice={livePrice} /> : null}
     </div>
   );
 }

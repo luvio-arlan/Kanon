@@ -24,22 +24,25 @@ function toGridCell(cell: SensitivityCell, metric: MatrixMetric): HeatGridCell {
 
 function MatrixHeader({
   caption,
+  selectable,
   metric,
   onMetric,
 }: {
   caption: string | null;
+  selectable: boolean;
   metric: MatrixMetric;
   onMetric: (next: MatrixMetric) => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 pb-5">
-      <div className="flex flex-wrap items-baseline gap-3">
+    <div className="flex flex-wrap items-start justify-between gap-3 pb-4">
+      <div className="min-w-0 space-y-1">
         <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-ink-primary">
           5×5 估值敏感度矩阵
         </h3>
-        {caption ? (
-          <span className="font-mono text-xs text-ink-muted tabular-nums">{caption}</span>
-        ) : null}
+        <div className="min-h-[18px] font-mono text-xs tabular-nums text-ink-muted">
+          {caption ??
+            (selectable ? "悬停查看组合 · 点击任一格设为中性基准" : "悬停查看目标价与年化回报")}
+        </div>
       </div>
       <SegmentedTabs
         layoutId="sensitivity-metric-mode"
@@ -54,6 +57,35 @@ function MatrixHeader({
   );
 }
 
+function MatrixZoneLegend() {
+  return (
+    <div className="mt-3 flex flex-wrap items-center justify-end gap-4 border-t border-hairline pt-3 text-xs text-ink-muted">
+      <span className="inline-flex items-center gap-1.5">
+        <span aria-hidden="true" className="h-2 w-2 rounded-pill bg-status-pass" />
+        安全边际
+      </span>
+      <span className="inline-flex items-center gap-1.5">
+        <span aria-hidden="true" className="h-2 w-2 rounded-pill bg-ink-muted/45" />
+        均衡区间
+      </span>
+      <span className="inline-flex items-center gap-1.5">
+        <span aria-hidden="true" className="h-2 w-2 rounded-pill bg-status-fail" />
+        风险区间
+      </span>
+    </div>
+  );
+}
+
+function useTimedFlash() {
+  const [flashKey, setFlashKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (!flashKey) return;
+    const t = setTimeout(() => setFlashKey(null), 650);
+    return () => clearTimeout(t);
+  }, [flashKey]);
+  return [flashKey, setFlashKey] as const;
+}
+
 export function SensitivityMatrixCard({
   matrix,
   onSelectBaseCell,
@@ -63,12 +95,7 @@ export function SensitivityMatrixCard({
 }) {
   const [hovered, setHovered] = useState<HeatGridCoord | null>(null);
   const [metric, setMetric] = useState<MatrixMetric>("price");
-  const [flashKey, setFlashKey] = useState<string | null>(null);
-  useEffect(() => {
-    if (!flashKey) return;
-    const t = setTimeout(() => setFlashKey(null), 650);
-    return () => clearTimeout(t);
-  }, [flashKey]);
+  const [flashKey, setFlashKey] = useTimedFlash();
   const activeCell = hovered ? matrix.rows[hovered.r]?.[hovered.c] : null;
   const caption = activeCell
     ? `EPS $${activeCell.eps.toFixed(2)} × ${activeCell.pe}x → $${activeCell.targetPrice.toFixed(1)} · CAGR ${activeCell.cagrPct.toFixed(1)}%`
@@ -84,9 +111,14 @@ export function SensitivityMatrixCard({
 
   return (
     <Card className="overflow-hidden p-6 sm:p-7" onMouseLeave={() => setHovered(null)}>
-      <MatrixHeader caption={caption} metric={metric} onMetric={setMetric} />
+      <MatrixHeader
+        caption={caption}
+        selectable={Boolean(onSelectBaseCell)}
+        metric={metric}
+        onMetric={setMetric}
+      />
       <HeatGrid
-        corner="EPS \ PE"
+        corner="EPS / PE"
         rowLabels={matrix.epsSteps.map((eps) => `$${eps.toFixed(2)}`)}
         colLabels={matrix.peSteps.map((pe) => `${pe}x`)}
         cells={matrix.rows.map((row) => row.map((cell) => toGridCell(cell, metric)))}
@@ -97,6 +129,7 @@ export function SensitivityMatrixCard({
         selectTitle="点击将该 (EPS, PE) 组合设为中性基准"
         flashKey={flashKey}
       />
+      <MatrixZoneLegend />
     </Card>
   );
 }

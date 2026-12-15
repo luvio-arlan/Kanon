@@ -15,6 +15,7 @@ import { buildCockpitCommandGroups } from "../data/command-actions";
 import { type CockpitViewState, DEFAULT_COCKPIT_VIEW } from "./cockpit-view-params";
 import { useCockpitShortcuts } from "./use-cockpit-shortcuts";
 import { useCockpitUrlSync } from "./use-cockpit-url-sync";
+import { usePricedTheses } from "./use-priced-theses";
 
 function matchesQuery(thesis: ThesisDetail, query: string): boolean {
   const q = query.trim().toLowerCase();
@@ -69,6 +70,27 @@ function sortTheses(items: readonly ThesisDetail[], sortBy: CockpitSortBy): Thes
   return copy.sort((a, b) => Number(a.indexLabel) - Number(b.indexLabel));
 }
 
+function useFilteredTheses(
+  pricedTheses: readonly ThesisDetail[],
+  filter: CockpitFilter,
+  query: string,
+  sortBy: CockpitSortBy,
+) {
+  const visibleTheses = useMemo(
+    () =>
+      sortTheses(
+        pricedTheses.filter((t) => matchesFilter(t, filter, query)),
+        sortBy,
+      ),
+    [pricedTheses, filter, query, sortBy],
+  );
+  const filterCounts = useMemo(
+    () => computeFilterCounts(pricedTheses, query),
+    [pricedTheses, query],
+  );
+  return { visibleTheses, filterCounts };
+}
+
 function useCockpitCollection(initialTheses: ThesisDetail[], initialView: CockpitViewState) {
   const [prevInitial, setPrevInitial] = useState(initialTheses);
   const [theses, setTheses] = useState<ThesisDetail[]>(initialTheses);
@@ -77,30 +99,22 @@ function useCockpitCollection(initialTheses: ThesisDetail[], initialView: Cockpi
   const [query, setQuery] = useState("");
   const [viewMode, setViewMode] = useState<CockpitViewMode>(initialView.viewMode);
   useCockpitUrlSync({ viewMode, filter, sortBy });
-  const [previewThesis, setPreviewThesis] = useState<ThesisDetail | null>(null);
   if (prevInitial !== initialTheses) {
     setPrevInitial(initialTheses);
     setTheses(initialTheses);
   }
-  const visibleTheses = useMemo(
-    () =>
-      sortTheses(
-        theses.filter((t) => matchesFilter(t, filter, query)),
-        sortBy,
-      ),
-    [theses, filter, query, sortBy],
-  );
-  const filterCounts = useMemo(() => computeFilterCounts(theses, query), [theses, query]);
+  const { market, pricedTheses, previewThesis, setPreviewThesis } = usePricedTheses(theses);
+  const { visibleTheses, filterCounts } = useFilteredTheses(pricedTheses, filter, query, sortBy);
   const replaceThesis = useCallback((updated: ThesisDetail) => {
     setTheses((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
-    setPreviewThesis((prev) => (prev?.id === updated.id ? updated : prev));
   }, []);
   const resetFilters = useCallback(() => {
     setFilter("all");
     setQuery("");
   }, []);
   return {
-    theses,
+    theses: pricedTheses,
+    market,
     setTheses,
     replaceThesis,
     filter,

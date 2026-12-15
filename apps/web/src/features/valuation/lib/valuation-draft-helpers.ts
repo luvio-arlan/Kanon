@@ -57,7 +57,7 @@ export function isValuationDraft(val: unknown): val is ValuationDraftState {
     Number.isFinite(rec.horizonYears) &&
     rec.horizonYears >= 1 &&
     rec.horizonYears <= 15;
-  const okMode = rec.modelMode === "pe" || rec.modelMode === "ev_fcf";
+  const okMode = rec.modelMode === "pe" || rec.modelMode === "ev_fcf" || rec.modelMode === "sotp";
   const okDrivers = Boolean(
     rec.driverInputs && typeof rec.driverInputs === "object" && !Array.isArray(rec.driverInputs),
   );
