@@ -179,11 +179,27 @@
   animation: kanon-cell-confirm 380ms var(--ease-kanon);
 }
 
+@keyframes kanon-check-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.kanon-check-draw {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  animation: kanon-check-draw 260ms var(--ease-kanon) 70ms both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kanon-session-dot,
   .kanon-sparkline-reveal,
   .kanon-terminal-halo,
   .kanon-cell-flash,
+  .kanon-check-draw,
   .popover[data-exiting="true"][data-placement],
   .dropdown__popover[data-exiting="true"][data-placement],
   .kanon-dialog-container[data-exiting="true"] {

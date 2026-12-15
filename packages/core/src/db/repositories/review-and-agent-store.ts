@@ -71,6 +71,18 @@ export async function getLatestAgentRun(
   };
 }
 
+export async function deleteAgentRun(
+  db: KanonDb,
+  runId: string,
+  thesisId: string,
+): Promise<boolean> {
+  const deleted = await db
+    .delete(agentRunsTable)
+    .where(and(eq(agentRunsTable.id, runId), eq(agentRunsTable.thesisId, thesisId)))
+    .returning();
+  return deleted.length > 0;
+}
+
 export async function markAgentProposalApplied(
   db: KanonDb,
   runId: string,

@@ -51,6 +51,7 @@ import {
 } from "./repositories/market/quote-cache-store";
 import {
   createQuarterlyReview,
+  deleteAgentRun,
   getLatestAgentRun,
   listInboundCrossChecks,
   listQuarterlyReviews,
@@ -784,7 +785,12 @@ describe("KANON PostgreSQL Repository & DDL Parity", () => {
     expect(importedV3.thesis.catalysts).toHaveLength(1);
     expect(importedV3.thesis.valuationModelMode).toBe("ev_fcf");
     expect(importedV3.thesis.valuationDriverInputs?.baseOwnerFcfB).toBe(28);
-    expect((await listAgentRuns(db, importedV3.thesis.id, 5)).length).toBe(1);
+    const importedRuns = await listAgentRuns(db, importedV3.thesis.id, 5);
+    expect(importedRuns.length).toBe(1);
+    const importedRunId = importedRuns[0]?.id ?? "";
+    expect(await deleteAgentRun(db, importedRunId, target.id)).toBe(false);
+    expect(await deleteAgentRun(db, importedRunId, importedV3.thesis.id)).toBe(true);
+    expect((await listAgentRuns(db, importedV3.thesis.id, 5)).length).toBe(0);
 
     const now = new Date("2026-11-25T05:00:00.000Z");
     const r1 = await consumePersistentRateLimit(db, {

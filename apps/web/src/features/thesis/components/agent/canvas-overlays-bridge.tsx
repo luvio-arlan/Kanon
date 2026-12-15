@@ -55,6 +55,7 @@ function AgentSheetBridge({
       onStop={agent.stopAgent}
       onAskIc={agent.askIc}
       onSelectRun={agent.selectRun}
+      onDeleteRun={agent.deleteRun}
       onApplyProposals={onApplyProposals}
     />
   );

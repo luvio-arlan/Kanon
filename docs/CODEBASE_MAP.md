@@ -54,7 +54,7 @@ Total: **59** API route handlers (`apps/web/src/app/api/**/route.ts`, shared hel
 
 | Domain | Endpoints & Methods |
 | :--- | :--- |
-| `ai` | `/api/ai/agent/apply` (POST) · `/api/ai/agent/ask` (POST) · `/api/ai/agent` (GET, POST) · `/api/ai/copilot` (POST) |
+| `ai` | `/api/ai/agent/apply` (POST) · `/api/ai/agent/ask` (POST) · `/api/ai/agent` (GET, POST, DELETE) · `/api/ai/copilot` (POST) |
 | `auth` | `/api/auth/ai-credentials` (GET, POST, DELETE) · `/api/auth/login` (POST) · `/api/auth/logout` (POST) · `/api/auth/me` (GET) · `/api/auth/password` (POST) · `/api/auth/profile` (PATCH) · `/api/auth/register` (POST) · `/api/auth/sessions` (GET, DELETE) · `/api/auth/tokens` (GET, POST, DELETE) · `/api/auth/totp` (GET, POST, DELETE) |
 | `calendar` | `/api/calendar/[token]` (GET) |
 | `export` | `/api/export/portfolio` (GET) · `/api/export/thesis/[id]` (GET) |

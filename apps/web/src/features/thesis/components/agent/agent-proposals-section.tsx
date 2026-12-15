@@ -1,9 +1,9 @@
 "use client";
 
 import type { AgentProposal } from "@kanon/core";
-import { Badge, Button, cn, KANON_ROW_ITEM, KANON_ROW_STAGGER } from "@kanon/ui";
+import { Badge, Button, cn, KANON_FLIP_SPRING, KANON_ROW_ITEM, KANON_ROW_STAGGER } from "@kanon/ui";
 import { IconCheck, IconChecks } from "@tabler/icons-react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { useState } from "react";
 
 const TARGET_LABELS: Record<AgentProposal["target"], string> = {
@@ -16,6 +16,37 @@ const TARGET_LABELS: Record<AgentProposal["target"], string> = {
   exit_rule: "离场条件",
 };
 
+function ProposalApplyButton(p: {
+  applied: boolean;
+  applying: boolean;
+  reduce: boolean;
+  onApply: () => Promise<void>;
+}) {
+  return (
+    <Button
+      variant={p.applied ? "ghost" : "outline"}
+      size="xs"
+      loading={p.applying}
+      disabled={p.applied || p.applying}
+      onClick={() => void p.onApply()}
+      className={cn("shrink-0 whitespace-nowrap", p.applied && "text-status-pass opacity-90")}
+    >
+      {!p.applying ? (
+        <motion.span
+          key={p.applied ? "applied" : "idle"}
+          initial={p.applied && !p.reduce ? { rotateX: -90, scale: 0.75 } : false}
+          animate={{ rotateX: 0, scale: 1 }}
+          transition={KANON_FLIP_SPRING}
+          className="inline-flex"
+        >
+          <IconCheck size={13} stroke={1.5} />
+        </motion.span>
+      ) : null}
+      <span>{p.applied ? "已采纳" : "采纳"}</span>
+    </Button>
+  );
+}
+
 function ProposalRow({
   proposal,
   applied,
@@ -27,6 +58,7 @@ function ProposalRow({
   applying: boolean;
   onApply: () => Promise<void>;
 }) {
+  const reduce = useReducedMotion() ?? false;
   return (
     <motion.div
       variants={KANON_ROW_ITEM}
@@ -47,17 +79,12 @@ function ProposalRow({
             </p>
           ) : null}
         </div>
-        <Button
-          variant={applied ? "ghost" : "outline"}
-          size="xs"
-          loading={applying}
-          disabled={applied || applying}
-          onClick={() => void onApply()}
-          className="shrink-0 whitespace-nowrap"
-        >
-          {!applying ? <IconCheck size={13} stroke={1.5} /> : null}
-          <span>{applied ? "已采纳" : "采纳"}</span>
-        </Button>
+        <ProposalApplyButton
+          applied={applied}
+          applying={applying}
+          reduce={reduce}
+          onApply={onApply}
+        />
       </div>
       <p className="mt-2.5 border-l-2 border-accent-coral/55 pl-3 text-sm leading-[1.7] text-ink-secondary">
         {proposal.content}

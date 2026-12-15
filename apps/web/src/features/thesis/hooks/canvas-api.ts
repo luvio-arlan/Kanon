@@ -213,6 +213,19 @@ export async function apiListAgentRuns(thesisId: string): Promise<SavedAgentRun[
   return res.ok ? res.data.runs : [];
 }
 
+export async function apiDeleteAgentRun(runId: string): Promise<boolean> {
+  const res = await kanonFetch(
+    `/api/ai/agent?runId=${encodeURIComponent(runId)}`,
+    DeleteOkResponseSchema,
+    { method: "DELETE", fallbackError: "删除审计记录失败，请重试" },
+  );
+  if (!res.ok) {
+    toast.error(res.error);
+    return false;
+  }
+  return true;
+}
+
 export async function apiAskResearchIc(
   thesisId: string,
   question: string,

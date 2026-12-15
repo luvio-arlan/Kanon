@@ -15,8 +15,8 @@ export {
 export {
   AgentLogList,
   AgentLogRow,
+  type AgentLogStepStatus,
   AgentShimmerText,
-  AgentWorkingRow,
 } from "./components/agent/agent-log";
 export {
   AgentThinking,
@@ -149,6 +149,7 @@ export {
   KANON_CARD_HOVER,
   KANON_EDITORIAL_FADE,
   KANON_FADE_UP_ITEM,
+  KANON_FLIP_SPRING,
   KANON_LENS_VARIANTS,
   KANON_MASK_RISE,
   KANON_ROW_ITEM,

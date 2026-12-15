@@ -85,6 +85,30 @@ test.describe
     });
   });
 
+test("supports IC audit fullscreen toggle, clean audit progress, and history run deletion", async ({
+  page,
+}) => {
+  await loginAsDemo(page);
+  await page.getByRole("link", { name: "英伟达" }).click();
+  await page.getByRole("button", { name: "打开投研 Agent" }).click();
+  const dialog = page.getByRole("dialog", { name: /投委会审计/ });
+  await expect(dialog.getByText("重新审计")).toBeVisible();
+  const initialBox = await dialog.boundingBox();
+  await dialog.getByRole("button", { name: "全屏展开" }).click();
+  await expect(dialog.getByRole("button", { name: "还原视图" })).toBeVisible();
+  await expect.poll(async () => (await dialog.boundingBox())?.width ?? 0).toBeGreaterThan(1100);
+  await dialog.getByRole("button", { name: "还原视图" }).click();
+  await expect
+    .poll(async () => (await dialog.boundingBox())?.width ?? 9999)
+    .toBeLessThan((initialBox?.width ?? 800) + 40);
+  await dialog.getByRole("button", { name: "重新审计" }).click();
+  await expect(dialog.getByText("2 条")).toBeVisible({ timeout: 15_000 });
+  await dialog.getByRole("button", { name: /2 条/ }).click();
+  await dialog.getByRole("button", { name: "删除该条审计记录" }).nth(1).click();
+  await dialog.getByRole("button", { name: "确认删除" }).click();
+  await expect(dialog.getByText("1 条")).toBeVisible();
+});
+
 async function markBackupStale(page: Page) {
   await page.evaluate(() => {
     const key = Object.keys(localStorage).find(

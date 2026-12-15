@@ -8,6 +8,13 @@ export const KANON_SPRING = {
   mass: 0.72,
 } as const satisfies Transition;
 
+export const KANON_FLIP_SPRING = {
+  type: "spring",
+  stiffness: 420,
+  damping: 30,
+  mass: 0.72,
+} as const satisfies Transition;
+
 export const KANON_TAB_TRANSITION = {
   type: "spring",
   stiffness: 520,

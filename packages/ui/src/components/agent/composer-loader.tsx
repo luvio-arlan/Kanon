@@ -28,9 +28,9 @@ function BeamStrokeLayers({ id, w, h, rx, speed, band }: BeamSvgProps) {
   const phase = (len: number, backPx: number) => len - band + pxUnits(backPx);
 
   const layers = [
-    { key: "bloom", width: 12, blur: `${id}-b10`, opacity: 0.22, len: band * 0.9, back: 20 },
-    { key: "glow", width: 4.5, blur: `${id}-b4`, opacity: 0.6, len: band * 0.95, back: 8 },
-    { key: "line", width: 1.5, blur: undefined, opacity: 0.92, len: band, back: 0 },
+    { key: "bloom", width: 7, blur: `${id}-b6`, opacity: 0.13, len: band * 0.9, back: 14 },
+    { key: "glow", width: 3, blur: `${id}-b3`, opacity: 0.42, len: band * 0.95, back: 6 },
+    { key: "line", width: 1.25, blur: undefined, opacity: 0.86, len: band, back: 0 },
   ];
 
   return (
@@ -77,11 +77,11 @@ function BeamOverlaySvg({ id, w, h, rx, speed, band }: BeamSvgProps) {
           <stop offset="50%" stopColor="var(--agent-beam-mid)" />
           <stop offset="100%" stopColor="var(--agent-beam-end)" />
         </linearGradient>
-        <filter id={`${id}-b10`} x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="10" />
+        <filter id={`${id}-b6`} x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="6" />
         </filter>
-        <filter id={`${id}-b4`} x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="4" />
+        <filter id={`${id}-b3`} x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="3" />
         </filter>
       </defs>
       <BeamStrokeLayers id={id} w={w} h={h} rx={rx} speed={speed} band={band} />
@@ -93,8 +93,8 @@ export function ComposerLoader({
   children,
   active = false,
   radius = 20,
-  speed = 4.2,
-  arc = 115,
+  speed = 5,
+  arc = 96,
   className,
 }: ComposerLoaderProps) {
   const id = `kanon-beam-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;

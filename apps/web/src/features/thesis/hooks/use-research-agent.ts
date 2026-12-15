@@ -11,7 +11,12 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useOnUnmount } from "@/shared/hooks/use-on-unmount";
 import { type AgentEventSetters, fetchAgentSse } from "./agent-sse-stream";
-import { apiApplyAgentProposals, apiAskResearchIc, apiListAgentRuns } from "./canvas-api";
+import {
+  apiApplyAgentProposals,
+  apiAskResearchIc,
+  apiDeleteAgentRun,
+  apiListAgentRuns,
+} from "./canvas-api";
 import type { useResearchCanvas } from "./use-research-canvas";
 
 function useAgentRunner(params: {
@@ -114,28 +119,47 @@ function useAskIcState(thesisId: string) {
 function useAgentHistory(params: {
   thesisId: string;
   initialRun: SavedAgentRun | null;
+  activeRunId: string | null;
   setters: AgentEventSetters;
   setAppliedIds: React.Dispatch<React.SetStateAction<string[]>>;
 }) {
-  const { thesisId, initialRun, setters, setAppliedIds } = params;
+  const { thesisId, initialRun, activeRunId, setters, setAppliedIds } = params;
   const [runsHistory, setRunsHistory] = useState<SavedAgentRun[]>(initialRun ? [initialRun] : []);
+  const applyRunSelection = useCallback(
+    (run: SavedAgentRun | null) => {
+      setters.setRunId(run?.id ?? null);
+      setters.setTraces(run?.briefing.traces ?? []);
+      setters.setBriefing(run?.briefing ?? null);
+      setAppliedIds(run?.appliedProposalIds ?? []);
+      setters.setPartial(null);
+    },
+    [setAppliedIds, setters],
+  );
   const loadHistory = useCallback(async () => {
     const runs = await apiListAgentRuns(thesisId);
-    if (runs.length > 0) setRunsHistory(runs);
+    setRunsHistory(runs);
   }, [thesisId]);
   const selectRun = useCallback(
     (targetRunId: string) => {
       const match = runsHistory.find((r) => r.id === targetRunId);
-      if (!match) return;
-      setters.setRunId(match.id);
-      setters.setTraces(match.briefing.traces);
-      setters.setBriefing(match.briefing);
-      setAppliedIds(match.appliedProposalIds);
-      setters.setPartial(null);
+      if (match) applyRunSelection(match);
     },
-    [runsHistory, setAppliedIds, setters],
+    [applyRunSelection, runsHistory],
   );
-  return { runsHistory, setRunsHistory, loadHistory, selectRun };
+  const deleteRun = useCallback(
+    async (targetRunId: string) => {
+      const ok = await apiDeleteAgentRun(targetRunId);
+      if (!ok) return false;
+      const remaining = runsHistory.filter((r) => r.id !== targetRunId);
+      setRunsHistory(remaining);
+      if (activeRunId === targetRunId) applyRunSelection(remaining[0] ?? null);
+      void loadHistory();
+      toast.success("已删除该条审计记录");
+      return true;
+    },
+    [activeRunId, applyRunSelection, loadHistory, runsHistory],
+  );
+  return { runsHistory, setRunsHistory, loadHistory, selectRun, deleteRun };
 }
 
 export function useResearchAgent(thesisId: string, initialRun: SavedAgentRun | null) {
@@ -149,9 +173,10 @@ export function useResearchAgent(thesisId: string, initialRun: SavedAgentRun | n
     () => ({ setTraces, setPartial, setBriefing, setRunId }),
     [],
   );
-  const { runsHistory, setRunsHistory, loadHistory, selectRun } = useAgentHistory({
+  const { runsHistory, setRunsHistory, loadHistory, selectRun, deleteRun } = useAgentHistory({
     thesisId,
     initialRun,
+    activeRunId: runId,
     setters,
     setAppliedIds,
   });
@@ -175,6 +200,7 @@ export function useResearchAgent(thesisId: string, initialRun: SavedAgentRun | n
     stopAgent,
     loadHistory,
     selectRun,
+    deleteRun,
     applyProposals: useAgentProposalApplier(runId, setAppliedIds, setRunsHistory),
   };
 }

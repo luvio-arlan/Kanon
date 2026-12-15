@@ -115,6 +115,7 @@ export { replayAndCommitAccountTransaction } from "./repositories/portfolio/ledg
 export * from "./repositories/portfolio/performance-inputs-store";
 export {
   createQuarterlyReview,
+  deleteAgentRun,
   getLatestAgentRun,
   listInboundCrossChecks,
   listQuarterlyReviews,

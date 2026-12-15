@@ -545,6 +545,27 @@ async function verifyAiExportImportAndMcp(createdId, nvdaId, cookieA, cookieB) {
   assert.ok(askIc.data.answer.length > 10);
   assert.ok(askIc.data.citations.includes(`手工录入 ${PRIVATE_FISCAL_YEAR} 财务法证`));
 
+  const delUnauth = await fetchJson(`/api/ai/agent?runId=${readyLine.runId}`, { method: "DELETE" });
+  assert.equal(delUnauth.status, 401);
+  const delBad = await fetchJson("/api/ai/agent", { method: "DELETE" }, cookieA);
+  assert.equal(delBad.status, 400);
+  const delCrossTenant = await fetchJson(
+    `/api/ai/agent?runId=${readyLine.runId}`,
+    { method: "DELETE" },
+    cookieB,
+  );
+  assert.ok(delCrossTenant.status === 403 || delCrossTenant.status === 404);
+  const delOwn = await fetchJson(
+    `/api/ai/agent?runId=${readyLine.runId}`,
+    { method: "DELETE" },
+    cookieA,
+  );
+  assert.equal(delOwn.status, 200);
+  assert.equal(delOwn.data.ok, true);
+  const runsAfterDelete = await fetchJson(`/api/ai/agent?thesisId=${nvdaId}`, {}, cookieA);
+  assert.equal(runsAfterDelete.status, 200);
+  assert.ok(!runsAfterDelete.data.runs.some((r) => r.id === readyLine.runId));
+
   const csv = await fetch(`${BASE}/api/export/portfolio`, { headers: { Cookie: cookieA } });
   assert.equal(csv.status, 200);
   const archive = await fetchJson(`/api/export/thesis/${createdId}?format=json`, {}, cookieA);
