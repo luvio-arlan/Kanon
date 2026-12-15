@@ -20,6 +20,7 @@ function AgentSheetBridge({
   ticker,
   companyName,
   agent,
+  livePrice,
   onOpenChange,
   onApplyProposals,
 }: {
@@ -27,6 +28,7 @@ function AgentSheetBridge({
   ticker: string;
   companyName: string;
   agent: ReturnType<typeof useResearchAgent>;
+  livePrice?: number;
   onOpenChange: (o: boolean) => void;
   onApplyProposals: (proposalIds: readonly string[]) => Promise<void>;
 }) {
@@ -49,6 +51,7 @@ function AgentSheetBridge({
       traces={agent.traces}
       partial={agent.partial}
       briefing={agent.briefing}
+      livePrice={livePrice}
       appliedIds={agent.appliedIds}
       onOpenChange={onOpenChange}
       onRun={agent.runAgent}
@@ -67,6 +70,7 @@ export function CanvasOverlaysBridge({
   actions,
   agent,
   currentUser,
+  livePrice,
   onApplyProposals,
 }: {
   ctrl: ReturnType<typeof useResearchCanvas>;
@@ -74,6 +78,7 @@ export function CanvasOverlaysBridge({
   actions: ReturnType<typeof useCanvasShellActions>;
   agent: ReturnType<typeof useResearchAgent>;
   currentUser?: PublicUser;
+  livePrice?: number;
   onApplyProposals: (proposalIds: readonly string[]) => Promise<void>;
 }) {
   return (
@@ -97,6 +102,7 @@ export function CanvasOverlaysBridge({
         ticker={ctrl.thesis.ticker}
         companyName={ctrl.thesis.companyName}
         agent={agent}
+        livePrice={livePrice}
         onOpenChange={(o) => ui.setModal("agent", o)}
         onApplyProposals={onApplyProposals}
       />

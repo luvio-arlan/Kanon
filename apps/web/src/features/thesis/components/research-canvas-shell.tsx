@@ -221,6 +221,7 @@ export function ResearchCanvasShell(props: ResearchCanvasShellProps) {
         actions={actions}
         agent={agent}
         currentUser={props.currentUser}
+        livePrice={b.live.quote?.effectivePrice}
         onApplyProposals={applyProposals}
       />
     </>

@@ -28,6 +28,7 @@ export interface AgentResearchSheetProps {
   traces: readonly AgentTraceStep[];
   partial?: AgentPartialSynthesis | null;
   briefing: AgentBriefing | null;
+  livePrice?: number;
   appliedIds: readonly string[];
   onOpenChange: (open: boolean) => void;
   onRun: () => Promise<void>;
@@ -81,7 +82,7 @@ function AgentEmptyState({ onRun }: { onRun: () => Promise<void> }) {
   );
 }
 
-function CompletedBriefingBody(props: AgentResearchSheetProps & { expanded: boolean }) {
+function buildBriefingSections(props: AgentResearchSheetProps) {
   const ask = (
     <AgentAskPanel asking={props.asking} answer={props.askAnswer} onAsk={props.onAskIc} />
   );
@@ -93,6 +94,9 @@ function CompletedBriefingBody(props: AgentResearchSheetProps & { expanded: bool
         onApplyProposals={props.onApplyProposals}
       />
     ) : null;
+  const briefingCard = props.briefing ? (
+    <AgentBriefingCard briefing={props.briefing} livePrice={props.livePrice} />
+  ) : null;
   const trail =
     props.traces.length > 0 ? (
       <AgentTraceLogSection
@@ -102,6 +106,12 @@ function CompletedBriefingBody(props: AgentResearchSheetProps & { expanded: bool
         collapsedByDefault
       />
     ) : null;
+
+  return { ask, proposals, briefingCard, trail };
+}
+
+function CompletedBriefingBody(props: AgentResearchSheetProps & { expanded: boolean }) {
+  const { ask, proposals, briefingCard, trail } = buildBriefingSections(props);
 
   return (
     <div className={cn("space-y-4", props.expanded && "mx-auto max-w-[1200px]")}>
@@ -119,7 +129,7 @@ function CompletedBriefingBody(props: AgentResearchSheetProps & { expanded: bool
         )}
       >
         <div className="space-y-4">
-          {props.briefing ? <AgentBriefingCard briefing={props.briefing} /> : null}
+          {briefingCard}
           {props.expanded ? trail : null}
         </div>
         <div className={cn("space-y-4", props.expanded && "xl:sticky xl:top-0")}>

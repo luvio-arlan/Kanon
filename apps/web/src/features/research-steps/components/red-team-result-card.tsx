@@ -49,15 +49,23 @@ function RedTeamChallengeRow({
 
 export function RedTeamResultCard({
   report,
+  generatedAt,
   onPromoteRule,
 }: {
   report: RedTeamReport;
+  generatedAt?: string | null;
   onPromoteRule?: (rule: string) => void;
 }) {
   return (
     <Card className="overflow-hidden">
       <div className="border-b border-hairline px-6 py-4 sm:px-7">
         <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-ink-primary">反向质询</h3>
+        {generatedAt ? (
+          <p className="mt-1 text-xs text-ink-muted">
+            生成于 <span className="font-mono tabular-nums">{generatedAt.slice(0, 10)}</span>
+            ，文中价格与跌幅按当时参考价计算；估值或价格变化后可重新质询。
+          </p>
+        ) : null}
       </div>
       <div className="divide-y divide-hairline">
         {report.challenges.map((ch, idx) => (

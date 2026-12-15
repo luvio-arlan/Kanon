@@ -4,6 +4,7 @@ import type { AgentBriefing, AgentPartialSynthesis } from "@kanon/core";
 import {
   AgentThinking,
   cn,
+  formatMoney,
   KANON_ROW_ITEM,
   KANON_ROW_STAGGER,
   KANON_TRANSITION_FAST,
@@ -63,7 +64,27 @@ function DebateDossierRow({
   );
 }
 
-function VerdictMonolith({ briefing }: { briefing: AgentBriefing }) {
+const STALE_PRICE_DRIFT = 0.1;
+
+function PriceBasisLine({ basis, livePrice }: { basis: number; livePrice?: number }) {
+  const drift = livePrice && livePrice > 0 ? (livePrice - basis) / basis : 0;
+  const stale = Math.abs(drift) >= STALE_PRICE_DRIFT;
+  return (
+    <div
+      className={cn(
+        "mt-3 border-t border-hairline pt-3 font-mono text-xs tabular-nums",
+        stale ? "text-status-warn" : "text-ink-muted",
+      )}
+    >
+      审计时价格 {formatMoney(basis, "USD")}
+      {stale && livePrice
+        ? ` · 现价 ${formatMoney(livePrice, "USD")}（${drift > 0 ? "+" : ""}${(drift * 100).toFixed(1)}%），结论中的赔率与买点可能已过时，建议重新审计。`
+        : null}
+    </div>
+  );
+}
+
+function VerdictMonolith({ briefing, livePrice }: { briefing: AgentBriefing; livePrice?: number }) {
   return (
     <motion.section
       variants={KANON_ROW_ITEM}
@@ -83,6 +104,9 @@ function VerdictMonolith({ briefing }: { briefing: AgentBriefing }) {
       <p className="mt-3 text-[16px] font-semibold leading-[1.6] tracking-[-0.015em] text-ink-primary">
         {briefing.verdict}
       </p>
+      {briefing.priceBasis ? (
+        <PriceBasisLine basis={briefing.priceBasis} livePrice={livePrice} />
+      ) : null}
       {briefing.fallbackReason ? (
         <div className="mt-3 border-t border-hairline pt-3 text-xs text-status-warn">
           {briefing.fallbackReason}
@@ -92,7 +116,13 @@ function VerdictMonolith({ briefing }: { briefing: AgentBriefing }) {
   );
 }
 
-export function AgentBriefingCard({ briefing }: { briefing: AgentBriefing }) {
+export function AgentBriefingCard({
+  briefing,
+  livePrice,
+}: {
+  briefing: AgentBriefing;
+  livePrice?: number;
+}) {
   const reduce = useReducedMotion() ?? false;
   return (
     <motion.div
@@ -101,7 +131,7 @@ export function AgentBriefingCard({ briefing }: { briefing: AgentBriefing }) {
       animate="visible"
       className="space-y-4"
     >
-      <VerdictMonolith briefing={briefing} />
+      <VerdictMonolith briefing={briefing} livePrice={livePrice} />
       <motion.section
         variants={KANON_ROW_STAGGER}
         className="kanon-surface-specular divide-y divide-hairline overflow-hidden rounded-panel border border-hairline bg-surface"

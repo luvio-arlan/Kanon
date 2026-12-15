@@ -2,7 +2,6 @@
 
 import type {
   BusinessFilter,
-  FilterVerdict,
   GlossaryTerm,
   SecAnnualFinancial,
   SecQuarterlyFinancial,
@@ -10,18 +9,13 @@ import type {
   ThesisStatus,
 } from "@kanon/core";
 import { isStarterConviction } from "@kanon/core";
-import { Badge, ButtonGroup, ButtonGroupItem, Card } from "@kanon/ui";
+import { Badge } from "@kanon/ui";
 import { useMemo } from "react";
-import { GlossaryText } from "@/features/glossary";
 import { type AutoSaveStatus, useThesisStepDraft } from "@/shared/hooks/use-thesis-step-draft";
-import {
-  BUSINESS_FILTER_DIMENSIONS as DIMENSIONS,
-  type FilterKey,
-  BUSINESS_FILTER_VERDICTS as VERDICTS,
-} from "../lib/business-filter-config";
 import { describeFilterStatus } from "../lib/filter-status";
 import { BusinessFilterNotesCard } from "./business-filter-notes";
 import { SecAnnualsTable } from "./sec-annuals-table";
+import { DimensionsCard } from "./step-one/dimensions-card";
 import { VariantPerceptionCard } from "./variant-perception-card";
 
 export interface StepBusinessFilterProps {
@@ -40,50 +34,6 @@ export interface StepBusinessFilterProps {
     },
     options?: { silent?: boolean },
   ) => Promise<boolean>;
-}
-
-function DimensionRow(props: {
-  code: string;
-  title: string;
-  prompt: string;
-  verdict: FilterVerdict;
-  glossary: readonly GlossaryTerm[];
-  onSelect: (next: FilterVerdict) => void;
-}) {
-  return (
-    <div className="-mx-6 flex flex-col justify-between gap-4 px-6 py-5 transition-colors duration-150 ease-[var(--ease-kanon)] first:pt-1 last:pb-1 hover:bg-canvas/40 sm:-mx-7 sm:px-7 lg:flex-row lg:items-center lg:gap-8">
-      <div className="flex min-w-0 items-baseline gap-3.5">
-        <span className="w-5 shrink-0 font-mono text-xs text-ink-muted tabular-nums">
-          {props.code}
-        </span>
-        <div className="min-w-0">
-          <div className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
-            <GlossaryText text={props.title} terms={props.glossary} />
-          </div>
-          <div className="mt-1 text-sm leading-relaxed text-ink-secondary">
-            <GlossaryText text={props.prompt} terms={props.glossary} />
-          </div>
-        </div>
-      </div>
-      <ButtonGroup
-        ariaLabel={`${props.title} 判定`}
-        equalWidth
-        className="shrink-0 self-start lg:self-center"
-      >
-        {VERDICTS.map((opt) => (
-          <ButtonGroupItem
-            key={opt.id}
-            tone={opt.tone}
-            showDot
-            selected={props.verdict === opt.id}
-            onClick={() => props.onSelect(opt.id)}
-          >
-            {opt.label}
-          </ButtonGroupItem>
-        ))}
-      </ButtonGroup>
-    </div>
-  );
 }
 
 function StepOneMasthead({
@@ -169,32 +119,6 @@ function useStep1Draft(props: StepBusinessFilterProps) {
   });
 }
 
-function DimensionsCard({
-  filter,
-  glossary,
-  onSelect,
-}: {
-  filter: BusinessFilter;
-  glossary: readonly GlossaryTerm[];
-  onSelect: (key: FilterKey, v: FilterVerdict) => void;
-}) {
-  return (
-    <Card className="divide-y divide-hairline px-6 py-4 sm:px-7">
-      {DIMENSIONS.map(({ key, code, title, prompt }) => (
-        <DimensionRow
-          key={key}
-          code={code}
-          title={title}
-          prompt={prompt}
-          verdict={filter[key]}
-          glossary={glossary}
-          onSelect={(v) => onSelect(key, v)}
-        />
-      ))}
-    </Card>
-  );
-}
-
 export function StepBusinessFilter(props: StepBusinessFilterProps) {
   const { thesis, glossary, annuals = [], quarterlies = [], saving, onSave } = props;
   const d = useStep1Draft(props);
@@ -224,6 +148,7 @@ export function StepBusinessFilter(props: StepBusinessFilterProps) {
       />
       <DimensionsCard
         filter={d.draft.filter}
+        annuals={annuals}
         glossary={glossary}
         onSelect={(k, v) => patchFilter({ [k]: v })}
       />

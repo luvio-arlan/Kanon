@@ -117,6 +117,44 @@ const BASIS_BADGE_LABELS: Record<string, string> = {
   fx_stale: "汇率缺失",
 };
 
+const COST_ONLY_HINT = "缺少日频行情，持仓按成本估值，收益与回撤暂不计算";
+
+function fmtDrawdownPct(v: number | null): string {
+  return v === null ? "—" : `${v.toFixed(2)}%`;
+}
+
+function PerformanceMetricsRow({
+  perf,
+  costOnly,
+  basisLabel,
+}: {
+  perf: PortfolioPerformanceResponse | null;
+  costOnly: boolean;
+  basisLabel: string | null;
+}) {
+  const twr = costOnly ? null : (perf?.twrPct ?? null);
+  return (
+    <div
+      className="flex flex-wrap items-center gap-3 font-mono text-xs tabular-nums"
+      title={costOnly ? COST_ONLY_HINT : undefined}
+    >
+      <span className={cn("font-medium", resolveTwrTone(twr))}>TWR {fmtSignedPct(twr)}</span>
+      <span className="text-ink-secondary">SPY 含息 {fmtSignedPct(perf?.spyTrPct ?? null)}</span>
+      <span className="text-ink-muted">
+        最大回撤 {fmtDrawdownPct(costOnly ? null : (perf?.maxDrawdownPct ?? null))}
+      </span>
+      {perf?.fxContributionPct ? (
+        <span className="text-ink-secondary">
+          本地 {fmtSignedPct(perf.localContributionPct)} · 汇率{" "}
+          {fmtSignedPct(perf.fxContributionPct)}
+        </span>
+      ) : null}
+      {basisLabel ? <Badge variant="titanium">{basisLabel}</Badge> : null}
+      {costOnly ? <span className="font-sans text-ink-muted">{COST_ONLY_HINT}</span> : null}
+    </div>
+  );
+}
+
 export function LedgerPerformanceLine({
   perf,
   accountName,
@@ -130,6 +168,7 @@ export function LedgerPerformanceLine({
 }) {
   const nav = perf?.totalNav ?? cashBalance;
   const series = perf?.series ?? [];
+  const costOnly = perf?.basis === "cost_fallback";
   const basisLabel = perf?.basis ? (BASIS_BADGE_LABELS[perf.basis] ?? null) : null;
   return (
     <div className="kanon-surface-specular space-y-3 rounded-panel border border-hairline bg-canvas/55 p-4 text-xs">
@@ -141,26 +180,12 @@ export function LedgerPerformanceLine({
           </span>
         </div>
         <span className="font-mono text-sm font-semibold text-ink-primary tabular-nums">
-          净值 {formatMoney(nav, baseCurrency, { maximumFractionDigits: 0 })}
+          {costOnly ? "净值（按成本）" : "净值"}{" "}
+          {formatMoney(nav, baseCurrency, { maximumFractionDigits: 0 })}
         </span>
       </div>
-      {series.length >= 2 ? <NavSvgSparkline series={series} /> : null}
-      <div className="flex flex-wrap items-center gap-3 font-mono text-xs tabular-nums">
-        <span className={cn("font-medium", resolveTwrTone(perf?.twrPct))}>
-          TWR {fmtSignedPct(perf?.twrPct ?? null)}
-        </span>
-        <span className="text-ink-secondary">SPY 含息 {fmtSignedPct(perf?.spyTrPct ?? null)}</span>
-        <span className="text-ink-muted">
-          最大回撤 {fmtSignedPct(perf?.maxDrawdownPct ?? null)}
-        </span>
-        {perf?.fxContributionPct ? (
-          <span className="text-ink-secondary">
-            本地 {fmtSignedPct(perf.localContributionPct)} · 汇率{" "}
-            {fmtSignedPct(perf.fxContributionPct)}
-          </span>
-        ) : null}
-        {basisLabel ? <Badge variant="titanium">{basisLabel}</Badge> : null}
-      </div>
+      {series.length >= 2 && !costOnly ? <NavSvgSparkline series={series} /> : null}
+      <PerformanceMetricsRow perf={perf} costOnly={costOnly} basisLabel={basisLabel} />
       <UnrecordedDividendAlert items={perf?.unrecordedDividends ?? []} currency={baseCurrency} />
     </div>
   );

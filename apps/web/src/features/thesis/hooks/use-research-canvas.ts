@@ -38,6 +38,7 @@ export interface RestatementRef {
 
 export interface InitialCopilotState {
   redTeam: RedTeamReport | null;
+  redTeamAt: string | null;
   digest: EarningsDigest | null;
   investmentMemo: InvestmentMemo | null;
 }
@@ -47,7 +48,9 @@ export interface CopilotStates extends InitialCopilotState {
 }
 
 function mergeCopilotResult(prev: CopilotStates, result: CopilotResult): CopilotStates {
-  if (result.action === "red_team") return { ...prev, redTeam: result.data };
+  if (result.action === "red_team") {
+    return { ...prev, redTeam: result.data, redTeamAt: new Date().toISOString() };
+  }
   if (result.action === "earnings_digest") return { ...prev, digest: result.data };
   return { ...prev, investmentMemo: result.data };
 }

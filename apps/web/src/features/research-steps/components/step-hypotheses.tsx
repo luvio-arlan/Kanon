@@ -35,6 +35,7 @@ export interface StepHypothesesProps {
   quarterlies?: readonly SecQuarterlyFinancial[];
   redTeamLoading: boolean;
   redTeam: RedTeamReport | null;
+  redTeamAt?: string | null;
   onSyncChange?: (status: AutoSaveStatus, flush: (() => Promise<void>) | null) => void;
   onSave: (hypotheses: Hypothesis[]) => Promise<boolean>;
   onSaveCatalysts: (catalysts: ThesisCatalyst[]) => Promise<boolean>;
@@ -67,10 +68,12 @@ function StepTwoHeader({ loading, onRun }: { loading: boolean; onRun: () => Prom
 function HypothesesRedTeamSlot({
   loading,
   report,
+  generatedAt,
   onPromote,
 }: {
   loading: boolean;
   report: RedTeamReport | null;
+  generatedAt?: string | null;
   onPromote?: (rule: string) => void;
 }) {
   return (
@@ -82,7 +85,9 @@ function HypothesesRedTeamSlot({
           </div>
         </ComposerLoader>
       ) : null}
-      {report ? <RedTeamResultCard report={report} onPromoteRule={onPromote} /> : null}
+      {report ? (
+        <RedTeamResultCard report={report} generatedAt={generatedAt} onPromoteRule={onPromote} />
+      ) : null}
     </>
   );
 }
@@ -140,6 +145,7 @@ function HypothesesLensBody({ props }: { props: StepHypothesesProps }) {
       <HypothesesRedTeamSlot
         loading={props.redTeamLoading}
         report={props.redTeam}
+        generatedAt={props.redTeamAt}
         onPromote={props.onPromoteRedTeamRule}
       />
     </>

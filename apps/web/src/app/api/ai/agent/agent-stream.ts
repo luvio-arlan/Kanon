@@ -43,16 +43,17 @@ async function pumpAgentEvents(
   })) {
     if (signal.aborted) break;
     if (event.type === "briefing_ready") {
-      meter.engine = event.briefing.engine;
+      const briefing = { ...event.briefing, priceBasis: valuation.currentPrice };
+      meter.engine = briefing.engine;
       const saved = await params.withDb(async (tx) => {
         return saveAgentRun(tx, {
           thesisId: params.thesis.id,
-          engine: event.briefing.engine,
-          fallbackReason: event.briefing.fallbackReason ?? null,
-          briefing: event.briefing,
+          engine: briefing.engine,
+          fallbackReason: briefing.fallbackReason ?? null,
+          briefing,
         });
       });
-      enqueue(`data: ${JSON.stringify({ ...event, runId: saved.id })}\n\n`);
+      enqueue(`data: ${JSON.stringify({ ...event, briefing, runId: saved.id })}\n\n`);
       continue;
     }
     enqueue(`data: ${JSON.stringify(event)}\n\n`);

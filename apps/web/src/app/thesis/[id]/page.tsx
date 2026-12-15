@@ -44,8 +44,10 @@ function parseRow<T>(
 }
 
 function hydrateCopilotOutputs(rows: readonly SavedCopilotOutput[]) {
+  const redTeam = parseRow<RedTeamReport>(rows, "red_team", RedTeamReportSchema);
   return {
-    redTeam: parseRow<RedTeamReport>(rows, "red_team", RedTeamReportSchema),
+    redTeam,
+    redTeamAt: redTeam ? (rows.find((r) => r.action === "red_team")?.updatedAt ?? null) : null,
     digest: parseRow<EarningsDigest>(rows, "earnings_digest", EarningsDigestSchema),
     investmentMemo: parseRow<InvestmentMemo>(rows, "investment_memo", InvestmentMemoSchema),
   };

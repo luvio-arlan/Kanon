@@ -116,6 +116,7 @@ function EarlySteps(p: EarlyStepsProps) {
         quarterlies={p.ctrl.secSnapshot?.quarterlies}
         redTeamLoading={p.ctrl.copilot.busy === "red_team"}
         redTeam={p.ctrl.copilot.redTeam}
+        redTeamAt={p.ctrl.copilot.redTeamAt}
         onSyncChange={p.onSyncChange}
         onSave={(hypotheses) =>
           p.ctrl.patchStep({ step: "hypotheses", hypotheses }, undefined, { silent: true })

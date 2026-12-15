@@ -141,6 +141,7 @@ export const AgentBriefingSchema = z.object({
   accountingCheck: z.string().min(8),
   traces: z.array(AgentTraceStepSchema),
   proposals: z.array(AgentProposalSchema).max(8),
+  priceBasis: z.number().positive().optional(),
 });
 export type AgentBriefing = z.infer<typeof AgentBriefingSchema>;
 

@@ -1,4 +1,9 @@
 export {
+  type BusinessFilterConflict,
+  detectBusinessFilterConflicts,
+  type EvidenceCheckedKey,
+} from "./business-filter-evidence";
+export {
   evaluatePortfolioReviewRadar,
   type PortfolioReviewRadarReport,
   parseCatalystSortKey,
