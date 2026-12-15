@@ -30,6 +30,14 @@ describe("R4 Strict Claim Verifier, Bilingual Retrieval Plan & R3 Quote Anchor",
     });
     expect(irrelevant.results[0]?.status).toBe("unverified");
     expect(irrelevant.results[0]?.issues.some((i) => i.includes("不相关"))).toBe(true);
+
+    const multiIrrelevant = verifyGroundedClaims({
+      claims: [{ text: "毛利率下滑 3pct 对安全买点的影响。", citations: ["c1", "c_irrel"] }],
+      chunkMap,
+    });
+    expect(multiIrrelevant.results[0]?.issues.filter((i) => i === "引用与论述不相关")).toHaveLength(
+      1,
+    );
   });
 
   it("parses Chinese 亿/万/bps units and blocks untagged global fact pool bypass", () => {

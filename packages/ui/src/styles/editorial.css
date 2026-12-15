@@ -104,11 +104,28 @@ select:autofill {
 
 .kanon-glass-ribbon {
   background-color: var(--glass-ribbon);
-  backdrop-filter: blur(18px) saturate(160%);
   -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
   box-shadow:
     var(--shadow-card),
     inset 0 1px 0 var(--surface-specular);
+}
+
+.kanon-glass-card {
+  background:
+    linear-gradient(
+      155deg,
+      color-mix(in oklab, var(--surface-specular) 42%, transparent) 0%,
+      transparent 58%
+    ),
+    color-mix(in oklab, var(--bg-surface-elevated) 84%, transparent);
+  border: 1px solid color-mix(in oklab, var(--border-strong) 84%, var(--surface-specular));
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  backdrop-filter: blur(24px) saturate(190%);
+  box-shadow:
+    var(--shadow-dropdown),
+    inset 0 1px 0 var(--surface-specular),
+    inset 0 0 0 1px color-mix(in oklab, var(--surface-specular) 40%, transparent);
 }
 
 .kanon-spotlight-surface {

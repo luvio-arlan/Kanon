@@ -149,7 +149,7 @@ function verifySingleClaim(
     text: claim.text,
     citations: claim.citations,
     status: issues.length === 0 ? "verified" : "unverified",
-    issues,
+    issues: [...new Set(issues)],
   };
 }
 
