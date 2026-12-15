@@ -31,9 +31,10 @@ export function computeInvestedCapital(
   options?: { excludeGoodwill?: boolean },
 ): number | null {
   if (typeof row.stockholdersEquity !== "number") return null;
-  const debt = row.totalDebt ?? 0;
+  if (row.totalDebt == null || row.cashAndEquiv == null) return null;
+  const debt = row.totalDebt;
   const leases = Math.max(0, row.operatingLeaseLiability ?? 0);
-  const cash = Math.max(0, row.cashAndEquiv ?? 0);
+  const cash = Math.max(0, row.cashAndEquiv);
   const operatingCash =
     typeof row.revenue === "number" && row.revenue > 0
       ? row.revenue * OPERATING_CASH_PCT_OF_REV
@@ -41,6 +42,7 @@ export function computeInvestedCapital(
   const excessCash = Math.max(0, cash - operatingCash);
   const baseIc = row.stockholdersEquity + debt + leases - excessCash;
   if (!options?.excludeGoodwill) return baseIc;
-  const goodwill = Math.max(0, row.goodwill ?? 0);
+  if (row.goodwill == null) return null;
+  const goodwill = Math.max(0, row.goodwill);
   return baseIc - goodwill;
 }

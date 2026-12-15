@@ -2,8 +2,10 @@ import {
   calculateImpliedExpectations,
   type MarketQuoteSnapshot,
   roundTo,
+  type SecSnapshot,
   type ThesisDetail,
 } from "@kanon/core";
+import { reviewHypotheses } from "../research-review";
 import type { ResearchToolOutput } from "./types";
 
 const SESSION_CN = {
@@ -47,20 +49,17 @@ export function runLiveMarketRegimeTool(
   };
 }
 
-export function runCatalystValueTrapTool(thesis: ThesisDetail): ResearchToolOutput {
+export function runCatalystValueTrapTool(
+  thesis: ThesisDetail,
+  sec: SecSnapshot | null,
+): ResearchToolOutput {
   const upcoming = thesis.catalysts.filter((c) => c.status === "upcoming");
   const highImpact = upcoming.filter((c) => c.impact === "high");
-  const exp = calculateImpliedExpectations({ summary: thesis.valuation });
   const citation = `${thesis.ticker} 催化剂日程台账（共 ${thesis.catalysts.length} 项）`;
-
   if (upcoming.length === 0) {
-    const trapWarning =
-      exp.marginOfSafetyPct >= 20
-        ? "高安全边际却缺少催化剂是典型「价值陷阱」前兆"
-        : "缺少可观测重估事件锚点";
-    const h0 = thesis.hypotheses[0];
+    const h0 = reviewHypotheses(thesis, sec)[0]?.hypothesis;
     return {
-      finding: `当前尚未设定待验证催化剂（0 项），${trapWarning}。`,
+      finding: "未记录待验证事件。下一份披露中，哪项变化会改变估值假设？",
       citation,
       proposal: {
         id: "prop-catalyst-draft",
@@ -68,7 +67,7 @@ export function runCatalystValueTrapTool(thesis: ThesisDetail): ResearchToolOutp
         title: `增补下一季财报关键重估催化剂（${thesis.ticker}）`,
         beforePreview: "当前待验证催化剂 0 项",
         content: `下一季财报电话会核验「${h0?.title ?? thesis.convictionSummary}」是否突破红线（${h0?.threshold ?? "核心指标"}），驱动市场预期修正。`,
-        rationale: "Mauboussin 预期差框架要求明确缩小价格与价值缺口的具体催化节点，规避长期死钱。",
+        rationale: "事先确定核验时间与判据，避免事后移动阈值。",
         citation,
         meta: {
           catalystCategory: "earnings",
@@ -81,7 +80,7 @@ export function runCatalystValueTrapTool(thesis: ThesisDetail): ResearchToolOutp
 
   const next = highImpact[0] ?? upcoming[0];
   return {
-    finding: `已追踪 ${upcoming.length} 项待验证催化剂（高影响 ${highImpact.length} 项）；最近核心事件为「${next?.dateLabel} · ${next?.title}」，验证口径：${next?.verificationMetric}。`,
+    finding: `已追踪 ${upcoming.length} 项待验证催化剂（高影响 ${highImpact.length} 项）；优先核验「${next?.dateLabel} · ${next?.title}」，验证口径：${next?.verificationMetric}。`,
     citation,
   };
 }
@@ -90,32 +89,48 @@ function buildDivergentPeerProposal(
   thesis: ThesisDetail,
   divergent: ThesisDetail["crossChecks"][number],
 ): ResearchToolOutput {
-  const targetIdx = Math.max(
-    thesis.hypotheses.findIndex((h) => h.status !== "warning"),
-    0,
-  );
+  const targetIdx = thesis.hypotheses.findIndex((h) => h.id === divergent.hypothesisId);
   const target = thesis.hypotheses[targetIdx];
   return {
     finding: `检测到与「${divergent.peerCompany}」在「${divergent.topic}」存在口径分歧：${divergent.takeaway}`,
     citation: `产业链分歧 · ${divergent.peerCompany} (${divergent.sourceAnchor})`,
-    proposal: target
-      ? {
-          id: "prop-hyp-warning",
-          target: "hypothesis_update",
-          title: `将假设 0${targetIdx + 1} 标记为预警并追加分歧证据`,
-          beforePreview: `[${target.status}] ${target.note}`,
-          content: `${target.note} [产业链分歧核验：${divergent.peerCompany} 在 ${divergent.topic} 提示「${divergent.takeaway}」，需下季重点复核]`,
-          rationale: "上下游出现实质性口径背离时，应前置下调假设置信度而非被动等待财报暴雷。",
-          citation: `${divergent.peerCompany} · ${divergent.sourceAnchor}`,
-          meta: { hypothesisIndex: targetIdx, hypothesisStatus: "warning" },
-        }
-      : undefined,
+    proposal:
+      target && target.status !== "warning" && target.status !== "invalidated"
+        ? {
+            id: "prop-hyp-warning",
+            target: "hypothesis_update",
+            title: `将「${target.title}」标记为预警并追加分歧证据`,
+            beforePreview: `[${target.status}] ${target.note}`,
+            content: `${target.note} [产业链分歧核验：${divergent.peerCompany} 在 ${divergent.topic} 提示「${divergent.takeaway}」，需下季重点复核]`,
+            rationale: "先核对披露期间与统计口径，分歧本身不等于假设已被证伪。",
+            citation: `${divergent.peerCompany} · ${divergent.sourceAnchor}`,
+            meta: {
+              hypothesisId: target.id,
+              expectedHypothesis: target,
+              hypothesisIndex: targetIdx,
+              hypothesisStatus: "warning",
+            },
+          }
+        : undefined,
   };
 }
 
 export function runSupplyChainPeerTool({ thesis }: { thesis: ThesisDetail }): ResearchToolOutput {
-  const divergent = thesis.crossChecks.find((c) => c.alignment === "divergent");
+  const conflicts = thesis.crossChecks.filter((c) => c.alignment === "divergent");
+  const divergent =
+    conflicts.find((c) =>
+      thesis.hypotheses.some(
+        (h) => h.id === c.hypothesisId && h.status !== "warning" && h.status !== "invalidated",
+      ),
+    ) ?? conflicts[0];
+  if (divergent) return buildDivergentPeerProposal(thesis, divergent);
   const citation = `${thesis.ticker} Step 3 上下游产业链互证台账`;
+  const pending = thesis.crossChecks.filter((c) => c.alignment === "pending").length;
+  if (pending)
+    return {
+      finding: `${pending} 条待核验，${thesis.crossChecks.length - pending} 条口径一致。先补齐独立出处与披露期间。`,
+      citation,
+    };
   if (thesis.crossChecks.length < 2) {
     return {
       finding: `当前仅有 ${thesis.crossChecks.length} 条产业链互证记录，样本偏少，存在单一信源偏误风险。`,
@@ -126,7 +141,7 @@ export function runSupplyChainPeerTool({ thesis }: { thesis: ThesisDetail }): Re
         title: "增补关键上游/客户口径交叉验证条目",
         beforePreview: `当前共 ${thesis.crossChecks.length} 条产业链互证`,
         content: `核查 ${thesis.companyName} 核心上游供应商或头部云客户最新季报 CapEx 与库存指引，对照管理层在电话会中的需求表态。`,
-        rationale: "买方研究至少需 2 条以上独立产业链信源交叉印证，方能排除管理层乐观偏差。",
+        rationale: "增加独立信源，避免将同一披露的多次转述当成多份证据。",
         citation,
         meta: {
           peerCompany: "核心上下游伙伴（待填）",
@@ -136,9 +151,8 @@ export function runSupplyChainPeerTool({ thesis }: { thesis: ThesisDetail }): Re
       },
     };
   }
-  if (divergent) return buildDivergentPeerProposal(thesis, divergent);
   return {
-    finding: `已沉淀 ${thesis.crossChecks.length} 条产业链交叉验证且口径整体一致，支撑核心投资假设。`,
+    finding: `${thesis.crossChecks.length} 条记录标为一致。需排除重复引用同一信源的情况。`,
     citation,
   };
 }

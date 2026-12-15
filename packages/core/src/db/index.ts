@@ -26,12 +26,7 @@ export {
   revokeOtherUserSessions,
   updateUserProfile,
 } from "./repositories/account/profile-and-sessions";
-export {
-  type AtomicAgentApplyResult,
-  applyAgentProposalsAtomic,
-  getAgentRunThesisId,
-  listAgentRuns,
-} from "./repositories/agent/agent-apply-store";
+export * from "./repositories/agent/agent-apply-store";
 export {
   ArchiveTickerConflictError,
   importThesisArchive,

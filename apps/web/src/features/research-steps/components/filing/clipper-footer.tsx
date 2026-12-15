@@ -48,7 +48,12 @@ export function ClipperFooter(p: {
           className="w-full"
         />
         <div className="flex items-center justify-end gap-2">
-          <Button variant="titanium" size="sm" disabled={!p.activeQuote} onClick={p.onClipCheck}>
+          <Button
+            variant="titanium"
+            size="sm"
+            disabled={!p.activeQuote || !p.anchor.trim()}
+            onClick={p.onClipCheck}
+          >
             <IconScissors size={14} stroke={1.5} />
             <span>摘录至 Step 3 互证</span>
           </Button>

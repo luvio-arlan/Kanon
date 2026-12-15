@@ -109,7 +109,7 @@ async function verifyStepRowAccess(
   thesisId: string,
   userId: string | undefined,
   expectedUpdatedAt?: string | null,
-): Promise<{ ok: true } | { ok: false; result: CheckedStepUpdateResult }> {
+): Promise<{ ok: true; nextVersion: Date } | { ok: false; result: CheckedStepUpdateResult }> {
   const whereClause = userId
     ? and(eq(thesesTable.id, thesisId), buildThesisWriteAccessWhere(tx, userId))
     : eq(thesesTable.id, thesisId);
@@ -119,16 +119,17 @@ async function verifyStepRowAccess(
     .where(whereClause)
     .for("update");
   if (!row) return { ok: false, result: { kind: "not_found" } };
-  if (!expectedUpdatedAt) return { ok: true };
+  const nextVersion = new Date(Math.max(Date.now(), row.updatedAt.getTime() + 1));
+  if (!expectedUpdatedAt) return { ok: true, nextVersion };
   const expectedMs = Date.parse(expectedUpdatedAt);
   if (!Number.isFinite(expectedMs)) return { ok: false, result: { kind: "invalid_version" } };
-  if (Math.abs(row.updatedAt.getTime() - expectedMs) > 5) {
+  if (row.updatedAt.getTime() !== expectedMs) {
     return {
       ok: false,
       result: { kind: "conflict", serverUpdatedAt: row.updatedAt.toISOString() },
     };
   }
-  return { ok: true };
+  return { ok: true, nextVersion };
 }
 
 export async function updateThesisStepChecked(
@@ -139,11 +140,10 @@ export async function updateThesisStepChecked(
   expectedUpdatedAt?: string | null,
 ): Promise<CheckedStepUpdateResult> {
   const parsed = UpdateThesisStepSchema.parse(rawInput);
-  const now = new Date();
   return runInTransaction(db, async (tx) => {
     const access = await verifyStepRowAccess(tx, thesisId, userId, expectedUpdatedAt);
     if (!access.ok) return access.result;
-    const summary = await dispatchStepWrite(tx, thesisId, parsed, now, userId);
+    const summary = await dispatchStepWrite(tx, thesisId, parsed, access.nextVersion, userId);
     const updated = await getThesisById(tx, thesisId, userId);
     if (!updated) return { kind: "not_found" };
     await recordThesisRevision(tx, updated, parsed.step, summary);

@@ -21,3 +21,13 @@ export async function fetchLiveSecFiling(params: {
     { signal: params.signal },
   );
 }
+
+export function filingExcerpt(
+  reader: SecFilingReaderResponse,
+  section?: SecFilingReaderResponse["sections"][number],
+): [string, string] {
+  const anchor = [reader.form, reader.filingDate, section?.heading, reader.accessionNumber]
+    .filter(Boolean)
+    .join(" · ");
+  return [section ? section.paragraphs.join("\n\n") : reader.fullExcerpt, anchor];
+}

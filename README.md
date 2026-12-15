@@ -21,7 +21,7 @@
 | 三情景估值与赔率 | 如果提价不可持续，现在的价格还要求多快的增长？ | 情景权重、反向 DCF 和敏感性分析 |
 | 纪律与备忘录     | 哪个信号出现时要重新评估？                     | 仓位上限、退出条件与复盘记录    |
 
-**AI 投委会**可以检索原文、提出反证并起草修订。模型提案中的数字须与所引档案或工具步骤匹配；你可以逐项审阅再写回。数字匹配不能证明因果关系。没有模型密钥时，系统运行本地规则分析，不会把它当作模型回答。
+**AI 投委会**可以检索原文、提出反证并起草修订。模型提案中的数字须与所引档案或工具步骤匹配；你可以逐项审阅再写回。分歧记录按挂载的假设复核；没有挂载时不会猜测该改哪一条。数字匹配不能证明因果关系。没有模型密钥时，系统运行本地规则分析，不会把它当作模型回答。
 
 [查看估值画布大图](docs/assets/workbench-canvas-valuation.jpg) · [跟着演示走一遍](docs/demo/DEMO_SCRIPT.md) · [查看案例与测试依据](docs/demo/CASES.md)
 
@@ -57,7 +57,7 @@ KANON_APP_URL=http://localhost:3000 KANON_DATA_DIR="$PWD/.data/kanon-pg" pnpm in
 
 ## 开发与验证
 
-从[代码地图](docs/CODEBASE_MAP.md)定位入口，从[工程约定](AGENTS.md)了解边界。以 AI 修订为例，沿着[画布交互](apps/web/src/features/thesis/hooks/agent-sse-stream.ts) → [请求与持久化](apps/web/src/app/api/ai/agent/route.ts) → [证据校验](packages/ai/src/agent/proposal-grounding.ts) → [回归测试](packages/ai/src/agent/autonomous-ic.test.ts)阅读。
+从[研究回归用例](packages/ai/src/agent/research-review.test.ts)看同一条反证如何影响质询和下季清单。从[代码地图](docs/CODEBASE_MAP.md)定位入口，从[工程约定](AGENTS.md)了解边界。以 AI 修订为例，沿着[画布交互](apps/web/src/features/thesis/hooks/agent-sse-stream.ts) → [请求与持久化](apps/web/src/app/api/ai/agent/route.ts) → [证据校验](packages/ai/src/agent/proposal-grounding.ts) → [回归测试](packages/ai/src/agent/autonomous-ic.test.ts)阅读。
 
 | 命令                      | 验证范围                                                                             |
 | ------------------------- | ------------------------------------------------------------------------------------ |

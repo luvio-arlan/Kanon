@@ -65,7 +65,7 @@ function evaluateStepFlags(thesis: ThesisDetail) {
       (h) =>
         h.title.trim().length >= 6 && h.threshold.trim().length >= 2 && h.note.trim().length >= 6,
     );
-  const step3 = thesis.crossChecks.length >= 1;
+  const step3 = thesis.crossChecks.some((check) => check.alignment !== "pending");
   const step4 =
     thesis.valuation.bear.targetPrice < thesis.valuation.base.targetPrice &&
     thesis.valuation.base.targetPrice < thesis.valuation.bull.targetPrice;
@@ -95,7 +95,12 @@ export function calculateResearchReadiness(thesis: ThesisDetail): ResearchReadin
   const steps: ResearchReadiness["steps"] = [
     makeStepItem(1, d.step1, "已完成初筛", "待评估 4 维质量"),
     makeStepItem(2, d.step2, `${thesis.hypotheses.length} 条阈值已定`, hypothesisTodo),
-    makeStepItem(3, d.step3, `${thesis.crossChecks.length} 条互证`, "待补上下游对照"),
+    makeStepItem(
+      3,
+      d.step3,
+      `${thesis.crossChecks.filter((c) => c.alignment !== "pending").length} 条已核对`,
+      thesis.crossChecks.length ? "待核验产业链记录" : "待补上下游对照",
+    ),
     makeStepItem(4, d.step4, "赔率已锚定", "待校准情景区间"),
     makeStepItem(5, d.step5, `${thesis.disciplineEntries.length} 条复盘`, "待签交易纪律"),
   ];

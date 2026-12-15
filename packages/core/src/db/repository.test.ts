@@ -22,6 +22,7 @@ import {
   type AtomicAgentApplyResult,
   applyAgentProposalsAtomic,
   listAgentRuns,
+  StaleHypothesisProposalError,
 } from "./repositories/agent/agent-apply-store";
 import { importThesisArchive } from "./repositories/archive-importer";
 import {
@@ -682,6 +683,8 @@ describe("KANON PostgreSQL Repository & DDL Parity", () => {
     });
     expect(withCat?.catalysts).toHaveLength(1);
 
+    const expected = target.hypotheses[0];
+    if (!expected) throw new Error("Missing hypothesis");
     const savedRun = await saveAgentRun(db, {
       thesisId: target.id,
       engine: "grounded-local",
@@ -696,6 +699,20 @@ describe("KANON PostgreSQL Repository & DDL Parity", () => {
         accountingCheck: "Owner FCF 转化稳健，净杠杆可控。",
         traces: [],
         proposals: [
+          {
+            id: "p-hyp",
+            target: "hypothesis_update",
+            title: "记录产业链分歧",
+            content: "等待核查最新季度订单变化",
+            rationale: "核对客户口径差异",
+            citation: "来源待核对",
+            meta: {
+              hypothesisId: expected.id,
+              expectedHypothesis: expected,
+              hypothesisIndex: 0,
+              hypothesisStatus: "warning",
+            },
+          },
           {
             id: "p-var",
             target: "variant_perception",
@@ -719,6 +736,25 @@ describe("KANON PostgreSQL Repository & DDL Parity", () => {
     const runs = await listAgentRuns(db, target.id, 5);
     expect(runs[0]?.id).toBe(savedRun.id);
 
+    await updateThesisStep(db, target.id, {
+      step: "hypotheses",
+      hypotheses: target.hypotheses.map((h) => ({ ...h, note: "已更新的研究笔记" })),
+    });
+    const apply = (proposalIds: string[]) =>
+      applyAgentProposalsAtomic(db, {
+        runId: savedRun.id,
+        proposalIds,
+        userId: DEFAULT_WORKSPACE_USER_ID,
+      });
+    await expect(apply(["p-var", "p-hyp"])).rejects.toBeInstanceOf(StaleHypothesisProposalError);
+    expect((await listAgentRuns(db, target.id))[0]?.appliedProposalIds).toEqual([]);
+    expect((await getThesisById(db, target.id))?.businessFilter.variantPerception).toBe(
+      target.businessFilter.variantPerception,
+    );
+    await updateThesisStep(db, target.id, {
+      step: "hypotheses",
+      hypotheses: [...target.hypotheses].reverse(),
+    });
     const atomicRes: AtomicAgentApplyResult | null = await applyAgentProposalsAtomic(db, {
       runId: savedRun.id,
       proposalIds: ["p-var", "p-pre"],
@@ -729,6 +765,14 @@ describe("KANON PostgreSQL Repository & DDL Parity", () => {
     expect(atomicRes?.thesis.businessFilter.preMortem).toContain("通用 GPU 方案");
     if (!atomicRes) throw new Error("Expected atomicRes to be present");
 
+    const moved = await apply(["p-hyp"]);
+    if (!moved) throw new Error("Missing applied result");
+    expect(moved.thesis.hypotheses.at(-1)).toMatchObject({
+      id: expected.id,
+      status: "warning",
+      note: "等待核查最新季度订单变化",
+    });
+    expect(moved?.thesis.hypotheses[0]).toEqual(target.hypotheses.at(-1));
     const importedV3 = await importThesisArchive(db, {
       archive: {
         schemaVersion: "kanon-archive/v3",
@@ -803,7 +847,7 @@ describe("KANON PostgreSQL Repository & DDL Parity", () => {
       target.id,
       { step: "price_anchor", currentPrice: 205 },
       undefined,
-      "2020-01-01T00:00:00.000Z",
+      atomicRes.thesis.updatedAt,
     );
     expect(staleCheck.kind).toBe("conflict");
 
@@ -812,7 +856,7 @@ describe("KANON PostgreSQL Repository & DDL Parity", () => {
       target.id,
       { step: "price_anchor", currentPrice: 208 },
       undefined,
-      atomicRes.thesis.updatedAt,
+      moved.thesis.updatedAt,
     );
     expect(okCheck.kind).toBe("ok");
     if (okCheck.kind === "ok") {

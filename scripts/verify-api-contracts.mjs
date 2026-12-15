@@ -513,7 +513,9 @@ async function verifyAiExportImportAndMcp(createdId, nvdaId, cookieA, cookieB) {
   assert.ok(typeof readyLine.briefing.bearRebuttal === "string");
 
   assert.ok(
-    readyLine.briefing.traces.some((trace) => trace.citation?.includes(PRIVATE_FISCAL_YEAR)),
+    readyLine.briefing.traces.some((trace) =>
+      trace.citation?.includes(`手工录入 · NVDA · ${PRIVATE_FISCAL_YEAR}`),
+    ),
   );
   const propIds = readyLine.briefing.proposals.slice(0, 2).map((p) => p.id);
   const applied = await fetchJson(
@@ -541,7 +543,7 @@ async function verifyAiExportImportAndMcp(createdId, nvdaId, cookieA, cookieB) {
   );
   assert.equal(askIc.status, 200);
   assert.ok(askIc.data.answer.length > 10);
-  assert.ok(askIc.data.citations.includes(`SEC ${PRIVATE_FISCAL_YEAR} 财务法证`));
+  assert.ok(askIc.data.citations.includes(`手工录入 ${PRIVATE_FISCAL_YEAR} 财务法证`));
 
   const csv = await fetch(`${BASE}/api/export/portfolio`, { headers: { Cookie: cookieA } });
   assert.equal(csv.status, 200);

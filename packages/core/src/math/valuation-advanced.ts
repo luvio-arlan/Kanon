@@ -1,4 +1,6 @@
+import type { SecAnnualFinancial } from "../schemas/research";
 import { solveMauboussinImpliedCap } from "./dcf/reverse-dcf-cap";
+import { analyzeSecForensics } from "./sec-forensics";
 import { roundTo } from "./valuation-scenarios";
 
 export {
@@ -9,6 +11,11 @@ export {
   type TopDownEpsInput,
   type TopDownEpsResult,
 } from "./models/ev-owner-fcf";
+
+export function defaultReverseRonic(annuals: readonly SecAnnualFinancial[]) {
+  const roic = analyzeSecForensics(annuals)?.roicPct;
+  return roic != null && roic >= 40 ? 50 : 30;
+}
 
 export interface ReverseDcfInput {
   currentPrice: number;
@@ -85,10 +92,10 @@ function solveImpliedGrowthRate(
 
 export function calculateTrueReverseDcf(input: ReverseDcfInput): ReverseDcfResult {
   const price = Math.max(0.01, input.currentPrice);
-  const base = Math.max(0.05, input.baseMetricPerShare);
-  const years = Math.min(10, Math.max(2, Math.round(input.horizonYears)));
+  const base = input.baseMetricPerShare > 0 ? input.baseMetricPerShare : 0.05;
+  const years = Math.min(15, Math.max(1, Math.round(input.horizonYears)));
   const discount = Math.max(0.03, input.hurdleRatePct / 100);
-  const terminalMult = Math.max(4, input.terminalMultiple);
+  const terminalMult = input.terminalMultiple > 0 ? input.terminalMultiple : 4;
 
   const ronicRate =
     typeof input.ronicPct === "number" && input.ronicPct >= 5 ? input.ronicPct / 100 : null;

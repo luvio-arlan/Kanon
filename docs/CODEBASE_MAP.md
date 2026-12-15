@@ -93,7 +93,7 @@ Total: **66** Drizzle `pgTable` tables (**54** RLS-protected), **53** expand-onl
 | :--- | :--- | :--- |
 | `(root)` | `packages/core/src/db/repositories/` | `archive-importer`, `auth-crypto`, `auth-store`, `copilot-store`, `discipline-mutations`, `review-and-agent-store`, `revision-queries`, `starter-workspace`, `thesis-canvas-bootstrap`, `thesis-mutations`, `thesis-queries`, `thesis-step-writers` |
 | `account` | `packages/core/src/db/repositories/account/` | `api-tokens-store`, `profile-and-sessions` |
-| `agent` | `packages/core/src/db/repositories/agent/` | `agent-apply-store` |
+| `agent` | `packages/core/src/db/repositories/agent/` | `agent-apply-store`, `hypothesis-targets` |
 | `demo` | `packages/core/src/db/repositories/demo/` | `demo-workspace` |
 | `discipline` | `packages/core/src/db/repositories/discipline/` | `discipline-alert-eval`, `discipline-decisions-store`, `discipline-tick-context` |
 | `enterprise` | `packages/core/src/db/repositories/enterprise/` | `audit-and-restricted-store`, `ic-and-compliance-store`, `ic-snapshot-hash`, `mcp-proposals-store`, `org-invitations-store`, `organizations-and-rls-store`, `thesis-comments-store` |
@@ -152,7 +152,7 @@ Total: **66** Drizzle `pgTable` tables (**54** RLS-protected), **53** expand-onl
 
 | Domain / Subdir | Path | Modules |
 | :--- | :--- | :--- |
-| `(root)` | `packages/ai/src/` | `index`, `parse-structured` |
+| `(root)` | `packages/ai/src/` | `index`, `parse-structured`, `research-review` |
 | `agent` | `packages/ai/src/agent/` | `ask-ic`, `autonomous-ic`, `autonomous/deterministic-tool-wrappers`, `autonomous/evidence-packets`, `deterministic-tools`, `drift-audit-tool`, `filing-search-tool`, `ic-context-packets`, `market-catalyst-tools`, `proposal-grounding`, `run-research-agent`, `tool-registry`, `types` |
 | `cli` | `packages/ai/src/cli/` | `demo-seed-cli` |
 | `copilot` | `packages/ai/src/copilot/` | `draft-starter-hypotheses`, `grounded-fallback`, `run-copilot`, `safe-provider-fetch` |

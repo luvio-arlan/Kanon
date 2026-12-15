@@ -72,21 +72,39 @@ export function LinkThesisPicker(props: {
 
 export function HypothesisLinkedEvidence({ checks }: { checks: readonly CrossCheck[] }) {
   if (checks.length === 0) return null;
+  const conflicts = checks.filter((c) => c.alignment === "divergent");
+  const pending = checks.filter((c) => c.alignment === "pending");
   return (
     <div className="flex flex-wrap items-center gap-1.5 border-t border-hairline bg-canvas/35 px-6 py-2.5 sm:px-7">
       <span className="mr-1 inline-flex items-center gap-1 text-xs text-ink-muted">
         <IconGitBranch size={12} stroke={1.5} />
-        <span>已挂载 {checks.length} 条印证</span>
-      </span>
-      {checks.map((cc) => (
-        <span
-          key={cc.id}
-          title={`${cc.peerCompany} · ${cc.topic}`}
-          className="inline-flex items-center gap-1.5 rounded-pill border border-hairline bg-surface px-2.5 py-0.5 text-xs text-ink-secondary"
-        >
-          <span className={cn("h-1.5 w-1.5 rounded-full", ALIGN_DOT[cc.alignment])} />
-          <span className="max-w-[160px] truncate">{cc.peerCompany}</span>
+        <span>
+          一致 {checks.length - conflicts.length - pending.length} · 分歧 {conflicts.length} ·
+          待核验 {pending.length}
         </span>
+      </span>
+      {checks
+        .filter((c) => c.alignment !== "divergent")
+        .map((cc) => (
+          <span
+            key={cc.id}
+            title={`${cc.peerCompany} · ${cc.topic} · ${cc.sourceAnchor}`}
+            className="inline-flex items-center gap-1.5 rounded-pill border border-hairline bg-surface px-2.5 py-0.5 text-xs text-ink-secondary"
+          >
+            <span className={cn("h-1.5 w-1.5 rounded-full", ALIGN_DOT[cc.alignment])} />
+            <span className="max-w-[160px] truncate">{cc.peerCompany}</span>
+          </span>
+        ))}
+      {conflicts.map((c) => (
+        <details key={c.id} className="w-full text-xs leading-relaxed text-ink-secondary">
+          <summary className="cursor-pointer text-ink-primary">
+            分歧 · {c.peerCompany} · {c.topic}
+          </summary>
+          <p className="mt-1 break-words">
+            {c.statement} · {c.sourceAnchor}
+          </p>
+          <p className="break-words">解读：{c.takeaway}</p>
+        </details>
       ))}
     </div>
   );

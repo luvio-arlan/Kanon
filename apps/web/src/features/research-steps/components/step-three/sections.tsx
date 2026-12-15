@@ -17,7 +17,6 @@ export function StepThreeSheets(p: { props: StepFirstPrinciplesProps; s: StepThr
         ticker={props.thesis.ticker}
         filings={props.secSnapshot?.filings}
         sourceText={s.transcript}
-        digest={props.digest}
         onChangeSource={s.setTranscript}
         onOpenChange={s.setClipperOpen}
         onClipCrossCheck={s.clip}

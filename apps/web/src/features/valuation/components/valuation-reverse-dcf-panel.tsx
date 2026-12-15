@@ -1,10 +1,10 @@
 "use client";
 
 import {
-  analyzeSecForensics,
   analyzeSecQuality,
   calculateImpliedExpectations,
   calculateTrueReverseDcf,
+  defaultReverseRonic,
   type ReverseDcfResult,
   type SecAnnualFinancial,
   type ValuationScenarioSummary,
@@ -19,16 +19,10 @@ const HURDLE_OPTIONS = [12, 15, 20] as const;
 const TERMINAL_MULTIPLES = [15, 20, 25, 30] as const;
 const RONIC_OPTIONS = [0, 20, 30, 50] as const;
 const VERDICT_META = {
-  underpriced: { label: "预期安全垫充足", variant: "pass" as const },
-  fair: { label: "市场定价均衡", variant: "titanium" as const },
-  demanding: { label: "市场隐含预期苛刻", variant: "warn" as const },
+  underpriced: { label: "隐含增速低于历史", variant: "pass" as const },
+  fair: { label: "隐含增速接近历史", variant: "titanium" as const },
+  demanding: { label: "隐含增速高于历史", variant: "warn" as const },
 };
-
-function pickNearestMultiple(target: number): number {
-  return TERMINAL_MULTIPLES.reduce((prev, cur) =>
-    Math.abs(cur - target) < Math.abs(prev - target) ? cur : prev,
-  );
-}
 
 function PillGroup(props: {
   label: string;
@@ -38,9 +32,9 @@ function PillGroup(props: {
   onSelect: (v: number) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-2 text-xs">
+    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
       <span className="text-ink-muted">{props.label}</span>
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center gap-1">
         {props.options.map((opt) => (
           <button
             key={opt}
@@ -68,19 +62,19 @@ function ReverseDcfMetrics({ r }: { r: ReverseDcfResult }) {
     <div className="space-y-3">
       <div className="grid grid-cols-3 gap-3 border-t border-hairline pt-3.5 font-mono text-xs tabular-nums">
         <div>
-          <div className="font-sans text-ink-muted">现价隐含必须增速</div>
+          <div className="font-sans text-ink-muted">隐含 EPS 年化</div>
           <div className="mt-1 text-lg font-semibold text-accent-coral">
             <RollingNumber value={r.requiredCagrPct} suffix="%" decimals={1} />
           </div>
         </div>
         <div>
-          <div className="font-sans text-ink-muted">历史 SEC 复合增速</div>
+          <div className="font-sans text-ink-muted">历史 EPS 年化</div>
           <div className="mt-1 text-lg font-semibold text-ink-primary">
             {r.historicalCagrPct !== null ? `${r.historicalCagrPct.toFixed(1)}%` : "—"}
           </div>
         </div>
         <div>
-          <div className="whitespace-nowrap font-sans text-ink-muted">预期差 (历史-隐含)</div>
+          <div className="whitespace-nowrap font-sans text-ink-muted">历史 − 隐含</div>
           <div className={`mt-1 text-lg font-semibold ${gapTone}`}>
             {r.expectationsGapPct !== null
               ? `${r.expectationsGapPct > 0 ? "+" : ""}${r.expectationsGapPct.toFixed(1)}pct`
@@ -107,6 +101,7 @@ function ReverseDcfCard(props: {
   result: ReverseDcfResult;
   hurdle: number;
   mult: number;
+  baseMultiple: number;
   ronic: number;
   onHurdle: (v: number) => void;
   onMult: (v: number) => void;
@@ -117,8 +112,11 @@ function ReverseDcfCard(props: {
     <Card className="space-y-4 p-5">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-ink-primary">反向折现现金流（Reverse DCF）</h3>
-        <Badge variant={badge.variant} className="shrink-0 whitespace-nowrap">
-          {badge.label}
+        <Badge
+          variant={props.result.historicalCagrPct === null ? "titanium" : badge.variant}
+          className="shrink-0 whitespace-nowrap"
+        >
+          {props.result.historicalCagrPct === null ? "历史 EPS 不可比" : badge.label}
         </Badge>
       </div>
       <div className="space-y-2.5">
@@ -131,7 +129,7 @@ function ReverseDcfCard(props: {
         />
         <PillGroup
           label="终值合理倍数"
-          options={TERMINAL_MULTIPLES}
+          options={[...new Set([...TERMINAL_MULTIPLES, props.baseMultiple])].sort((a, b) => a - b)}
           value={props.mult}
           suffix="×"
           onSelect={props.onMult}
@@ -149,11 +147,6 @@ function ReverseDcfCard(props: {
   );
 }
 
-function resolveDefaultRonic(annuals: readonly SecAnnualFinancial[]): number {
-  const roic = analyzeSecForensics(annuals)?.roicPct;
-  return roic && roic >= 40 ? 50 : 30;
-}
-
 interface ReversePanelInputs {
   summary: ValuationScenarioSummary;
   annuals: readonly SecAnnualFinancial[];
@@ -162,8 +155,8 @@ interface ReversePanelInputs {
 
 function useReverseDcf({ summary, annuals, trailingEps }: ReversePanelInputs) {
   const [hurdle, setHurdle] = useState<number>(15);
-  const [mult, setMult] = useState<number>(() => pickNearestMultiple(summary.base.peMultiple));
-  const [ronic, setRonic] = useState<number>(() => resolveDefaultRonic(annuals));
+  const [mult, setMult] = useState<number>(() => summary.base.peMultiple);
+  const [ronic, setRonic] = useState<number>(() => defaultReverseRonic(annuals));
   const quality = analyzeSecQuality(annuals);
   const exp = calculateImpliedExpectations({ summary, trailingEps });
   const implied =
@@ -171,10 +164,10 @@ function useReverseDcf({ summary, annuals, trailingEps }: ReversePanelInputs) {
       ? calculateTrueReverseDcf({
           currentPrice: summary.currentPrice,
           baseMetricPerShare: trailingEps,
-          horizonYears: Math.max(2, summary.horizonYears),
+          horizonYears: summary.horizonYears,
           hurdleRatePct: hurdle,
           terminalMultiple: mult,
-          historicalCagrPct: quality?.revenueCagrPct ?? null,
+          historicalCagrPct: quality?.epsCagrPct ?? null,
           ronicPct: ronic > 0 ? ronic : null,
         })
       : null;
@@ -193,7 +186,7 @@ export function ValuationReverseDcfPanel(props: ReversePanelInputs) {
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {implied ? (
-          <ReverseDcfCard result={implied} {...controls} />
+          <ReverseDcfCard baseMultiple={summary.base.peMultiple} result={implied} {...controls} />
         ) : (
           <Card className="flex items-center p-6 text-xs text-ink-muted">
             暂缺正值每股收益，暂未测算 Reverse-DCF 隐含增速
@@ -203,10 +196,11 @@ export function ValuationReverseDcfPanel(props: ReversePanelInputs) {
       </div>
       {implied && (
         <ExpectationsContrastCard
-          historicalCagrPct={quality?.revenueCagrPct ?? null}
+          historicalCagrPct={quality?.epsCagrPct ?? null}
           impliedCagrPct={implied.requiredCagrPct}
-          baseCagrPct={exp.baseEpsCagrPct ?? summary.base.cagrPct}
-          isEpsBased={exp.baseEpsCagrPct !== null}
+          baseCagrPct={exp.baseEpsCagrPct}
+          period={quality?.epsPeriod ?? null}
+          horizonYears={summary.horizonYears}
         />
       )}
       <HurdleLadderCard summary={summary} />

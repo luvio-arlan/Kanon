@@ -20,17 +20,22 @@ function findWeakenedProposal(
   const weakened = latestReview.hypothesisVerdicts.find((v) => v.verdict === "weakened");
   if (!weakened) return undefined;
   const idx = thesis.hypotheses.findIndex((h) => h.id === weakened.hypothesisId);
-  const target = idx >= 0 ? thesis.hypotheses[idx] : thesis.hypotheses[0];
-  if (!target || target.status === "warning") return undefined;
+  const target = thesis.hypotheses[idx];
+  if (!target || target.status === "warning" || target.status === "invalidated") return undefined;
   return {
     id: "prop-quarterly-drift-warn",
     target: "hypothesis_update",
-    title: `季度复盘检出削弱：将假设 0${Math.max(0, idx) + 1} 下调至预警`,
+    title: `季度复盘检出削弱：将「${target.title}」下调至预警`,
     beforePreview: `[${target.status}] ${target.note}`,
     content: `${target.note} [${latestReview.quarterLabel} 季度复盘提示削弱：${weakened.evidence}]`,
     rationale: "最新财报复盘已判定核心前提削弱，应同步下调假设状态防止锚定偏误。",
     citation,
-    meta: { hypothesisIndex: Math.max(0, idx), hypothesisStatus: "warning" },
+    meta: {
+      hypothesisId: target.id,
+      expectedHypothesis: target,
+      hypothesisIndex: idx,
+      hypothesisStatus: "warning",
+    },
   };
 }
 
@@ -51,7 +56,7 @@ export function runPortfolioDisciplineTool(thesis: ThesisDetail): {
           target: "exit_rule",
           title: "在建仓前预置首条零杠杆离场条件",
           beforePreview: "（尚未签署交易纪律卡）",
-          content: `严守零杠杆与单票 ${thesis.targetMaxWeightPct}% 仓位上限；若核心假设 01 连续两季失守阈值，无条件减仓复盘。`,
+          content: `严守零杠杆与单票 ${thesis.targetMaxWeightPct}% 仓位上限；若经营指标偏离已写明的红线，复核原假设及对应估值输入。`,
           rationale: "先写退出条件再投入本金，是控制永久性本金损失的底线。",
           citation: `${thesis.ticker} Step 5 零杠杆纪律`,
         }

@@ -5,7 +5,7 @@ import { Badge, Button, cn } from "@kanon/ui";
 import { IconCloudDownload, IconExternalLink, IconRefresh } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { fetchLiveSecFiling } from "../../lib/filing-api";
+import { fetchLiveSecFiling, filingExcerpt } from "../../lib/filing-api";
 import { FilingRedlineView } from "./filing-redline-view";
 
 function SectionSwitcher(p: {
@@ -64,10 +64,7 @@ function useFilingLoader(
       setReader(res.data);
       const first = res.data.sections[0];
       setSectionId(first?.id ?? "");
-      onLoadedText(
-        first ? first.paragraphs.join("\n\n") : res.data.fullExcerpt,
-        `${res.data.form} (${res.data.filingDate || "SEC"})`,
-      );
+      onLoadedText(...filingExcerpt(res.data, first));
       toast.success(res.data.notice);
     } finally {
       if (abortRef.current === ctrl) setLoading(false);
@@ -77,7 +74,7 @@ function useFilingLoader(
   function selectSection(nextId: string) {
     setSectionId(nextId);
     const sec = reader?.sections.find((s) => s.id === nextId);
-    if (sec && reader) onLoadedText(sec.paragraphs.join("\n\n"), `${reader.form} · ${sec.heading}`);
+    if (sec && reader) onLoadedText(...filingExcerpt(reader, sec));
   }
   return { selectedAcc, setSelectedAcc, loading, reader, sectionId, load, selectSection };
 }

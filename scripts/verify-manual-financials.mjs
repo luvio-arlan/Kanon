@@ -42,6 +42,8 @@ export async function verifyPrivateManualFacts({ fetchJson, nvdaId, cookieA, coo
   assert.equal(copilot.status, 200);
   assert.equal(copilot.data.action, "earnings_digest");
   assert.ok(copilot.data.data.guidanceSummary.includes("HK$100.0B（FY2025-HKD）"));
+  assert.deepEqual(copilot.data.data.quotesWithAnchors, []);
+  assert.ok(copilot.data.data.guidanceSummary.includes("非指引"));
   const peer = await fetchJson(
     "/api/sec/AMD",
     {

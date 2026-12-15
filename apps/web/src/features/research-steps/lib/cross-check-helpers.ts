@@ -1,4 +1,4 @@
-import type { Alignment, CrossCheck, EarningsDigest, PeerRole } from "@kanon/core";
+import type { Alignment, CrossCheck, PeerRole } from "@kanon/core";
 
 export const ROLE_OPTIONS: ReadonlyArray<{ id: PeerRole; label: string }> = [
   { id: "upstream", label: "上游供给" },
@@ -37,7 +37,7 @@ export interface NewCheckDraft {
 export const EMPTY_CHECK: NewCheckDraft = {
   peerCompany: "",
   peerRole: "downstream",
-  alignment: "aligned",
+  alignment: "pending",
   topic: "",
   sourceAnchor: "",
   statement: "",
@@ -57,10 +57,10 @@ export function buildCrossCheckFromDraft(draft: NewCheckDraft): CrossCheck {
     peerCompany: draft.peerCompany.trim(),
     peerRole: draft.peerRole,
     topic: draft.topic.trim(),
-    sourceAnchor: draft.sourceAnchor.trim() || "季报电话会 / SEC 披露",
+    sourceAnchor: draft.sourceAnchor.trim(),
     statement: draft.statement.trim(),
     alignment: draft.alignment,
-    takeaway: draft.takeaway.trim() || "与核心假设形成产业链交叉互证。",
+    takeaway: draft.takeaway.trim() || "待核对",
     linkedThesisId: draft.linkedThesisId,
     hypothesisId: draft.hypothesisId,
   };
@@ -89,7 +89,7 @@ export function buildClippedCrossCheck(
     topic: "一阶原文精读摘录",
     sourceAnchor: anchor,
     statement: excerpt,
-    alignment: "aligned",
+    alignment: "pending",
     takeaway: "来自原文精读器划词摘录，待与产业链上下游口径互证。",
     linkedThesisId: null,
     hypothesisId: null,
@@ -147,30 +147,9 @@ export function filterParagraphsBySignal<T extends { text: string }>(
   return items.filter((item) => re.test(item.text));
 }
 
-export function buildParagraphItems(sourceText: string, digest: EarningsDigest | null) {
-  const lines = sourceText
-    .split(/\n+/)
-    .map((line) => line.trim())
-    .filter(Boolean);
-  if (lines.length > 0) {
-    let offset = 0;
-    return lines.map((text) => {
-      const id = `src-${offset}-${text.length}`;
-      offset += text.length + 1;
-      return { id, text };
-    });
-  }
-  if (!digest) return [];
-  return [
-    { id: "dig-guidance", text: digest.guidanceSummary },
-    ...digest.quotesWithAnchors.map((q) => ({
-      id: `dig-q-${q.sourceAnchor}-${q.topic}`,
-      text: `[${q.sourceAnchor}] ${q.topic}：${q.summary}`,
-    })),
-    ...digest.capexSignals.map((s) => ({
-      id: `dig-c-${s.slice(0, 18)}`,
-      text: `CapEx 信号：${s}`,
-    })),
-    ...digest.toneShifts.map((t) => ({ id: `dig-t-${t.slice(0, 18)}`, text: `管理层措辞：${t}` })),
-  ];
+export function buildParagraphItems(sourceText: string) {
+  return sourceText.split(/\r\n?|\n/).flatMap((line, index) => {
+    const text = line.trim();
+    return text ? [{ id: `src-${index + 1}`, text }] : [];
+  });
 }

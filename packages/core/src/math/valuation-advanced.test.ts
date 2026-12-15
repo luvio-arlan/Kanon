@@ -90,6 +90,25 @@ describe("KANON v4 Advanced Financial Math & Forensics Golden Suite", () => {
     expect(res.verdict).toBe("underpriced");
   });
 
+  it.each([1, 15])("uses the actual EPS, terminal multiple and %i year horizon", (years) => {
+    const baseMetricPerShare = 0.02;
+    const terminalMultiple = 3;
+    const discounted = 1.08 / 1.15;
+    const flows = Array.from({ length: years }, (_, i) => discounted ** (i + 1));
+    const currentPrice =
+      baseMetricPerShare *
+      (flows.reduce((sum, x) => sum + x, 0) + terminalMultiple * discounted ** years);
+    expect(
+      calculateTrueReverseDcf({
+        currentPrice,
+        baseMetricPerShare,
+        terminalMultiple,
+        horizonYears: years,
+        hurdleRatePct: 15,
+      }).requiredCagrPct,
+    ).toBe(8);
+  });
+
   it.each([-70, 200])("recovers implied growth outside the old search grid: %i%%", (growth) => {
     const discountedGrowth = (1 + growth / 100) / 1.15;
     const currentPrice = 5 * (discountedGrowth + 21 * discountedGrowth ** 2);

@@ -28,6 +28,9 @@ async function walkEvidenceAndValuation(page: Page, thesisPath: string) {
   await openStep(page, thesisPath, 4);
   await page.getByRole("tab", { name: "反向 DCF" }).click();
   await expect(page.getByText("反向折现现金流（Reverse DCF）")).toBeVisible();
+  const comparison = page.getByRole("table", { name: "每股收益复合增速" });
+  await expect(comparison.getByRole("row")).toHaveCount(4);
+  await expect(comparison.getByText("中性假设")).toBeVisible();
 }
 
 async function walkIcAndMemo(page: Page, thesisPath: string) {

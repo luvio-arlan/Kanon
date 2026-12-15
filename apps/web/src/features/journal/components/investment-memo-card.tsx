@@ -16,7 +16,7 @@ function formatMemoClipboard(memo: InvestmentMemo): string {
     `# ${memo.headline}`,
     `\n【核心估值与赔率结论】\n${memo.verdictSummary}`,
     `\n【护城河与商业质量】\n${memo.moatAndQuality}`,
-    `\n【一阶关键证据】\n${memo.keyEvidence.map((e, i) => `${i + 1}. ${e}`).join("\n")}`,
+    `\n【证据与缺口】\n${memo.keyEvidence.map((e, i) => `${i + 1}. ${e}`).join("\n")}`,
     `\n【下季财报复盘必查清单】\n${memo.nextQuarterChecklist.map((c, i) => `${i + 1}. ${c}`).join("\n")}`,
     `\n【交易纪律与离场条件】\n${memo.exitDiscipline}`,
   ].join("\n");
@@ -49,7 +49,7 @@ function MemoArticleBody({ memo }: { memo: InvestmentMemo }) {
         </p>
       </div>
       <div className="grid grid-cols-1 gap-6 border-t border-hairline pt-6 md:grid-cols-2">
-        <MemoBulletColumn title="一阶事实与核心证据" items={memo.keyEvidence} />
+        <MemoBulletColumn title="证据与缺口" items={memo.keyEvidence} />
         <MemoBulletColumn title="下季财报复盘必查清单" items={memo.nextQuarterChecklist} />
       </div>
       <div className="border-t border-hairline pt-5 text-[15px] leading-relaxed text-ink-primary">

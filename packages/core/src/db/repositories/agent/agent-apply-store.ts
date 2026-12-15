@@ -16,6 +16,10 @@ import { listThesisRevisions, recordThesisRevision } from "../revision-queries";
 import { assertThesisAccess } from "../thesis/thesis-access";
 import { getThesisById } from "../thesis-queries";
 
+import { StaleHypothesisProposalError, validateHypothesisTargets } from "./hypothesis-targets";
+
+export { StaleHypothesisProposalError };
+
 export async function getAgentRunThesisId(db: KanonDb, runId: string): Promise<string | null> {
   const [row] = await db
     .select({ thesisId: agentRunsTable.thesisId })
@@ -63,9 +67,8 @@ const FILTER_KEY_BY_TARGET: Partial<
 };
 
 async function applyHypothesisProposal(tx: KanonDb, thesis: ThesisDetail, prop: AgentProposal) {
-  const idx = prop.meta?.hypothesisIndex ?? 0;
-  const targetHyp = thesis.hypotheses[idx];
-  if (!targetHyp) return;
+  const targetHyp = thesis.hypotheses.find((h) => h.id === prop.meta?.hypothesisId);
+  if (!targetHyp) throw new StaleHypothesisProposalError();
   const nextStatus = prop.meta?.hypothesisStatus ?? targetHyp.status;
   await tx
     .update(hypothesesTable)
@@ -146,7 +149,7 @@ async function applyPendingBatch(
   const promotedExitRules: string[] = [];
   if (pendingProposals.length === 0) return promotedExitRules;
   const patches = collectFilterKeyPatches(pendingProposals);
-  if (patches.length > 0) {
+  if (pendingProposals.some((p) => p.target !== "exit_rule")) {
     let filterExpr = sql<
       ThesisDetail["businessFilter"]
     >`COALESCE(${thesesTable.businessFilter}, '{}'::jsonb)`;
@@ -159,9 +162,9 @@ async function applyPendingBatch(
     await tx
       .update(thesesTable)
       .set({
-        businessFilter: filterExpr,
+        businessFilter: patches.length ? filterExpr : undefined,
         lastReviewedLabel: "刚刚采纳 · 投委会修订",
-        updatedAt: new Date(),
+        updatedAt: new Date(Math.max(Date.now(), Date.parse(thesis.updatedAt) + 1)),
       })
       .where(eq(thesesTable.id, thesis.id));
   }
@@ -220,6 +223,7 @@ export async function applyAgentProposalsAtomic(
     const pending = ctx.proposals.filter(
       (p) => requested.has(p.id) && !ctx.appliedProposalIds.includes(p.id),
     );
+    validateHypothesisTargets(ctx.thesis, pending);
     const nextApplied = [...new Set([...ctx.appliedProposalIds, ...requested])];
     const promotedExitRules = await applyPendingBatch(tx, ctx.thesis, pending);
 

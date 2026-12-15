@@ -11,6 +11,7 @@ import {
   type ThesisDetail,
   type ThesisRevision,
 } from "@kanon/core";
+import { financialSource, reviewHypotheses } from "../research-review";
 import { computeIcExpectations } from "./deterministic-tools";
 import { runPortfolioDisciplineTool, runQuarterlyDriftTool } from "./drift-audit-tool";
 import { runFilingExcerptsTool } from "./filing-search-tool";
@@ -49,11 +50,8 @@ function buildForensicProposal(
   const topFlag = forensics.redFlags[0];
   const highCapex = (quality.capexIntensityPct ?? 0) >= 22;
   if (!topFlag && !highCapex) return undefined;
-  const floorGm = Math.max(20, (quality.latestGrossMarginPct ?? 40) - 5).toFixed(0);
   const title = topFlag ? `针对「${topFlag.label}」增补离场条件` : "增补高资本开支现金流风控条件";
-  const content = topFlag
-    ? `鉴于 ${thesis.ticker} 触发法证提示（${topFlag.label}），若未来两季 Owner FCF 持续弱于净利润且综合毛利率跌破 ${floorGm}%，无条件减半仓复盘。`
-    : `鉴于 ${thesis.ticker} CapEx 强度达 ${quality.capexIntensityPct}%，若未来连续两季自由现金流转负且综合毛利率跌破 ${floorGm}%，无条件减半仓复盘。`;
+  const content = `${quality.latestFiscalYear} ${topFlag?.label ?? `CapEx 强度 ${quality.capexIntensityPct}%`}：下期核对经营现金流、资本开支与净利润。若现金流持续背离利润，拆分营运资本占用与扩产影响，再复核离场条件。`;
   return {
     id: "prop-sec-forensic-exit",
     target: "exit_rule",
@@ -79,7 +77,7 @@ function runForensicsTool({ thesis, secSnapshot }: ResearchToolContext): Researc
     forensics.redFlags.length > 0
       ? `触发 ${forensics.redFlags.length} 项法证提醒（${forensics.redFlags.map((f) => f.label).join("、")}）。`
       : "未触发核心财务法证警示。";
-  const citation = `SEC ${secSnapshot?.cik ?? thesis.ticker} · ${quality.latestFiscalYear} 10-K/Q XBRL`;
+  const citation = `${financialSource(secSnapshot)} · ${thesis.ticker} · ${quality.latestFiscalYear}`;
   const finding = `${quality.yearsCovered}年画像「${quality.qualityLabel}」· 法证 ${forensics.forensicScore}分(${forensics.forensicGradeLabel})：ROIC ${forensics.roicPct ?? "—"}%，ROIIC ${forensics.roiicPct ?? "—"}%，Rule of 40 ${forensics.ruleOf40Score ?? "—"}，Sloan 应计 ${forensics.sloanAccrualPct ?? "—"}%，SBC/OCF ${forensics.sbcPctOfOcf ?? "—"}%。${flagSummary}`;
   return {
     finding,
@@ -89,38 +87,41 @@ function runForensicsTool({ thesis, secSnapshot }: ResearchToolContext): Researc
 }
 
 function runReverseDcfTool({ thesis, secSnapshot }: ResearchToolContext): ResearchToolOutput {
-  const { exp, rdcf } = computeIcExpectations(thesis, secSnapshot?.annuals ?? []);
+  const { exp, rdcf, epsPeriod, ronic } = computeIcExpectations(thesis, secSnapshot?.annuals ?? []);
   const gap = rdcf?.expectationsGapPct;
-  const gapText = gap != null ? `（相对历史增速预期差 ${gap > 0 ? "+" : ""}${gap}pct）` : "";
+  const gapText =
+    gap != null
+      ? `（${epsPeriod} EPS 年化 ${rdcf?.historicalCagrPct}%，历史减隐含 ${gap > 0 ? "+" : ""}${gap} 个百分点）`
+      : "";
   const growth = rdcf
-    ? `反向 DCF 测算现价隐含未来必须达成 ${rdcf.requiredCagrPct}% 复合增速${gapText}`
+    ? `反向 DCF（${thesis.horizonYears} 年，折现率 15%，终值 ${thesis.valuation.base.peMultiple}×，RONIC ${ronic}%）隐含 EPS 年化增速 ${rdcf.requiredCagrPct}%${gapText}`
     : "暂缺正值每股收益，暂未测算 Reverse-DCF 隐含增速";
   const finding = `相对中性安全边际 ${exp.marginOfSafetyPct}%，15% 买点 $${exp.hurdleEntry15.toFixed(1)}；${growth}。`;
   const citation = `${thesis.ticker} Reverse-DCF & ${thesis.horizonYears}Y 三情景锚点`;
-  const h0Title = thesis.hypotheses[0]?.title ?? "核心增长假设";
+  const h0Title = reviewHypotheses(thesis, secSnapshot)[0]?.hypothesis.title ?? "核心增长假设";
   const proposal: AgentProposal | undefined = !thesis.businessFilter.preMortem.trim()
     ? {
         id: "prop-premortem",
         target: "pre_mortem",
-        title: "补全 18 个月逆向压力推演",
+        title: "复核悲观情景的经营前提",
         beforePreview: "（当前未填写逆向压力推演）",
-        content: `假设 18 个月后 ${thesis.companyName} 股价回撤 ${Math.max(25, Math.round(thesis.valuation.downsidePct + 15))}%：核心原因很可能是「${h0Title}」失速${rdcf ? `且未能达成市场隐含的 ${rdcf.requiredCagrPct}% 增速` : ""}，估值压缩至悲观 ${thesis.valuation.bear.peMultiple}x（$${thesis.valuation.bear.targetPrice.toFixed(1)}）。`,
-        rationale: "机构级风控要求建仓前先写清失败链条，对抗确认偏误。",
+        content: `若「${h0Title}」失效，分别重估盈利与估值倍数，检查悲观情景 $${thesis.valuation.bear.targetPrice.toFixed(1)} 是否仍高估现金流。`,
+        rationale: "把经营假设失效与估值收缩分开检验。",
         citation,
       }
     : undefined;
   return { finding, citation, proposal };
 }
 
-function runHypothesisAuditTool({ thesis }: ResearchToolContext): ResearchToolOutput {
+function runHypothesisAuditTool({ thesis, secSnapshot }: ResearchToolContext): ResearchToolOutput {
   const readiness = calculateResearchReadiness(thesis);
   const warnings = thesis.hypotheses.filter((h) => h.status === "warning");
   const divergent = thesis.crossChecks.filter((c) => c.alignment === "divergent");
   const missingVariant = !thesis.businessFilter.variantPerception.trim();
-  const h0 = thesis.hypotheses[0];
-  const targetHyp = warnings[0] ?? thesis.hypotheses[thesis.hypotheses.length - 1] ?? h0;
+  const focus = reviewHypotheses(thesis, secSnapshot)[0];
+  const targetHyp = focus?.hypothesis;
   const citation = `${thesis.ticker} ${thesis.hypotheses.length} 条核心假设 & ${thesis.crossChecks.length} 条产业链互证`;
-  const finding = `研究成熟度 ${readiness.completedCount}/5（${readiness.scorePct}%）；存在 ${warnings.length} 条预警假设、${divergent.length} 条产业链分歧${missingVariant ? "，尚缺明确预期差陈述" : "，已建立预期差框架"}。`;
+  const finding = `研究成熟度 ${readiness.completedCount}/5（${readiness.scorePct}%）；存在 ${warnings.length} 条预警假设、${divergent.length} 条产业链分歧${missingVariant ? "，尚缺明确预期差陈述" : "，已建立预期差框架"}。${focus ? `优先复核 H${focus.index + 1}：${focus.evidence}。` : ""}`;
 
   const proposal: AgentProposal = missingVariant
     ? {
@@ -128,17 +129,17 @@ function runHypothesisAuditTool({ thesis }: ResearchToolContext): ResearchToolOu
         target: "variant_perception",
         title: "凝练买方核心预期差（Variant Perception）",
         beforePreview: "（当前未填写预期差）",
-        content: `市场当前过度关注短期波动，但若「${h0?.title ?? thesis.convictionSummary}」持续兑现（${h0?.threshold ?? "核心红线"}），${thesis.companyName} 盈利中枢将系统性高于一致预期。`,
-        rationale: "清晰界定“市场错在哪”是超额收益的真正来源。",
+        content: `待验证：市场对「${targetHyp?.title ?? thesis.convictionSummary}」的隐含要求与我的阈值有何不同？还需核对同期间、同口径的预期来源。`,
+        rationale: "没有可比预期时，不能断言市场低估。",
         citation,
       }
     : {
         id: "prop-debate",
         target: "key_debate",
-        title: "聚焦未来 18 个月唯一核心争论",
+        title: "复核关键假设与相反证据",
         beforePreview: thesis.businessFilter.keyDebate.trim() || "（当前未填写核心争论）",
         content: `核心多空分歧集中在「${targetHyp?.title ?? "核心前提"}」能否守住 ${targetHyp?.threshold ?? "关键红线"}，建议下一季财报优先核验 ${targetHyp?.metricLabel ?? "核心指标"}。`,
-        rationale: "聚焦决定估值重估的唯一胜负手，而非面面俱到。",
+        rationale: "先区分披露口径差异与经营变化。",
         citation,
       };
   return { finding, citation, proposal };
@@ -197,19 +198,13 @@ export const RESEARCH_AGENT_TOOLS: readonly ResearchToolSpec[] = [
     label: "审计催化剂日程与价值陷阱核查",
     description:
       "Check upcoming hard/soft catalysts to prevent value traps without rerating events.",
-    execute: (ctx) => runCatalystValueTrapTool(ctx.thesis),
+    execute: (ctx) => runCatalystValueTrapTool(ctx.thesis, ctx.secSnapshot),
   },
   {
     name: "search_sec_filing_excerpts",
     label: "BM25 检索 10-K/10-Q 与电话会一阶原文证据",
     description:
       "Retrieve grounded paragraphs from cached SEC filings and call transcripts matching core hypotheses.",
-    execute: (ctx) =>
-      runFilingExcerptsTool({
-        thesis: ctx.thesis,
-        cachedFilings: ctx.cachedFilings,
-        researchNotes: ctx.researchNotes,
-        sourceText: ctx.sourceText,
-      }),
+    execute: runFilingExcerptsTool,
   },
 ];

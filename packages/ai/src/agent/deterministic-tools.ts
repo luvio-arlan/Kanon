@@ -3,6 +3,7 @@ import {
   calculateImpliedExpectations,
   calculateMultiStageFcffDcf,
   calculateTrueReverseDcf,
+  defaultReverseRonic,
   evaluateConsecutiveKpiPeriods,
   evaluateSafeKpiExpression,
   type MultiStageFcffInput,
@@ -20,18 +21,20 @@ export function computeIcExpectations(
   const quality = analyzeSecQuality(annuals);
   const eps = quality?.latestEps;
   const exp = calculateImpliedExpectations({ summary: thesis.valuation, trailingEps: eps });
+  const ronic = defaultReverseRonic(annuals);
   const rdcf =
     eps != null && eps > 0
       ? calculateTrueReverseDcf({
           currentPrice: thesis.currentPrice,
           baseMetricPerShare: eps,
-          horizonYears: Math.max(3, thesis.horizonYears),
+          horizonYears: thesis.horizonYears,
           hurdleRatePct: 15,
           terminalMultiple: thesis.valuation.base.peMultiple,
-          historicalCagrPct: quality?.revenueCagrPct ?? null,
+          historicalCagrPct: quality?.epsCagrPct ?? null,
+          ronicPct: ronic,
         })
       : null;
-  return { exp, rdcf };
+  return { exp, rdcf, epsPeriod: quality?.epsPeriod, ronic };
 }
 
 export interface PeriodComparisonResult {

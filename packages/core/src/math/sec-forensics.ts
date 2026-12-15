@@ -70,7 +70,7 @@ function safeRatioPct(
 function computeReturnMetrics(latest: SecAnnualFinancial) {
   const ebit = latest.operatingIncome ?? null;
   const equity = latest.stockholdersEquity ?? null;
-  const debt = latest.totalDebt ?? 0;
+  const debt = latest.totalDebt;
   const taxInfo = resolveEffectiveTaxRate(latest);
   const nopat = ebit !== null ? ebit * (1 - taxInfo.rate) : null;
   const investedCapital = computeInvestedCapital(latest);
@@ -78,7 +78,8 @@ function computeReturnMetrics(latest: SecAnnualFinancial) {
   const roicPct = nopat !== null ? safeRatioPct(nopat, investedCapital) : null;
   const roicExGoodwillPct = nopat !== null ? safeRatioPct(nopat, investedCapitalExGw) : null;
   const roePct = safeRatioPct(latest.netIncome, equity);
-  const netCash = typeof latest.cashAndEquiv === "number" ? latest.cashAndEquiv - debt : null;
+  const netCash =
+    typeof latest.cashAndEquiv === "number" && debt != null ? latest.cashAndEquiv - debt : null;
   const debtToEquityPct = safeRatioPct(latest.totalDebt, equity);
   return {
     roicPct,
@@ -118,7 +119,8 @@ function computeShareCagr(annuals: readonly SecAnnualFinancial[]): number | null
 
 function computeSbcAndShares(annuals: readonly SecAnnualFinancial[], latest: SecAnnualFinancial) {
   const sbcAbs = typeof latest.sbc === "number" ? Math.abs(latest.sbc) : null;
-  const ownerFcf = latest.freeCashFlow !== null ? latest.freeCashFlow - (sbcAbs ?? 0) : null;
+  const ownerFcf =
+    latest.freeCashFlow !== null && sbcAbs !== null ? latest.freeCashFlow - sbcAbs : null;
   return {
     ownerFcf,
     ownerFcfConversionPct: safeRatioPct(ownerFcf, latest.netIncome),

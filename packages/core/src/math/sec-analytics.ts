@@ -8,6 +8,8 @@ export interface SecQualitySummary {
   latestFiscalYear: string;
   latestEps: number | null;
   revenueCagrPct: number | null;
+  epsCagrPct: number | null;
+  epsPeriod: string | null;
   avgGrossMarginPct: number | null;
   latestGrossMarginPct: number | null;
   grossMarginDeltaBps: number | null;
@@ -22,19 +24,17 @@ function parseFyNumber(label: string): number | null {
   return Number.isFinite(n) && n >= 1900 && n <= 2200 ? n : null;
 }
 
-function computeRevenueCagr(annuals: readonly SecAnnualFinancial[]): number | null {
-  const valid = annuals.filter(
-    (row): row is SecAnnualFinancial & { revenue: number } =>
-      typeof row.revenue === "number" && row.revenue > 0,
-  );
-  if (valid.length < 2) return null;
-  const first = valid[0];
-  const last = valid[valid.length - 1];
-  if (!first || !last) return null;
-  const fyStart = parseFyNumber(first.fiscalYear);
-  const fyEnd = parseFyNumber(last.fiscalYear);
-  const span = fyStart && fyEnd && fyEnd > fyStart ? fyEnd - fyStart : valid.length - 1;
-  return roundTo(((last.revenue / first.revenue) ** (1 / span) - 1) * 100, 1);
+function annualGrowth(annuals: readonly SecAnnualFinancial[], metric: "revenue" | "dilutedEps") {
+  const first = annuals[0];
+  const last = annuals.at(-1);
+  if (!first || !last || annuals.some((a) => a[metric] == null || a[metric] <= 0)) return null;
+  const start = first[metric];
+  const end = last[metric];
+  if (start == null || end == null) return null;
+  const from = parseFyNumber(first.fiscalYear);
+  const to = parseFyNumber(last.fiscalYear);
+  if (!from || !to || to <= from) return null;
+  return roundTo(((end / start) ** (1 / (to - from)) - 1) * 100, 1);
 }
 
 function computeMarginStats(annuals: readonly SecAnnualFinancial[]) {
@@ -51,7 +51,7 @@ function computeMarginStats(annuals: readonly SecAnnualFinancial[]) {
     margins.length >= 2 && latest !== null && first !== null
       ? Math.round((latest - first) * 100)
       : null;
-  return { avg, latest, deltaBps };
+  return { avg, latest: annuals.at(-1)?.grossMarginPct ?? null, deltaBps };
 }
 
 function computeCashMetrics(annuals: readonly SecAnnualFinancial[]) {
@@ -108,6 +108,7 @@ export function analyzeSecQuality(
   const latest = annuals[annuals.length - 1];
   if (!latest) return null;
 
+  const epsCagrPct = annualGrowth(annuals, "dilutedEps");
   const margins = computeMarginStats(annuals);
   const cash = computeCashMetrics(annuals);
   const hasNegativeNetIncome = annuals.some((row) => (row.netIncome ?? 0) < 0);
@@ -122,7 +123,9 @@ export function analyzeSecQuality(
     yearsCovered: annuals.length,
     latestFiscalYear: latest.fiscalYear,
     latestEps: latest.dilutedEps,
-    revenueCagrPct: computeRevenueCagr(annuals),
+    revenueCagrPct: annualGrowth(annuals, "revenue"),
+    epsCagrPct,
+    epsPeriod: epsCagrPct === null ? null : `${annuals[0]?.fiscalYear}–${latest.fiscalYear}`,
     avgGrossMarginPct: margins.avg,
     latestGrossMarginPct: margins.latest,
     grossMarginDeltaBps: margins.deltaBps,

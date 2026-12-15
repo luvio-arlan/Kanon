@@ -1,6 +1,6 @@
 "use client";
 
-import type { EarningsDigest, SecFilingItem } from "@kanon/core";
+import type { SecFilingItem } from "@kanon/core";
 import { Badge, cn, Input, Sheet, Textarea } from "@kanon/ui";
 import { IconSearch } from "@tabler/icons-react";
 import { useState } from "react";
@@ -19,7 +19,6 @@ export interface SourceClipperSheetProps {
   ticker: string;
   filings?: readonly SecFilingItem[];
   sourceText: string;
-  digest: EarningsDigest | null;
   onChangeSource: (next: string) => void;
   onOpenChange: (open: boolean) => void;
   onClipCrossCheck: (excerpt: string, anchor: string) => void;
@@ -199,20 +198,14 @@ function EmptySourcePrompt({
 
 export function SourceClipperSheet(props: SourceClipperSheetProps) {
   const [selected, setSelected] = useState("");
-  const [anchor, setAnchor] = useState(props.digest?.quarterLabel ?? "Earnings Call / 10-K");
-  const paragraphs = buildParagraphItems(props.sourceText, props.digest);
+  const [anchor, setAnchor] = useState("");
+  const paragraphs = buildParagraphItems(props.sourceText);
   const activeQuote = selected.trim();
   const commitClip = (fn: () => void) => {
     fn();
     setSelected("");
     props.onOpenChange(false);
   };
-  const clipCheck = () =>
-    activeQuote &&
-    commitClip(() => props.onClipCrossCheck(activeQuote, anchor.trim() || "一阶原文精读"));
-  const clipExit = () =>
-    activeQuote && props.onClipExitRule && commitClip(() => props.onClipExitRule?.(activeQuote));
-
   return (
     <Sheet
       open={props.open}
@@ -225,8 +218,8 @@ export function SourceClipperSheet(props: SourceClipperSheetProps) {
           hasExitHandler={Boolean(props.onClipExitRule)}
           onClear={() => setSelected("")}
           onAnchor={setAnchor}
-          onClipCheck={clipCheck}
-          onClipExit={clipExit}
+          onClipCheck={() => commitClip(() => props.onClipCrossCheck(activeQuote, anchor.trim()))}
+          onClipExit={() => commitClip(() => props.onClipExitRule?.(activeQuote))}
         />
       }
     >
@@ -234,10 +227,11 @@ export function SourceClipperSheet(props: SourceClipperSheetProps) {
         ticker={props.ticker}
         filings={props.filings ?? []}
         onLoadedText={(text, nextAnchor) => {
+          setSelected("");
           props.onChangeSource(text);
           setAnchor(nextAnchor);
         }}
-        onSelectExcerpt={(snippet) => setSelected(snippet)}
+        onSelectExcerpt={setSelected}
       />
       {paragraphs.length > 0 ? (
         <ParagraphReader paragraphs={paragraphs} selected={selected} onSelect={setSelected} />

@@ -1,17 +1,10 @@
 # KANON — Mistake-to-Rule Postmortems
 
-> Every bug, AI hallucination, hydration mismatch, or design/architecture rework MUST be converted into a permanent rule here (and promoted to a Biome / `dependency-cruiser` check whenever statically enforceable).
-> Goal: **Never make the same mistake twice.**
+> Historical context, not a second contributor guide. Check current tests and contracts before applying an old fix. For recurring failures, record the cause and the regression test.
 
-## Template (Append on Every Fix PR)
+### [2026-12-15] Keep the subject and period attached to the evidence
 
-```markdown
-### [YYYY-MM-DD] Short Rule Title
-
-- **Mistake**: What went wrong (exact anti-pattern).
-- **Correct Pattern**: What must be done instead.
-- **Why / Gate**: Root cause + whether enforced by Biome / dependency-cruiser / Vitest.
-```
+Quarterly YoY filled missing annual CAGR, revenue growth stood in for EPS, and a peer warning could update an unrelated hypothesis by position. Missing or pending evidence must not validate a claim. See [finance tests](../packages/core/src/math/analytics.test.ts), [IC regressions](../packages/ai/src/agent/research-review.test.ts) and [atomic apply tests](../packages/core/src/db/repository.test.ts).
 
 ## Pre-Seeded Guardrails (Day 0)
 

@@ -138,6 +138,7 @@ export {
   calculateTopDownEps,
   calculateTrueReverseDcf,
   calculateTsrDecomposition,
+  defaultReverseRonic,
   type EvOwnerFcfInput,
   type EvOwnerFcfResult,
   type ReverseDcfInput,

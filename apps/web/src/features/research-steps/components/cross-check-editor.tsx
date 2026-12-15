@@ -141,6 +141,16 @@ function AddCheckFooter(p: { canAdd: boolean; onCancel: () => void; onSubmit: ()
   );
 }
 
+function isComplete(draft: NewCheckDraft) {
+  return Boolean(
+    draft.peerCompany.trim() &&
+      draft.topic.trim() &&
+      draft.statement.trim() &&
+      draft.sourceAnchor.trim() &&
+      (draft.alignment === "pending" || draft.takeaway.trim()),
+  );
+}
+
 export function AddCrossCheckForm({
   linkableTheses = [],
   hypotheses = [],
@@ -153,7 +163,7 @@ export function AddCrossCheckForm({
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<NewCheckDraft>(EMPTY_CHECK);
   const patch = (p: Partial<NewCheckDraft>) => setDraft((prev) => ({ ...prev, ...p }));
-  const canAdd = Boolean(draft.peerCompany.trim() && draft.topic.trim() && draft.statement.trim());
+  const canAdd = isComplete(draft);
   const handleSubmit = () => {
     if (!canAdd) return;
     onAdd(buildCrossCheckFromDraft(draft));

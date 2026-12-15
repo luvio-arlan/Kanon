@@ -12,6 +12,7 @@ import { generateObject, type LanguageModelUsage, NoObjectGeneratedError } from 
 import { z } from "zod";
 import { type ByokCredentials, resolveByokModel } from "../copilot/run-copilot";
 import { wrapUntrustedEvidence } from "../copilot/safe-provider-fetch";
+import { financialSource } from "../research-review";
 import { hybridSearchChunks, type SearchableFilingChunk } from "../retrieval/hybrid-search";
 import {
   annualComparison,
@@ -94,9 +95,9 @@ function buildAskContext(p: AskInput) {
   const { thesis, secSnapshot } = p;
   const annuals = secSnapshot?.annuals ?? [];
   const forensics = analyzeSecForensics(annuals, secSnapshot?.quarterlies ?? []);
-  const { exp, rdcf } = computeIcExpectations(thesis, annuals);
+  const { exp, rdcf, ronic } = computeIcExpectations(thesis, annuals);
   const growth = rdcf
-    ? `Reverse-DCF 隐含增速 ${rdcf.requiredCagrPct}%`
+    ? `Reverse-DCF 隐含 EPS 年化增速 ${rdcf.requiredCagrPct}%（${thesis.horizonYears} 年，折现率 15%，终值 ${thesis.valuation.base.peMultiple}×，RONIC ${ronic}%）`
     : "暂缺正值每股收益，暂未测算 Reverse-DCF 隐含增速";
   const facts = new Map<string, string>();
   const { bear, base, bull } = thesis.valuation;
@@ -106,8 +107,8 @@ function buildAskContext(p: AskInput) {
   );
   if (forensics)
     facts.set(
-      `SEC ${forensics.latestFiscalYear} 财务法证`,
-      `SEC 法证评分 ${forensics.forensicScore}/100（ROIC ${forensics.roicPct ?? "—"}%，SBC/OCF ${forensics.sbcPctOfOcf ?? "—"}%）。`,
+      `${financialSource(secSnapshot)} ${forensics.latestFiscalYear} 财务法证`,
+      `${financialSource(secSnapshot)}法证评分 ${forensics.forensicScore}/100（ROIC ${forensics.roicPct ?? "—"}%，SBC/OCF ${forensics.sbcPctOfOcf ?? "—"}%）。`,
     );
   const excerpts = collectEvidence(p);
   for (const [id, text] of [...excerpts].slice(0, 3)) {
@@ -123,7 +124,7 @@ function buildAskContext(p: AskInput) {
   const answer =
     [...facts.values()].join("") +
     (forensics ? "" : "暂缺多年度 SEC 财报数据。") +
-    (lines.length ? `\n\n一阶原文相关段落：\n${lines.join("\n")}` : "\n未检索到与问题匹配的原文。");
+    (lines.length ? `\n\n相关资料摘录：\n${lines.join("\n")}` : "\n未检索到与问题匹配的原文。");
   return {
     answer,
     evidence,

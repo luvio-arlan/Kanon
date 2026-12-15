@@ -89,7 +89,11 @@ export function mergeGroundedProposals(params: {
     params.llmDrafts ?? [],
     params.sources,
   );
+  const hypotheses = new Set<string>();
   for (const base of params.deterministic) {
+    const id = base.meta?.hypothesisId;
+    if (id && hypotheses.has(id)) continue;
+    if (id) hypotheses.add(id);
     if (usedTargets.has(base.target) && base.target !== "hypothesis_update") continue;
     accepted.push(base);
     if (accepted.length >= 8) break;

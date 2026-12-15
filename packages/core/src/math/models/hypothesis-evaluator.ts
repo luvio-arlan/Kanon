@@ -40,18 +40,34 @@ function readActualMetric(
   const forensics = analyzeSecForensics(annuals, quarterlies);
 
   if (metricKey === "grossMarginPct") {
-    return latestQ?.grossMarginPct ?? quality?.latestGrossMarginPct ?? null;
+    return (latestQ ?? latestAnnual)?.grossMarginPct ?? null;
   }
   if (metricKey === "revenueCagrPct") {
-    return quality?.revenueCagrPct ?? latestQ?.revenueYoYPct ?? null;
+    return quality?.revenueCagrPct ?? null;
   }
   if (metricKey === "roicPct") return forensics?.roicPct ?? null;
   if (metricKey === "fcfConversionPct") return quality?.fcfConversionPct ?? null;
   if (metricKey === "sbcPctOfOcf") return forensics?.sbcPctOfOcf ?? null;
-  if (latestAnnual?.cashAndEquiv != null && latestAnnual.totalDebt != null) {
-    return roundTo((latestAnnual.cashAndEquiv - latestAnnual.totalDebt) / 1e9, 2);
+  return forensics?.netCash == null ? null : roundTo(forensics.netCash / 1e9, 2);
+}
+
+function metricPeriod(
+  key: HypothesisKpiMetric,
+  annuals: readonly SecAnnualFinancial[],
+  quarterlies: readonly SecQuarterlyFinancial[],
+) {
+  const latest = annuals.at(-1)?.fiscalYear ?? "";
+  if (key === "grossMarginPct") return quarterlies.at(-1)?.periodLabel ?? latest;
+  if (key === "revenueCagrPct") {
+    return `${annuals[0]?.fiscalYear}–${latest}`;
   }
-  return null;
+  if (key === "fcfConversionPct") {
+    const pairs = annuals.filter((a) => a.freeCashFlow !== null && a.netIncome !== null);
+    return pairs.reduce((n, a) => n + (a.netIncome ?? 0), 0) > 0
+      ? pairs.map((a) => a.fiscalYear).join("/")
+      : latest;
+  }
+  return latest;
 }
 
 function compareRule(actual: number, rule: HypothesisKpiRule): boolean {
@@ -84,6 +100,7 @@ export function evaluateHypothesisKpi(
     };
   }
   const passed = compareRule(actual, rule);
+  const period = metricPeriod(rule.metricKey, annuals, quarterlies);
   const formattedActual = formatMetricVal(actual, meta.unit);
   return {
     metricKey: rule.metricKey,
@@ -94,7 +111,7 @@ export function evaluateHypothesisKpi(
     passed,
     suggestedStatus: passed ? "validated" : "warning",
     verdictText: passed
-      ? `实测 ${formattedActual}，满足红线 ${formattedTarget}`
-      : `实测 ${formattedActual}，偏离红线 ${formattedTarget}`,
+      ? `${period} 实测 ${formattedActual}，满足红线 ${formattedTarget}`
+      : `${period} 实测 ${formattedActual}，偏离红线 ${formattedTarget}`,
   };
 }

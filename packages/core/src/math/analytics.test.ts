@@ -9,6 +9,7 @@ import {
 } from "./implied-expectations";
 import { calculatePortfolioAnalytics, suggestKellyCappedWeight } from "./portfolio-analytics";
 import { analyzeSecQuality } from "./sec-analytics";
+import { analyzeSecForensics } from "./sec-forensics";
 import { calculateValuationScenarios } from "./valuation-scenarios";
 
 describe("Institutional Analytics Engines (Expectations, SEC Quality, Portfolio)", () => {
@@ -32,6 +33,44 @@ describe("Institutional Analytics Engines (Expectations, SEC Quality, Portfolio)
     expect(exp.expectationsGapPct).toBe(17.6);
     expect(matchProbabilityPreset(0.25, 0.5, 0.25)).toBe("balanced");
     expect(PROBABILITY_PRESETS).toHaveLength(3);
+  });
+
+  it("keeps EPS history separate from sales and rejects incomparable periods", () => {
+    const first = {
+      fiscalYear: "FY2022",
+      revenue: 100,
+      grossProfit: 40,
+      grossMarginPct: 40,
+      netIncome: 10,
+      operatingCashFlow: 15,
+      capex: 3,
+      freeCashFlow: 12,
+      dilutedEps: 4,
+      cashAndEquiv: 20,
+    };
+    const last = {
+      ...first,
+      fiscalYear: "FY2024",
+      revenue: 144,
+      dilutedEps: 1,
+      grossMarginPct: null,
+    };
+    expect(analyzeSecQuality([first, last])).toMatchObject({
+      revenueCagrPct: 20,
+      epsCagrPct: -50,
+      epsPeriod: "FY2022–FY2024",
+      latestGrossMarginPct: null,
+    });
+    expect(
+      analyzeSecQuality([first, { ...last, fiscalYear: "FY2023", dilutedEps: -1 }, last])
+        ?.epsCagrPct,
+    ).toBeNull();
+    expect(analyzeSecQuality([first, first])?.revenueCagrPct).toBeNull();
+    expect(analyzeSecForensics([first])).toMatchObject({ netCash: null, ownerFcf: null });
+    expect(analyzeSecForensics([{ ...first, totalDebt: 0, sbc: 0 }])).toMatchObject({
+      netCash: 20,
+      ownerFcf: 12,
+    });
   });
 
   it("analyzes multi-year SEC quality grades and portfolio telemetry", async () => {

@@ -84,11 +84,27 @@ describe("kpi_falsified", () => {
       previousKey,
     });
 
+  it("does not substitute quarterly YoY for annual CAGR", () => {
+    const base = HYPOTHESES[0];
+    if (!base) throw new Error("Missing hypothesis");
+    expect(
+      evaluateKpiFalsified({
+        ticker: "MU",
+        hypotheses: [
+          { ...base, kpiRule: { metricKey: "revenueCagrPct", operator: ">=", targetValue: 10 } },
+        ],
+        annuals: [],
+        quarterlies: [{ ...quarter(50), revenueYoYPct: -20 }],
+        previousKey: null,
+      }).fire,
+    ).toBe(false);
+  });
+
   it("fires when a machine-readable KPI flips to 削弱", () => {
     const s = run(52.1, null);
     expect(s.key).toBe("h1");
     expectFactOnly(s);
-    expect(s.body).toBe("毛利率守住 60%：实测 52.1%，偏离红线 >= 60%，判定为「削弱」。");
+    expect(s.body).toBe("毛利率守住 60%：Q3 FY2026 实测 52.1%，偏离红线 >= 60%，判定为「削弱」。");
   });
 
   it("stays quiet while still failing and re-arms after the KPI recovers", () => {

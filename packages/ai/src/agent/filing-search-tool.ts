@@ -1,5 +1,6 @@
-import type { ResearchNote, SecFilingReaderResponse, ThesisDetail } from "@kanon/core";
+import type { ResearchNote, SecFilingReaderResponse, SecSnapshot, ThesisDetail } from "@kanon/core";
 import { INTAKE_LOCAL_ONLY_MARKER } from "@kanon/core";
+import { reviewHypotheses } from "../research-review";
 import { expandLexiconTerms } from "../retrieval/fin-lexicon";
 import { countBuySideSignals } from "../sec/filing-text-parser";
 import type { ResearchToolOutput } from "./types";
@@ -28,18 +29,9 @@ function tokenizeText(raw: string): string[] {
 }
 
 function expandBilingualFinanceQuery(raw: string): string[] {
-  const base = tokenizeText(raw);
-  const expanded = new Set(base);
-  const lex = expandLexiconTerms(raw);
-  for (const phrase of lex.englishTerms) {
-    for (const w of phrase
-      .replaceAll('"', "")
-      .toLowerCase()
-      .split(/[^a-z0-9-]+/)) {
-      if (w.length >= 2) expanded.add(w);
-    }
-  }
-  return [...expanded];
+  const { englishTerms } = expandLexiconTerms(raw);
+  const expanded = tokenizeText(englishTerms.join(" "));
+  return [...new Set([...expanded, ...tokenizeText(raw)])];
 }
 
 function appendFilingChunks(
@@ -69,7 +61,7 @@ function appendNoteChunks(note: ResearchNote, chunks: Array<{ text: string; cita
     .split(/\n+/)
     .map((l) => l.trim())
     .entries()) {
-    if (line.length >= 20) chunks.push({ text: line, citation: `${label} · ¶${i + 1}` });
+    if (line.length >= 6) chunks.push({ text: line, citation: `${label} · ¶${i + 1}` });
   }
   if (note.guidancePromised.trim()) {
     chunks.push({
@@ -92,7 +84,7 @@ function buildSearchCorpus(
     .split(/\n+/)
     .map((l) => l.trim())
     .entries()) {
-    if (line.length >= 25)
+    if (line.length >= 6)
       chunks.push({ text: line, citation: `电话会 / 一阶粘贴原文 · ¶${i + 1}` });
   }
   return chunks;
@@ -147,6 +139,7 @@ export function searchFilingExcerpts(params: {
     idfMap.set(q, Math.log(1 + (corpus.length - df + 0.5) / (df + 0.5)));
   }
 
+  const seen = new Set<string>();
   return docs
     .map((item) => ({
       text: item.text,
@@ -155,21 +148,29 @@ export function searchFilingExcerpts(params: {
     }))
     .filter((m) => m.score > 0.35)
     .sort((a, b) => b.score - a.score)
+    .filter((hit) => {
+      const key = hit.text.replace(/\s+/g, " ").trim();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
     .slice(0, params.limit ?? 4);
 }
 
 export function runFilingExcerptsTool(params: {
   thesis: ThesisDetail;
+  secSnapshot?: SecSnapshot | null;
   cachedFilings?: readonly SecFilingReaderResponse[];
   researchNotes?: readonly ResearchNote[];
   sourceText?: string;
 }): ResearchToolOutput {
+  const rows = reviewHypotheses(params.thesis, params.secSnapshot ?? null);
   const query = [
-    params.thesis.ticker,
+    rows[0]?.conflict?.topic,
+    ...rows.map((r) => r.hypothesis.metricLabel),
     params.thesis.businessFilter.keyDebate,
+    ...rows.map((r) => r.hypothesis.title),
     params.thesis.businessFilter.variantPerception,
-    ...params.thesis.hypotheses.map((h) => `${h.title} ${h.metricLabel}`),
-    "gross margin capex guidance backlog inventory demand",
   ].join(" ");
   const hits = searchFilingExcerpts({
     query,
@@ -180,15 +181,15 @@ export function runFilingExcerptsTool(params: {
   });
   if (hits.length === 0) {
     return {
-      finding: `尚未缓存 ${params.thesis.ticker} 的 10-K/10-Q 正文或电话会纪要；建议在 Step 3 归档一手资料或直拉原文后重跑审计。`,
-      citation: `SEC 原文检索引擎 · ${params.thesis.ticker}（待缓存）`,
+      finding: `现有资料未命中 ${params.thesis.ticker} 的复核问题，请补充披露原文或调整检索词。`,
+      citation: `SEC 原文检索引擎 · ${params.thesis.ticker}（未命中）`,
     };
   }
   const summary = hits
     .map((h, i) => `(${i + 1}) [${h.citation}] ${h.text.slice(0, 140)}…`)
     .join(" ");
   return {
-    finding: `跨语种检索命中 ${hits.length} 条一手原文段落：${summary}`,
+    finding: `跨语种检索命中 ${hits.length} 条相关资料：${summary}`,
     citation: hits[0]?.citation ?? `${params.thesis.ticker} SEC Filing`,
   };
 }

@@ -1,11 +1,6 @@
 "use client";
 
-import type {
-  GlossaryTerm,
-  InboundCrossCheck,
-  SecAnnualFinancial,
-  ThesisSummary,
-} from "@kanon/core";
+import type { GlossaryTerm, InboundCrossCheck, ThesisSummary } from "@kanon/core";
 import dynamic from "next/dynamic";
 import { StepBusinessFilter } from "@/features/research-steps";
 import type { AutoSaveStatus } from "@/shared/hooks/use-thesis-step-draft";
@@ -26,15 +21,6 @@ const DisciplineJournal = dynamic(() =>
 );
 
 type CanvasController = ReturnType<typeof useResearchCanvas>;
-
-function findLatestSecEps(annuals?: readonly SecAnnualFinancial[]): number | null {
-  if (!annuals || annuals.length === 0) return null;
-  for (let i = annuals.length - 1; i >= 0; i -= 1) {
-    const eps = annuals[i]?.dilutedEps;
-    if (typeof eps === "number") return eps;
-  }
-  return null;
-}
 
 type SyncCallback = (status: AutoSaveStatus, flush: (() => Promise<void>) | null) => void;
 
@@ -163,7 +149,7 @@ function LateSteps(p: LateStepsProps) {
         key={ctrl.thesis.id}
         thesis={ctrl.thesis}
         secAnnuals={ctrl.secSnapshot?.annuals}
-        latestSecEps={findLatestSecEps(ctrl.secSnapshot?.annuals)}
+        latestSecEps={ctrl.secSnapshot?.annuals.at(-1)?.dilutedEps ?? null}
         onSyncChange={onSyncChange}
         onGoToSec={() => p.onSelectStep(3)}
         onSave={({ modelMode, driverInputs, ...valuationInput }) =>

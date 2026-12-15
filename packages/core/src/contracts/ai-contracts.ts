@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { HypothesisSchema } from "../schemas/thesis";
 
 export const RedTeamChallengeSchema = z.object({
   id: z.string().min(1),
@@ -29,7 +30,7 @@ export const EarningsDigestSchema = z.object({
   guidanceSummary: z.string().min(10),
   capexSignals: z.array(z.string().min(4)).min(1).max(4),
   toneShifts: z.array(z.string().min(4)).min(1).max(4),
-  quotesWithAnchors: z.array(EarningsQuoteSchema).min(1).max(4),
+  quotesWithAnchors: z.array(EarningsQuoteSchema).max(4),
 });
 export type EarningsDigest = z.infer<typeof EarningsDigestSchema>;
 
@@ -100,6 +101,8 @@ export const AgentProposalSchema = z.object({
   citation: z.string().min(2),
   meta: z
     .object({
+      hypothesisId: z.string().min(1).optional(),
+      expectedHypothesis: HypothesisSchema.optional(),
       hypothesisIndex: z.number().int().min(0).max(4).optional(),
       hypothesisStatus: z.enum(["validated", "watching", "warning"]).optional(),
       peerCompany: z.string().optional(),
