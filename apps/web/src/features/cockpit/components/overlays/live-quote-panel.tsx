@@ -1,7 +1,68 @@
 "use client";
 
-import type { MarketQuoteSnapshot } from "@kanon/core";
-import { formatMoney, MarketSessionBadge, RangePositionBar } from "@kanon/ui";
+import type { MarketQuoteSnapshot, ThesisDetail } from "@kanon/core";
+import { Button, formatMoney, Input, MarketSessionBadge, RangePositionBar } from "@kanon/ui";
+import { IconCheck } from "@tabler/icons-react";
+import { useEffect, useState } from "react";
+import { apiCalibratePriceAnchor } from "../../lib/cockpit-api";
+
+function useQuickCalibrate(thesis: ThesisDetail, onUpdated: (updated: ThesisDetail) => void) {
+  const [priceText, setPriceText] = useState(String(thesis.currentPrice));
+  const [saving, setSaving] = useState(false);
+  useEffect(() => setPriceText(String(thesis.currentPrice)), [thesis.currentPrice]);
+  const numeric = Number(priceText);
+  const canCalibrate =
+    !saving && Number.isFinite(numeric) && numeric > 0 && numeric !== thesis.currentPrice;
+  async function submit() {
+    if (!canCalibrate) return;
+    setSaving(true);
+    const updated = await apiCalibratePriceAnchor(thesis.id, numeric).finally(() =>
+      setSaving(false),
+    );
+    if (updated) onUpdated(updated);
+  }
+  return { priceText, setPriceText, saving, canCalibrate, submit };
+}
+
+export function QuickPriceCalibrator(p: {
+  thesis: ThesisDetail;
+  onUpdated: (updated: ThesisDetail) => void;
+}) {
+  const cal = useQuickCalibrate(p.thesis, p.onUpdated);
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void cal.submit();
+      }}
+      className="kanon-surface-specular flex flex-wrap items-center justify-between gap-3 rounded-panel border border-hairline bg-surface p-4"
+    >
+      <span className="text-xs font-semibold text-ink-primary">快速校准参考价</span>
+      <div className="flex items-center gap-2">
+        <Input
+          type="number"
+          inputMode="decimal"
+          min={0.01}
+          step={0.01}
+          value={cal.priceText}
+          onChange={(e) => cal.setPriceText(e.target.value)}
+          aria-label="校准当前参考价"
+          className="h-9 w-24 font-mono text-xs tabular-nums"
+        />
+        <Button
+          type="submit"
+          variant="titanium"
+          size="sm"
+          loading={cal.saving}
+          disabled={!cal.canCalibrate}
+        >
+          {!cal.saving ? <IconCheck size={14} stroke={1.5} /> : null}
+          <span>校准</span>
+        </Button>
+      </div>
+    </form>
+  );
+}
 
 export function LiveQuoteSnapshotPanel({ quote }: { quote?: MarketQuoteSnapshot }) {
   if (!quote) return null;

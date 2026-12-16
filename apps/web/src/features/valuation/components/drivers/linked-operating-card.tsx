@@ -16,6 +16,7 @@ import {
   type BaseSeedInputs,
   deriveHistoricalSeed,
   isSeedComplete,
+  LINKED_CORE_FIELDS,
   LinkedSeedSetup,
 } from "./linked-seed-setup";
 
@@ -27,53 +28,13 @@ const CASE_ROWS: ReadonlyArray<{ key: CaseKey; label: string }> = [
   { key: "bull", label: "乐观" },
 ];
 
-type NumericDriverField = {
-  key: keyof OperatingCaseDrivers;
-  label: string;
-  step: number;
-  read: (v: OperatingCaseDrivers) => number;
-};
-
-const CORE_FIELDS: readonly NumericDriverField[] = [
-  { key: "revenueCagrPct", label: "营收增速%", step: 1, read: (v) => v.revenueCagrPct },
-  {
-    key: "targetOperatingMarginPct",
-    label: "营业利润%",
-    step: 1,
-    read: (v) => v.targetOperatingMarginPct,
-  },
-  {
-    key: "daPctOfRev",
-    label: "D&A%",
-    step: 0.5,
-    read: (v) => v.daPctOfRev ?? Number((v.capexPctOfRev * 0.65).toFixed(1)),
-  },
-  {
-    key: "maintenanceCapexPctOfRev",
-    label: "维护CapEx%",
-    step: 0.5,
-    read: (v) => v.maintenanceCapexPctOfRev ?? v.capexPctOfRev,
-  },
-  {
-    key: "nwcPctOfIncrementalRev",
-    label: "ΔNWC%",
-    step: 0.5,
-    read: (v) => v.nwcPctOfIncrementalRev ?? 0,
-  },
-  {
-    key: "evFcfMultiple",
-    label: "EV/FCF×",
-    step: 1,
-    read: (v) => v.evFcfMultiple ?? v.terminalMultiple,
-  },
-];
-
-function fmtUsdB(val: number): string {
-  return formatMoney(val * 1e9, "USD", { scale: "B", maximumFractionDigits: 1 });
+function fmtCurB(val: number, currency: string): string {
+  return formatMoney(val * 1e9, currency, { scale: "B", maximumFractionDigits: 1 });
 }
 
 function CaseDriverRow(p: {
   label: string;
+  currency: string;
   val: OperatingCaseDrivers;
   targetPrice: number;
   eps: number;
@@ -86,15 +47,15 @@ function CaseDriverRow(p: {
       <div className="col-span-2 flex items-center justify-between md:col-span-3 xl:col-span-1 xl:block">
         <span className="text-xs font-semibold text-ink-primary">{p.label}</span>
         <div className="font-mono text-xs text-accent-coral tabular-nums">
-          {formatMoney(p.targetPrice, "USD", { maximumFractionDigits: 1 })} · EPS{" "}
-          {formatMoney(p.eps, "USD", { maximumFractionDigits: 1 })}
+          {formatMoney(p.targetPrice, p.currency, { maximumFractionDigits: 1 })} · EPS{" "}
+          {formatMoney(p.eps, p.currency, { maximumFractionDigits: 1 })}
         </div>
         <div className="font-mono text-xs text-ink-muted tabular-nums">
-          FCF {fmtUsdB(p.ownerFcfB)}
-          {p.growthCapexB > 0 ? ` · 增长CapEx ${fmtUsdB(p.growthCapexB)}` : ""}
+          FCF {fmtCurB(p.ownerFcfB, p.currency)}
+          {p.growthCapexB > 0 ? ` · 增长CapEx ${fmtCurB(p.growthCapexB, p.currency)}` : ""}
         </div>
       </div>
-      {CORE_FIELDS.map((f) => (
+      {LINKED_CORE_FIELDS.map((f) => (
         <DriverNumInput
           key={f.key}
           compact
@@ -114,9 +75,42 @@ function CaseDriverRow(p: {
   );
 }
 
+function LinkedModelFooter(p: {
+  base: LinkedOperatingModelResult["base"];
+  currency: string;
+  sbcAsCash: boolean;
+  onToggleSbc: () => void;
+  onApply: () => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3.5">
+      <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-ink-secondary tabular-nums">
+        <span>
+          中性远期营收{" "}
+          <strong className="text-ink-primary">{fmtCurB(p.base.endingRevenueB, p.currency)}</strong>{" "}
+          · 期间累积 FCF{" "}
+          <strong className="text-ink-primary">{fmtCurB(p.base.cumulativeFcfB, p.currency)}</strong>{" "}
+          · 年化 <strong className="text-accent-coral">{p.base.cagrPct}%</strong>
+        </span>
+        <DisciplineSwitch
+          compact
+          label={p.sbcAsCash ? "从 FCF 额外扣 SBC" : "不重复扣减 SBC"}
+          isSelected={p.sbcAsCash}
+          onChange={p.onToggleSbc}
+        />
+      </div>
+      <Button variant="primary" size="sm" onClick={p.onApply}>
+        <IconArrowDownRight size={14} stroke={1.5} />
+        <span>联动写入三情景</span>
+      </Button>
+    </div>
+  );
+}
+
 function LinkedModelBody(p: {
   drivers: LinkedOperatingDrivers;
   model: LinkedOperatingModelResult;
+  currency: string;
   onPatchCase: (key: CaseKey, patch: Partial<OperatingCaseDrivers>) => void;
   onToggleSbc: () => void;
   onApply: () => void;
@@ -128,6 +122,7 @@ function LinkedModelBody(p: {
           <CaseDriverRow
             key={row.key}
             label={row.label}
+            currency={p.currency}
             val={p.drivers[row.key]}
             targetPrice={p.model[row.key].evFcfTargetPrice}
             eps={p.model[row.key].impliedEps}
@@ -137,27 +132,13 @@ function LinkedModelBody(p: {
           />
         ))}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3.5">
-        <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-ink-secondary tabular-nums">
-          <span>
-            中性远期营收{" "}
-            <strong className="text-ink-primary">{fmtUsdB(p.model.base.endingRevenueB)}</strong> ·
-            期间累积 FCF{" "}
-            <strong className="text-ink-primary">{fmtUsdB(p.model.base.cumulativeFcfB)}</strong> ·
-            年化 <strong className="text-accent-coral">{p.model.base.cagrPct}%</strong>
-          </span>
-          <DisciplineSwitch
-            compact
-            label={p.drivers.treatSbcAsCashCost ? "SBC 再扣减" : "GAAP 已含 SBC"}
-            isSelected={Boolean(p.drivers.treatSbcAsCashCost)}
-            onChange={p.onToggleSbc}
-          />
-        </div>
-        <Button variant="primary" size="sm" onClick={p.onApply}>
-          <IconArrowDownRight size={14} stroke={1.5} />
-          <span>联动写入三情景</span>
-        </Button>
-      </div>
+      <LinkedModelFooter
+        base={p.model.base}
+        currency={p.currency}
+        sbcAsCash={Boolean(p.drivers.treatSbcAsCashCost)}
+        onToggleSbc={p.onToggleSbc}
+        onApply={p.onApply}
+      />
     </>
   );
 }
@@ -165,6 +146,7 @@ function LinkedModelBody(p: {
 interface LinkedOperatingCardProps {
   currentPrice: number;
   horizonYears: number;
+  currency?: string;
   currentRevenueB: number;
   currentSharesM: number;
   cashB: number;
@@ -176,69 +158,65 @@ interface LinkedOperatingCardProps {
   onApplyAllCases: (targets: { bear: number; base: number; bull: number }) => void;
 }
 
-function LinkedCardHeader({
-  horizonYears,
-  endingNetCashB,
-}: {
-  horizonYears: number;
-  endingNetCashB: number | null;
-}) {
+function LinkedHeaderBar(p: { horizonYears: number; netCashB: number | null; currency: string }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex items-center gap-2">
         <IconTableOptions size={16} stroke={1.5} className="text-ink-muted" />
         <h3 className="text-sm font-semibold text-ink-primary">
-          三情景联动经营与现金流模型（{horizonYears} 年）
+          三情景联动经营与现金流模型（{p.horizonYears} 年）
         </h3>
       </div>
-      {endingNetCashB !== null ? (
-        <Badge variant="titanium">中性期末净现金 {fmtUsdB(endingNetCashB)}</Badge>
+      {p.netCashB !== null ? (
+        <Badge variant="titanium">中性期末净现金 {fmtCurB(p.netCashB, p.currency)}</Badge>
       ) : null}
     </div>
   );
 }
 
 export function LinkedOperatingCard(props: LinkedOperatingCardProps) {
+  const currency = props.currency ?? "USD";
   const [draftSeed, setDraftSeed] = useState<BaseSeedInputs>(() =>
     deriveHistoricalSeed(props.secAnnuals, props.latestAnnual),
   );
   const drivers = props.linkedDrivers;
   const model = drivers ? calculateLinkedOperatingModel({ ...props, drivers }) : null;
+  const onApply = () => {
+    if (!model) return;
+    props.onApplyAllCases({
+      bear: model.bear.evFcfTargetPrice,
+      base: model.base.evFcfTargetPrice,
+      bull: model.bull.evFcfTargetPrice,
+    });
+  };
   return (
     <Card className="space-y-4 p-5">
-      <LinkedCardHeader
+      <LinkedHeaderBar
         horizonYears={props.horizonYears}
-        endingNetCashB={model ? model.base.endingNetCashB : null}
+        netCashB={model ? model.base.endingNetCashB : null}
+        currency={currency}
       />
       {drivers && model ? (
         <LinkedModelBody
           drivers={drivers}
           model={model}
+          currency={currency}
           onPatchCase={(key, patch) =>
             props.onChangeDrivers({ ...drivers, [key]: { ...drivers[key], ...patch } })
           }
           onToggleSbc={() =>
-            props.onChangeDrivers({
-              ...drivers,
-              treatSbcAsCashCost: !(drivers.treatSbcAsCashCost ?? false),
-            })
+            props.onChangeDrivers({ ...drivers, treatSbcAsCashCost: !drivers.treatSbcAsCashCost })
           }
-          onApply={() =>
-            props.onApplyAllCases({
-              bear: model.bear.evFcfTargetPrice,
-              base: model.base.evFcfTargetPrice,
-              bull: model.bull.evFcfTargetPrice,
-            })
-          }
+          onApply={onApply}
         />
       ) : (
         <LinkedSeedSetup
           seed={draftSeed}
           onPatchSeed={(patch) => setDraftSeed((prev) => ({ ...prev, ...patch }))}
-          onInitialize={() => {
-            if (isSeedComplete(draftSeed))
-              props.onChangeDrivers(deriveDefaultLinkedDrivers(draftSeed));
-          }}
+          onInitialize={() =>
+            isSeedComplete(draftSeed) &&
+            props.onChangeDrivers(deriveDefaultLinkedDrivers(draftSeed))
+          }
         />
       )}
     </Card>

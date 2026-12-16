@@ -179,5 +179,20 @@ describe("KANON Multi-Provider Market Data Engine", () => {
     expect(splits).toEqual([{ exDate: "2024-06-10", ratio: 10 }]);
     expect(seen.every((s) => !s.url.includes("apiKey="))).toBe(true);
     expect(seen.every((s) => s.auth === "Bearer secret-poly-token")).toBe(true);
+
+    const quoteSeen: { url: string; auth: string | null }[] = [];
+    const quoteSpy: typeof fetch = async (input, init) => {
+      quoteSeen.push({
+        url: String(input),
+        auth: new Headers(init?.headers).get("authorization"),
+      });
+      return mockJsonResponse({
+        ticker: { day: { c: 150 }, prevDay: { c: 148 } },
+      });
+    };
+    const quoteRes = await polygonAdapter.fetchQuote("NVDA", "secret-poly-token", quoteSpy);
+    expect(quoteRes.ok).toBe(true);
+    expect(quoteSeen[0]?.url).not.toContain("apiKey=");
+    expect(quoteSeen[0]?.auth).toBe("Bearer secret-poly-token");
   });
 });

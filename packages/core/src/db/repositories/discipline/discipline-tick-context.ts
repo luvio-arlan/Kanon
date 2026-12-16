@@ -1,3 +1,4 @@
+import { inArray, sql } from "drizzle-orm";
 import { computeLedgerPortfolioWeights } from "../../../math/risk/ledger-weights";
 import {
   normalizeCanonicalTicker,
@@ -5,6 +6,7 @@ import {
   type ThesisDetail,
 } from "../../../schemas/research";
 import type { KanonDb } from "../../bootstrap";
+import { quarterlyReviewsTable } from "../../schema";
 import { loadPortfolioAnalyticsContext } from "../portfolio/analytics-context-store";
 import { listQuarterlyReviews } from "../review-and-agent-store";
 import { getSecSnapshotForUser } from "../sec/user-sec-overrides-store";
@@ -20,10 +22,16 @@ export interface DisciplineTickCache {
   thesesByUser: Map<string, ThesisDetail[]>;
   weightsByUser: Map<string, UserWeights | null>;
   secByUserTicker: Map<string, SecSnapshot | null>;
+  lastReviewDateByThesisId: Map<string, string | null>;
 }
 
 export function createDisciplineTickCache(): DisciplineTickCache {
-  return { thesesByUser: new Map(), weightsByUser: new Map(), secByUserTicker: new Map() };
+  return {
+    thesesByUser: new Map(),
+    weightsByUser: new Map(),
+    secByUserTicker: new Map(),
+    lastReviewDateByThesisId: new Map(),
+  };
 }
 
 export async function resolveRuleTheses(
@@ -89,7 +97,37 @@ export async function loadPositionWeightPct(
   return weights.byTicker.get(ticker) ?? 0;
 }
 
-export async function loadLastReviewDate(db: KanonDb, thesisId: string): Promise<string | null> {
+export async function preloadLastReviewDates(
+  db: KanonDb,
+  thesisIds: readonly string[],
+  cache: DisciplineTickCache,
+): Promise<void> {
+  const missing = [...new Set(thesisIds)].filter((id) => !cache.lastReviewDateByThesisId.has(id));
+  if (missing.length === 0) return;
+  const rows = await db
+    .select({
+      thesisId: quarterlyReviewsTable.thesisId,
+      latest: sql<string | null>`MAX(${quarterlyReviewsTable.createdAt})::text`,
+    })
+    .from(quarterlyReviewsTable)
+    .where(inArray(quarterlyReviewsTable.thesisId, missing))
+    .groupBy(quarterlyReviewsTable.thesisId);
+  const byId = new Map(rows.map((r) => [r.thesisId, r.latest ? r.latest.slice(0, 10) : null]));
+  for (const id of missing) {
+    cache.lastReviewDateByThesisId.set(id, byId.get(id) ?? null);
+  }
+}
+
+export async function loadLastReviewDate(
+  db: KanonDb,
+  thesisId: string,
+  cache?: DisciplineTickCache,
+): Promise<string | null> {
+  if (cache?.lastReviewDateByThesisId.has(thesisId)) {
+    return cache.lastReviewDateByThesisId.get(thesisId) ?? null;
+  }
   const [latest] = await listQuarterlyReviews(db, thesisId);
-  return latest ? latest.createdAt.slice(0, 10) : null;
+  const date = latest ? latest.createdAt.slice(0, 10) : null;
+  cache?.lastReviewDateByThesisId.set(thesisId, date);
+  return date;
 }

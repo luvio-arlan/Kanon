@@ -181,10 +181,8 @@ function CanvasStageSection(p: {
 
 export function ResearchCanvasShell(props: ResearchCanvasShellProps) {
   const b = useCanvasBindings(props);
-  const { ui, ctrl, agent, actions, promoteRule } = b;
+  const { ui, ctrl, agent, actions } = b;
   const openAgent = () => ui.setModal("agent", true);
-  const applyProposals = (proposalIds: readonly string[]) =>
-    agent.applyProposals({ proposalIds, ctrl, onPromoteExitRule: promoteRule });
   const mobile = buildMobileChrome(ctrl.thesis, openAgent);
   return (
     <>
@@ -194,10 +192,8 @@ export function ResearchCanvasShell(props: ResearchCanvasShellProps) {
         mobileActions={mobile.actions}
         sidebar={(ctx) => (
           <ResearchSidebar
-            thesis={ctrl.thesis}
+            {...{ thesis: ctrl.thesis, allTheses: props.allTheses, activeStep: ui.nav.step }}
             livePrice={b.live.quote?.effectivePrice}
-            allTheses={props.allTheses}
-            activeStep={ui.nav.step}
             collapsed={ctx.collapsed}
             isMobile={ctx.isMobile}
             onToggleCollapse={ctx.onToggleCollapse}
@@ -216,13 +212,17 @@ export function ResearchCanvasShell(props: ResearchCanvasShellProps) {
         </DraftOwner>
       </WorkbenchShell>
       <CanvasOverlaysBridge
-        ctrl={ctrl}
-        ui={ui}
-        actions={actions}
-        agent={agent}
-        currentUser={props.currentUser}
+        {...{ ctrl, ui, actions, agent, currentUser: props.currentUser }}
         livePrice={b.live.quote?.effectivePrice}
-        onApplyProposals={applyProposals}
+        liveQuoteCurrency={b.live.quote?.currency}
+        onApplyProposals={(ids) =>
+          agent.applyProposals({
+            proposalIds: ids,
+            ctrl,
+            onBeforeApply: ui.flushPending,
+            onPromoteExitRule: b.promoteRule,
+          })
+        }
       />
     </>
   );

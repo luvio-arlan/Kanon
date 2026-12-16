@@ -46,7 +46,7 @@
 | :--- | :--- | :--- |
 | `components` | `apps/web/src/shared/components/` | `alert-bell-toggle`, `editorial-caustic-field`, `recovery-panel`, `theme-orb-button`, `usage-beacon`, `valuation-signals` |
 | `hooks` | `apps/web/src/shared/hooks/` | `use-autosave-scheduler`, `use-dirty-guard`, `use-draft-state`, `use-has-opened`, `use-on-unmount`, `use-thesis-step-draft`, `use-usage-flush` |
-| `lib` | `apps/web/src/shared/lib/` | `autosave-engine`, `client-provider-storage`, `cockpit-return`, `draft-storage`, `kanon-fetch`, `report-client-error`, `usage-tracker` |
+| `lib` | `apps/web/src/shared/lib/` | `autosave-engine`, `client-provider-storage`, `cockpit-return`, `draft-storage`, `kanon-fetch`, `kanon-stream`, `report-client-error`, `usage-tracker` |
 
 ## 5. API Route Surface (`apps/web/src/app/api/**/route.ts`)
 
@@ -74,7 +74,7 @@ Total: **59** API route handlers (`apps/web/src/app/api/**/route.ts`, shared hel
 
 ## 6. Database Schema & RLS Matrix (`packages/core/src/db/`)
 
-Total: **66** Drizzle `pgTable` tables (**54** RLS-protected), **53** expand-only migrations (latest: `0053-usage-counters`).
+Total: **66** Drizzle `pgTable` tables (**54** RLS-protected), **54** expand-only migrations (latest: `0054-rls-integrity-and-cascades`).
 
 | Schema File | Tables (`[RLS]` = `enableRLS()`) |
 | :--- | :--- |
@@ -153,7 +153,7 @@ Total: **66** Drizzle `pgTable` tables (**54** RLS-protected), **53** expand-onl
 | Domain / Subdir | Path | Modules |
 | :--- | :--- | :--- |
 | `(root)` | `packages/ai/src/` | `index`, `parse-structured`, `research-review` |
-| `agent` | `packages/ai/src/agent/` | `ask-ic`, `autonomous-ic`, `autonomous/deterministic-tool-wrappers`, `autonomous/evidence-packets`, `deterministic-tools`, `drift-audit-tool`, `filing-search-tool`, `ic-context-packets`, `market-catalyst-tools`, `proposal-grounding`, `run-research-agent`, `tool-registry`, `types` |
+| `agent` | `packages/ai/src/agent/` | `ask-ic`, `autonomous-ic`, `autonomous/deterministic-tool-wrappers`, `autonomous/evidence-packets`, `autonomous/ic-synthesis-repair`, `deterministic-tools`, `drift-audit-tool`, `filing-search-tool`, `ic-context-packets`, `market-catalyst-tools`, `proposal-grounding`, `run-research-agent`, `tool-registry`, `types` |
 | `cli` | `packages/ai/src/cli/` | `demo-seed-cli` |
 | `copilot` | `packages/ai/src/copilot/` | `draft-starter-hypotheses`, `grounded-fallback`, `run-copilot`, `safe-provider-fetch` |
 | `demo` | `packages/ai/src/demo/` | `demo-intake`, `seed-demo` |
@@ -172,7 +172,7 @@ Total: **66** Drizzle `pgTable` tables (**54** RLS-protected), **53** expand-onl
 | :--- | :--- | :--- |
 | `(root)` | `packages/ui/src/` | `index`, `theme` |
 | `charts` | `packages/ui/src/charts/` | `equity-curve-chart`, `sec-financial-chart`, `valuation-sparkline` |
-| `components` | `packages/ui/src/components/` | `agent/agent-log`, `agent/agent-thinking-indicators`, `agent/agent-thinking`, `agent/composer-loader`, `data-display/heat-grid`, `data-display/market-session-badge`, `data-display/progress-bar`, `data-display/range-position-bar`, `data-display/readiness-ring`, `data-display/rolling-number`, `data-display/stat-card`, `forms/discipline-switch`, `forms/input`, `forms/precision-slider`, `forms/search-field`, `forms/segmented-tabs`, `forms/textarea`, `layout/sidebar-theme-switch`, `layout/workbench-nav`, `layout/workbench-shell`, `overlays/action-menu`, `overlays/command-menu`, `overlays/dialog-modal`, `overlays/glossary-popover-card`, `overlays/provenance-popover`, `overlays/scroll-fade`, `overlays/settings-shell`, `overlays/sheet`, `overlays/toaster`, `overlays/tooltip`, `primitives/badge`, `primitives/button-group`, `primitives/button`, `primitives/card`, `primitives/kanon-mark`, `primitives/kbd`, `primitives/spinner`, `primitives/theme-provider` |
+| `components` | `packages/ui/src/components/` | `agent/agent-log`, `agent/agent-thinking-indicators`, `agent/agent-thinking`, `agent/composer-loader`, `data-display/heat-grid`, `data-display/market-session-badge`, `data-display/progress-bar`, `data-display/range-position-bar`, `data-display/readiness-ring`, `data-display/rolling-number`, `data-display/stat-card`, `forms/discipline-switch`, `forms/input`, `forms/precision-slider`, `forms/search-field`, `forms/segmented-tabs`, `forms/textarea`, `layout/sidebar-theme-switch`, `layout/use-mobile-drawer-a11y`, `layout/use-workbench-collapse`, `layout/workbench-nav`, `layout/workbench-shell`, `overlays/action-menu`, `overlays/command-menu`, `overlays/dialog-modal`, `overlays/glossary-popover-card`, `overlays/provenance-popover`, `overlays/scroll-fade`, `overlays/settings-shell`, `overlays/sheet`, `overlays/toaster`, `overlays/tooltip`, `primitives/badge`, `primitives/button-group`, `primitives/button`, `primitives/card`, `primitives/kanon-mark`, `primitives/kbd`, `primitives/spinner`, `primitives/theme-provider` |
 | `lib` | `packages/ui/src/lib/` | `cn`, `format-money`, `motion` |
 
 ## 12. Mechanical Quality Gates & Scripts (`scripts/*.mjs`)

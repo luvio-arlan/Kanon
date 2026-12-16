@@ -25,7 +25,7 @@ function stripPressHtmlToLines(rawHtml: string): string[] {
   return decodeHtmlEntities(text)
     .split(/\n+/)
     .map((l) => l.replace(/\s+/g, " ").trim())
-    .filter((l) => l.length >= 20 && l.length <= 1800);
+    .filter((l) => l.length >= 12 && l.length <= 1800);
 }
 
 export interface ExtractedPressGuidanceCandidate {

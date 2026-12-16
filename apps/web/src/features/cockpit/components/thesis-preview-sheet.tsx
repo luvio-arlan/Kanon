@@ -5,16 +5,15 @@ import {
   describeValuationGap,
   isStarterConviction,
   type MarketQuoteSnapshot,
+  resolveThesisCurrency,
   type ThesisDetail,
   type ValuationCaseResult,
 } from "@kanon/core";
-import { Badge, Button, buttonVariants, Input, Sheet } from "@kanon/ui";
-import { IconArrowUpRight, IconCheck } from "@tabler/icons-react";
+import { Badge, Button, buttonVariants, formatMoney, Sheet } from "@kanon/ui";
+import { IconArrowUpRight } from "@tabler/icons-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { PositionEditorPanel } from "@/features/portfolio";
-import { apiCalibratePriceAnchor } from "../lib/cockpit-api";
-import { LiveQuoteSnapshotPanel } from "./overlays/live-quote-panel";
+import { LiveQuoteSnapshotPanel, QuickPriceCalibrator } from "./overlays/live-quote-panel";
 
 export interface ThesisPreviewSheetProps {
   thesis: ThesisDetail | null;
@@ -23,7 +22,12 @@ export interface ThesisPreviewSheetProps {
   onUpdated: (updated: ThesisDetail) => void;
 }
 
-function ScenarioRow(p: { label: string; data: ValuationCaseResult; emphasized?: boolean }) {
+function ScenarioRow(p: {
+  label: string;
+  data: ValuationCaseResult;
+  currency: string;
+  emphasized?: boolean;
+}) {
   const sign = p.data.cagrPct > 0 ? "+" : "";
   const tone =
     p.data.cagrPct >= 15
@@ -37,10 +41,10 @@ function ScenarioRow(p: { label: string; data: ValuationCaseResult; emphasized?:
     >
       <span className="font-sans font-medium text-ink-primary">{p.label}</span>
       <span className="text-ink-secondary">
-        ${p.data.eps} × {p.data.peMultiple}x
+        {formatMoney(p.data.eps, p.currency)} × {p.data.peMultiple}x
       </span>
       <span className="text-right font-semibold text-ink-primary">
-        ${p.data.targetPrice.toFixed(2)}
+        {formatMoney(p.data.targetPrice, p.currency)}
       </span>
       <span className={`text-right text-xs ${tone}`}>
         {sign}
@@ -50,80 +54,16 @@ function ScenarioRow(p: { label: string; data: ValuationCaseResult; emphasized?:
   );
 }
 
-function useQuickCalibrate(thesis: ThesisDetail, onUpdated: (updated: ThesisDetail) => void) {
-  const [priceText, setPriceText] = useState(String(thesis.currentPrice));
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => setPriceText(String(thesis.currentPrice)), [thesis.currentPrice]);
-
-  const numeric = Number(priceText);
-  const canCalibrate =
-    !saving && Number.isFinite(numeric) && numeric > 0 && numeric !== thesis.currentPrice;
-
-  async function handleCalibrate() {
-    if (!canCalibrate) return;
-    setSaving(true);
-    const updated = await apiCalibratePriceAnchor(thesis.id, numeric).finally(() =>
-      setSaving(false),
-    );
-    if (updated) onUpdated(updated);
-  }
-  return { priceText, setPriceText, saving, canCalibrate, handleCalibrate };
-}
-
-function QuickPriceCalibrator(p: {
-  thesis: ThesisDetail;
-  onUpdated: (updated: ThesisDetail) => void;
-}) {
-  const { priceText, setPriceText, saving, canCalibrate, handleCalibrate } = useQuickCalibrate(
-    p.thesis,
-    p.onUpdated,
-  );
-
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        void handleCalibrate();
-      }}
-      className="kanon-surface-specular flex flex-wrap items-center justify-between gap-3 rounded-panel border border-hairline bg-surface p-4"
-    >
-      <span className="text-xs font-semibold text-ink-primary">快速校准参考价</span>
-      <div className="flex items-center gap-2">
-        <Input
-          type="number"
-          inputMode="decimal"
-          min={0.01}
-          step={0.01}
-          value={priceText}
-          onChange={(e) => setPriceText(e.target.value)}
-          aria-label="校准当前参考价"
-          className="h-9 w-24 font-mono text-xs tabular-nums"
-        />
-        <Button
-          type="submit"
-          variant="titanium"
-          size="sm"
-          loading={saving}
-          disabled={!canCalibrate}
-        >
-          {!saving ? <IconCheck size={14} stroke={1.5} /> : null}
-          <span>校准</span>
-        </Button>
-      </div>
-    </form>
-  );
-}
-
 const GAP_TONE = { margin: "text-ink-primary", premium: "text-status-warn" } as const;
 
-function ExpectationsStrip({ thesis }: { thesis: ThesisDetail }) {
+function ExpectationsStrip({ thesis, currency }: { thesis: ThesisDetail; currency: string }) {
   const exp = calculateImpliedExpectations({ summary: thesis.valuation });
   const gap = describeValuationGap(exp.marginOfSafetyPct);
+  const fmt = (v: number) => formatMoney(v, currency, { maximumFractionDigits: 1 });
   const cells = [
     { label: gap.label, val: `${gap.magnitudePct.toFixed(1)}%`, cls: GAP_TONE[gap.kind] },
-    { label: "15% 买点", val: `$${exp.hurdleEntry15.toFixed(1)}`, cls: "text-status-pass" },
-    { label: "20% 买点", val: `$${exp.hurdleEntry20.toFixed(1)}`, cls: "text-ink-primary" },
+    { label: "15% 买点", val: fmt(exp.hurdleEntry15), cls: "text-status-pass" },
+    { label: "20% 买点", val: fmt(exp.hurdleEntry20), cls: "text-ink-primary" },
   ];
   return (
     <div className="grid grid-cols-3 divide-x divide-hairline rounded-control border border-hairline bg-muted/45 text-center font-mono tabular-nums">
@@ -177,10 +117,11 @@ function HypothesesSection({ thesis }: { thesis: ThesisDetail }) {
 
 function SheetBody(p: {
   thesis: ThesisDetail;
+  currency: string;
   liveQuote?: MarketQuoteSnapshot;
   onUpdated: (updated: ThesisDetail) => void;
 }) {
-  const { thesis, liveQuote, onUpdated } = p;
+  const { thesis, currency, liveQuote, onUpdated } = p;
   const { valuation } = thesis;
   return (
     <div className="space-y-5">
@@ -195,20 +136,20 @@ function SheetBody(p: {
       <LiveQuoteSnapshotPanel quote={liveQuote} />
       <QuickPriceCalibrator thesis={thesis} onUpdated={onUpdated} />
       <PositionEditorPanel thesis={thesis} onUpdated={onUpdated} />
-      <ExpectationsStrip thesis={thesis} />
+      <ExpectationsStrip thesis={thesis} currency={currency} />
       <div>
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold text-ink-primary">
             三情景估值赔率表（{thesis.horizonYears} 年）
           </h3>
           <Badge variant="titanium" className="font-mono tabular-nums">
-            期望目标价 ${valuation.expectedTargetPrice.toFixed(2)}
+            期望目标价 {formatMoney(valuation.expectedTargetPrice, currency)}
           </Badge>
         </div>
         <div className="mt-3 divide-y divide-hairline border-y border-hairline">
-          <ScenarioRow label="悲观" data={valuation.bear} />
-          <ScenarioRow label="中性" data={valuation.base} emphasized />
-          <ScenarioRow label="乐观" data={valuation.bull} />
+          <ScenarioRow label="悲观" data={valuation.bear} currency={currency} />
+          <ScenarioRow label="中性" data={valuation.base} currency={currency} emphasized />
+          <ScenarioRow label="乐观" data={valuation.bull} currency={currency} />
         </div>
       </div>
       <HypothesesSection thesis={thesis} />
@@ -235,15 +176,29 @@ function SheetFooterActions({ thesis, onClose }: { thesis: ThesisDetail; onClose
 
 export function ThesisPreviewSheet(p: ThesisPreviewSheetProps) {
   const { thesis, liveQuote, onClose, onUpdated } = p;
+  const currency = thesis
+    ? resolveThesisCurrency({ ticker: thesis.ticker, liveQuoteCurrency: liveQuote?.currency })
+    : "USD";
   return (
     <Sheet
       open={thesis !== null}
       onOpenChange={(open) => !open && onClose()}
       title={thesis ? `${thesis.companyName} · ${thesis.ticker}` : ""}
-      subtitle={thesis ? `${thesis.sectorTag} · 当前参考价 $${thesis.currentPrice.toFixed(2)}` : ""}
+      subtitle={
+        thesis
+          ? `${thesis.sectorTag} · 当前参考价 ${formatMoney(thesis.currentPrice, currency)}`
+          : ""
+      }
       footer={thesis ? <SheetFooterActions thesis={thesis} onClose={onClose} /> : undefined}
     >
-      {thesis ? <SheetBody thesis={thesis} liveQuote={liveQuote} onUpdated={onUpdated} /> : null}
+      {thesis ? (
+        <SheetBody
+          thesis={thesis}
+          currency={currency}
+          liveQuote={liveQuote}
+          onUpdated={onUpdated}
+        />
+      ) : null}
     </Sheet>
   );
 }

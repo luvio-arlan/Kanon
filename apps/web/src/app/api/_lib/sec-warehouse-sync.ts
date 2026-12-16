@@ -52,11 +52,11 @@ export function prepareSecSnapshotCommit(snapshot: SecSnapshot): PreparedSecComm
   const [cutoff, pressCutoff] = [isoDaysAgo(7), isoDaysAgo(PRESS_GUIDANCE_WINDOW_DAYS)];
   for (const f of snapshot.filings) {
     if (!f.form.startsWith("8-K")) continue;
-    const items = parseForm8kItemCodes(f.description ?? "");
+    const items = parseForm8kItemCodes([...(f.items ?? []), f.description ?? ""]);
     filingItemsByAcc.set(f.accessionNumber, items);
     if (items.includes("2.02") && f.filingDate >= pressCutoff) pressReleases.push(f);
     if (f.filingDate < cutoff) continue;
-    const alerts = classifyForm8kItems(f.description ?? "")
+    const alerts = classifyForm8kItems(items)
       .filter((a) => a.severity === "critical")
       .map(({ itemCode, titleZh, summaryZh }) => ({ itemCode, titleZh, summaryZh }));
     if (alerts.length > 0) {

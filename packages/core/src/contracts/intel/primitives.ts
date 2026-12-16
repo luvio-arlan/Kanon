@@ -33,3 +33,17 @@ export function inferCurrencyFromTicker(ticker: string): CurrencyCode | null {
   }
   return "USD";
 }
+
+export function resolveThesisCurrency(params: {
+  ticker: string;
+  liveQuoteCurrency?: string | null;
+  secReportingCurrency?: string | null;
+}): string {
+  const live = params.liveQuoteCurrency?.trim().toUpperCase();
+  if (live && /^[A-Z]{3}$/.test(live)) return live;
+  const inferred = inferCurrencyFromTicker(params.ticker);
+  if (inferred) return inferred;
+  const sec = params.secReportingCurrency?.trim().toUpperCase();
+  if (sec && /^[A-Z]{3}$/.test(sec)) return sec;
+  return "USD";
+}

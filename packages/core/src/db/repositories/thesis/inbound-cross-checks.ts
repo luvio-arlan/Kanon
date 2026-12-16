@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import type { InboundCrossCheck } from "../../../schemas/research";
 import type { KanonDb } from "../../client";
 import { crossChecksTable, thesesTable } from "../../schema";
+import { buildThesisReadAccessWhere } from "./thesis-access";
 
 export async function listInboundCrossChecks(
   db: KanonDb,
@@ -9,7 +10,10 @@ export async function listInboundCrossChecks(
   userId?: string,
 ): Promise<InboundCrossCheck[]> {
   const whereClause = userId
-    ? and(eq(crossChecksTable.linkedThesisId, targetThesisId), eq(thesesTable.userId, userId))
+    ? and(
+        eq(crossChecksTable.linkedThesisId, targetThesisId),
+        buildThesisReadAccessWhere(db, userId),
+      )
     : eq(crossChecksTable.linkedThesisId, targetThesisId);
   return db
     .select({

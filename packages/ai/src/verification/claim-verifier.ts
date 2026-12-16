@@ -98,6 +98,7 @@ export function extractNormalizedNumbers(text: string, fromCitedChunk = false): 
 export function matchesFigure(target: NormalizedNumber, cand: NormalizedNumber): boolean {
   if (target.kind !== cand.kind || target.unit !== cand.unit) return false;
   if (target.basis && target.basis !== cand.basis) return false;
+  if (cand.basis === "adjusted" && !target.basis) return false;
   return (
     Math.abs(target.value - cand.value) <=
     1e-9 * Math.max(Math.abs(target.value), Math.abs(cand.value))

@@ -3,6 +3,7 @@
 import {
   extractHonestSecBase,
   isFinancialOrReitSector,
+  resolveThesisCurrency,
   type SecAnnualFinancial,
   type ThesisDetail,
   type ValuationModelMode,
@@ -25,8 +26,10 @@ import { ValuationControlsBar } from "./valuation-controls-bar";
 export interface ValuationWorkbenchProps {
   thesis: ThesisDetail;
   secAnnuals?: readonly SecAnnualFinancial[];
+  secReportingCurrency?: string | null;
   latestSecEps?: number | null;
   livePrice?: number | null;
+  liveQuoteCurrency?: string | null;
   onSyncChange?: (status: AutoSaveStatus, flush: (() => Promise<void>) | null) => void;
   onSave: (payload: ValuationSavePayload) => Promise<boolean>;
   onGoToSec?: () => void;
@@ -139,9 +142,19 @@ function useWorkbench(props: ValuationWorkbenchProps) {
   };
   const issues =
     d.validationIssues.length > 0 ? d.validationIssues : (thesis.valuationInputIssues ?? []);
+  const currency = resolveThesisCurrency({
+    ticker: thesis.ticker,
+    liveQuoteCurrency: props.liveQuoteCurrency,
+    secReportingCurrency: props.secReportingCurrency,
+  });
+  const setPrice = (currentPrice: number) =>
+    d.store.setDraft((prev) => ({ ...prev, currentPrice }));
+  const setHorizon = (horizonYears: number) =>
+    d.store.setDraft((prev) => ({ ...prev, horizonYears }));
   return {
     thesis,
     d,
+    currency,
     secAnnuals,
     latestSecEps,
     inapplicableSector,
@@ -152,12 +165,14 @@ function useWorkbench(props: ValuationWorkbenchProps) {
     expandCeiling,
     handleModelMode,
     issues,
+    setPrice,
+    setHorizon,
   };
 }
 
 export function ValuationWorkbench(props: ValuationWorkbenchProps) {
   const wb = useWorkbench(props);
-  const { thesis, d, secAnnuals, latestSecEps, lens, setLens } = wb;
+  const { thesis, d, currency, secAnnuals, latestSecEps, lens, setLens } = wb;
   return (
     <div className="space-y-6">
       <ValuationHeaderBar
@@ -169,28 +184,32 @@ export function ValuationWorkbench(props: ValuationWorkbenchProps) {
         hasCompleteSecBase={wb.hasCompleteSecBase}
       />
       <ValuationIssuesNotice issues={wb.issues} />
-      <LiveOddsBanner thesisId={thesis.id} summary={d.summary} trailingEps={latestSecEps} />
+      <LiveOddsBanner
+        thesisId={thesis.id}
+        summary={d.summary}
+        trailingEps={latestSecEps}
+        currency={currency}
+      />
       <ValuationControlsBar
+        {...{ currency, latestSecEps }}
         currentPrice={d.currentPrice}
         livePrice={props.livePrice}
         horizonYears={d.horizonYears}
-        latestSecEps={latestSecEps}
         activePreset={d.activePreset}
         modelMode={d.modelMode}
         bearProb={d.cases.bear.probability}
         baseProb={d.cases.base.probability}
         bullProb={d.cases.bull.probability}
-        onPrice={(currentPrice) => d.store.setDraft((prev) => ({ ...prev, currentPrice }))}
-        onHorizon={(horizonYears) => d.store.setDraft((prev) => ({ ...prev, horizonYears }))}
+        onPrice={wb.setPrice}
+        onHorizon={wb.setHorizon}
         onApplyPreset={d.applyPreset}
         onCustomProb={d.applyProbabilities}
         onModelMode={wb.handleModelMode}
       />
       <ValuationLensBody
-        {...{ lens, secAnnuals, latestSecEps, d }}
+        {...{ lens, secAnnuals, latestSecEps, d, currency }}
         epsRange={wb.epsRange}
         sectorTag={thesis.sectorTag}
-        currency="USD"
         priceAsOf={thesis.updatedAt.slice(0, 10)}
         thesisId={thesis.id}
         ticker={thesis.ticker}

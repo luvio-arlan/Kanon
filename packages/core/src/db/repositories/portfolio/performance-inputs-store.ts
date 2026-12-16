@@ -96,6 +96,55 @@ function queryBarsAndActions(tx: KanonDb, secIds: readonly string[], barsFromDat
   ]);
 }
 
+const PRIMARY_US_MICS = new Set(["XNAS", "XNYS", "ARCX", "BATS"]);
+
+interface SecurityCandidate {
+  id: string;
+  ticker: string;
+  cik: string | null;
+  exchangeMic: string;
+  isActive: boolean;
+}
+
+function rankSecurityCandidate(row: SecurityCandidate): number {
+  const activeScore = row.isActive ? 8 : 0;
+  const cikScore = row.cik ? 4 : 0;
+  const micScore = PRIMARY_US_MICS.has(row.exchangeMic.toUpperCase()) ? 2 : 0;
+  return activeScore + cikScore + micScore;
+}
+
+function selectPrimarySecurityByTicker(rows: readonly SecurityCandidate[]): Map<string, string> {
+  const bestByTicker = new Map<string, SecurityCandidate>();
+  for (const row of rows) {
+    const key = normalizeCanonicalTicker(row.ticker);
+    const current = bestByTicker.get(key);
+    if (!current) {
+      bestByTicker.set(key, row);
+      continue;
+    }
+    const diff = rankSecurityCandidate(row) - rankSecurityCandidate(current);
+    if (diff > 0 || (diff === 0 && row.id.localeCompare(current.id) < 0)) {
+      bestByTicker.set(key, row);
+    }
+  }
+  const tickerById = new Map<string, string>();
+  for (const [ticker, row] of bestByTicker) {
+    tickerById.set(row.id, ticker);
+  }
+  return tickerById;
+}
+
+function emptyLoadedMarketData(): LoadedMarketData {
+  return {
+    barsByTicker: new Map(),
+    splitsByTicker: new Map(),
+    dividendsByTicker: new Map(),
+    spyBars: [],
+    spyDividends: [],
+    latestCloseByTicker: new Map(),
+  };
+}
+
 export async function loadUnadjustedMarketDataForTickers(
   tx: KanonDb,
   tickers: readonly string[],
@@ -106,25 +155,18 @@ export async function loadUnadjustedMarketDataForTickers(
     ...new Set(["SPY", ...tickers.map(normalizeCanonicalTicker).filter((t) => t && t !== "CASH")]),
   ];
   const secs = await tx
-    .select({ id: securitiesTable.id, ticker: securitiesTable.ticker })
+    .select({
+      id: securitiesTable.id,
+      ticker: securitiesTable.ticker,
+      cik: securitiesTable.cik,
+      exchangeMic: securitiesTable.exchangeMic,
+      isActive: securitiesTable.isActive,
+    })
     .from(securitiesTable)
     .where(inArray(securitiesTable.ticker, unique));
-  if (secs.length === 0) {
-    return {
-      barsByTicker: new Map(),
-      splitsByTicker: new Map(),
-      dividendsByTicker: new Map(),
-      spyBars: [],
-      spyDividends: [],
-      latestCloseByTicker: new Map(),
-    };
-  }
-  const tickerById = new Map(secs.map((s) => [s.id, normalizeCanonicalTicker(s.ticker)]));
-  const [barRows, actionRows] = await queryBarsAndActions(
-    tx,
-    secs.map((s) => s.id),
-    barsFromDate,
-  );
+  if (secs.length === 0) return emptyLoadedMarketData();
+  const tickerById = selectPrimarySecurityByTicker(secs);
+  const [barRows, actionRows] = await queryBarsAndActions(tx, [...tickerById.keys()], barsFromDate);
   const { barsByTicker, latestCloseByTicker } = indexBarRows(barRows, tickerById);
   const { splitsByTicker: allSplits, dividendsByTicker } = indexActionRows(actionRows, tickerById);
   const splitsByTicker = splitsReflectedInBars(

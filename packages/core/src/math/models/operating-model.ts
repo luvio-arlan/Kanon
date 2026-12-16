@@ -73,7 +73,7 @@ function projectFlows(
     const sbcCashDrag = treatSbcAsCashCost ? rev * (caseDrv.sbcPctOfRev / 100) : 0;
     endingGrowthCapex = Math.max(0, totalCapex - maintCapex);
     endingOwnerFcf = endingNetIncome + da - maintCapex - deltaNwc - sbcCashDrag;
-    cumulativeFcf += endingOwnerFcf;
+    cumulativeFcf += endingOwnerFcf - endingGrowthCapex;
   }
   return {
     rev,

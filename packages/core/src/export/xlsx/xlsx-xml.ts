@@ -52,8 +52,12 @@ function cellXml(ref: string, cell: Cell) {
     const safe = escapeXmlEntities(neutralizeSpreadsheetString(stripInvalidXml10Chars(cell)));
     return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${safe}</t></is></c>`;
   }
-  if (typeof cell === "number") return `<c r="${ref}"><v>${cell}</v></c>`;
-  return `<c r="${ref}"><f>${escapeXml(cell.expression)}</f><v>${cell.value}</v></c>`;
+  if (typeof cell === "number") {
+    const val = Number.isFinite(cell) ? cell : 0;
+    return `<c r="${ref}"><v>${val}</v></c>`;
+  }
+  const val = Number.isFinite(cell.value) ? cell.value : 0;
+  return `<c r="${ref}"><f>${escapeXml(cell.expression)}</f><v>${val}</v></c>`;
 }
 export function sheet(rows: Cell[][]) {
   const data = rows

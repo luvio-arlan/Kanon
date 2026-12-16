@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { todayIsoUtc } from "../../../contracts/workflow-contracts";
 import type { KanonDb } from "../../bootstrap";
 import {
@@ -63,6 +63,14 @@ export async function createInboxItemsBatch(
 export async function createInboxItem(db: KanonDb, input: InboxInput): Promise<string> {
   const [id] = await insertInboxRows(db, [input]);
   return id ?? "";
+}
+
+export async function countUnreadInboxItems(db: KanonDb, userId: string): Promise<number> {
+  const [row] = await db
+    .select({ count: sql<number>`COUNT(*)::int` })
+    .from(inboxItemsTable)
+    .where(and(eq(inboxItemsTable.userId, userId), isNull(inboxItemsTable.readAt)));
+  return Number(row?.count ?? 0);
 }
 
 export async function listInboxItems(db: KanonDb, userId: string, limit = 50) {

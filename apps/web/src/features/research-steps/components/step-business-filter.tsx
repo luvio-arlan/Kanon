@@ -81,6 +81,7 @@ function StepOneMasthead({
 }
 
 interface Step1Draft {
+  status?: ThesisStatus;
   filter: BusinessFilter;
   summary: string;
 }
@@ -94,12 +95,13 @@ function isStep1Draft(val: unknown): val is Step1Draft {
 function useStep1Draft(props: StepBusinessFilterProps) {
   const serverValue = useMemo<Step1Draft>(
     () => ({
+      status: props.thesis.status,
       filter: props.thesis.businessFilter,
       summary: isStarterConviction(props.thesis.convictionSummary)
         ? ""
         : props.thesis.convictionSummary,
     }),
-    [props.thesis.businessFilter, props.thesis.convictionSummary],
+    [props.thesis.status, props.thesis.businessFilter, props.thesis.convictionSummary],
   );
   return useThesisStepDraft({
     storageKey: `kanon-draft:${props.thesis.id}:step1`,
@@ -110,7 +112,7 @@ function useStep1Draft(props: StepBusinessFilterProps) {
     onSave: (val) =>
       props.onSave(
         {
-          status: props.thesis.status,
+          status: val.status ?? props.thesis.status,
           convictionSummary: val.summary.trim() || props.thesis.convictionSummary,
           businessFilter: val.filter,
         },
@@ -132,7 +134,7 @@ export function StepBusinessFilter(props: StepBusinessFilterProps) {
       vetoReason:
         nextStatus === "archived_veto" ? d.draft.filter.notes || "暂未通过商业质量初筛" : "",
     };
-    d.setDraft({ filter: nextFilter, summary: nextSummary });
+    d.cancel();
     void onSave({
       status: nextStatus,
       convictionSummary: nextSummary,

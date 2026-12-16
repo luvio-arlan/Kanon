@@ -1,5 +1,5 @@
 import { type StarterHypothesisDraft, StarterHypothesisDraftSchema } from "@kanon/core";
-import { generateObject } from "ai";
+import { generateText, Output } from "ai";
 import { z } from "zod";
 import { type ByokCredentials, resolveByokModel } from "./run-copilot";
 
@@ -28,17 +28,17 @@ export async function draftStarterHypotheses(params: {
   }
   if (!model) return null;
   try {
-    const res = await generateObject({
+    const res = await generateText({
       model,
       system: SYSTEM,
-      schema: DraftSchema,
+      output: Output.object({ schema: DraftSchema }),
       maxOutputTokens: 600,
       maxRetries: 0,
       abortSignal: AbortSignal.timeout(DRAFT_TIMEOUT_MS),
       prompt: `标的：${params.companyName}（${params.ticker}），赛道：${params.sectorTag}。输出 3 条假设：title 为一句可证伪的断言，metricLabel 为用于核验的指标名，threshold 为通过线。`,
     });
     return {
-      hypotheses: res.object.hypotheses,
+      hypotheses: res.output.hypotheses,
       usage: {
         promptTokens: res.usage?.inputTokens ?? 0,
         completionTokens: res.usage?.outputTokens ?? 0,

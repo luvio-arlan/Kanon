@@ -156,4 +156,45 @@ describe("Institutional Portfolio Risk & S2 Daily Covariance Engine", () => {
     const muRow = kelly.weights.find((w) => w.ticker === "MU");
     expect(muRow?.weightPct).toBe(0);
   });
+
+  it("solves exact capped-simplex KKT optimum in multi-asset Kelly without scaling down top conviction names", () => {
+    const diag = (v: number, n: number) =>
+      Array.from({ length: n }, (_, i) => Array.from({ length: n }, (__, j) => (i === j ? v : 0)));
+    const exact = solveConstrainedMultiAssetKelly({
+      tickers: ["A", "B", "C", "D", "E", "F"],
+      expectedExcessReturns: [0.35, 0.35, 0.35, 0.35, 0.04, 0.04],
+      annualCovariance: diag(0.04, 6),
+      maxSingleWeight: 0.25,
+      kellyFraction: 0.5,
+    });
+    expect(exact.weights.slice(0, 4).map((w) => w.weightPct)).toEqual([25, 25, 25, 25]);
+    expect(exact.weights.slice(4).map((w) => w.weightPct)).toEqual([0, 0]);
+    expect(exact.totalInvestedPct).toBe(100);
+
+    const highVol = solveConstrainedMultiAssetKelly({
+      tickers: ["V1", "V2"],
+      expectedExcessReturns: [0.25, 0.2],
+      annualCovariance: [
+        [4.0, 2.0],
+        [2.0, 4.0],
+      ],
+      maxSingleWeight: 0.5,
+      kellyFraction: 0.1,
+    });
+    expect(highVol.totalInvestedPct).toBeLessThanOrEqual(100);
+    expect(highVol.weights[0]?.weightPct).toBeGreaterThan(highVol.weights[1]?.weightPct ?? 0);
+  });
+
+  it("keeps Ledoit-Wolf shrinkage target PSD when n >= 3 assets have negative average correlation", () => {
+    const negSeries = [
+      [0.03, -0.02, -0.01, 0.02, -0.03, 0.01, 0.02, -0.02],
+      [-0.02, 0.03, -0.01, -0.02, 0.02, 0.01, -0.02, 0.01],
+      [-0.01, -0.01, 0.03, -0.01, 0.01, -0.02, 0.01, 0.01],
+      [0.0, 0.0, -0.01, 0.01, 0.0, 0.0, -0.01, 0.0],
+    ];
+    const lw = estimateShrunkCovariance(negSeries);
+    expect(lw).not.toBeNull();
+    const eig = jacobiSymmetricEigen(lw?.covariance ?? []);
+    expect(Math.min(...eig.eigenvalues)).toBeGreaterThanOrEqual(-1e-10);
+  });
 });

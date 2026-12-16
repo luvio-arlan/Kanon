@@ -23,6 +23,13 @@ const STOP_WORDS = new Set([
   "which",
 ]);
 
+function addCjkBigrams(segment: string, words: Set<string>): void {
+  const runs = segment.match(/[\u4e00-\u9fff]{2,}/g) ?? [];
+  for (const run of runs) {
+    for (let i = 0; i < run.length - 1; i += 1) words.add(run.slice(i, i + 2));
+  }
+}
+
 function extractContentWords(text: string): Set<string> {
   const words = new Set<string>();
   const expanded = expandLexiconTerms(text);
@@ -35,7 +42,10 @@ function extractContentWords(text: string): Set<string> {
     }
   }
   for (const w of text.toLowerCase().split(/[^a-z0-9\u4e00-\u9fff]+/)) {
-    if (w.length >= 2 && !STOP_WORDS.has(w)) words.add(w);
+    if (w.length >= 2 && !STOP_WORDS.has(w)) {
+      words.add(w);
+      addCjkBigrams(w, words);
+    }
   }
   return words;
 }

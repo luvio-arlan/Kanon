@@ -2,13 +2,22 @@ import { formatPortfolioCsv } from "@kanon/core";
 import { listDecisionSnapshotsByUser, listTheses } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
 import { apiHeaders } from "../../_lib/http";
+import { checkPrincipalRateLimit } from "../../_lib/request-guards";
 
 export const dynamic = "force-dynamic";
+
+const EXPORT_PORTFOLIO_POLICY = {
+  bucket: "export_portfolio",
+  maxRequests: 30,
+  windowMs: 60 * 1000,
+};
 
 export async function GET() {
   const startedAt = performance.now();
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const rateErr = await checkPrincipalRateLimit(auth.user.id, EXPORT_PORTFOLIO_POLICY, startedAt);
+  if (rateErr) return rateErr;
 
   const { theses, snapshots } = await auth.withDb(async (tx) => {
     const [t, s] = await Promise.all([

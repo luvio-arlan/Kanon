@@ -8,11 +8,12 @@ import {
   jsonOk,
   readJsonBody,
 } from "../../_lib/http";
-import { verifySameOrigin } from "../../_lib/request-guards";
+import { checkPrincipalRateLimit, verifySameOrigin } from "../../_lib/request-guards";
 
 export const dynamic = "force-dynamic";
 
 const MAX_ARCHIVE_IMPORT_BYTES = 2 * 1024 * 1024;
+const IMPORT_RATE_POLICY = { bucket: "import_thesis", maxRequests: 20, windowMs: 60 * 1000 };
 
 export async function POST(request: Request) {
   const startedAt = performance.now();
@@ -20,6 +21,8 @@ export async function POST(request: Request) {
   if (originErr) return originErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const rateErr = await checkPrincipalRateLimit(auth.user.id, IMPORT_RATE_POLICY, startedAt);
+  if (rateErr) return rateErr;
 
   const body = await readJsonBody(request, startedAt, MAX_ARCHIVE_IMPORT_BYTES);
   if (!body.ok) return body.response;

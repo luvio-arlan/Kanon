@@ -2,8 +2,9 @@ import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DEFAULT_WORKSPACE_USER_ID } from "../../../contracts/auth-contracts";
 import { createMemoryKanonDb, type KanonDb } from "../../client";
-import { listTheses, updateThesisStep } from "../../index";
+import { listTheses } from "../../index";
 import { corporateActionsTable, securitiesTable } from "../../schema";
+import { updateThesisStep } from "../thesis-mutations";
 import {
   createPortfolioAccount,
   listPortfolioPositions,

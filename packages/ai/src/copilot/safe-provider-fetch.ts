@@ -110,11 +110,12 @@ function stripControlChars(raw: string): string {
   return out.trim();
 }
 
+export function redactUntrustedTags(text: string): string {
+  return stripControlChars(text).replace(/<\/?untrusted_evidence_[a-z0-9_]*>/gi, "[redacted-tag]");
+}
+
 export function wrapUntrustedEvidence(label: string, text: string): string {
-  const cleaned = stripControlChars(text).replace(
-    /<\/?untrusted_evidence_[a-z0-9_]*>/gi,
-    "[redacted-tag]",
-  );
+  const cleaned = redactUntrustedTags(text);
   if (!cleaned) return "";
   const nonce = crypto.randomBytes(4).toString("hex");
   const tag = `untrusted_evidence_${nonce}`;

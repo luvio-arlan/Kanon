@@ -119,6 +119,7 @@ export async function GET(request: Request) {
     return jsonOk(payload, startedAt);
   }
   const theses = await auth.withDb((tx) => listTheses(tx, auth.user.id));
-  const quotes = await loadLiveQuotes(auth.withDb, auth.user.id);
+  const activeTickers = theses.filter((t) => t.status === "active").map((t) => t.ticker);
+  const quotes = await loadLiveQuotes(auth.withDb, auth.user.id, undefined, activeTickers);
   return jsonOk(buildPortfolioContextPayload(theses, quotes), startedAt);
 }

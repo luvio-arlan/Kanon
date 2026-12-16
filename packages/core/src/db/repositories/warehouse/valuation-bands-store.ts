@@ -54,6 +54,19 @@ function adjustEpsForSplits(
   return eps / factor;
 }
 
+function areContiguousQuarters(top4: ReadonlyArray<{ periodEnd: string }>): boolean {
+  if (top4.length < 4) return false;
+  const dates = top4.map((q) => Date.parse(`${q.periodEnd}T00:00:00Z`));
+  if (dates.some((ms) => !Number.isFinite(ms))) return false;
+  const spanDays = ((dates[0] ?? 0) - (dates[3] ?? 0)) / 86_400_000;
+  if (spanDays < 240 || spanDays > 315) return false;
+  for (let i = 0; i < 3; i += 1) {
+    const gapDays = ((dates[i] ?? 0) - (dates[i + 1] ?? 0)) / 86_400_000;
+    if (gapDays < 60 || gapDays > 125) return false;
+  }
+  return true;
+}
+
 function resolveTtmEpsFromVisible(
   byPeriod: Map<string, PitEpsObservation>,
   splits: readonly SplitEventRef[],
@@ -83,8 +96,9 @@ function resolveTtmEpsFromVisible(
       adjustedQuarters.sort((a, b) => b.periodEnd.localeCompare(a.periodEnd));
     }
   }
-  if (adjustedQuarters.length < 4) return null;
-  const ttm = adjustedQuarters.slice(0, 4).reduce((sum, q) => sum + q.val, 0);
+  const top4 = adjustedQuarters.slice(0, 4);
+  if (!areContiguousQuarters(top4)) return null;
+  const ttm = top4.reduce((sum, q) => sum + q.val, 0);
   return ttm > 0 ? ttm : null;
 }
 
@@ -98,7 +112,7 @@ export function resolvePitEpsAtDate(
   const byPeriod = new Map<string, PitEpsObservation>();
   for (const f of visible) {
     if (f.duration === "instant") continue;
-    const key = `${f.duration}:${f.periodEnd}:${f.periodStart ?? ""}`;
+    const key = `${f.duration}:${f.periodEnd}`;
     const prev = byPeriod.get(key);
     if (!prev || f.filedAt >= prev.filedAt) byPeriod.set(key, f);
   }

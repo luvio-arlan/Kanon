@@ -4,6 +4,7 @@ import {
   type IndustryPeerRow,
   type MarketBenchmarkResponse,
   MarketBenchmarkResponseSchema,
+  resolveThesisCurrency,
 } from "@kanon/core";
 import { Button, Card, formatMoney } from "@kanon/ui";
 import { IconRefresh } from "@tabler/icons-react";
@@ -30,7 +31,11 @@ function PeerTableRow({ p }: { p: IndustryPeerRow }) {
         <span className="text-ink-muted">{p.companyName}</span>
       </td>
       <td className="px-3 py-3 text-right text-ink-primary">
-        {p.price ? formatMoney(p.price, "USD", { maximumFractionDigits: 1 }) : "—"}
+        {p.price
+          ? formatMoney(p.price, resolveThesisCurrency({ ticker: p.ticker }), {
+              maximumFractionDigits: 1,
+            })
+          : "—"}
       </td>
       <td className="px-3 py-3 text-right text-ink-primary">{fmtPct(p.revenueGrowthPct)}</td>
       <td className="px-3 py-3 text-right text-ink-primary">{fmtPct(p.grossMarginPct)}</td>
@@ -145,10 +150,12 @@ function BenchmarksSkeleton() {
 export function MarketBenchmarksCard({
   thesisId,
   ticker,
+  currency,
   currentPrice,
 }: {
   thesisId?: string;
   ticker: string;
+  currency?: string;
   currentPrice: number;
 }) {
   const { data, loading, retry } = useMarketBenchmarks(ticker, currentPrice);
@@ -167,7 +174,11 @@ export function MarketBenchmarksCard({
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <ConsensusCard c={data.consensus} extrapolation={data.historicalExtrapolation} />
+        <ConsensusCard
+          c={data.consensus}
+          extrapolation={data.historicalExtrapolation}
+          currency={currency}
+        />
         <ValuationBandCard
           thesisId={thesisId}
           b={data.valuationBand}

@@ -140,8 +140,11 @@ export const polygonAdapter: MarketDataAdapter = {
     }
     const started = performance.now();
     try {
-      const url = `https://api.polygon.io/v2/snapshot/locale/us/markets/stocks/tickers/${encodeURIComponent(ticker)}?apiKey=${encodeURIComponent(token)}`;
-      const res = await fetchImpl(url, { signal: AbortSignal.timeout(4500) });
+      const url = `https://api.polygon.io/v2/snapshot/locale/us/markets/stocks/tickers/${encodeURIComponent(ticker)}`;
+      const res = await fetchImpl(url, {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(4500),
+      });
       const latencyMs = Math.max(1, Math.round(performance.now() - started));
       if (!res.ok) {
         return { ok: false, ticker, source: "polygon", reason: `Polygon 返回 ${res.status}` };

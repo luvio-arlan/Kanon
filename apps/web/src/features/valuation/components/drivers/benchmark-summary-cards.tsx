@@ -10,17 +10,17 @@ import { Badge, Card, formatMoney } from "@kanon/ui";
 import { IconChartBar, IconWorld } from "@tabler/icons-react";
 import { AlertBellToggle } from "@/shared/components/alert-bell-toggle";
 
-function fmtB(v: number | null | undefined): string {
+function fmtB(v: number | null | undefined, currency: string): string {
   return v !== null && v !== undefined
-    ? formatMoney(v * 1e9, "USD", { scale: "B", maximumFractionDigits: 1 })
+    ? formatMoney(v * 1e9, currency, { scale: "B", maximumFractionDigits: 1 })
     : "—";
 }
 
-function LiveConsensusGrid({ c }: { c: StreetConsensus }) {
+function LiveConsensusGrid({ c, currency }: { c: StreetConsensus; currency: string }) {
   const cells = [
-    { label: "FY1 营收", val: c.fy1RevenueB ? fmtB(c.fy1RevenueB) : "—", accent: false },
-    { label: "FY2 营收", val: c.fy2RevenueB ? fmtB(c.fy2RevenueB) : "—", accent: false },
-    { label: "FY1 EPS", val: c.fy1Eps ? formatMoney(c.fy1Eps, "USD") : "—", accent: false },
+    { label: "FY1 营收", val: c.fy1RevenueB ? fmtB(c.fy1RevenueB, currency) : "—", accent: false },
+    { label: "FY2 营收", val: c.fy2RevenueB ? fmtB(c.fy2RevenueB, currency) : "—", accent: false },
+    { label: "FY1 EPS", val: c.fy1Eps ? formatMoney(c.fy1Eps, currency) : "—", accent: false },
     { label: "远期 P/E", val: c.impliedForwardPe ? `${c.impliedForwardPe}×` : "—", accent: true },
   ];
   return (
@@ -39,16 +39,22 @@ function LiveConsensusGrid({ c }: { c: StreetConsensus }) {
   );
 }
 
-function HistoricalExtrapolationGrid({ ext }: { ext: HistoricalExtrapolation }) {
+function HistoricalExtrapolationGrid({
+  ext,
+  currency,
+}: {
+  ext: HistoricalExtrapolation;
+  currency: string;
+}) {
   const cells = [
     { label: "历史 CAGR", val: ext.revenueCagrPct !== null ? `${ext.revenueCagrPct}%` : "—" },
     {
       label: "外推 FY1 营收",
-      val: fmtB(ext.extrapolatedFy1RevenueB),
+      val: fmtB(ext.extrapolatedFy1RevenueB, currency),
     },
     {
       label: "外推 FY1 EPS",
-      val: ext.extrapolatedFy1Eps !== null ? formatMoney(ext.extrapolatedFy1Eps, "USD") : "—",
+      val: ext.extrapolatedFy1Eps !== null ? formatMoney(ext.extrapolatedFy1Eps, currency) : "—",
     },
     {
       label: "外推倍数",
@@ -73,9 +79,11 @@ function HistoricalExtrapolationGrid({ ext }: { ext: HistoricalExtrapolation }) 
 export function ConsensusCard({
   c,
   extrapolation,
+  currency = "USD",
 }: {
   c: StreetConsensus;
   extrapolation?: HistoricalExtrapolation | null;
+  currency?: string;
 }) {
   if (c.source === "live-market") {
     return (
@@ -87,7 +95,7 @@ export function ConsensusCard({
           </div>
           <Badge variant="titanium">实时预期</Badge>
         </div>
-        <LiveConsensusGrid c={c} />
+        <LiveConsensusGrid c={c} currency={currency} />
       </Card>
     );
   }
@@ -102,7 +110,7 @@ export function ConsensusCard({
           <h3 className="text-sm font-semibold text-ink-primary">历史财报外推参照</h3>
         </div>
       </div>
-      <HistoricalExtrapolationGrid ext={extrapolation} />
+      <HistoricalExtrapolationGrid ext={extrapolation} currency={currency} />
     </Card>
   );
 }

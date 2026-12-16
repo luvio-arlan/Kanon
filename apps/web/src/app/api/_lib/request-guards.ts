@@ -223,7 +223,8 @@ export async function acquireSecGlobalSlot(
       void err;
       return;
     }
-    const waitMs = Math.max(25, 1000 - (Date.now() % 1000) + 15);
+    const jitterMs = Math.floor(Math.random() * 120);
+    const waitMs = Math.max(25, 1000 - (Date.now() % 1000) + 15 + jitterMs);
     await waitMsWithSignal(waitMs, signal);
   }
 }

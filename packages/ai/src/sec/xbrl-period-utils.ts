@@ -19,6 +19,7 @@ export const SecSubmissionsSchema = z.object({
           accessionNumber: z.array(z.string()).optional(),
           primaryDocument: z.array(z.string()).optional(),
           primaryDocDescription: z.array(z.string()).optional(),
+          items: z.array(z.array(z.string())).optional(),
         })
         .optional(),
     })

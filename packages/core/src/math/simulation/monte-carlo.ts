@@ -19,6 +19,7 @@ export interface MonteCarloValuationInput {
   horizonYears: number;
   taxRatePct: number;
   discountRatePct?: number;
+  salesToCapitalRatio?: number;
   revenueCagrPct: NormalParam;
   operatingMarginPct: NormalParam;
   exitMultiple: NormalParam;
@@ -99,6 +100,31 @@ function pearsonCorrelation(xs: readonly number[], ys: readonly number[]): numbe
   return roundTo(cov / Math.sqrt(vx * vy), 3);
 }
 
+function projectMonteCarloEvB(params: {
+  baseRevenueB: number;
+  growthPct: number;
+  marginPct: number;
+  exitMultiple: number;
+  years: number;
+  tax: number;
+  discountRate: number;
+  salesToCap: number;
+}): number {
+  const growthFactor = Math.max(0.05, 1 + params.growthPct / 100);
+  let revB = Math.max(0.01, params.baseRevenueB);
+  let pvInterimFcffB = 0;
+  for (let y = 1; y <= params.years; y += 1) {
+    const prevRev = revB;
+    revB = prevRev * growthFactor;
+    const nopatB = revB * (params.marginPct / 100) * (1 - params.tax);
+    const reinvestmentB = Math.max(0, (revB - prevRev) / params.salesToCap);
+    pvInterimFcffB += (nopatB - reinvestmentB) / (1 + params.discountRate) ** y;
+  }
+  const terminalNopatB = revB * (params.marginPct / 100) * (1 - params.tax);
+  const terminalEvB = terminalNopatB * Math.max(1, params.exitMultiple);
+  return pvInterimFcffB + terminalEvB / (1 + params.discountRate) ** params.years;
+}
+
 function simulateSingleDraw(
   input: MonteCarloValuationInput,
   rng: () => number,
@@ -120,11 +146,18 @@ function simulateSingleDraw(
     input.exitMultiple.mean + zX * input.exitMultiple.stdDev,
     input.exitMultiple,
   );
-  const terminalRevB = Math.max(0.01, input.baseRevenueB) * Math.max(0.05, 1 + g / 100) ** years;
-  const terminalNopatB = terminalRevB * (m / 100) * (1 - tax);
-  const terminalEvB = terminalNopatB * Math.max(1, mult);
   const discountRate = Math.max(0, Math.min(0.4, (input.discountRatePct ?? 10) / 100));
-  const pvEvB = terminalEvB / (1 + discountRate) ** years;
+  const salesToCap = Math.max(0.25, input.salesToCapitalRatio ?? 2);
+  const pvEvB = projectMonteCarloEvB({
+    baseRevenueB: input.baseRevenueB,
+    growthPct: g,
+    marginPct: m,
+    exitMultiple: mult,
+    years,
+    tax,
+    discountRate,
+    salesToCap,
+  });
   const equityValB = Math.max(0, pvEvB + input.netCashB);
   return { perShare: (equityValB * 1000) / shares, g, m, mult };
 }

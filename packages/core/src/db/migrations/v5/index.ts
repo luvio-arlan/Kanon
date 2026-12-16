@@ -8,6 +8,7 @@ import { KANON_FEEDBACK_NOTES_SQL } from "./0050-feedback-notes";
 import { KANON_DISCIPLINE_DECISIONS_SQL } from "./0051-discipline-decisions";
 import { KANON_BACKTEST_RUNS_SQL } from "./0052-backtest-runs";
 import { KANON_USAGE_COUNTERS_SQL } from "./0053-usage-counters";
+import { KANON_RLS_INTEGRITY_AND_CASCADES_SQL } from "./0054-rls-integrity-and-cascades";
 
 export const KANON_V5_MIGRATIONS: ReadonlyArray<{
   id: string;
@@ -73,5 +74,11 @@ export const KANON_V5_MIGRATIONS: ReadonlyArray<{
     description:
       "Expand-only usage_counters (per user, UTC day, view route template or action id, count) with user-owned RLS (54/54)",
     sql: KANON_USAGE_COUNTERS_SQL,
+  },
+  {
+    id: "0054_rls_integrity_and_cascades",
+    description:
+      "Expand-only RLS alignment (audit_log pm/compliance read, org_invitations owner-only write) and thesis-child foreign key cascades",
+    sql: KANON_RLS_INTEGRITY_AND_CASCADES_SQL,
   },
 ];

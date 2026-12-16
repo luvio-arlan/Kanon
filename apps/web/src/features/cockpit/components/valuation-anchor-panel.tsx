@@ -6,15 +6,24 @@ import {
   calculatePriceMarkerPosition,
   type MarketQuoteSnapshot,
   repriceValuationSummary,
+  resolveThesisCurrency,
   type SparklinePoint,
   type ValuationModelMode,
   type ValuationScenarioSummary,
 } from "@kanon/core";
-import { Badge, MarketSessionBadge, RollingNumber, ValuationSparkline } from "@kanon/ui";
+import {
+  Badge,
+  currencyPrefix,
+  formatMoney,
+  MarketSessionBadge,
+  RollingNumber,
+  ValuationSparkline,
+} from "@kanon/ui";
 import { useMemo } from "react";
 import { ScenarioBreachNotice, ValuationGapText } from "@/shared/components/valuation-signals";
 
 export interface ValuationAnchorPanelProps {
+  ticker?: string;
   valuation: ValuationScenarioSummary;
   priceHistory: readonly SparklinePoint[];
   liveQuote?: MarketQuoteSnapshot;
@@ -31,32 +40,34 @@ const ZONE_STYLE: Record<
   stretched: { badgeVariant: "warn", sparkTone: "coral", label: "偏紧" },
 };
 
-function formatCompactPrice(value: number): string {
-  return Number.isInteger(value) ? `$${value}` : `$${value.toFixed(1)}`;
+function formatCompactPrice(value: number, currency: string): string {
+  return formatMoney(value, currency, { maximumFractionDigits: Number.isInteger(value) ? 0 : 1 });
 }
 
-function ScenarioRangeLegend({ valuation }: { valuation: ValuationScenarioSummary }) {
+function ScenarioRangeLegend(p: { valuation: ValuationScenarioSummary; currency: string }) {
   return (
     <div className="mt-3 flex items-center justify-between font-mono text-xs tabular-nums">
-      <span className="text-ink-muted">悲观 {formatCompactPrice(valuation.bear.targetPrice)}</span>
+      <span className="text-ink-muted">
+        悲观 {formatCompactPrice(p.valuation.bear.targetPrice, p.currency)}
+      </span>
       <span className="inline-flex items-center gap-1.5 font-medium text-accent-coral">
         <span aria-hidden="true" className="h-1.5 w-1.5 rounded-pill bg-accent-coral" />
-        现价 {formatCompactPrice(valuation.currentPrice)}
+        现价 {formatCompactPrice(p.valuation.currentPrice, p.currency)}
       </span>
-      <span className="text-ink-muted">乐观 {formatCompactPrice(valuation.bull.targetPrice)}</span>
+      <span className="text-ink-muted">
+        乐观 {formatCompactPrice(p.valuation.bull.targetPrice, p.currency)}
+      </span>
     </div>
   );
 }
 
-function ScenarioRangeRail({
-  valuation,
-  hurdle15,
-  belowHurdle,
-}: {
+function ScenarioRangeRail(p: {
   valuation: ValuationScenarioSummary;
+  currency: string;
   hurdle15: number;
   belowHurdle: boolean;
 }) {
+  const { valuation, currency, hurdle15, belowHurdle } = p;
   const pct = (v: number) =>
     calculatePriceMarkerPosition(v, valuation.bear.targetPrice, valuation.bull.targetPrice);
   const curPos = pct(valuation.currentPrice);
@@ -74,30 +85,25 @@ function ScenarioRangeRail({
         <div
           className="absolute top-1/2 h-3 w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-pill bg-status-pass/75 transition-[left] duration-500 ease-[var(--ease-kanon)] motion-reduce:transition-none"
           style={{ left: `${pct(hurdle15)}%` }}
-          title={`15% 安全买点 ${formatCompactPrice(hurdle15)}`}
+          title={`15% 安全买点 ${formatCompactPrice(hurdle15, currency)}`}
         />
         <div
           className="absolute top-1/2 h-3.5 w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-pill bg-ink-primary/45 transition-[left] duration-500 ease-[var(--ease-kanon)] motion-reduce:transition-none"
           style={{ left: `${basePos}%` }}
-          title={`中性目标 ${formatCompactPrice(valuation.base.targetPrice)}`}
+          title={`中性目标 ${formatCompactPrice(valuation.base.targetPrice, currency)}`}
         />
         <div
           className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-pill bg-accent-coral shadow-button ring-4 ring-surface transition-[left] duration-500 ease-[var(--ease-kanon)] motion-reduce:transition-none"
           style={{ left: `${curPos}%` }}
-          title={`现价 ${formatCompactPrice(valuation.currentPrice)}`}
+          title={`现价 ${formatCompactPrice(valuation.currentPrice, currency)}`}
         />
       </div>
-      <ScenarioRangeLegend valuation={valuation} />
+      <ScenarioRangeLegend valuation={valuation} currency={currency} />
     </div>
   );
 }
 
-function TargetMetaRow({
-  horizonYears,
-  marginPct,
-  belowHurdle,
-  modelMode,
-}: {
+function TargetMetaRow(p: {
   horizonYears: number;
   marginPct: number;
   belowHurdle: boolean;
@@ -105,52 +111,51 @@ function TargetMetaRow({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-x-2 text-xs text-ink-muted">
-      <span className="tabular-nums">{horizonYears} 年中性目标</span>
-      {modelMode === "ev_fcf" ? (
+      <span className="tabular-nums">{p.horizonYears} 年中性目标</span>
+      {p.modelMode === "ev_fcf" ? (
         <span className="rounded-badge border border-hairline bg-titanium-subtle px-1.5 py-0.5 font-mono text-xs text-ink-secondary">
           EV/FCF
         </span>
       ) : null}
       <span aria-hidden="true">·</span>
-      <ValuationGapText marginPct={marginPct} decimals={0} />
-      {belowHurdle ? (
+      <ValuationGapText marginPct={p.marginPct} decimals={0} />
+      {p.belowHurdle ? (
         <span className="font-mono font-medium text-status-pass">· 买点内</span>
       ) : null}
     </div>
   );
 }
 
-function TargetHeadline({
-  valuation,
-  badgeVariant,
-  marginPct,
-  belowHurdle,
-  modelMode,
-}: {
+function TargetHeadline(p: {
   valuation: ValuationScenarioSummary;
+  currency: string;
   badgeVariant: "pass" | "titanium" | "warn";
   marginPct: number;
   belowHurdle: boolean;
   modelMode?: ValuationModelMode;
 }) {
+  const { valuation } = p;
   const ratioText =
     valuation.riskRewardRatio !== null ? `${valuation.riskRewardRatio.toFixed(2)}×` : "∞";
   return (
     <div className="min-w-0">
       <TargetMetaRow
         horizonYears={valuation.horizonYears}
-        marginPct={marginPct}
-        belowHurdle={belowHurdle}
-        modelMode={modelMode}
+        marginPct={p.marginPct}
+        belowHurdle={p.belowHurdle}
+        modelMode={p.modelMode}
       />
       <div className="mt-2 flex flex-wrap items-baseline gap-3">
         <RollingNumber
           value={valuation.base.targetPrice}
-          prefix="$"
+          prefix={currencyPrefix(p.currency)}
           decimals={1}
           className="text-[38px] font-light leading-none tracking-[-0.04em] text-ink-primary"
         />
-        <Badge variant={badgeVariant} className="whitespace-nowrap font-mono text-xs tabular-nums">
+        <Badge
+          variant={p.badgeVariant}
+          className="whitespace-nowrap font-mono text-xs tabular-nums"
+        >
           <RollingNumber
             value={valuation.upsidePct}
             suffix="%"
@@ -169,16 +174,14 @@ function TargetHeadline({
 }
 
 function resolveExtendedPct(quote: MarketQuoteSnapshot): number | null {
-  if (quote.sessionState === "PRE" && quote.preMarketPrice !== null) {
+  if (quote.sessionState === "PRE" && quote.preMarketPrice !== null)
     return quote.preMarketChangePct;
-  }
-  if (quote.sessionState === "POST" && quote.postMarketPrice !== null) {
+  if (quote.sessionState === "POST" && quote.postMarketPrice !== null)
     return quote.postMarketChangePct;
-  }
   return quote.regularChangePct;
 }
 
-function LiveExtendedMeta({ quote }: { quote?: MarketQuoteSnapshot }) {
+function LiveExtendedMeta({ quote, currency }: { quote?: MarketQuoteSnapshot; currency: string }) {
   if (!quote) return null;
   const pct = resolveExtendedPct(quote);
   const pctText = pct !== null ? `${pct > 0 ? "+" : ""}${pct.toFixed(1)}%` : null;
@@ -186,7 +189,9 @@ function LiveExtendedMeta({ quote }: { quote?: MarketQuoteSnapshot }) {
   return (
     <div className="mt-2.5 flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">
       <MarketSessionBadge session={quote.sessionState} compact />
-      <span className="font-medium text-ink-primary">${quote.effectivePrice.toFixed(2)}</span>
+      <span className="font-medium text-ink-primary">
+        {formatMoney(quote.effectivePrice, quote.currency ?? currency)}
+      </span>
       {pctText ? <span className={pctTone}>{pctText}</span> : null}
       {quote.fiftyTwoWeekPositionPct !== null ? (
         <span className="text-ink-muted">· 52W {quote.fiftyTwoWeekPositionPct.toFixed(0)}%</span>
@@ -195,46 +200,45 @@ function LiveExtendedMeta({ quote }: { quote?: MarketQuoteSnapshot }) {
   );
 }
 
-export function ValuationAnchorPanel({
-  valuation: anchored,
-  priceHistory,
-  liveQuote,
-  modelMode,
-  reviewHref,
-}: ValuationAnchorPanelProps) {
+export function ValuationAnchorPanel(p: ValuationAnchorPanelProps) {
+  const currency = resolveThesisCurrency({
+    ticker: p.ticker ?? "",
+    liveQuoteCurrency: p.liveQuote?.currency,
+  });
   const valuation = useMemo(
-    () => repriceValuationSummary(anchored, liveQuote?.effectivePrice),
-    [anchored, liveQuote?.effectivePrice],
+    () => repriceValuationSummary(p.valuation, p.liveQuote?.effectivePrice),
+    [p.valuation, p.liveQuote?.effectivePrice],
   );
   const zone = ZONE_STYLE[valuation.convictionZone];
   const exp = useMemo(() => calculateImpliedExpectations({ summary: valuation }), [valuation]);
-
   return (
     <div className="px-6 pb-5 pt-1">
       <div className="flex items-end justify-between gap-4">
         <TargetHeadline
           valuation={valuation}
+          currency={currency}
           badgeVariant={zone.badgeVariant}
           marginPct={exp.marginOfSafetyPct}
           belowHurdle={exp.isBelowHurdle15}
-          modelMode={modelMode}
+          modelMode={p.modelMode}
         />
         <div className="hidden w-36 shrink-0 sm:block">
           <ValuationSparkline
-            data={priceHistory}
+            data={p.priceHistory}
             tone={zone.sparkTone}
             targetPrice={valuation.base.targetPrice}
           />
         </div>
       </div>
-      <LiveExtendedMeta quote={liveQuote} />
+      <LiveExtendedMeta quote={p.liveQuote} currency={currency} />
       <ScenarioRangeRail
         valuation={valuation}
+        currency={currency}
         hurdle15={exp.hurdleEntry15}
         belowHurdle={exp.isBelowHurdle15}
       />
       <div className="mt-3">
-        <ScenarioBreachNotice summary={valuation} reviewHref={reviewHref} compact />
+        <ScenarioBreachNotice summary={valuation} reviewHref={p.reviewHref} compact />
       </div>
     </div>
   );

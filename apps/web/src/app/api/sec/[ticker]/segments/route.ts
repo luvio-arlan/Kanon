@@ -14,7 +14,11 @@ import {
 } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../../_lib/auth-session";
 import { jsonError, jsonOk, readValidatedBody } from "../../../_lib/http";
-import { checkPersistentRateLimit, verifySameOrigin } from "../../../_lib/request-guards";
+import {
+  checkPersistentRateLimit,
+  checkPrincipalRateLimit,
+  verifySameOrigin,
+} from "../../../_lib/request-guards";
 import { runSyncSegmentsJob } from "../../../_lib/sec-intel-jobs";
 import { scheduleJobOnce } from "../../../internal/jobs/tick/job-once";
 
@@ -98,30 +102,41 @@ async function loadSegmentsState(
   return { sec, reports, latestAcc, job };
 }
 
+async function respondMissingSegments(
+  ticker: string,
+  loaded: Awaited<ReturnType<typeof loadSegmentsState>>,
+  startedAt: number,
+) {
+  const status = loaded.job?.status;
+  if (status === "failed" || status === "done") {
+    return jsonOk(
+      SegmentsResponseSchema.parse({ ticker, status: "unavailable", reports: [] }),
+      startedAt,
+    );
+  }
+  if (status !== "pending" && status !== "running" && loaded.latestAcc) {
+    await triggerSegmentSync(ticker, loaded.latestAcc);
+  }
+  return jsonOk(
+    SegmentsResponseSchema.parse({ ticker, status: "pending", reports: [] }),
+    startedAt,
+    202,
+  );
+}
+
 export async function GET(request: Request, context: { params: Promise<{ ticker: string }> }) {
   const startedAt = performance.now();
   const rateErr = await checkPersistentRateLimit(request, SEGMENTS_RATE_POLICY, startedAt);
   if (rateErr) return rateErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const principalErr = await checkPrincipalRateLimit(auth.user.id, SEGMENTS_RATE_POLICY, startedAt);
+  if (principalErr) return principalErr;
   const q = parseSegmentQuery(request, (await context.params).ticker, startedAt);
   if (!q.ok) return q.response;
   const loaded = await auth.withDb((tx) => loadSegmentsState(tx, q));
   if (loaded.reports.length === 0 && loaded.sec?.cik && loaded.latestAcc) {
-    if (loaded.job?.status === "failed") {
-      return jsonOk(
-        SegmentsResponseSchema.parse({ ticker: q.ticker, status: "unavailable", reports: [] }),
-        startedAt,
-      );
-    }
-    if (loaded.job?.status !== "pending" && loaded.job?.status !== "running") {
-      await triggerSegmentSync(q.ticker, loaded.latestAcc);
-    }
-    return jsonOk(
-      SegmentsResponseSchema.parse({ ticker: q.ticker, status: "pending", reports: [] }),
-      startedAt,
-      202,
-    );
+    return respondMissingSegments(q.ticker, loaded, startedAt);
   }
   return jsonOk(
     SegmentsResponseSchema.parse({
@@ -141,6 +156,8 @@ export async function POST(request: Request, context: { params: Promise<{ ticker
   if (rateErr) return rateErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const principalErr = await checkPrincipalRateLimit(auth.user.id, SEGMENTS_RATE_POLICY, startedAt);
+  if (principalErr) return principalErr;
 
   const parsedTicker = TickerSymbolSchema.safeParse((await context.params).ticker);
   if (!parsedTicker.success) return jsonError("股票代码格式不合法。", 400, startedAt, "INVALID");

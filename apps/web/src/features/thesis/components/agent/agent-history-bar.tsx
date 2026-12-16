@@ -10,6 +10,7 @@ import { DeleteConfirmPill, formatLocalStamp, HistoryRunRow } from "./agent-hist
 export interface AgentHistoryBarProps {
   runs: readonly SavedAgentRun[];
   activeRunId: string | null;
+  canDelete?: boolean;
   onSelect: (runId: string) => void;
   onDelete: (runId: string) => Promise<boolean>;
 }
@@ -57,6 +58,7 @@ function HistoryTrigger(p: {
 
 function HistoryHeaderActions(p: {
   isLatest: boolean;
+  canDelete: boolean;
   open: boolean;
   confirming: boolean;
   deleting: boolean;
@@ -76,7 +78,7 @@ function HistoryHeaderActions(p: {
           回到最新
         </button>
       ) : null}
-      {p.open ? null : p.confirming ? (
+      {p.open || !p.canDelete ? null : p.confirming ? (
         <DeleteConfirmPill
           deleting={p.deleting}
           onConfirm={p.onConfirmDelete}
@@ -100,6 +102,7 @@ function HistoryHeaderActions(p: {
 function HistoryDropdownList(p: {
   runs: readonly SavedAgentRun[];
   activeId: string;
+  canDelete: boolean;
   confirmId: string | null;
   deletingId: string | null;
   onSelectRun: (runId: string) => void;
@@ -123,6 +126,7 @@ function HistoryDropdownList(p: {
               run={run}
               isLatest={idx === 0}
               active={run.id === p.activeId}
+              canDelete={p.canDelete}
               confirming={p.confirmId === run.id}
               deleting={p.deletingId === run.id}
               onSelect={() => p.onSelectRun(run.id)}
@@ -166,11 +170,12 @@ function useHistoryBarActions(
   return { open, confirmId, deletingId, setConfirmId, toggleOpen, selectRun, executeDelete };
 }
 
-export function AgentHistoryBar({ runs, activeRunId, onSelect, onDelete }: AgentHistoryBarProps) {
-  const s = useHistoryBarActions(onSelect, onDelete);
-  const activeRun = runs.find((r) => r.id === activeRunId) ?? runs[0];
+export function AgentHistoryBar(p: AgentHistoryBarProps) {
+  const canDelete = p.canDelete ?? true;
+  const s = useHistoryBarActions(p.onSelect, p.onDelete);
+  const activeRun = p.runs.find((r) => r.id === p.activeRunId) ?? p.runs[0];
   if (!activeRun) return null;
-  const latestRun = runs[0];
+  const latestRun = p.runs[0];
   const isLatest = latestRun?.id === activeRun.id;
 
   return (
@@ -179,16 +184,15 @@ export function AgentHistoryBar({ runs, activeRunId, onSelect, onDelete }: Agent
         <HistoryTrigger
           createdAt={activeRun.createdAt}
           isLatest={isLatest}
-          count={runs.length}
+          count={p.runs.length}
           open={s.open}
           onToggle={s.toggleOpen}
         />
         <HistoryHeaderActions
-          isLatest={isLatest}
-          open={s.open}
+          {...{ isLatest, canDelete, open: s.open }}
           confirming={!s.open && s.confirmId === activeRun.id}
           deleting={s.deletingId === activeRun.id}
-          onJumpLatest={() => latestRun && onSelect(latestRun.id)}
+          onJumpLatest={() => latestRun && p.onSelect(latestRun.id)}
           onAskDelete={() => s.setConfirmId(activeRun.id)}
           onConfirmDelete={() => void s.executeDelete(activeRun.id)}
           onCancelDelete={() => s.setConfirmId(null)}
@@ -197,8 +201,7 @@ export function AgentHistoryBar({ runs, activeRunId, onSelect, onDelete }: Agent
       <AnimatePresence initial={false}>
         {s.open ? (
           <HistoryDropdownList
-            runs={runs}
-            activeId={activeRun.id}
+            {...{ runs: p.runs, activeId: activeRun.id, canDelete }}
             confirmId={s.confirmId}
             deletingId={s.deletingId}
             onSelectRun={s.selectRun}

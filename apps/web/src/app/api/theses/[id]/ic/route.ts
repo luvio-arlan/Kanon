@@ -14,7 +14,9 @@ import {
   jsonOk,
   readJsonBody,
   readValidatedBody,
+  resolveRequestId,
 } from "../../../_lib/http";
+import { logStructuredApiEvent } from "../../../_lib/logger";
 import { verifySameOrigin } from "../../../_lib/request-guards";
 import { requireThesisAccess } from "../../../_lib/thesis-guard";
 
@@ -80,6 +82,39 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
   }
 }
 
+function handleIcDecisionError(err: unknown, userId: string, startedAt: number) {
+  if (err instanceof IcApprovalError) {
+    return jsonError(err.message, err.status, startedAt, err.code);
+  }
+  logStructuredApiEvent({
+    level: "error",
+    requestId: resolveRequestId(),
+    route: "/api/theses/[id]/ic",
+    status: 500,
+    durationMs: Math.round(performance.now() - startedAt),
+    code: "IC_DECIDE_FAILED",
+    userId,
+    message: err instanceof Error ? err.message : String(err),
+  });
+  return jsonError("审批操作失败，请稍后重试。", 500, startedAt, "IC_DECIDE_FAILED");
+}
+
+async function readIcDecisionBody(request: Request, startedAt: number) {
+  const body = await readJsonBody(request, startedAt);
+  if (!body.ok) return body;
+  const parsed = IcDecisionRequestSchema.safeParse(body.data);
+  if (parsed.success) return { ok: true as const, data: parsed.data };
+  return {
+    ok: false as const,
+    response: jsonError(
+      formatZodError(parsed.error, "请提供有效审批 ID 与决议状态。"),
+      400,
+      startedAt,
+      "INVALID_DECISION",
+    ),
+  };
+}
+
 export async function PATCH(request: Request, ctx: { params: Promise<{ id: string }> }) {
   const startedAt = performance.now();
   const csrfErr = verifySameOrigin(request, startedAt);
@@ -87,17 +122,8 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
   const { id } = await ctx.params;
-  const body = await readJsonBody(request, startedAt);
-  if (!body.ok) return body.response;
-  const parsed = IcDecisionRequestSchema.safeParse(body.data);
-  if (!parsed.success) {
-    return jsonError(
-      formatZodError(parsed.error, "请提供有效审批 ID 与决议状态。"),
-      400,
-      startedAt,
-      "INVALID_DECISION",
-    );
-  }
+  const parsed = await readIcDecisionBody(request, startedAt);
+  if (!parsed.ok) return parsed.response;
   try {
     return await auth.withDb(async (tx) => {
       const guard =
@@ -115,14 +141,6 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
       return jsonOk({ approval: result }, startedAt);
     });
   } catch (err) {
-    if (err instanceof IcApprovalError) {
-      return jsonError(err.message, err.status, startedAt, err.code);
-    }
-    return jsonError(
-      err instanceof Error ? err.message : "审批失败。",
-      403,
-      startedAt,
-      "FORBIDDEN",
-    );
+    return handleIcDecisionError(err, auth.user.id, startedAt);
   }
 }

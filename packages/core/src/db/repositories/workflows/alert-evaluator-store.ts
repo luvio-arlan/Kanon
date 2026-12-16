@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { todayIsoUtc } from "../../../contracts/workflow-contracts";
 import type { KanonDb } from "../../bootstrap";
 import { type AlertRuleKind, alertRulesTable } from "../../schema";
@@ -128,34 +128,23 @@ export async function upsertAlertRule(
 ) {
   const thesisId = input.thesisId ?? null;
   const enabled = input.enabled ?? true;
-  const existingCond = and(
-    eq(alertRulesTable.userId, input.userId),
-    thesisId ? eq(alertRulesTable.thesisId, thesisId) : isNull(alertRulesTable.thesisId),
-    eq(alertRulesTable.kind, input.kind),
-  );
-  const [existing] = await db
-    .select({ id: alertRulesTable.id })
-    .from(alertRulesTable)
-    .where(existingCond)
-    .limit(1);
-  if (existing) {
-    await db
-      .update(alertRulesTable)
-      .set({ configJson: input.configJson, enabled })
-      .where(and(eq(alertRulesTable.id, existing.id), eq(alertRulesTable.userId, input.userId)));
-    return existing.id;
-  }
   const id = `rule_${crypto.randomUUID()}`;
-  const row = {
-    id,
-    userId: input.userId,
-    thesisId,
-    kind: input.kind,
-    configJson: input.configJson,
-    enabled,
-  };
-  await db.insert(alertRulesTable).values(row).onConflictDoNothing();
-  return id;
+  const res = await db.execute(sql`
+    INSERT INTO alert_rules (id, user_id, thesis_id, kind, config_json, enabled)
+    VALUES (
+      ${id},
+      ${input.userId},
+      ${thesisId},
+      ${input.kind},
+      ${JSON.stringify(input.configJson)}::jsonb,
+      ${enabled}
+    )
+    ON CONFLICT (user_id, COALESCE(thesis_id, ''), kind)
+    DO UPDATE SET config_json = EXCLUDED.config_json, enabled = EXCLUDED.enabled
+    RETURNING id
+  `);
+  const rows = (Array.isArray(res) ? res : res.rows) as Array<{ id?: unknown }>;
+  return typeof rows[0]?.id === "string" ? rows[0].id : id;
 }
 
 export async function listAlertRules(db: KanonDb, userId: string) {

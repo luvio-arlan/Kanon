@@ -86,11 +86,10 @@ export {
   type ActionMenuItem,
   type ActionMenuProps,
 } from "./components/overlays/action-menu";
-export {
-  type CommandActionGroup,
-  type CommandActionItem,
-  CommandMenu,
-  type CommandMenuProps,
+export type {
+  CommandActionGroup,
+  CommandActionItem,
+  CommandMenuProps,
 } from "./components/overlays/command-menu";
 export { DialogModal, type DialogModalProps } from "./components/overlays/dialog-modal";
 export {
@@ -144,7 +143,7 @@ export {
   useTheme,
 } from "./components/primitives/theme-provider";
 export { cn } from "./lib/cn";
-export { formatMoney, type MoneyScale } from "./lib/format-money";
+export { currencyPrefix, formatMoney, type MoneyScale } from "./lib/format-money";
 export {
   KANON_CARD_HOVER,
   KANON_EDITORIAL_FADE,

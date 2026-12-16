@@ -126,7 +126,7 @@ export function kanonAuditLogPolicies() {
   return [
     pgPolicy("kanon_rls_audit_log_select", {
       for: "select",
-      using: sql`kanon_rls_is_system() OR kanon_rls_open() OR actor_user_id = kanon_rls_uid() OR (org_id IS NOT NULL AND kanon_org_role(org_id) = 'owner')`,
+      using: sql`kanon_rls_is_system() OR kanon_rls_open() OR actor_user_id = kanon_rls_uid() OR (org_id IS NOT NULL AND kanon_org_role(org_id) IN ('owner', 'pm', 'compliance'))`,
     }),
     pgPolicy("kanon_rls_audit_log_insert", {
       for: "insert",
@@ -151,7 +151,7 @@ export function kanonMembershipsPolicies() {
 }
 
 export function kanonOrgInvitationsPolicies() {
-  const mgrPred = sql`kanon_rls_is_system() OR kanon_rls_open() OR kanon_org_role(org_id) IN ('owner', 'pm')`;
+  const ownerPred = sql`kanon_rls_is_system() OR kanon_rls_open() OR kanon_org_role(org_id) = 'owner'`;
   return [
     pgPolicy("kanon_rls_org_invitations_select", {
       for: "select",
@@ -159,8 +159,8 @@ export function kanonOrgInvitationsPolicies() {
     }),
     pgPolicy("kanon_rls_org_invitations_write", {
       for: "all",
-      using: mgrPred,
-      withCheck: mgrPred,
+      using: ownerPred,
+      withCheck: ownerPred,
     }),
   ];
 }

@@ -93,4 +93,22 @@ describe("KANON Export Formatters", () => {
     expect(csv).toContain("'-1+cmd");
     expect(csv).toContain(",-42.5,");
   });
+
+  it("omits fabricated zero scenarios in HTML export for incomplete theses and respects non-USD ticker currency", async () => {
+    const theses = await listTheses(db);
+    const base = theses[0];
+    expect(base).toBeDefined();
+    if (!base) return;
+    const htmlIncomplete = formatGoogleDocHtml({
+      ...base,
+      ticker: "0700.HK",
+      valuationInput: {
+        ...base.valuationInput,
+        base: { ...base.valuationInput.base, eps: 0 },
+      },
+    });
+    expect(htmlIncomplete).toContain("HK$");
+    expect(htmlIncomplete).toContain("估值输入待完善");
+    expect(htmlIncomplete).not.toContain("<th>EPS</th>");
+  });
 });

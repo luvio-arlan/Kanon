@@ -2,6 +2,20 @@
 
 > Historical context, not a second contributor guide. Check current tests and contracts before applying an old fix. For recurring failures, record the cause and the regression test.
 
+### [2026-12-16] Close Financial Precision, 5-Field AI Grounding, RLS/Lock Parity & Canvas State-Race Gaps
+
+- **Mistake**:
+  1. Constrained Kelly used heuristic post-hoc clamping instead of exact Euclidean simplex projection; operating-model growth CapEx double-counted maintenance CapEx; Monte Carlo summed undiscounted interim FCFF; Day-0 TWR ignored same-day trade return; `parseSecSubmissions` dropped `filings.recent.items`, starving live 8-K/Ex-99.1 guidance; UI and exports hardcoded `$`/USD for HK/CN/JP/ADR theses.
+  2. AI IC synthesis truncated tool evidence to 240 chars and only verified `verdict`, allowing ungrounded claims in debate/proposals/risks and Non-GAAP metric laundering; `generateObject`/`streamObject` remained on deprecated AI SDK APIs.
+  3. RLS policies drifted from app RBAC (`audit_log` missing `compliance`, `org_invitations` allowing `pm` writes), `applyAgentProposalsAtomic` risked AB-BA lock inversion vs. thesis mutations, `upsertAlertRule` raced on non-atomic check-then-insert, and hosted AI routes reserved quota before validating BYOK URLs or leaked reservations on aborts/throws.
+  4. Canvas 409 `"用本地覆盖"` silently loaded remote state instead of re-sending the local draft, Step 1 archive raced with pending autosave, unmounted step flush failures were dropped, monolithic `@heroui/styles` shipped 70+ unused component CSS files, and Tooltip/SegmentedTabs/WorkbenchShell lacked full WAI-ARIA focus & `inert` hygiene.
+- **Correct Pattern**:
+  1. Use exact Lagrange simplex projection + Ledoit-Wolf PSD floor + discounted interim FCFF + GIPS calendar-day TWR + `filings.recent.items` parsing + unified `resolveThesisCurrency` / `currencyPrefix` across UI and XLSX/HTML/MD exports.
+  2. Pass full-precision `rawFindingsByStep` into AI SDK `generateText`/`streamText` + `Output.object({ schema })`, run `verifyBriefingGrounding` across all 5 IC fields with single-turn repair, block Non-GAAP laundering in `claim-verifier.ts`, and fuse Postgres FTS + BM25 via RRF.
+  3. Keep RLS policies strictly aligned with `ROLE_CAPABILITIES` (`0054-rls-integrity-and-cascades.ts`), lock parent `theses FOR UPDATE` before `agent_runs`, use atomic `INSERT ... ON CONFLICT` upserts, apply OCC (`expectedUpdatedAt`) on MCP step writes, validate BYOK URLs before quota reservation, and release hosted reservations on error/zero-token abort.
+  4. Re-enqueue local payloads on 409 overwrite, cancel pending autosave before explicit Step 1 archive, propagate background flush errors after step unmount, import modular `@heroui/styles` + lazy `CommandMenu`/`CockpitWorkflowSheets`, and enforce roving tabIndex, single-Tab-stop Tooltips, and `inert` + focus restoration on mobile drawers.
+- **Why / Gate**: Verified via 73 core test files (334 tests incl. `stage6b-rls.test.ts` under `enforceRls: true`), 6 AI eval suites (57 tests), web `autosave-engine.test.ts` + `kanon-stream.test.ts`, 59 API contracts (`pnpm test:api`), 29 Playwright E2E tests (`pnpm test:e2e`), and `pnpm perf`.
+
 ### [2026-12-15] Keep the subject and period attached to the evidence
 
 Quarterly YoY filled missing annual CAGR, revenue growth stood in for EPS, and a peer warning could update an unrelated hypothesis by position. Missing or pending evidence must not validate a claim. See [finance tests](../packages/core/src/math/analytics.test.ts), [IC regressions](../packages/ai/src/agent/research-review.test.ts) and [atomic apply tests](../packages/core/src/db/repository.test.ts).

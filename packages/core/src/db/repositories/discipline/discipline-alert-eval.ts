@@ -24,6 +24,7 @@ import {
   loadLastReviewDate,
   loadPositionWeightPct,
   loadSecForUser,
+  preloadLastReviewDates,
   resolveRuleTheses,
 } from "./discipline-tick-context";
 
@@ -67,7 +68,7 @@ async function secSignal(p: SignalParams): Promise<DisciplineSignal> {
   return evaluateReviewOverdue({
     ticker: p.thesis.ticker,
     filings: sec.filings,
-    lastReviewDate: await loadLastReviewDate(p.db, p.thesis.id),
+    lastReviewDate: await loadLastReviewDate(p.db, p.thesis.id, p.deps.cache),
     today: p.day,
     graceDays: graceDaysOf(p.rule),
     previousKey: p.previousKey,
@@ -107,6 +108,13 @@ export async function evalDisciplineRule(
   deps: DisciplineEvalDeps,
 ): Promise<boolean> {
   const theses = await resolveRuleTheses(db, rule, deps.cache);
+  if (rule.kind === "review_overdue" && theses.length > 0) {
+    await preloadLastReviewDates(
+      db,
+      theses.map((t) => t.id),
+      deps.cache,
+    );
+  }
   const prevMarks = parseDisciplineMarks(rule.lastState);
   const nextMarks: Record<string, DisciplineMark> = {};
   let fired = false;

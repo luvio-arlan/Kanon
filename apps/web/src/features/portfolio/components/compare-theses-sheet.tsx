@@ -3,6 +3,7 @@
 import {
   calculateImpliedExpectations,
   calculateResearchReadiness,
+  resolveThesisCurrency,
   type ThesisDetail,
 } from "@kanon/core";
 import { Badge, Button, formatMoney, Sheet } from "@kanon/ui";
@@ -44,13 +45,14 @@ function buildPriceAndReturnRows(theses: readonly ThesisDetail[]): CompareRowSpe
       label: "现价 / 15%买点",
       cells: theses.map((t) => {
         const exp = calculateImpliedExpectations({ summary: t.valuation });
+        const cur = resolveThesisCurrency({ ticker: t.ticker });
         return {
           id: t.id,
           content: (
             <div className="font-mono tabular-nums">
-              <div className="font-semibold">{formatMoney(t.valuation.currentPrice, "USD")}</div>
+              <div className="font-semibold">{formatMoney(t.valuation.currentPrice, cur)}</div>
               <div className={exp.isBelowHurdle15 ? "text-status-pass" : "text-ink-muted"}>
-                15%买点 {formatMoney(exp.hurdleEntry15, "USD", { maximumFractionDigits: 1 })}
+                15%买点 {formatMoney(exp.hurdleEntry15, cur, { maximumFractionDigits: 1 })}
               </div>
             </div>
           ),
@@ -59,17 +61,20 @@ function buildPriceAndReturnRows(theses: readonly ThesisDetail[]): CompareRowSpe
     },
     {
       label: "中性目标 / CAGR",
-      cells: theses.map((t) => ({
-        id: t.id,
-        content: (
-          <div className="font-mono tabular-nums">
-            <div className="font-semibold">
-              {formatMoney(t.valuation.base.targetPrice, "USD", { maximumFractionDigits: 1 })}
+      cells: theses.map((t) => {
+        const cur = resolveThesisCurrency({ ticker: t.ticker });
+        return {
+          id: t.id,
+          content: (
+            <div className="font-mono tabular-nums">
+              <div className="font-semibold">
+                {formatMoney(t.valuation.base.targetPrice, cur, { maximumFractionDigits: 1 })}
+              </div>
+              <div className="text-ink-secondary">{t.valuation.base.cagrPct.toFixed(1)}% / 年</div>
             </div>
-            <div className="text-ink-secondary">{t.valuation.base.cagrPct.toFixed(1)}% / 年</div>
-          </div>
-        ),
-      })),
+          ),
+        };
+      }),
     },
   ];
 }

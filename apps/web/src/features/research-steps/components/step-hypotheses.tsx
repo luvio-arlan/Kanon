@@ -19,7 +19,7 @@ import {
 } from "@kanon/ui";
 import { IconPlus, IconScale } from "@tabler/icons-react";
 import { motion } from "framer-motion";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { type AutoSaveStatus, useThesisStepDraft } from "@/shared/hooks/use-thesis-step-draft";
 import { buildExtraHypothesis, isHypothesisArray, swapHypotheses } from "../lib/hypothesis-helpers";
 import { CatalystLedgerSection } from "./catalysts/catalyst-ledger-section";
@@ -106,13 +106,29 @@ function AddHypothesisButton({ visible, onAdd }: { visible: boolean; onAdd: () =
   );
 }
 
-function HypothesesLensBody({ props }: { props: StepHypothesesProps }) {
+function IncompleteHypothesesNotice({ visible }: { visible: boolean }) {
+  if (!visible) return null;
+  return (
+    <div
+      role="status"
+      className="rounded-control border border-status-warn/30 bg-status-warn-soft/50 px-3.5 py-2 text-xs text-status-warn"
+    >
+      有未补全的假设条目（需填写标题、跟踪指标与证伪阈值），补全后自动同步，当前仅暂存本地草稿。
+    </div>
+  );
+}
+
+function HypothesesLensBody(p: {
+  props: StepHypothesesProps;
+  onSyncChange?: (status: AutoSaveStatus, flush: (() => Promise<void>) | null) => void;
+}) {
+  const { props, onSyncChange } = p;
   const d = useThesisStepDraft({
     storageKey: `kanon-draft:${props.thesis.id}:step2`,
     serverValue: props.thesis.hypotheses,
     serverVersion: props.thesis.updatedAt,
     canSaveDraft: isValidHypotheses,
-    onSyncChange: props.onSyncChange,
+    onSyncChange,
     validateStored: isHypothesisArray,
     onSave: props.onSave,
   });
@@ -120,6 +136,7 @@ function HypothesesLensBody({ props }: { props: StepHypothesesProps }) {
     d.setDraft((prev) => [...prev, buildExtraHypothesis(props.thesis.id, prev.length + 1)]);
   return (
     <>
+      <IncompleteHypothesesNotice visible={d.isDirty && !isValidHypotheses(d.draft)} />
       <div className="space-y-4">
         {d.draft.map((item, idx) => (
           <HypothesisEditorCard
@@ -135,7 +152,7 @@ function HypothesesLensBody({ props }: { props: StepHypothesesProps }) {
             onMove={(delta) => d.setDraft((prev) => swapHypotheses(prev, idx, delta))}
             onRemove={
               d.draft.length > 3
-                ? () => d.setDraft((prev) => prev.filter((_, i) => i !== idx))
+                ? () => d.setDraft((p) => p.filter((_, i) => i !== idx))
                 : undefined
             }
           />
@@ -152,17 +169,34 @@ function HypothesesLensBody({ props }: { props: StepHypothesesProps }) {
   );
 }
 
-export function StepHypotheses(props: StepHypothesesProps) {
+function useStepTwoLens(onSyncChange?: StepHypothesesProps["onSyncChange"]) {
   const [lens, setLens] = useState<StepTwoLens>("hypotheses");
-  const lensInitial = useFirstPaintInitial(lens);
+  const lensFlushRef = useRef<(() => Promise<void>) | null>(null);
+  const handleSyncChange = useCallback(
+    (status: AutoSaveStatus, flush: (() => Promise<void>) | null) => {
+      lensFlushRef.current = flush;
+      onSyncChange?.(status, flush);
+    },
+    [onSyncChange],
+  );
+  const switchLens = (next: StepTwoLens) => {
+    if (next === lens) return;
+    if (lensFlushRef.current) void lensFlushRef.current();
+    setLens(next);
+  };
+  return { lens, handleSyncChange, switchLens };
+}
 
+export function StepHypotheses(props: StepHypothesesProps) {
+  const { lens, handleSyncChange, switchLens } = useStepTwoLens(props.onSyncChange);
+  const lensInitial = useFirstPaintInitial(lens);
   return (
     <div className="space-y-6">
       <StepTwoHeader loading={props.redTeamLoading} onRun={props.onRunRedTeam} />
       <SegmentedTabs
         layoutId="step2-lens-tabs"
         value={lens}
-        onChange={setLens}
+        onChange={switchLens}
         items={[
           { id: "hypotheses", label: "核心假设", count: props.thesis.hypotheses.length },
           { id: "catalysts", label: "催化剂日程", count: props.thesis.catalysts.length },
@@ -180,11 +214,11 @@ export function StepHypotheses(props: StepHypothesesProps) {
             thesisId={props.thesis.id}
             serverCatalysts={props.thesis.catalysts}
             serverVersion={props.thesis.updatedAt}
-            onSyncChange={props.onSyncChange}
+            onSyncChange={handleSyncChange}
             onSave={props.onSaveCatalysts}
           />
         ) : (
-          <HypothesesLensBody props={props} />
+          <HypothesesLensBody props={props} onSyncChange={handleSyncChange} />
         )}
       </motion.div>
     </div>

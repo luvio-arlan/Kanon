@@ -5,11 +5,16 @@ import { requireWorkspaceContext } from "../../_lib/auth-session";
 import {
   checkHostedAiQuota,
   meterAiUsage,
+  releaseHostedAiQuota,
   resolveEffectiveByok,
   validateByokBaseUrl,
 } from "../../_lib/byok-headers";
 import { jsonError, jsonOk, readValidatedBody } from "../../_lib/http";
-import { checkPersistentRateLimit, verifySameOrigin } from "../../_lib/request-guards";
+import {
+  checkPersistentRateLimit,
+  checkPrincipalRateLimit,
+  verifySameOrigin,
+} from "../../_lib/request-guards";
 import { requireThesisAccess } from "../../_lib/thesis-guard";
 import type { AgentStreamParams } from "./agent-evidence";
 import { type AgentMeter, createAgentSseStream, SSE_HEADERS } from "./agent-stream";
@@ -21,7 +26,10 @@ const AGENT_RATE_POLICY = { bucket: "ai_agent", maxRequests: 15, windowMs: 60 * 
 
 async function persistUsage(params: AgentStreamParams, meter: AgentMeter) {
   const tokens = (meter.usage?.promptTokens ?? 0) + (meter.usage?.completionTokens ?? 0);
-  if (!meter.engine && tokens === 0) return;
+  if (!meter.engine && tokens === 0) {
+    await releaseHostedAiQuota(params.withDb, params.userId, params.byok);
+    return;
+  }
   await meterAiUsage(params.withDb, {
     userId: params.userId,
     thesisId: params.thesis.id,
@@ -63,10 +71,10 @@ async function resolveAgentThesisAndByok(
     };
   }
   const byok = await resolveEffectiveByok(tx, userId, request);
-  const quotaErr = await checkHostedAiQuota(tx, userId, byok, startedAt);
-  if (quotaErr) return { ok: false as const, response: quotaErr };
   const baseUrlErr = validateByokBaseUrl(byok, startedAt);
   if (baseUrlErr) return { ok: false as const, response: baseUrlErr };
+  const quotaErr = await checkHostedAiQuota(tx, userId, byok, startedAt);
+  if (quotaErr) return { ok: false as const, response: quotaErr };
   return { ok: true as const, thesis, byok };
 }
 
@@ -78,6 +86,8 @@ export async function POST(request: Request) {
   if (rateErr) return rateErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const principalErr = await checkPrincipalRateLimit(auth.user.id, AGENT_RATE_POLICY, startedAt);
+  if (principalErr) return principalErr;
   const parsed = await readValidatedBody(
     request,
     startedAt,
@@ -117,6 +127,8 @@ export async function DELETE(request: Request) {
   if (rateErr) return rateErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const principalErr = await checkPrincipalRateLimit(auth.user.id, AGENT_RATE_POLICY, startedAt);
+  if (principalErr) return principalErr;
   const runId = new URL(request.url).searchParams.get("runId")?.trim();
   if (!runId) return jsonError("请提供审计记录 ID。", 400, startedAt, "INVALID");
 

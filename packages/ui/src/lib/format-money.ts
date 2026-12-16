@@ -1,4 +1,23 @@
 const KNOWN_CURRENCIES = new Set(["USD", "HKD", "CNY", "EUR", "GBP", "JPY"]);
+const CURRENCY_PREFIXES: Record<string, string> = {
+  USD: "$",
+  HKD: "HK$",
+  CNY: "¥",
+  JPY: "¥",
+  EUR: "€",
+  GBP: "£",
+  CAD: "CA$",
+  AUD: "AU$",
+  CHF: "CHF ",
+  TWD: "NT$",
+  KRW: "₩",
+  SGD: "S$",
+};
+
+export function currencyPrefix(currency: string | null | undefined = "USD"): string {
+  const iso = (currency ?? "USD").trim().toUpperCase();
+  return CURRENCY_PREFIXES[iso] ?? `${iso} `;
+}
 
 export type MoneyScale = "B" | "M";
 

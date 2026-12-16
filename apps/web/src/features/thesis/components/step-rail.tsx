@@ -8,10 +8,18 @@ import {
   RESEARCH_STEP_META,
   type ResearchStepId,
   repriceValuationSummary,
+  resolveThesisCurrency,
   type ThesisDetail,
   type ValuationScenarioSummary,
 } from "@kanon/core";
-import { ReadinessRing, RollingNumber, SidebarNavItem, SidebarSection } from "@kanon/ui";
+import {
+  currencyPrefix,
+  formatMoney,
+  ReadinessRing,
+  RollingNumber,
+  SidebarNavItem,
+  SidebarSection,
+} from "@kanon/ui";
 import { IconCheck } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
@@ -32,10 +40,12 @@ function AnchorHeadline({
   horizonYears,
   targetPrice,
   ratio,
+  prefix,
 }: {
   horizonYears: number;
   targetPrice: number;
   ratio: string;
+  prefix: string;
 }) {
   return (
     <>
@@ -46,7 +56,7 @@ function AnchorHeadline({
       <div className="mt-1.5 flex items-baseline justify-between gap-2">
         <RollingNumber
           value={targetPrice}
-          prefix="$"
+          prefix={prefix}
           decimals={1}
           className="text-2xl font-light tracking-[-0.035em] text-ink-primary"
         />
@@ -59,6 +69,8 @@ function AnchorHeadline({
 }
 
 function ValuationAnchorCard({ thesis, livePrice }: { thesis: ThesisDetail; livePrice?: number }) {
+  const currency = resolveThesisCurrency({ ticker: thesis.ticker });
+  const prefix = currencyPrefix(currency);
   const valuation = useMemo(
     () => repriceValuationSummary(thesis.valuation, livePrice),
     [thesis.valuation, livePrice],
@@ -73,8 +85,9 @@ function ValuationAnchorCard({ thesis, livePrice }: { thesis: ThesisDetail; live
         horizonYears={valuation.horizonYears}
         targetPrice={valuation.base.targetPrice}
         ratio={ratio}
+        prefix={prefix}
       />
-      <AnchorMetrics valuation={valuation} exp={exp} />
+      <AnchorMetrics valuation={valuation} exp={exp} currency={currency} prefix={prefix} />
     </div>
   );
 }
@@ -82,9 +95,13 @@ function ValuationAnchorCard({ thesis, livePrice }: { thesis: ThesisDetail; live
 function AnchorMetrics({
   valuation,
   exp,
+  currency,
+  prefix,
 }: {
   valuation: ValuationScenarioSummary;
   exp: ImpliedExpectations;
+  currency: string;
+  prefix: string;
 }) {
   const hurdleCls = exp.isBelowHurdle15
     ? "font-mono font-semibold text-status-pass tabular-nums"
@@ -95,7 +112,7 @@ function AnchorMetrics({
         label="当前参考"
         value={
           <span className="font-mono font-medium text-ink-primary tabular-nums">
-            ${valuation.currentPrice.toFixed(1)}
+            {formatMoney(valuation.currentPrice, currency, { maximumFractionDigits: 1 })}
           </span>
         }
       />
@@ -114,7 +131,7 @@ function AnchorMetrics({
         label="15% 安全买点"
         value={
           <span className={hurdleCls}>
-            <RollingNumber value={exp.hurdleEntry15} prefix="$" decimals={1} />
+            <RollingNumber value={exp.hurdleEntry15} prefix={prefix} decimals={1} />
           </span>
         }
       />

@@ -128,6 +128,7 @@ export function computeValuationBandMetrics({
     horizonYears: Math.max(3, horizonYears),
     taxRatePct: d.effectiveTaxRatePct,
     discountRatePct: d.waccPct,
+    salesToCapitalRatio: d.salesToCapitalRatio,
     revenueCagrPct: { mean: d.initialRevenueGrowthPct, stdDev: 4.5, min: -10, max: 45 },
     operatingMarginPct: { mean: d.initialEbitMarginPct, stdDev: 3.5, min: 5, max: 60 },
     exitMultiple: { mean: d.exitMultiple, stdDev: 4, min: 8, max: 35 },

@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ThemeOrbButton } from "@/shared/components/theme-orb-button";
+import { syncSlideQuery, usePresentKeyboard } from "./present-keyboard";
 import {
   type PresentSlideData,
   SlideConclusion,
@@ -23,16 +24,6 @@ const SLIDE_TITLES = [
   "指引信誉",
   "离场条件",
 ] as const;
-
-function isEditableTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return (
-    target.tagName === "INPUT" ||
-    target.tagName === "TEXTAREA" ||
-    target.tagName === "SELECT" ||
-    target.isContentEditable
-  );
-}
 
 function PresentHeader(p: { ticker: string; index: number; exitHref: string }) {
   return (
@@ -130,31 +121,6 @@ function PresentFooter(p: {
   );
 }
 
-function usePresentKeyboard(p: {
-  goPrev: () => void;
-  goNext: () => void;
-  goTo: (n: number) => void;
-  onExit: () => void;
-}) {
-  const { goPrev, goNext, goTo, onExit } = p;
-  useEffect(() => {
-    const actions: Record<string, () => void> = {
-      ArrowLeft: goPrev,
-      ArrowRight: goNext,
-      Escape: onExit,
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey || isEditableTarget(event.target)) return;
-      const direct = actions[event.key];
-      if (direct) return direct();
-      const num = Number(event.key);
-      if (num >= 1 && num <= SLIDE_TITLES.length) goTo(num - 1);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [goNext, goPrev, goTo, onExit]);
-}
-
 function buildDeckSlides(data: PresentSlideData) {
   return [
     <SlideConclusion key="conclusion" data={data} />,
@@ -166,23 +132,36 @@ function buildDeckSlides(data: PresentSlideData) {
   ];
 }
 
-export function ThesisPresentDeck({ data }: { data: PresentSlideData }) {
+function useDeckNavigation(exitHref: string) {
   const router = useRouter();
-  const reduced = useReducedMotion();
   const [nav, setNav] = useState<{ index: number; dir: 1 | -1 }>({ index: 0, dir: 1 });
-  const exitHref = `/thesis/${data.thesis.id}`;
   const goTo = useCallback(
     (next: number) =>
       setNav((cur) => {
         const clamped = Math.max(0, Math.min(SLIDE_TITLES.length - 1, next));
-        return clamped === cur.index ? cur : { index: clamped, dir: clamped > cur.index ? 1 : -1 };
+        if (clamped === cur.index) return cur;
+        syncSlideQuery(clamped);
+        return { index: clamped, dir: clamped > cur.index ? 1 : -1 };
       }),
     [],
   );
+  useEffect(() => {
+    const raw = Number(new URLSearchParams(window.location.search).get("slide"));
+    if (Number.isInteger(raw) && raw >= 1 && raw <= SLIDE_TITLES.length) {
+      setNav({ index: raw - 1, dir: 1 });
+    }
+  }, []);
   const goPrev = useCallback(() => goTo(nav.index - 1), [goTo, nav.index]);
   const goNext = useCallback(() => goTo(nav.index + 1), [goTo, nav.index]);
   const onExit = useCallback(() => router.push(exitHref), [exitHref, router]);
-  usePresentKeyboard({ goPrev, goNext, goTo, onExit });
+  usePresentKeyboard({ count: SLIDE_TITLES.length, goPrev, goNext, goTo, onExit });
+  return { nav, goTo, goPrev, goNext };
+}
+
+export function ThesisPresentDeck({ data }: { data: PresentSlideData }) {
+  const reduced = useReducedMotion();
+  const exitHref = `/thesis/${data.thesis.id}`;
+  const { nav, goTo, goPrev, goNext } = useDeckNavigation(exitHref);
   const slides = buildDeckSlides(data);
 
   return (

@@ -98,4 +98,22 @@ describe("U1-2 R3b 8-K Ex-99.1 Press Guidance Extractor & U1-1 ECB FX Parser", (
     expect(eur?.usdPerUnit).toBeCloseTo(1.08, 6);
     expect(hkd?.usdPerUnit).toBeCloseTo(1.08 / 8.424, 6);
   });
+
+  it("handles '50 bps' tolerance and short outlook headings without corrupting margin bounds", () => {
+    const html = `<html><body>
+      <h2>Q1 FY2026 Outlook</h2>
+      <p>Non-GAAP gross margin is expected to be 75.0%, plus or minus 50 bps.</p>
+      <p>GAAP and non-GAAP gross margins are expected to be 73.0% and 73.5%, respectively, +/- 50 bps.</p>
+    </body></html>`;
+    const res = extractPressReleaseGuidanceCandidates({
+      accession: "0001045810-26-000099",
+      issuedOn: "2026-02-26",
+      html,
+    });
+    expect(res.candidates.map((c) => [c.basis, c.low, c.high])).toEqual([
+      ["non_gaap", 74.5, 75.5],
+      ["gaap", 72.5, 73.5],
+      ["non_gaap", 73, 74],
+    ]);
+  });
 });

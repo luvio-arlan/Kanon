@@ -366,6 +366,9 @@ describe("KANON v7 Institutional Financial Models", () => {
       },
     });
     expect(explicitRes.base.endingGrowthCapexB).toBeGreaterThan(4);
+    expect(explicitRes.base.cumulativeFcfB).toBeLessThan(
+      explicitRes.base.endingOwnerFcfB * 3 - explicitRes.base.endingGrowthCapexB,
+    );
     expect(explicitRes.base.peTargetPrice).not.toBe(legacyRes.base.peTargetPrice);
     expect(explicitRes.base.evFcfTargetPrice).not.toBe(legacyRes.base.evFcfTargetPrice);
     expect(explicitRes.base.evEbitTargetPrice).not.toBe(legacyRes.base.evEbitTargetPrice);

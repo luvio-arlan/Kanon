@@ -146,7 +146,9 @@ export const transactionsTable = pgTable(
   "transactions",
   {
     id: text("id").primaryKey(),
-    accountId: text("account_id").notNull(),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => portfolioAccountsTable.id, { onDelete: "cascade" }),
     userId: text("user_id").notNull(),
     thesisId: text("thesis_id"),
     ticker: text("ticker").notNull(),
@@ -191,7 +193,9 @@ export const lotsTable = pgTable(
   "lots",
   {
     id: text("id").primaryKey(),
-    accountId: text("account_id").notNull(),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => portfolioAccountsTable.id, { onDelete: "cascade" }),
     userId: text("user_id").notNull(),
     ticker: text("ticker").notNull(),
     openDate: text("open_date").notNull(),

@@ -218,3 +218,63 @@ it("records spent tokens when the Ask IC model returns an unparseable object", a
     resolve.mockRestore();
   }
 });
+
+it("verifies all 5 IC briefing fields and runs a single repair turn when synthesis fabricates a figure", async () => {
+  const thesis = await getThesisById(memory.db, "thesis-mu");
+  if (!thesis) throw new Error("Missing test thesis");
+  const usage = {
+    inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
+    outputTokens: { total: 5, text: 5, reasoning: 0 },
+  };
+  const finishReason = { unified: "stop", raw: "stop" } as const;
+  const badSynth = {
+    verdict: "FY2025 revenue jumped to $999.9B which confirms our thesis.",
+    bullSynthesis: "Grounded bull synthesis without fabricated numbers.",
+    bearCritique: "Grounded bear critique without fabricated numbers.",
+    bearRebuttal: "Grounded rebuttal without fabricated numbers.",
+    accountingCheck: "Grounded accounting check without fabricated numbers.",
+    customProposals: [],
+  };
+  const repairedSynth = {
+    ...badSynth,
+    verdict: `标的 ${thesis.companyName} (${thesis.ticker}) 现价 $${thesis.currentPrice}，维持审慎跟踪。`,
+  };
+  const model = new MockLanguageModelV3({
+    doGenerate: [
+      {
+        content: [{ type: "text", text: "Investigation complete." }],
+        usage,
+        finishReason,
+        warnings: [],
+      },
+      {
+        content: [{ type: "text", text: JSON.stringify(repairedSynth) }],
+        usage,
+        finishReason,
+        warnings: [],
+      },
+    ],
+    doStream: {
+      stream: new ReadableStream({
+        start(controller) {
+          controller.enqueue({ type: "text-start", id: "1" });
+          controller.enqueue({ type: "text-delta", id: "1", delta: JSON.stringify(badSynth) });
+          controller.enqueue({ type: "text-end", id: "1" });
+          controller.enqueue({ type: "finish", finishReason, usage });
+          controller.close();
+        },
+      }),
+    },
+  });
+  const resolve = vi.spyOn(copilot, "resolveByokModel").mockReturnValue(model);
+  try {
+    let briefing: { verdict: string; groundingReport?: { unverifiedClaims: number } } | undefined;
+    for await (const event of streamResearchAgent({ thesis, secSnapshot: null })) {
+      if (event.type === "briefing_ready") briefing = event.briefing;
+    }
+    expect(briefing?.verdict).not.toContain("$999.9B");
+    expect(briefing?.groundingReport?.unverifiedClaims).toBe(0);
+  } finally {
+    resolve.mockRestore();
+  }
+});

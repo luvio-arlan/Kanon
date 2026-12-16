@@ -5,6 +5,7 @@ import {
   type SecFinancialFact,
 } from "@kanon/core";
 import { extractBalanceSheetMaps, extractIncomeCashMaps } from "./annuals/extract-maps";
+import { parseForm8kItemCodes } from "./form8k-parser";
 import {
   type CurrencyNormalization,
   formatUsdCompact,
@@ -156,6 +157,8 @@ function buildFilingItem(
     ? `https://www.sec.gov/Archives/edgar/data/${cikNumeric}/${accClean}/${primaryDoc}`
     : `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${cik}&type=${form}`;
   const defaultDesc = form === "4" ? "Form 4 内部人持股变动" : `${form} 官方披露原文`;
+  const rawItems = recent.items?.[index];
+  const items = rawItems?.length ? parseForm8kItemCodes(rawItems) : [];
   return {
     form,
     filingDate: recent.filingDate?.[index] ?? "",
@@ -163,6 +166,7 @@ function buildFilingItem(
     accessionNumber,
     documentUrl,
     description: recent.primaryDocDescription?.[index] || defaultDesc,
+    ...(items.length > 0 ? { items } : {}),
   };
 }
 

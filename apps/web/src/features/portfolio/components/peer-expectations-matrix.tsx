@@ -5,6 +5,7 @@ import {
   type MarketQuoteSnapshot,
   type PeerCompRow,
   type PeerCompsMedians,
+  resolveThesisCurrency,
   type ThesisDetail,
 } from "@kanon/core";
 import { Badge, buttonVariants, Card, cn, formatMoney, MarketSessionBadge } from "@kanon/ui";
@@ -19,7 +20,7 @@ function formatPct(val: number | null, signed = false): string {
   return `${prefix}${val.toFixed(1)}%`;
 }
 
-function PeerMetricsCells({ row }: { row: PeerCompRow }) {
+function PeerMetricsCells({ row, currency }: { row: PeerCompRow; currency: string }) {
   const gapLabel =
     row.weightGapPct > 1
       ? `可增 +${row.weightGapPct.toFixed(0)}%`
@@ -33,7 +34,7 @@ function PeerMetricsCells({ row }: { row: PeerCompRow }) {
       </td>
       <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-sm tabular-nums">
         <div className="font-semibold text-ink-primary">
-          {formatMoney(row.baseTargetPrice, "USD", { maximumFractionDigits: 1 })}
+          {formatMoney(row.baseTargetPrice, currency, { maximumFractionDigits: 1 })}
         </div>
         <div
           className={row.upsidePct >= 0 ? "text-xs text-status-pass" : "text-xs text-status-fail"}
@@ -70,7 +71,7 @@ function PeerMetricsCells({ row }: { row: PeerCompRow }) {
   );
 }
 
-function PeerCompTr({ row }: { row: PeerCompRow }) {
+function PeerCompTr({ row, currency }: { row: PeerCompRow; currency: string }) {
   return (
     <tr className="border-t border-hairline transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-muted/35">
       <td className="whitespace-nowrap px-4 py-3.5">
@@ -88,7 +89,7 @@ function PeerCompTr({ row }: { row: PeerCompRow }) {
         <div className="mt-0.5 text-xs text-ink-muted">{row.sectorTag}</div>
       </td>
       <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-sm tabular-nums">
-        <div className="font-medium text-ink-primary">{formatMoney(row.livePrice, "USD")}</div>
+        <div className="font-medium text-ink-primary">{formatMoney(row.livePrice, currency)}</div>
         <div className="mt-0.5 flex items-center justify-end gap-1.5">
           {row.sessionState ? <MarketSessionBadge session={row.sessionState} compact /> : null}
           {row.belowHurdle15 ? (
@@ -96,7 +97,7 @@ function PeerCompTr({ row }: { row: PeerCompRow }) {
           ) : null}
         </div>
       </td>
-      <PeerMetricsCells row={row} />
+      <PeerMetricsCells row={row} currency={currency} />
       <td className="whitespace-nowrap px-4 py-3.5 text-right">
         <Link
           href={`/thesis/${row.thesisId}?step=4`}
@@ -152,6 +153,37 @@ const PEER_TABLE_HEADERS = [
   { label: "画布", cls: "px-4 text-right" },
 ] as const;
 
+function PeerMatrixRows(p: {
+  rows: readonly PeerCompRow[];
+  medians: PeerCompsMedians;
+  liveQuotes: Readonly<Record<string, MarketQuoteSnapshot>>;
+}) {
+  if (p.rows.length === 0) {
+    return (
+      <tr>
+        <td colSpan={10} className="px-4 py-10 text-center text-xs text-ink-muted">
+          暂无可横评的跟踪标的
+        </td>
+      </tr>
+    );
+  }
+  return (
+    <>
+      {p.rows.map((row) => (
+        <PeerCompTr
+          key={row.thesisId}
+          row={row}
+          currency={resolveThesisCurrency({
+            ticker: row.ticker,
+            liveQuoteCurrency: p.liveQuotes[row.ticker]?.currency,
+          })}
+        />
+      ))}
+      <MediansFooterRow medians={p.medians} />
+    </>
+  );
+}
+
 export function PeerExpectationsMatrix({
   theses,
   liveQuotes,
@@ -180,20 +212,7 @@ export function PeerExpectationsMatrix({
             </tr>
           </thead>
           <tbody>
-            {table.rows.length > 0 ? (
-              <>
-                {table.rows.map((row) => (
-                  <PeerCompTr key={row.thesisId} row={row} />
-                ))}
-                <MediansFooterRow medians={table.medians} />
-              </>
-            ) : (
-              <tr>
-                <td colSpan={10} className="px-4 py-10 text-center text-xs text-ink-muted">
-                  暂无可横评的跟踪标的
-                </td>
-              </tr>
-            )}
+            <PeerMatrixRows rows={table.rows} medians={table.medians} liveQuotes={liveQuotes} />
           </tbody>
         </table>
       </div>

@@ -35,6 +35,7 @@ function buildExportResponse(
         ...apiHeaders(startedAt),
         "Content-Type": "application/json; charset=utf-8",
         "Content-Disposition": `attachment; filename="kanon-${safeSlug}-archive.json"`,
+        "X-Content-Type-Options": "nosniff",
       },
     });
   }
@@ -44,6 +45,8 @@ function buildExportResponse(
         ...apiHeaders(startedAt),
         "Content-Type": "text/html; charset=utf-8",
         "Content-Disposition": `attachment; filename="kanon-${safeSlug}-memo.html"`,
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "sandbox",
       },
     });
   }
@@ -52,6 +55,7 @@ function buildExportResponse(
       ...apiHeaders(startedAt),
       "Content-Type": "text/markdown; charset=utf-8",
       "Content-Disposition": `attachment; filename="kanon-${safeSlug}-memo.md"`,
+      "X-Content-Type-Options": "nosniff",
     },
   });
 }

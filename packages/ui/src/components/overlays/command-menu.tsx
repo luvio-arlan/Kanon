@@ -5,7 +5,7 @@ import { IconCornerDownLeft, IconSearch } from "@tabler/icons-react";
 import { Command } from "cmdk";
 import { motion } from "framer-motion";
 import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { cn } from "../../lib/cn";
 import { KANON_TAB_TRANSITION } from "../../lib/motion";
 import { Kbd } from "../primitives/kbd";
@@ -213,17 +213,6 @@ export function CommandMenu({
   groups,
   placeholder = "搜索标的、术语或快捷操作...",
 }: CommandMenuProps) {
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        onOpenChange(!open);
-      }
-    }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, onOpenChange]);
-
   function handleRun(item: CommandActionItem) {
     onOpenChange(false);
     item.onSelect();

@@ -8,6 +8,7 @@ import { EvOwnerFcfCard } from "./ev-owner-fcf-card";
 
 interface DriversPanelProps {
   ticker?: string;
+  currency?: string;
   currentPrice: number;
   horizonYears: number;
   modelMode: ValuationModelMode;
@@ -71,19 +72,20 @@ function resolveBaseMetrics(props: DriversPanelProps) {
   };
 }
 
-export function ValuationDriversPanel(props: DriversPanelProps) {
-  const { latestAnnual, defaults, revB, sharesM, cashB, debtB } = resolveBaseMetrics(props);
+function renderSecondaryDriverCard(
+  props: DriversPanelProps,
+  base: ReturnType<typeof resolveBaseMetrics>,
+  common: { currentPrice: number; horizonYears: number; currency?: string },
+  applyTargets: (targets: { bear: number; base: number; bull: number }) => void,
+) {
+  const { defaults, sharesM, cashB, debtB } = base;
   const dr = props.driverInputs;
-  const applyTargets = props.onApplyEvTargets ?? (() => undefined);
-  if (!revB || revB <= 0 || !sharesM || sharesM <= 0)
-    return <MissingBaseCard onGoToSec={props.onGoToSec} />;
-  const common = { currentPrice: props.currentPrice, horizonYears: props.horizonYears };
   if (props.modelMode === "sotp") {
     return (
       <SotpBuilderCard
         {...common}
         ticker={props.ticker}
-        dilutedSharesM={sharesM}
+        dilutedSharesM={sharesM ?? 0}
         netCashB={(cashB ?? 0) - (debtB ?? 0)}
         segments={dr.sotpSegments}
         holdingDiscountPct={dr.sotpHoldingDiscountPct}
@@ -92,30 +94,44 @@ export function ValuationDriversPanel(props: DriversPanelProps) {
       />
     );
   }
-  if (props.modelMode === "ev_fcf") {
-    return (
-      <EvOwnerFcfCard
-        {...common}
-        sharesM={sharesM}
-        initialFcfB={defaults.baseFcfB}
-        initialCashB={cashB}
-        initialDebtB={debtB}
-        driverInputs={dr}
-        onPatchDrivers={props.onPatchDrivers}
-        onApplyEvTargets={props.onApplyEvTargets}
-      />
-    );
+  return (
+    <EvOwnerFcfCard
+      {...common}
+      sharesM={sharesM ?? 0}
+      initialFcfB={defaults.baseFcfB}
+      initialCashB={cashB}
+      initialDebtB={debtB}
+      driverInputs={dr}
+      onPatchDrivers={props.onPatchDrivers}
+      onApplyEvTargets={props.onApplyEvTargets}
+    />
+  );
+}
+
+export function ValuationDriversPanel(props: DriversPanelProps) {
+  const base = resolveBaseMetrics(props);
+  const applyTargets = props.onApplyEvTargets ?? (() => undefined);
+  if (!base.revB || base.revB <= 0 || !base.sharesM || base.sharesM <= 0) {
+    return <MissingBaseCard onGoToSec={props.onGoToSec} />;
+  }
+  const common = {
+    currentPrice: props.currentPrice,
+    horizonYears: props.horizonYears,
+    currency: props.currency,
+  };
+  if (props.modelMode === "sotp" || props.modelMode === "ev_fcf") {
+    return renderSecondaryDriverCard(props, base, common, applyTargets);
   }
   return (
     <LinkedOperatingCard
       {...common}
-      currentRevenueB={revB}
-      currentSharesM={sharesM}
-      cashB={cashB ?? 0}
-      totalDebtB={debtB ?? 0}
+      currentRevenueB={base.revB}
+      currentSharesM={base.sharesM}
+      cashB={base.cashB ?? 0}
+      totalDebtB={base.debtB ?? 0}
       secAnnuals={props.secAnnuals}
-      latestAnnual={latestAnnual}
-      linkedDrivers={dr.linkedDrivers}
+      latestAnnual={base.latestAnnual}
+      linkedDrivers={props.driverInputs.linkedDrivers}
       onChangeDrivers={(linkedDrivers) => props.onPatchDrivers({ linkedDrivers })}
       onApplyAllCases={applyTargets}
     />

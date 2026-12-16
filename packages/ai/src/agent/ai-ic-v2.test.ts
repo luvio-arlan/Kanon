@@ -247,5 +247,31 @@ describe("AI IC 2.0: Hybrid Retrieval, Claim Grounding, Tools, Redline & Prompt-
     });
     expect(hits[0]?.chunk.id).toBe("en1");
     expect(hits[0]?.rrfScore).toBeGreaterThan(0);
+
+    const stemmedHits = hybridSearchChunks({
+      query: "share repurchase and capital expenditure",
+      chunks: [
+        {
+          id: "stem1",
+          accession: "acc",
+          sectionCode: "item_7",
+          paraIndex: 0,
+          text: "We repurchased $15B of common stock and funded $12B in capital expenditures.",
+          rank: 0.42,
+        },
+        {
+          id: "ftsOnly",
+          accession: "acc",
+          sectionCode: "item_7",
+          paraIndex: 1,
+          text: "Buyback authorization expanded under board governance policy.",
+          rank: 0.35,
+        },
+      ],
+      topK: 2,
+    });
+    expect(stemmedHits.map((h) => h.chunk.id)).toEqual(["stem1", "ftsOnly"]);
+    expect(stemmedHits[0]?.bm25Score).toBeGreaterThan(0);
+    expect(stemmedHits[0]?.rrfScore).toBeGreaterThan(stemmedHits[1]?.rrfScore ?? 0);
   });
 });

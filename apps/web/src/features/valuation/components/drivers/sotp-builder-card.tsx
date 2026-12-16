@@ -7,24 +7,21 @@ import { useId } from "react";
 import { DriverNumInput } from "../ev-owner-fcf-card";
 import { SotpSecImport } from "./sotp-sec-import";
 
-const SEG_NUM_FIELDS: ReadonlyArray<{
-  key: "metricValueB" | "bearMultiple" | "baseMultiple" | "bullMultiple";
-  label: (metricLabel: string) => string;
-  step: number;
-}> = [
-  { key: "metricValueB", label: (m) => `${m} (B)`, step: 0.5 },
-  { key: "bearMultiple", label: () => "悲观×", step: 1 },
-  { key: "baseMultiple", label: () => "中性×", step: 1 },
-  { key: "bullMultiple", label: () => "乐观×", step: 1 },
+const SEG_NUM_FIELDS = [
+  { key: "metricValueB" as const, label: (m: string) => `${m} (B)`, step: 0.5 },
+  { key: "bearMultiple" as const, label: () => "悲观×", step: 1 },
+  { key: "baseMultiple" as const, label: () => "中性×", step: 1 },
+  { key: "bullMultiple" as const, label: () => "乐观×", step: 1 },
 ];
 
 function SotpSegmentResultCell(p: {
   name: string;
+  currency: string;
   baseValB: number | null;
   sharePct: number | null;
   onRemove: () => void;
 }) {
-  const valLabel = p.baseValB !== null ? fmtUsdB(p.baseValB) : "—";
+  const valLabel = p.baseValB !== null ? fmtCurB(p.baseValB, p.currency) : "—";
   return (
     <div className="flex items-center justify-between sm:col-span-1 sm:flex-col sm:items-end sm:gap-1">
       <span className="font-mono text-xs font-medium tabular-nums text-ink-primary">
@@ -49,6 +46,7 @@ function SotpSegmentResultCell(p: {
 
 function SotpSegmentRow(p: {
   seg: SotpSegment;
+  currency: string;
   sharePct: number | null;
   baseValB: number | null;
   onPatch: (patch: Partial<SotpSegment>) => void;
@@ -77,6 +75,7 @@ function SotpSegmentRow(p: {
       ))}
       <SotpSegmentResultCell
         name={p.seg.name}
+        currency={p.currency}
         baseValB={p.baseValB}
         sharePct={p.sharePct}
         onRemove={p.onRemove}
@@ -85,11 +84,16 @@ function SotpSegmentRow(p: {
   );
 }
 
-const fmtUsd = (v: number | null) => formatMoney(v, "USD", { maximumFractionDigits: 1 });
-const fmtUsdB = (v: number) =>
-  formatMoney(v * 1e9, "USD", { scale: "B", maximumFractionDigits: 1 });
+const fmtCur = (v: number | null, cur: string) => formatMoney(v, cur, { maximumFractionDigits: 1 });
+const fmtCurB = (v: number, cur: string) =>
+  formatMoney(v * 1e9, cur, { scale: "B", maximumFractionDigits: 1 });
 
-function SotpHeader(p: { netCashB: number; disc: number; onDisc: (v: number) => void }) {
+function SotpHeader(p: {
+  netCashB: number;
+  currency: string;
+  disc: number;
+  onDisc: (v: number) => void;
+}) {
   const discId = useId();
   return (
     <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -99,7 +103,7 @@ function SotpHeader(p: { netCashB: number; disc: number; onDisc: (v: number) => 
       </div>
       <div className="flex flex-wrap items-center gap-2.5">
         <Badge variant="titanium" className="font-mono tabular-nums">
-          净现金 {fmtUsdB(p.netCashB)}
+          净现金 {fmtCurB(p.netCashB, p.currency)}
         </Badge>
         <div className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
           <label htmlFor={discId}>控股折价</label>
@@ -124,6 +128,7 @@ function SotpHeader(p: { netCashB: number; disc: number; onDisc: (v: number) => 
 
 function SotpFooter(p: {
   res: SotpValuationResult;
+  currency: string;
   canAdd: boolean;
   onAdd: () => void;
   onApply: () => void;
@@ -140,8 +145,9 @@ function SotpFooter(p: {
           </Button>
         ) : null}
         <span className="font-mono text-xs text-ink-secondary tabular-nums">
-          悲观 {fmtUsd(bear)} · 中性 <strong className="text-accent-coral">{fmtUsd(base)}</strong> ·
-          乐观 {fmtUsd(bull)}
+          悲观 {fmtCur(bear, p.currency)} · 中性{" "}
+          <strong className="text-accent-coral">{fmtCur(base, p.currency)}</strong> · 乐观{" "}
+          {fmtCur(bull, p.currency)}
         </span>
       </div>
       <Button variant="primary" size="sm" disabled={!ready} onClick={p.onApply}>
@@ -154,6 +160,7 @@ function SotpFooter(p: {
 
 interface SotpBuilderProps {
   ticker?: string;
+  currency?: string;
   currentPrice: number;
   horizonYears: number;
   dilutedSharesM: number;
@@ -176,34 +183,19 @@ function makeEmptySegment(count: number): SotpSegment {
   };
 }
 
-function SotpSegmentsList(p: {
-  list: readonly SotpSegment[];
-  res: SotpValuationResult;
-  onPatchAt: (idx: number, patch: Partial<SotpSegment>) => void;
-  onRemoveAt: (idx: number) => void;
-  onAdd: () => void;
-  onApply: () => void;
-}) {
+function SotpEmptyBanner({ onAddFirst }: { onAddFirst: () => void }) {
   return (
-    <>
-      <div className="divide-y divide-hairline">
-        {p.list.map((seg, idx) => (
-          <SotpSegmentRow
-            key={seg.id}
-            seg={seg}
-            sharePct={p.res.segments[idx]?.baseSharePct ?? null}
-            baseValB={p.res.segments[idx]?.baseValueB ?? null}
-            onPatch={(patch) => p.onPatchAt(idx, patch)}
-            onRemove={() => p.onRemoveAt(idx)}
-          />
-        ))}
-      </div>
-      <SotpFooter res={p.res} canAdd={p.list.length < 6} onAdd={p.onAdd} onApply={p.onApply} />
-    </>
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4 text-xs text-ink-muted">
+      <span>尚未配置业务分部</span>
+      <Button variant="outline" size="xs" onClick={onAddFirst}>
+        <IconPlus size={13} stroke={1.5} /> <span>添加分部</span>
+      </Button>
+    </div>
   );
 }
 
 export function SotpBuilderCard(props: SotpBuilderProps) {
+  const currency = props.currency ?? "USD";
   const list = props.segments ?? [];
   const disc = props.holdingDiscountPct ?? 0;
   const res = calculateSotpValuation({ ...props, segments: list, holdingDiscountPct: disc });
@@ -217,27 +209,36 @@ export function SotpBuilderCard(props: SotpBuilderProps) {
     <Card className="space-y-4 p-5">
       <SotpHeader
         netCashB={props.netCashB}
+        currency={currency}
         disc={disc}
         onDisc={(v) => update(list, Math.max(0, Math.min(40, v)))}
       />
       {props.ticker ? <SotpSecImport ticker={props.ticker} onImported={update} /> : null}
       {list.length === 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4 text-xs text-ink-muted">
-          <span>尚未配置业务分部</span>
-          <Button variant="outline" size="xs" onClick={() => update([makeEmptySegment(0)])}>
-            <IconPlus size={13} stroke={1.5} />
-            <span>添加分部</span>
-          </Button>
-        </div>
+        <SotpEmptyBanner onAddFirst={() => update([makeEmptySegment(0)])} />
       ) : (
-        <SotpSegmentsList
-          list={list}
-          res={res}
-          onPatchAt={(idx, p) => update(list.map((s, i) => (i === idx ? { ...s, ...p } : s)))}
-          onRemoveAt={(idx) => update(list.filter((_, i) => i !== idx))}
-          onAdd={() => update([...list, makeEmptySegment(list.length)])}
-          onApply={apply}
-        />
+        <>
+          <div className="divide-y divide-hairline">
+            {list.map((seg, idx) => (
+              <SotpSegmentRow
+                key={seg.id}
+                seg={seg}
+                currency={currency}
+                sharePct={res.segments[idx]?.baseSharePct ?? null}
+                baseValB={res.segments[idx]?.baseValueB ?? null}
+                onPatch={(p) => update(list.map((s, i) => (i === idx ? { ...s, ...p } : s)))}
+                onRemove={() => update(list.filter((_, i) => i !== idx))}
+              />
+            ))}
+          </div>
+          <SotpFooter
+            res={res}
+            currency={currency}
+            canAdd={list.length < 6}
+            onAdd={() => update([...list, makeEmptySegment(list.length)])}
+            onApply={apply}
+          />
+        </>
       )}
     </Card>
   );

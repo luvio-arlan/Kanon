@@ -53,7 +53,7 @@ function notifyStatus<T>(
   status: AutoSaveStatus,
   flush: (() => Promise<void>) | null,
 ) {
-  if (r.unmounted) return;
+  if (r.unmounted && status !== "error") return;
   if (r.lastStatus === status && status !== "error") return;
   r.lastStatus = status;
   r.onSyncChange?.(status, flush);
@@ -224,6 +224,14 @@ export function syncDraftTimer<T>(
     r.debounceTimer = null;
     void runPersistPass(r, flush);
   }, params.debounceMs);
+}
+
+export function cancelScheduler<T>(r: SchedulerRefs<T>) {
+  r.debounceTimer = clearTimer(r.debounceTimer);
+  r.storageTimer = clearTimer(r.storageTimer);
+  r.savedResetTimer = clearTimer(r.savedResetTimer);
+  r.queued = false;
+  r.lastSubmittedHash = null;
 }
 
 export function cleanupScheduler<T>(r: SchedulerRefs<T>) {

@@ -34,4 +34,22 @@ describe("Seeded Valuation Monte Carlo Engine (W2.3)", () => {
     const tenPctDiscount = runValuationMonteCarlo({ ...baseInput, discountRatePct: 10 });
     expect(tenPctDiscount.p50).toBeLessThan(zeroDiscount.p50 * 0.8);
   });
+
+  it("discounts interim Years 1..N FCFF alongside terminal value consistently with salesToCapitalRatio", () => {
+    const detBase = {
+      ...baseInput,
+      iterations: 200,
+      discountRatePct: 10,
+      revenueCagrPct: { mean: 10, stdDev: 0 },
+      operatingMarginPct: { mean: 25, stdDev: 0 },
+      exitMultiple: { mean: 15, stdDev: 0 },
+      netCashB: 0,
+    };
+    const highCapEff = runValuationMonteCarlo({ ...detBase, salesToCapitalRatio: 4 });
+    const lowCapEff = runValuationMonteCarlo({ ...detBase, salesToCapitalRatio: 0.5 });
+    expect(highCapEff.p50).toBeGreaterThan(lowCapEff.p50);
+    const termRev = 80 * 1.1 ** 3;
+    const termOnlyPv = ((termRev * 0.25 * 0.8 * 15) / 1.1 ** 3 / 1000) * 1000;
+    expect(highCapEff.p50).toBeGreaterThan(termOnlyPv);
+  });
 });

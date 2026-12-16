@@ -4,20 +4,21 @@ import type { PortfolioAnalytics, ThesisDetail } from "@kanon/core";
 import { ActionMenu, Button, KANON_TITLE_SWAP, SearchField } from "@kanon/ui";
 import { IconChevronDown, IconInbox, IconPlus } from "@tabler/icons-react";
 import { motion } from "framer-motion";
-import { type RefObject, useState } from "react";
+import dynamic from "next/dynamic";
+import type { RefObject } from "react";
+import { useHasOpened } from "@/shared/hooks/use-has-opened";
 import { useInboxUnread } from "../lib/use-inbox-unread";
-import { CockpitWorkflowSheets } from "./overlays/inbox-and-ledger-sheets";
+
+const CockpitWorkflowSheets = dynamic(
+  () => import("./overlays/inbox-and-ledger-sheets").then((m) => m.CockpitWorkflowSheets),
+  { ssr: false },
+);
 
 export type CockpitFilter = "all" | "attractive" | "attention" | "archived";
 export type CockpitViewMode = "cards" | "table" | "catalysts" | "comps";
 export type CockpitSortBy = "index" | "odds" | "cagr" | "margin";
 
-export interface CockpitFilterCounts {
-  all: number;
-  attractive: number;
-  attention: number;
-  archived: number;
-}
+export type CockpitFilterCounts = Record<CockpitFilter, number>;
 
 export interface CockpitHeaderProps {
   analytics: PortfolioAnalytics;
@@ -27,8 +28,12 @@ export interface CockpitHeaderProps {
   sortBy: CockpitSortBy;
   query: string;
   searchInputRef: RefObject<HTMLInputElement | null>;
+  inboxOpen: boolean;
+  onOpenInbox: () => void;
+  onCloseInbox: () => void;
   ledgerOpen: boolean;
   onCloseLedger: () => void;
+  initialUnreadInboxCount?: number;
   onSortChange: (next: CockpitSortBy) => void;
   onQueryChange: (next: string) => void;
   onNewThesis: () => void;
@@ -69,17 +74,13 @@ function TelemetryLink(p: { label: string; tone: string; onClick: () => void }) 
   );
 }
 
-function SingleLineTelemetry({
-  analytics,
-  onFocusBuyZone,
-  onFocusWarnings,
-  onOpenStressTest,
-}: {
+function SingleLineTelemetry(p: {
   analytics: PortfolioAnalytics;
   onFocusBuyZone: () => void;
   onFocusWarnings: () => void;
   onOpenStressTest: () => void;
 }) {
+  const { analytics } = p;
   const overCapCount = analytics.overCapTickers.length;
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-ink-muted tabular-nums">
@@ -87,27 +88,27 @@ function SingleLineTelemetry({
       <TelemetryLink
         label={`${analytics.totalWeightPct.toFixed(0)}% 已配`}
         tone="transition-colors hover:text-ink-primary"
-        onClick={onOpenStressTest}
+        onClick={p.onOpenStressTest}
       />
       {overCapCount > 0 ? (
         <TelemetryLink
           label={`${overCapCount} 超限`}
-          tone="text-status-warn transition-opacity hover:opacity-80"
-          onClick={onOpenStressTest}
+          tone="text-status-warn"
+          onClick={p.onOpenStressTest}
         />
       ) : null}
       {analytics.inBuyZoneCount > 0 ? (
         <TelemetryLink
           label={`${analytics.inBuyZoneCount} 买点`}
-          tone="text-status-pass transition-opacity hover:opacity-80"
-          onClick={onFocusBuyZone}
+          tone="text-status-pass"
+          onClick={p.onFocusBuyZone}
         />
       ) : null}
       {analytics.warningThesisCount > 0 ? (
         <TelemetryLink
           label={`${analytics.warningThesisCount} 预警`}
-          tone="text-status-fail transition-opacity hover:opacity-80"
-          onClick={onFocusWarnings}
+          tone="text-status-fail"
+          onClick={p.onFocusWarnings}
         />
       ) : null}
     </div>
@@ -200,8 +201,8 @@ function resolveHeaderTitleKey(viewMode: CockpitViewMode, filter: CockpitFilter)
 }
 
 export function CockpitHeader(props: CockpitHeaderProps) {
-  const [inboxOpen, setInboxOpen] = useState(false);
-  const { unreadCount, refreshUnread } = useInboxUnread();
+  const { unreadCount, refreshUnread } = useInboxUnread(props.initialUnreadInboxCount);
+  const sheetsMounted = useHasOpened(props.inboxOpen || props.ledgerOpen);
 
   const titleKey = resolveHeaderTitleKey(props.viewMode, props.filter);
   const title = VIEW_TITLES[titleKey] ?? "研究总览";
@@ -225,22 +226,20 @@ export function CockpitHeader(props: CockpitHeaderProps) {
             onOpenStressTest={props.onOpenStressTest}
           />
         </div>
-        <MastheadActions
-          {...props}
-          unreadCount={unreadCount}
-          onOpenInbox={() => setInboxOpen(true)}
-        />
+        <MastheadActions {...props} unreadCount={unreadCount} onOpenInbox={props.onOpenInbox} />
       </header>
-      <CockpitWorkflowSheets
-        inboxOpen={inboxOpen}
-        ledgerOpen={props.ledgerOpen}
-        theses={props.theses}
-        onCloseInbox={() => {
-          setInboxOpen(false);
-          refreshUnread();
-        }}
-        onCloseLedger={props.onCloseLedger}
-      />
+      {sheetsMounted ? (
+        <CockpitWorkflowSheets
+          inboxOpen={props.inboxOpen}
+          ledgerOpen={props.ledgerOpen}
+          theses={props.theses}
+          onCloseInbox={() => {
+            props.onCloseInbox();
+            refreshUnread();
+          }}
+          onCloseLedger={props.onCloseLedger}
+        />
+      ) : null}
     </section>
   );
 }

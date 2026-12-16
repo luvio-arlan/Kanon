@@ -159,10 +159,12 @@ function useInboxData(open: boolean) {
 
 export function ResearchInboxSheet({
   open,
+  tickerByThesisId,
   onClose,
   onExecuted,
 }: {
   open: boolean;
+  tickerByThesisId?: ReadonlyMap<string, string>;
   onClose: () => void;
   onExecuted: (prefill: LedgerPrefill) => void;
 }) {
@@ -189,7 +191,11 @@ export function ResearchInboxSheet({
           onMarkRead={(id) => void apiMarkInboxRead(id).then(reload)}
           onDecided={(prefill) => (prefill ? onExecuted(prefill) : reload())}
         />
-        <AlertRulesStrip rules={rules} onToggleRule={(r) => void toggleRule(r)} />
+        <AlertRulesStrip
+          rules={rules}
+          tickerByThesisId={tickerByThesisId}
+          onToggleRule={(r) => void toggleRule(r)}
+        />
       </div>
     </Sheet>
   );

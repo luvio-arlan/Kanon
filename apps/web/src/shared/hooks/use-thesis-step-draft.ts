@@ -59,5 +59,5 @@ export function useThesisStepDraft<T>(options: UseThesisStepDraftOptions<T>) {
     }
   }, [track, draft, isDirty, scheduler, serverValue, serverVersion, setDraftRaw]);
 
-  return { draft, setDraft, isDirty, save: scheduler.flush };
+  return { draft, setDraft, isDirty, save: scheduler.flush, cancel: scheduler.cancel };
 }

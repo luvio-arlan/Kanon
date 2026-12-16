@@ -147,6 +147,7 @@ interface ReversePanelInputs {
   summary: ValuationScenarioSummary;
   annuals: readonly SecAnnualFinancial[];
   trailingEps: number | null;
+  currency?: string;
 }
 
 function useReverseDcf({ summary, annuals, trailingEps }: ReversePanelInputs) {
@@ -199,7 +200,7 @@ export function ValuationReverseDcfPanel(props: ReversePanelInputs) {
           horizonYears={summary.horizonYears}
         />
       )}
-      <HurdleLadderCard summary={summary} />
+      <HurdleLadderCard summary={summary} currency={props.currency} />
     </div>
   );
 }

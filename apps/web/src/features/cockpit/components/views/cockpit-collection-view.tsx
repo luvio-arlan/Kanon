@@ -4,6 +4,7 @@ import type { calculatePortfolioAnalytics } from "@kanon/core";
 import { cn, KANON_FADE_UP_ITEM, KANON_STAGGER_CONTAINER, KANON_TRANSITION_FAST } from "@kanon/ui";
 import { motion, useReducedMotion } from "framer-motion";
 import dynamic from "next/dynamic";
+import { useEffect, useRef } from "react";
 import type { useCockpitState } from "../../lib/cockpit-state";
 import type { LiveMarketQuotesState } from "../../lib/use-live-market-quotes";
 import type { usePortfolioOverlayState } from "../../lib/use-portfolio-overlays";
@@ -38,8 +39,15 @@ export interface CockpitStageProps {
 }
 
 function ThesisCardsGrid({ ui, market }: Pick<CockpitStageProps, "ui" | "market">) {
+  const gridRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (ui.selectedIndex < 0) return;
+    const card = gridRef.current?.children[ui.selectedIndex];
+    if (card instanceof HTMLElement) card.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [ui.selectedIndex]);
   return (
     <motion.section
+      ref={gridRef}
       aria-label="跟踪标的列表"
       variants={KANON_STAGGER_CONTAINER}
       initial={false}
@@ -68,7 +76,8 @@ function ThesisCardsGrid({ ui, market }: Pick<CockpitStageProps, "ui" | "market"
 }
 
 function renderCollectionBody({ ui, ext, market, analytics }: CockpitStageProps) {
-  const searched = ui.query.trim() ? ui.visibleTheses : ui.theses;
+  const activeTheses = ui.theses.filter((t) => t.status !== "archived_veto");
+  const searched = ui.query.trim() ? ui.visibleTheses : activeTheses;
   if (ui.viewMode === "catalysts") return <CatalystCalendarBoard theses={searched} />;
   if (ui.viewMode === "comps") {
     return <PeerExpectationsMatrix theses={searched} liveQuotes={market.quotes} />;

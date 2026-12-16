@@ -66,7 +66,15 @@ function DebateDossierRow({
 
 const STALE_PRICE_DRIFT = 0.1;
 
-function PriceBasisLine({ basis, livePrice }: { basis: number; livePrice?: number }) {
+function PriceBasisLine({
+  basis,
+  livePrice,
+  currency = "USD",
+}: {
+  basis: number;
+  livePrice?: number;
+  currency?: string;
+}) {
   const drift = livePrice && livePrice > 0 ? (livePrice - basis) / basis : 0;
   const stale = Math.abs(drift) >= STALE_PRICE_DRIFT;
   return (
@@ -76,15 +84,23 @@ function PriceBasisLine({ basis, livePrice }: { basis: number; livePrice?: numbe
         stale ? "text-status-warn" : "text-ink-muted",
       )}
     >
-      审计时价格 {formatMoney(basis, "USD")}
+      审计时价格 {formatMoney(basis, currency)}
       {stale && livePrice
-        ? ` · 现价 ${formatMoney(livePrice, "USD")}（${drift > 0 ? "+" : ""}${(drift * 100).toFixed(1)}%），结论中的赔率与买点可能已过时，建议重新审计。`
+        ? ` · 现价 ${formatMoney(livePrice, currency)}（${drift > 0 ? "+" : ""}${(drift * 100).toFixed(1)}%），结论中的赔率与买点可能已过时，建议重新审计。`
         : null}
     </div>
   );
 }
 
-function VerdictMonolith({ briefing, livePrice }: { briefing: AgentBriefing; livePrice?: number }) {
+function VerdictMonolith({
+  briefing,
+  livePrice,
+  currency,
+}: {
+  briefing: AgentBriefing;
+  livePrice?: number;
+  currency?: string;
+}) {
   return (
     <motion.section
       variants={KANON_ROW_ITEM}
@@ -105,7 +121,7 @@ function VerdictMonolith({ briefing, livePrice }: { briefing: AgentBriefing; liv
         {briefing.verdict}
       </p>
       {briefing.priceBasis ? (
-        <PriceBasisLine basis={briefing.priceBasis} livePrice={livePrice} />
+        <PriceBasisLine basis={briefing.priceBasis} livePrice={livePrice} currency={currency} />
       ) : null}
       {briefing.fallbackReason ? (
         <div className="mt-3 border-t border-hairline pt-3 text-xs text-status-warn">
@@ -119,9 +135,11 @@ function VerdictMonolith({ briefing, livePrice }: { briefing: AgentBriefing; liv
 export function AgentBriefingCard({
   briefing,
   livePrice,
+  currency,
 }: {
   briefing: AgentBriefing;
   livePrice?: number;
+  currency?: string;
 }) {
   const reduce = useReducedMotion() ?? false;
   return (
@@ -131,7 +149,7 @@ export function AgentBriefingCard({
       animate="visible"
       className="space-y-4"
     >
-      <VerdictMonolith briefing={briefing} livePrice={livePrice} />
+      <VerdictMonolith briefing={briefing} livePrice={livePrice} currency={currency} />
       <motion.section
         variants={KANON_ROW_STAGGER}
         className="kanon-surface-specular divide-y divide-hairline overflow-hidden rounded-panel border border-hairline bg-surface"

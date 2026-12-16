@@ -12,7 +12,12 @@ export interface SerializedPatchDeps {
   setRevisions: React.Dispatch<React.SetStateAction<ThesisRevision[]>>;
 }
 
-async function offerConflictRetry(deps: SerializedPatchDeps, error: string, href: string) {
+async function offerConflictRetry(
+  deps: SerializedPatchDeps,
+  error: string,
+  href: string,
+  onForceLocal: () => void,
+) {
   const previous = deps.latestUpdatedAtRef.current;
   const fresh = await apiGetThesis(deps.thesisId);
   if (!fresh || fresh.thesis.updatedAt === previous || location.href !== href) {
@@ -26,6 +31,14 @@ async function offerConflictRetry(deps: SerializedPatchDeps, error: string, href
       onClick: () => {
         if (deps.latestUpdatedAtRef.current !== previous || location.href !== href) return;
         deps.latestUpdatedAtRef.current = fresh.thesis.updatedAt;
+        onForceLocal();
+      },
+    },
+    cancel: {
+      label: "采用远端",
+      onClick: () => {
+        if (deps.latestUpdatedAtRef.current !== previous || location.href !== href) return;
+        deps.latestUpdatedAtRef.current = fresh.thesis.updatedAt;
         deps.setThesis(fresh.thesis);
         if (fresh.revisions) deps.setRevisions(fresh.revisions);
       },
@@ -34,6 +47,18 @@ async function offerConflictRetry(deps: SerializedPatchDeps, error: string, href
 }
 
 export function createSerializedPatchStep(deps: SerializedPatchDeps) {
+  const enqueue = (
+    payload: UpdateThesisStepInput,
+    okMessage?: string,
+    options?: { silent?: boolean },
+  ) => {
+    const task = deps.patchChainRef.current.then(() => execute(payload, okMessage, options));
+    deps.patchChainRef.current = task.then(
+      () => undefined,
+      () => undefined,
+    );
+    return task;
+  };
   const execute = async (
     payload: UpdateThesisStepInput,
     okMessage?: string,
@@ -47,19 +72,14 @@ export function createSerializedPatchStep(deps: SerializedPatchDeps) {
       });
     const out = options?.silent ? await run() : await deps.withFlag("saving", run);
     if (out.kind === "conflict") {
-      await offerConflictRetry(deps, out.error, href);
+      await offerConflictRetry(deps, out.error, href, () => {
+        void enqueue(payload, okMessage ?? "已用本地草稿覆盖", { silent: false });
+      });
       return false;
     }
     if (out.kind !== "ok") return false;
     deps.applyMutation({ thesis: out.thesis, revisions: out.revisions });
     return true;
   };
-  return (payload: UpdateThesisStepInput, okMessage?: string, options?: { silent?: boolean }) => {
-    const task = deps.patchChainRef.current.then(() => execute(payload, okMessage, options));
-    deps.patchChainRef.current = task.then(
-      () => undefined,
-      () => undefined,
-    );
-    return task;
-  };
+  return enqueue;
 }

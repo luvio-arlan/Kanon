@@ -106,4 +106,19 @@ describe("R2 XBRL Segment Extractor", () => {
     });
     expect(noUnitRep?.status).toBe("parse_failed");
   });
+
+  it("reconciles segment revenue across alternate consolidated XBRL revenue tags and prefers latest period", () => {
+    const crossTagXml = SAMPLE_XBRL.replace(
+      '<us-gaap:Revenues contextRef="c_cons" unitRef="usd">130497000000</us-gaap:Revenues>',
+      '<us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax contextRef="c_cons" unitRef="usd">130497000000</us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax>',
+    );
+    const rep = extractAxisReport({
+      parsed: scanXbrlInstanceXml(crossTagXml),
+      axis: "business",
+      form: "10-K",
+      linkbaseLabels: new Map(),
+    });
+    expect(rep?.status).toBe("reconciled");
+    expect(rep?.consolidatedRevenue).toBe(130497000000);
+  });
 });

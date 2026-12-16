@@ -44,6 +44,7 @@ const CN_Q: Record<string, "Q1" | "Q2" | "Q3" | "Q4"> = {
 };
 
 const PERIOD_PATTERNS = [
+  /\b(Q[1-4])\s*(?:FY|fiscal(?:\s+year)?)?\s*['’]?(\d{2,4})\b/gi,
   /\bFY\s*(\d{2,4})(?:\s*(Q[1-4]))?\b/gi,
   /(\d{4})\s*财年(?:\s*第?([1-4一二三四])季度)?/gi,
   /\b(20\d{2})\s*年?(?:\s*第?([1-4一二三四])季度)?/gi,
@@ -63,10 +64,11 @@ function collectPatternPeriods(
   out: PlannedPeriodRef[],
 ) {
   for (const m of question.matchAll(re)) {
-    const yrRaw = Number(m[1]);
+    const qFirst = m[1] && /^Q[1-4]$/i.test(m[1]);
+    const yrRaw = Number(qFirst ? m[2] : m[1]);
     if (!Number.isFinite(yrRaw)) continue;
     const fiscalYear = yrRaw < 100 ? 2000 + yrRaw : yrRaw;
-    const fiscalPeriod = resolveFiscalPeriod(m[2]);
+    const fiscalPeriod = resolveFiscalPeriod(qFirst ? m[1] : m[2]);
     const key = `${fiscalYear}:${fiscalPeriod}`;
     if (!seen.has(key)) {
       seen.add(key);
@@ -78,8 +80,24 @@ function collectPatternPeriods(
 function extractPeriods(question: string): PlannedPeriodRef[] {
   const out: PlannedPeriodRef[] = [];
   const seen = new Set<string>();
-  for (const re of PERIOD_PATTERNS) collectPatternPeriods(question, re, seen, out);
-  return out;
+  const yearsWithQuarter = new Set<number>();
+  for (const re of PERIOD_PATTERNS) {
+    collectPatternPeriods(question, re, seen, out);
+    for (const p of out) {
+      if (p.fiscalYear !== null && p.fiscalPeriod && p.fiscalPeriod !== "FY") {
+        yearsWithQuarter.add(p.fiscalYear);
+      }
+    }
+  }
+  return out.filter(
+    (p) =>
+      !(
+        p.fiscalPeriod === "FY" &&
+        p.fiscalYear !== null &&
+        yearsWithQuarter.has(p.fiscalYear) &&
+        !/\b(?:FY|full[- ]year|fiscal)\s*\d|\d{4}\s*财年/i.test(question)
+      ),
+  );
 }
 
 function sanitizeTsTerm(term: string): string {

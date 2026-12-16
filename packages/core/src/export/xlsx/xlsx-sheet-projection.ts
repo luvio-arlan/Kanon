@@ -17,7 +17,7 @@ function yearCells(y: FcffProjectionYear, key: Key) {
     fade = a("$B$23");
   return [
     f(
-      `IF(${y.year}<=${high},${s("C")},${s("C")}+(${s("D")}-${s("C")})*(${y.year}-${high})/MAX(1,${fade}))`,
+      `IF(${y.year}<=${high},${s("C")},${s("C")}+(${s("D")}-${s("C")})*MIN(1,(${y.year}-${high})/MAX(1,${fade})))`,
       y.revenueGrowthPct,
     ),
     f(`${previous}*(1+${c(2)}/100)`, y.revenueB),
@@ -91,7 +91,7 @@ function totals(m: LiveModelReadyResult, key: Key): Cell[][] {
     [
       "PV of Terminal Value",
       f(
-        `${b(16)}/((1+${wacc}/100)^MAX(0.5,${dcf.schedule.length}-${a("$B$32")}/2))`,
+        `${b(16)}/((1+${wacc}/100)^MAX(0.5,${a("$B$22")}+${a("$B$23")}-${a("$B$32")}/2))`,
         dcf.pvTerminalValueB,
       ),
     ],

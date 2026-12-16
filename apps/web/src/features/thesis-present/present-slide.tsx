@@ -207,23 +207,29 @@ export function SlideHypotheses({ data }: { data: PresentSlideData }) {
   return (
     <section className="space-y-6">
       <h2 className="text-2xl font-semibold tracking-tight text-ink-primary">核心假设状态</h2>
-      <div className="divide-y divide-hairline border-y border-hairline">
-        {data.thesis.hypotheses.map((h, idx) => (
-          <div key={h.id} className="space-y-1.5 py-3.5">
-            <div className="flex items-center gap-2.5">
-              <span className="font-mono text-xs tabular-nums text-ink-muted">
-                {String(idx + 1).padStart(2, "0")}
-              </span>
-              <Badge variant={HYP_META[h.status].variant}>{HYP_META[h.status].label}</Badge>
-              <span className="text-sm font-semibold text-ink-primary">{h.title}</span>
+      {data.thesis.hypotheses.length === 0 ? (
+        <p className="border-y border-hairline py-6 text-sm text-ink-muted">
+          尚未设定核心假设，请在研究画布第 2 步补充可量化与可证伪的核心逻辑。
+        </p>
+      ) : (
+        <div className="divide-y divide-hairline border-y border-hairline">
+          {data.thesis.hypotheses.map((h, idx) => (
+            <div key={h.id} className="space-y-1.5 py-3.5">
+              <div className="flex items-center gap-2.5">
+                <span className="font-mono text-xs tabular-nums text-ink-muted">
+                  {String(idx + 1).padStart(2, "0")}
+                </span>
+                <Badge variant={HYP_META[h.status].variant}>{HYP_META[h.status].label}</Badge>
+                <span className="text-sm font-semibold text-ink-primary">{h.title}</span>
+              </div>
+              <div className="pl-7 font-mono text-xs tabular-nums text-ink-muted">
+                {h.metricLabel} · 阈值 {h.threshold}
+              </div>
+              {h.note ? <p className="pl-7 text-sm text-ink-secondary">{h.note}</p> : null}
             </div>
-            <div className="pl-7 font-mono text-xs tabular-nums text-ink-muted">
-              {h.metricLabel} · 阈值 {h.threshold}
-            </div>
-            {h.note ? <p className="pl-7 text-sm text-ink-secondary">{h.note}</p> : null}
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

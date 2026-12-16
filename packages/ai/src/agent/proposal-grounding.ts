@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { extractNormalizedNumbers, matchesFigure, periodsCompatible } from "../verification";
+import {
+  extractNormalizedNumbers,
+  type GroundingVerificationReport,
+  matchesFigure,
+  periodsCompatible,
+  splitAnswerIntoClaims,
+  verifyGroundedClaims,
+} from "../verification";
 import type { AgentProposal, AgentTraceStep } from "./types";
 
 const SafeLlmProposalTargetSchema = z.enum([
@@ -35,24 +42,54 @@ export function isProposalGrounded(draft: LlmProposalDraft, evidenceCorpus: stri
 
 type ProposalSource = { citation: string; finding: string };
 
-export function proposalSources(dossier: string, traces: readonly AgentTraceStep[]) {
+export function proposalSources(
+  dossier: string,
+  traces: readonly AgentTraceStep[],
+  rawFindingsByStep?: ReadonlyMap<number, string>,
+) {
   const sources = new Map<string, ProposalSource>();
   const thesis = { citation: "研究档案", finding: dossier };
   sources.set("D0", thesis);
   sources.set("Thesis dossier", thesis);
   for (const trace of traces) {
-    if (
-      trace.status !== "done" ||
-      !trace.finding.trim() ||
-      trace.finding === "[假设情景·非财报基数]"
-    )
+    const finding = rawFindingsByStep?.get(trace.stepIndex) ?? trace.finding;
+    if (trace.status !== "done" || !finding.trim() || trace.finding === "[假设情景·非财报基数]")
       continue;
     sources.set(`T${trace.stepIndex}`, {
       citation: `步骤 ${trace.stepIndex} · ${trace.citation}`,
-      finding: trace.finding,
+      finding,
     });
   }
   return sources;
+}
+
+export function verifyBriefingGrounding(params: {
+  synth: {
+    verdict: string;
+    bullSynthesis: string;
+    bearCritique: string;
+    bearRebuttal?: string;
+    accountingCheck: string;
+  };
+  sources: ReadonlyMap<string, ProposalSource>;
+}): GroundingVerificationReport {
+  const chunkMap = new Map<string, string>();
+  for (const [key, src] of params.sources) {
+    if (key === "Thesis dossier") continue;
+    if (src.finding.trim()) chunkMap.set(key, src.finding);
+  }
+  const allIds = [...chunkMap.keys()];
+  const text = [
+    params.synth.verdict,
+    params.synth.bullSynthesis,
+    params.synth.bearCritique,
+    params.synth.bearRebuttal ?? "",
+    params.synth.accountingCheck,
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const claims = splitAnswerIntoClaims(text, allIds, chunkMap);
+  return verifyGroundedClaims({ claims, chunkMap });
 }
 
 function pickGroundedLlmProposals(

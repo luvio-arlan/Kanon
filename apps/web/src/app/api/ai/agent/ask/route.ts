@@ -12,11 +12,16 @@ import { requireWorkspaceContext } from "../../../_lib/auth-session";
 import {
   checkHostedAiQuota,
   meterAiUsage,
+  releaseHostedAiQuota,
   resolveEffectiveByok,
   validateByokBaseUrl,
 } from "../../../_lib/byok-headers";
 import { jsonError, jsonOk, readValidatedBody } from "../../../_lib/http";
-import { checkPersistentRateLimit, verifySameOrigin } from "../../../_lib/request-guards";
+import {
+  checkPersistentRateLimit,
+  checkPrincipalRateLimit,
+  verifySameOrigin,
+} from "../../../_lib/request-guards";
 import { requireThesisAccess } from "../../../_lib/thesis-guard";
 
 export const dynamic = "force-dynamic";
@@ -48,12 +53,18 @@ async function runAskAndMeter(params: {
   abortSignal?: AbortSignal;
   withDb: <T>(fn: (tx: KanonDb) => Promise<T>) => Promise<T>;
 }) {
-  const result = await askResearchIc({
-    ...params.loaded,
-    question: params.question,
-    sourceText: params.sourceText,
-    abortSignal: params.abortSignal,
-  });
+  let result: Awaited<ReturnType<typeof askResearchIc>>;
+  try {
+    result = await askResearchIc({
+      ...params.loaded,
+      question: params.question,
+      sourceText: params.sourceText,
+      abortSignal: params.abortSignal,
+    });
+  } catch (err) {
+    await releaseHostedAiQuota(params.withDb, params.userId, params.loaded.byok);
+    throw err;
+  }
   await meterAiUsage(params.withDb, {
     userId: params.userId,
     thesisId: params.loaded.thesis.id,
@@ -82,10 +93,10 @@ async function resolveAskLoaded(
       response: jsonError("未找到对应标的档案。", 404, params.startedAt, "NOT_FOUND"),
     };
   }
-  const quotaErr = await checkHostedAiQuota(tx, params.userId, ctx.byok, params.startedAt);
-  if (quotaErr) return { ok: false as const, response: quotaErr };
   const baseUrlErr = validateByokBaseUrl(ctx.byok, params.startedAt);
   if (baseUrlErr) return { ok: false as const, response: baseUrlErr };
+  const quotaErr = await checkHostedAiQuota(tx, params.userId, ctx.byok, params.startedAt);
+  if (quotaErr) return { ok: false as const, response: quotaErr };
   return { ok: true as const, ctx };
 }
 
@@ -97,6 +108,8 @@ export async function POST(request: Request) {
   if (rateErr) return rateErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const principalErr = await checkPrincipalRateLimit(auth.user.id, ASK_IC_RATE_POLICY, startedAt);
+  if (principalErr) return principalErr;
   const parsed = await readValidatedBody(
     request,
     startedAt,
@@ -123,12 +136,13 @@ export async function POST(request: Request) {
     });
   });
   if (!loaded.ok) return loaded.response;
+  const signal = AbortSignal.any([request.signal, AbortSignal.timeout(55_000)]);
   const payload = await runAskAndMeter({
     loaded: loaded.ctx,
     userId: auth.user.id,
     question: parsed.data.question,
     sourceText: parsed.data.sourceText,
-    abortSignal: request.signal,
+    abortSignal: signal,
     withDb: auth.withDb,
   });
   return jsonOk(payload, startedAt);

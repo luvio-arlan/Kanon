@@ -7,19 +7,22 @@ import {
   type ThesisDetail,
   type ThesisSummary,
 } from "@kanon/core";
-import { Button, CommandMenu, DialogModal, Kbd, useTheme } from "@kanon/ui";
+import { Button, DialogModal, Kbd, useTheme } from "@kanon/ui";
 import { IconAlertTriangle, IconArrowLeft, IconArrowRight } from "@tabler/icons-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { FrictionNoteHost } from "@/features/feedback";
-import { useHasOpened } from "@/shared/hooks/use-has-opened";
+import { useCommandShortcut, useHasOpened } from "@/shared/hooks/use-has-opened";
 import { resolveCockpitHref } from "@/shared/lib/cockpit-return";
 import { withCommandUsage } from "@/shared/lib/usage-tracker";
 import { buildCanvasCommandGroups } from "../data/canvas-commands";
 import type { useResearchCanvas } from "../hooks/use-research-canvas";
 import type { StepId } from "./canvas-chrome";
 
+const CommandMenu = dynamic(() => import("@kanon/ui/command-menu").then((m) => m.CommandMenu), {
+  ssr: false,
+});
 const AiSettingsModal = dynamic(
   () => import("@/features/ai-settings").then((m) => m.AiSettingsModal),
   { ssr: false },
@@ -191,6 +194,8 @@ export interface CanvasOverlaysProps {
 }
 
 export function CanvasOverlays(props: CanvasOverlaysProps) {
+  useCommandShortcut(props.commandOpen, props.onCommandOpen);
+  const cmdMounted = useHasOpened(props.commandOpen);
   const aiMounted = useHasOpened(props.aiModalOpen);
   const ctx = {
     id: props.thesis.id,
@@ -199,12 +204,14 @@ export function CanvasOverlays(props: CanvasOverlaysProps) {
   };
   return (
     <>
-      <CommandMenu
-        open={props.commandOpen}
-        onOpenChange={props.onCommandOpen}
-        groups={withCommandUsage(props.commandGroups)}
-        placeholder="搜索步骤、标的或术语..."
-      />
+      {cmdMounted ? (
+        <CommandMenu
+          open={props.commandOpen}
+          onOpenChange={props.onCommandOpen}
+          groups={withCommandUsage(props.commandGroups)}
+          placeholder="搜索步骤、标的或术语..."
+        />
+      ) : null}
       {aiMounted ? (
         <AiSettingsModal
           open={props.aiModalOpen}

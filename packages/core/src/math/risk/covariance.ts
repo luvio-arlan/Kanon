@@ -46,7 +46,8 @@ function buildConstantCorrelationTarget(sample: readonly (readonly number[])[]):
       pairs += 1;
     }
   }
-  const rBar = pairs > 0 ? Math.max(-0.99, Math.min(0.99, sumCorr / pairs)) : 0;
+  const minRBar = n > 1 ? -1 / (n - 1) + 1e-4 : -0.99;
+  const rBar = pairs > 0 ? Math.max(minRBar, Math.min(0.99, sumCorr / pairs)) : 0;
   const target = Array.from({ length: n }, (_, i) =>
     Array.from({ length: n }, (_, j) =>
       i === j ? (sample[i]?.[i] ?? 0) : rBar * (vols[i] ?? 0) * (vols[j] ?? 0),

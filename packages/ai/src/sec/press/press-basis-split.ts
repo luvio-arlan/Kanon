@@ -8,9 +8,12 @@ export interface BasisBounds {
 }
 
 const DUAL_BASIS_RE = /\bGAAP\s+and\s+non-GAAP\b/i;
+const TOLERANCE_CLAUSE_RE =
+  /(?:plus\s+or\s+minus|\+\/-|±)\s*\d+(?:\.\d+)?\s*(?:%|basis\s+points|bps)\b/gi;
 
 function unitValues(sentence: string, unit: GuidanceUnit): number[] {
-  return extractCnAndEnNumbers(sentence)
+  const coreSentence = sentence.replace(TOLERANCE_CLAUSE_RE, " ");
+  return extractCnAndEnNumbers(coreSentence)
     .filter((n) => (unit === "pct" ? n.kind === "pct" : n.kind === "scalar"))
     .map((n) => n.value)
     .filter((v) => Number.isFinite(v) && v > 0 && !(unit !== "pct" && v >= 1990 && v <= 2100));

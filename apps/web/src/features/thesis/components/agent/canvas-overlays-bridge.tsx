@@ -1,6 +1,6 @@
 "use client";
 
-import type { PublicUser } from "@kanon/core";
+import { type PublicUser, resolveThesisCurrency } from "@kanon/core";
 import dynamic from "next/dynamic";
 import { useEffect } from "react";
 import { useHasOpened } from "@/shared/hooks/use-has-opened";
@@ -15,77 +15,81 @@ const AgentResearchSheet = dynamic(
   { ssr: false },
 );
 
-function AgentSheetBridge({
-  open,
-  ticker,
-  companyName,
-  agent,
-  livePrice,
-  onOpenChange,
-  onApplyProposals,
-}: {
+interface AgentSheetBridgeProps {
   open: boolean;
   ticker: string;
   companyName: string;
+  currency: string;
+  canWrite: boolean;
   agent: ReturnType<typeof useResearchAgent>;
   livePrice?: number;
   onOpenChange: (o: boolean) => void;
   onApplyProposals: (proposalIds: readonly string[]) => Promise<void>;
-}) {
+}
+
+function AgentSheetBridge(p: AgentSheetBridgeProps) {
+  const { open, agent } = p;
   const mounted = useHasOpened(open);
-  const loadHistory = agent.loadHistory;
   useEffect(() => {
-    if (open) void loadHistory();
-  }, [loadHistory, open]);
+    if (open) void agent.loadHistory();
+  }, [agent.loadHistory, open]);
   if (!mounted) return null;
   return (
     <AgentResearchSheet
-      open={open}
-      ticker={ticker}
-      companyName={companyName}
+      {...{
+        open,
+        ticker: p.ticker,
+        companyName: p.companyName,
+        currency: p.currency,
+        canWrite: p.canWrite,
+        livePrice: p.livePrice,
+        onOpenChange: p.onOpenChange,
+        onApplyProposals: p.onApplyProposals,
+      }}
       running={agent.running}
+      runError={agent.runError}
       asking={agent.asking}
       askAnswer={agent.askAnswer}
+      askError={agent.askError}
       activeRunId={agent.runId}
       runsHistory={agent.runsHistory}
       traces={agent.traces}
       partial={agent.partial}
       briefing={agent.briefing}
-      livePrice={livePrice}
       appliedIds={agent.appliedIds}
-      onOpenChange={onOpenChange}
       onRun={agent.runAgent}
       onStop={agent.stopAgent}
       onAskIc={agent.askIc}
+      onCancelAsk={agent.cancelAsk}
       onSelectRun={agent.selectRun}
       onDeleteRun={agent.deleteRun}
-      onApplyProposals={onApplyProposals}
     />
   );
 }
 
-export function CanvasOverlaysBridge({
-  ctrl,
-  ui,
-  actions,
-  agent,
-  currentUser,
-  livePrice,
-  onApplyProposals,
-}: {
+interface CanvasOverlaysBridgeProps {
   ctrl: ReturnType<typeof useResearchCanvas>;
   ui: ReturnType<typeof useCanvasChromeState>;
   actions: ReturnType<typeof useCanvasShellActions>;
   agent: ReturnType<typeof useResearchAgent>;
   currentUser?: PublicUser;
   livePrice?: number;
+  liveQuoteCurrency?: string | null;
   onApplyProposals: (proposalIds: readonly string[]) => Promise<void>;
-}) {
+}
+
+export function CanvasOverlaysBridge(p: CanvasOverlaysBridgeProps) {
+  const { ctrl, ui, actions, agent } = p;
+  const currency = resolveThesisCurrency({
+    ticker: ctrl.thesis.ticker,
+    liveQuoteCurrency: p.liveQuoteCurrency,
+    secReportingCurrency: ctrl.secSnapshot?.reportingCurrency,
+  });
   return (
     <>
       <CanvasOverlays
         thesis={ctrl.thesis}
-        currentUser={currentUser}
+        currentUser={p.currentUser}
         deleting={ctrl.deleting}
         commandOpen={ui.modals.cmd}
         aiModalOpen={ui.modals.ai}
@@ -101,10 +105,12 @@ export function CanvasOverlaysBridge({
         open={ui.modals.agent}
         ticker={ctrl.thesis.ticker}
         companyName={ctrl.thesis.companyName}
+        currency={currency}
+        canWrite={ctrl.canWrite}
         agent={agent}
-        livePrice={livePrice}
+        livePrice={p.livePrice}
         onOpenChange={(o) => ui.setModal("agent", o)}
-        onApplyProposals={onApplyProposals}
+        onApplyProposals={p.onApplyProposals}
       />
     </>
   );

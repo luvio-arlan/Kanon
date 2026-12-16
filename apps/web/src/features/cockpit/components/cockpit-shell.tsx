@@ -23,12 +23,19 @@ export interface CockpitShellProps {
   glossary: readonly GlossaryTerm[];
   currentUser: PublicUser;
   initialView?: CockpitViewState;
+  initialUnreadInboxCount?: number;
 }
 
 function buildHeaderProps(
   { ui, ext, analytics }: CockpitStageProps,
-  ledgerOpen: boolean,
-  onCloseLedger: () => void,
+  sheets: {
+    inboxOpen: boolean;
+    onOpenInbox: () => void;
+    onCloseInbox: () => void;
+    ledgerOpen: boolean;
+    onCloseLedger: () => void;
+    initialUnreadInboxCount?: number;
+  },
 ) {
   return {
     analytics,
@@ -38,8 +45,7 @@ function buildHeaderProps(
     sortBy: ui.sortBy,
     query: ui.query,
     searchInputRef: ui.searchInputRef,
-    ledgerOpen,
-    onCloseLedger,
+    ...sheets,
     onSortChange: ui.setSortBy,
     onQueryChange: ui.setQuery,
     onNewThesis: () => ui.setModal("create", true),
@@ -63,6 +69,7 @@ function useCockpitRuntime(
 ) {
   const ui = useCockpitState(initialTheses, glossary, initialView);
   const [settingsTab, setSettingsTab] = useState<SettingsTabId>("general");
+  const [inboxOpen, setInboxOpen] = useState(false);
   const [ledgerOpen, setLedgerOpen] = useState(false);
   const openSettings = (tab: SettingsTabId = "general") => {
     setSettingsTab(tab);
@@ -71,9 +78,25 @@ function useCockpitRuntime(
   const market = ui.market;
   const ext = usePortfolioOverlayState(ui, market.mergeQuotes);
   ui.externalOverlayOpenRef.current =
-    ext.compareOpen || ext.importOpen || ext.stressOpen || ext.calibrationOpen || ledgerOpen;
+    ext.compareOpen ||
+    ext.importOpen ||
+    ext.stressOpen ||
+    ext.calibrationOpen ||
+    ledgerOpen ||
+    inboxOpen;
   const analytics = useMemo(() => calculatePortfolioAnalytics(ui.theses), [ui.theses]);
-  return { ui, settingsTab, ledgerOpen, setLedgerOpen, openSettings, market, ext, analytics };
+  return {
+    ui,
+    settingsTab,
+    inboxOpen,
+    setInboxOpen,
+    ledgerOpen,
+    setLedgerOpen,
+    openSettings,
+    market,
+    ext,
+    analytics,
+  };
 }
 
 function buildSidebarProps(
@@ -114,6 +137,7 @@ export function CockpitShell({
   glossary,
   currentUser,
   initialView,
+  initialUnreadInboxCount,
 }: CockpitShellProps) {
   const r = useCockpitRuntime(initialTheses, glossary, initialView);
   const openMarketSettings = () => r.openSettings("market");
@@ -133,8 +157,14 @@ export function CockpitShell({
           <CockpitHeader
             {...buildHeaderProps(
               { ...r, onOpenMarketSettings: openMarketSettings },
-              r.ledgerOpen,
-              () => r.setLedgerOpen(false),
+              {
+                inboxOpen: r.inboxOpen,
+                onOpenInbox: () => r.setInboxOpen(true),
+                onCloseInbox: () => r.setInboxOpen(false),
+                ledgerOpen: r.ledgerOpen,
+                onCloseLedger: () => r.setLedgerOpen(false),
+                initialUnreadInboxCount,
+              },
             )}
           />
           <ThesisCollectionView {...r} onOpenMarketSettings={openMarketSettings} />

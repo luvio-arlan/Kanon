@@ -8,7 +8,7 @@ import {
   type SecSnapshot,
   type ThesisDetail,
 } from "@kanon/core";
-import { generateObject, type LanguageModel } from "ai";
+import { generateText, type LanguageModel, Output } from "ai";
 import { resolveDefaultModelId } from "../models/registry";
 import { financialSource, reviewPacket } from "../research-review";
 import {
@@ -169,31 +169,31 @@ async function runWithModel<TAction extends CopilotAction>(
     abortSignal: abortSignal ? AbortSignal.any([abortSignal, deadline]) : deadline,
   };
   if (action === "earnings_digest") {
-    const res = await generateObject({
+    const res = await generateText({
       ...callOpts,
-      schema: EarningsDigestSchema,
+      output: Output.object({ schema: EarningsDigestSchema }),
       prompt: `基于以下档案与原文提炼管理层核心指引、资本开支信号与措辞变化。quotesWithAnchors 的 summary 仅逐字摘录用户粘贴原文中的单行连续片段，不翻译；无原文则留空。没有上期可比披露不得推断措辞变化：\n${context}`,
     });
     const data = {
-      ...res.object,
-      quotesWithAnchors: verifiedQuotes(res.object.quotesWithAnchors, sourceText),
+      ...res.output,
+      quotesWithAnchors: verifiedQuotes(res.output.quotesWithAnchors, sourceText),
     };
     return { data: data as CopilotPayloadMap[TAction], usage: toCopilotUsage(res.usage) };
   }
   if (action === "red_team") {
-    const res = await generateObject({
+    const res = await generateText({
       ...callOpts,
-      schema: RedTeamReportSchema,
+      output: Output.object({ schema: RedTeamReportSchema }),
       prompt: `切换至审慎空头分析师视角，针对以下看多逻辑优先检查实测偏离与相反记录，分别质询经营驱动、替代解释、估值敏感性。每项写明假设编号、可区分解释的下次观测与证伪后需重估的输入；仅引用已有来源，缺证据就写待核验：\n${context}`,
     });
-    return { data: res.object as CopilotPayloadMap[TAction], usage: toCopilotUsage(res.usage) };
+    return { data: res.output as CopilotPayloadMap[TAction], usage: toCopilotUsage(res.usage) };
   }
-  const res = await generateObject({
+  const res = await generateText({
     ...callOpts,
-    schema: InvestmentMemoSchema,
+    output: Output.object({ schema: InvestmentMemoSchema }),
     prompt: `将以下 5 步研究档案凝练为一份供长期跟踪与投委会复盘的「一页纸投研备忘录」（核心赔率结论、竞争壁垒、相反证据与缺口、按假设编号和阈值列下季复核清单、已记录的离场条件，不代拟交易指令）：\n${context}`,
   });
-  return { data: res.object as CopilotPayloadMap[TAction], usage: toCopilotUsage(res.usage) };
+  return { data: res.output as CopilotPayloadMap[TAction], usage: toCopilotUsage(res.usage) };
 }
 
 export async function runThesisCopilot<TAction extends CopilotAction>(params: {

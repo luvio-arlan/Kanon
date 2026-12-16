@@ -47,15 +47,11 @@ function ProposalApplyButton(p: {
   );
 }
 
-function ProposalRow({
-  proposal,
-  applied,
-  applying,
-  onApply,
-}: {
+function ProposalRow(p: {
   proposal: AgentProposal;
   applied: boolean;
   applying: boolean;
+  canWrite: boolean;
   onApply: () => Promise<void>;
 }) {
   const reduce = useReducedMotion() ?? false;
@@ -64,30 +60,34 @@ function ProposalRow({
       variants={KANON_ROW_ITEM}
       className={cn(
         "px-5 py-4 transition-colors duration-200 sm:px-6",
-        applied && "bg-status-pass-soft/20",
+        p.applied && "bg-status-pass-soft/20",
       )}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold text-ink-primary">{proposal.title}</span>
-            <Badge variant="titanium">{TARGET_LABELS[proposal.target]}</Badge>
+            <span className="text-sm font-semibold text-ink-primary">{p.proposal.title}</span>
+            <Badge variant="titanium">{TARGET_LABELS[p.proposal.target]}</Badge>
           </div>
-          {proposal.beforePreview ? (
+          {p.proposal.beforePreview ? (
             <p className="text-xs text-ink-muted line-through opacity-75">
-              {proposal.beforePreview}
+              {p.proposal.beforePreview}
             </p>
           ) : null}
         </div>
-        <ProposalApplyButton
-          applied={applied}
-          applying={applying}
-          reduce={reduce}
-          onApply={onApply}
-        />
+        {p.canWrite ? (
+          <ProposalApplyButton
+            applied={p.applied}
+            applying={p.applying}
+            reduce={reduce}
+            onApply={p.onApply}
+          />
+        ) : p.applied ? (
+          <Badge variant="pass">已采纳</Badge>
+        ) : null}
       </div>
       <p className="mt-2.5 border-l-2 border-accent-coral/55 pl-3 text-sm leading-[1.7] text-ink-secondary">
-        {proposal.content}
+        {p.proposal.content}
       </p>
     </motion.div>
   );
@@ -124,10 +124,12 @@ function useProposalApplyQueue(
 export function AgentProposalsSection({
   proposals,
   appliedIds,
+  canWrite = true,
   onApplyProposals,
 }: {
   proposals: readonly AgentProposal[];
   appliedIds: readonly string[];
+  canWrite?: boolean;
   onApplyProposals: (proposalIds: readonly string[]) => Promise<void>;
 }) {
   const reduce = useReducedMotion() ?? false;
@@ -143,7 +145,9 @@ export function AgentProposalsSection({
         <span className="font-mono text-xs font-medium text-ink-muted tabular-nums">
           修订提案 · {proposals.length}
         </span>
-        {q.pending.length >= 2 ? (
+        {!canWrite ? (
+          <Badge variant="titanium">只读</Badge>
+        ) : q.pending.length >= 2 ? (
           <Button variant="ghost" size="xs" loading={q.batching} onClick={() => void q.applyAll()}>
             {!q.batching ? <IconChecks size={13} stroke={1.5} /> : null}
             <span>全部采纳 ({q.pending.length})</span>
@@ -157,6 +161,7 @@ export function AgentProposalsSection({
             proposal={prop}
             applied={appliedIds.includes(prop.id)}
             applying={q.batching || q.pendingIds.includes(prop.id)}
+            canWrite={canWrite}
             onApply={() => q.applyOne(prop.id)}
           />
         ))}

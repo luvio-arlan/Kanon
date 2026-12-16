@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import {
   getDataSourceLicenseClass,
+  inferCurrencyFromTicker,
   type MarketDataSource,
   type MarketProviderPreference,
   type MarketProviderTestResponse,
@@ -32,16 +33,19 @@ function resolveConfiguredProvider(creds?: MarketAdapterCredentials): MarketProv
   return "auto";
 }
 
-function buildAdapterChain(creds?: MarketAdapterCredentials): MarketDataAdapter[] {
+function buildAdapterChain(ticker: string, creds?: MarketAdapterCredentials): MarketDataAdapter[] {
   const pref = resolveConfiguredProvider(creds);
   if (pref !== "auto") {
     return [ADAPTER_MAP[pref]];
   }
+  const isUsTicker = inferCurrencyFromTicker(ticker) === "USD";
   const chain: MarketDataAdapter[] = [];
-  if (process.env.POLYGON_API_KEY?.trim()) chain.push(polygonAdapter);
+  if (isUsTicker && process.env.POLYGON_API_KEY?.trim()) chain.push(polygonAdapter);
   if (process.env.FMP_API_KEY?.trim()) chain.push(fmpAdapter);
   if (process.env.FINNHUB_API_KEY?.trim()) chain.push(finnhubAdapter);
-  if (chain.length === 0) chain.push(yahooFinanceAdapter);
+  if (chain.length === 0 || process.env.MARKET_DATA_DISABLE_YAHOO_FALLBACK !== "1") {
+    chain.push(yahooFinanceAdapter);
+  }
   return chain;
 }
 
@@ -88,7 +92,7 @@ export async function fetchMarketQuote(
     if (cached && Date.now() < cached.expiresAt) return cached.result;
   }
 
-  const chain = buildAdapterChain(options?.creds);
+  const chain = buildAdapterChain(ticker, options?.creds);
   let lastFail: MarketSnapshotResult = {
     ok: false,
     ticker,

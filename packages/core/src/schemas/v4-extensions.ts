@@ -185,6 +185,7 @@ export const SecFilingItemSchema = z.object({
     .url()
     .refine(isSafeSecDocumentUrl, "SEC 原文链接必须指向 https://www.sec.gov"),
   description: z.string().max(300),
+  items: z.array(z.string().max(16)).max(32).optional(),
 });
 export type SecFilingItem = z.infer<typeof SecFilingItemSchema>;
 

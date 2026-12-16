@@ -7,12 +7,12 @@ import type {
   AgentTraceStep,
   SavedAgentRun,
 } from "@kanon/core";
-import { Button, cn, KanonMark, Sheet } from "@kanon/ui";
-import { IconPlayerPlay, IconPlayerStop, IconSparkles } from "@tabler/icons-react";
+import { cn, Sheet } from "@kanon/ui";
 import { useEffect, useState } from "react";
 import { AgentAskPanel } from "./agent/agent-ask-panel";
 import { AgentHistoryBar } from "./agent/agent-history-bar";
 import { AgentProposalsSection } from "./agent/agent-proposals-section";
+import { AgentEmptyState, AgentRunErrorBanner, AgentSheetFooter } from "./agent/agent-sheet-parts";
 import { AgentBriefingCard, AgentStreamingCard } from "./agent-briefing-card";
 import { AgentTraceLogSection } from "./agent-trace-log";
 
@@ -20,9 +20,13 @@ export interface AgentResearchSheetProps {
   open: boolean;
   ticker: string;
   companyName: string;
+  currency?: string;
+  canWrite?: boolean;
   running: boolean;
+  runError?: string | null;
   asking: boolean;
   askAnswer: AgentAskResponse | null;
+  askError?: string | null;
   activeRunId: string | null;
   runsHistory: readonly SavedAgentRun[];
   traces: readonly AgentTraceStep[];
@@ -34,6 +38,7 @@ export interface AgentResearchSheetProps {
   onRun: () => Promise<void>;
   onStop: () => void;
   onAskIc: (question: string) => Promise<void>;
+  onCancelAsk?: () => void;
   onSelectRun: (runId: string) => void;
   onDeleteRun: (runId: string) => Promise<boolean>;
   onApplyProposals: (proposalIds: readonly string[]) => Promise<void>;
@@ -60,42 +65,31 @@ function useFullscreenKeybind(open: boolean, onToggle: () => void) {
   }, [open, onToggle]);
 }
 
-function AgentEmptyState({ onRun }: { onRun: () => Promise<void> }) {
-  return (
-    <div className="kanon-surface-specular flex min-h-[340px] flex-col items-center justify-center rounded-panel border border-hairline bg-surface px-6 py-12 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-pill border border-hairline bg-canvas shadow-button">
-        <KanonMark size={20} accent />
-      </div>
-      <h3 className="mt-5 text-base font-semibold tracking-[-0.015em] text-ink-primary">
-        投委会深度审计
-      </h3>
-      <p className="mt-2 max-w-xs text-sm leading-relaxed text-ink-secondary">
-        交叉核验财务法证、隐含预期与多空分歧，生成可一键写入的修订提案。
-      </p>
-      <div className="mt-6">
-        <Button variant="primary" size="md" onClick={() => void onRun()}>
-          <IconPlayerPlay size={14} stroke={1.5} />
-          <span>开始审计</span>
-        </Button>
-      </div>
-    </div>
-  );
-}
-
 function buildBriefingSections(props: AgentResearchSheetProps) {
   const ask = (
-    <AgentAskPanel asking={props.asking} answer={props.askAnswer} onAsk={props.onAskIc} />
+    <AgentAskPanel
+      asking={props.asking}
+      answer={props.askAnswer}
+      error={props.askError}
+      onAsk={props.onAskIc}
+      onCancel={props.onCancelAsk}
+    />
   );
   const proposals =
     props.briefing && props.briefing.proposals.length > 0 ? (
       <AgentProposalsSection
         proposals={props.briefing.proposals}
         appliedIds={props.appliedIds}
+        canWrite={props.canWrite}
         onApplyProposals={props.onApplyProposals}
       />
     ) : null;
   const briefingCard = props.briefing ? (
-    <AgentBriefingCard briefing={props.briefing} livePrice={props.livePrice} />
+    <AgentBriefingCard
+      briefing={props.briefing}
+      livePrice={props.livePrice}
+      currency={props.currency}
+    />
   ) : null;
   const trail =
     props.traces.length > 0 ? (
@@ -115,9 +109,15 @@ function CompletedBriefingBody(props: AgentResearchSheetProps & { expanded: bool
 
   return (
     <div className={cn("space-y-4", props.expanded && "mx-auto max-w-[1200px]")}>
+      <AgentRunErrorBanner
+        error={props.runError ?? null}
+        canWrite={props.canWrite}
+        onRetry={props.onRun}
+      />
       <AgentHistoryBar
         runs={props.runsHistory}
         activeRunId={props.activeRunId}
+        canDelete={props.canWrite}
         onSelect={props.onSelectRun}
         onDelete={props.onDeleteRun}
       />
@@ -146,8 +146,19 @@ function SheetBody(props: AgentResearchSheetProps & { expanded: boolean }) {
   if (props.traces.length === 0 && !props.running && !props.briefing) {
     return (
       <div className={cn("space-y-4", props.expanded && "mx-auto max-w-[680px] py-6")}>
-        <AgentEmptyState onRun={props.onRun} />
-        <AgentAskPanel asking={props.asking} answer={props.askAnswer} onAsk={props.onAskIc} />
+        <AgentRunErrorBanner
+          error={props.runError ?? null}
+          canWrite={props.canWrite}
+          onRetry={props.onRun}
+        />
+        <AgentEmptyState canWrite={props.canWrite} onRun={props.onRun} />
+        <AgentAskPanel
+          asking={props.asking}
+          answer={props.askAnswer}
+          error={props.askError}
+          onAsk={props.onAskIc}
+          onCancel={props.onCancelAsk}
+        />
       </div>
     );
   }
@@ -165,41 +176,6 @@ function SheetBody(props: AgentResearchSheetProps & { expanded: boolean }) {
     );
   }
   return <CompletedBriefingBody {...props} />;
-}
-
-function AgentSheetFooter(p: {
-  running: boolean;
-  hasRun: boolean;
-  expanded: boolean;
-  onRun: () => Promise<void>;
-  onStop: () => void;
-  onClose: () => void;
-}) {
-  return (
-    <div
-      className={cn(
-        "flex items-center justify-between gap-2",
-        p.expanded && "mx-auto max-w-[1200px]",
-      )}
-    >
-      {p.running ? (
-        <Button variant="outline" size="sm" onClick={p.onStop}>
-          <IconPlayerStop size={14} stroke={1.5} />
-          <span>停止审计</span>
-        </Button>
-      ) : p.hasRun ? (
-        <Button variant="titanium" size="sm" onClick={() => void p.onRun()}>
-          <IconSparkles size={14} stroke={1.5} />
-          <span>重新审计</span>
-        </Button>
-      ) : (
-        <span aria-hidden="true" />
-      )}
-      <Button variant="outline" size="sm" onClick={p.onClose}>
-        关闭
-      </Button>
-    </div>
-  );
 }
 
 export function AgentResearchSheet(props: AgentResearchSheetProps) {
@@ -234,6 +210,7 @@ export function AgentResearchSheet(props: AgentResearchSheetProps) {
         <AgentSheetFooter
           running={props.running}
           hasRun={hasRun}
+          canWrite={props.canWrite}
           expanded={expanded}
           onRun={props.onRun}
           onStop={props.onStop}

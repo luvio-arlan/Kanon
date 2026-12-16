@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { fetchDailyPriceBars } from "../market/daily-bars";
+import { extractRecentFilings } from "./edgar-annuals";
 import { classifyForm8kItems, parseForm8kItemCodes } from "./form8k-parser";
+import { SecSubmissionsSchema } from "./xbrl-period-utils";
 
 describe("Form 8-K red-flag parser & daily bars fetcher (W1.3 & W1.6)", () => {
   it("parses and prioritizes Item 4.02/4.01/5.02/2.02 alerts", () => {
@@ -39,5 +41,24 @@ describe("Form 8-K red-flag parser & daily bars fetcher (W1.3 & W1.6)", () => {
     const failFetch = (async () => new Response("err", { status: 503 })) as unknown as typeof fetch;
     const empty = await fetchDailyPriceBars({ ticker: "MSFT", fetchImpl: failFetch });
     expect(empty).toEqual([]);
+  });
+
+  it("preserves SEC submissions recent.items on 8-K filings when primaryDocDescription omits item codes", () => {
+    const parsed = SecSubmissionsSchema.parse({
+      filings: {
+        recent: {
+          form: ["8-K"],
+          filingDate: ["2026-11-20"],
+          reportDate: ["2026-11-20"],
+          accessionNumber: ["0001045810-26-000123"],
+          primaryDocument: ["nvda-8k.htm"],
+          primaryDocDescription: ["FORM 8-K"],
+          items: [["2.02", "4.02"]],
+        },
+      },
+    });
+    const filings = extractRecentFilings("0001045810", parsed);
+    expect(filings[0]?.items).toEqual(["2.02", "4.02"]);
+    expect(classifyForm8kItems(filings[0]?.items ?? [])[0]?.severity).toBe("critical");
   });
 });

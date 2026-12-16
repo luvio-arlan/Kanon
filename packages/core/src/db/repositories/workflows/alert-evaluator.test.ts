@@ -120,5 +120,17 @@ describe("Alert rule evaluator (Wave K3)", () => {
     expect(kinds.has("pe_band_breach")).toBe(true);
     expect(kinds.has("forecast_due")).toBe(true);
     expect(kinds.has("form8k_redflag")).toBe(true);
+
+    const updatedId = await upsertAlertRule(db, {
+      userId: DEFAULT_WORKSPACE_USER_ID,
+      thesisId: thesis.id,
+      kind: "price_hurdle",
+      configJson: { targetPrice: 145, direction: "below" },
+      enabled: false,
+    });
+    expect(updatedId).toBe(r1);
+    const [afterUpsert] = await db.select().from(alertRulesTable).where(eq(alertRulesTable.id, r1));
+    expect(afterUpsert?.enabled).toBe(false);
+    expect(afterUpsert?.configJson).toEqual({ targetPrice: 145, direction: "below" });
   });
 });

@@ -87,9 +87,13 @@ export async function apiMarkAllInboxRead(): Promise<void> {
   });
 }
 
-export async function apiLoadPortfolioLedger(): Promise<LedgerAccountRow[]> {
-  const res = await kanonFetch("/api/portfolio/ledger", LedgerAccountListResponseSchema);
-  return res.ok ? res.data.accounts : [];
+export async function apiLoadPortfolioLedger(): Promise<
+  { ok: true; accounts: LedgerAccountRow[] } | { ok: false; error: string }
+> {
+  const res = await kanonFetch("/api/portfolio/ledger", LedgerAccountListResponseSchema, {
+    fallbackError: "账本加载失败，请稍后重试。",
+  });
+  return res.ok ? { ok: true, accounts: res.data.accounts } : { ok: false, error: res.error };
 }
 
 export async function apiCreateLedgerAccount(

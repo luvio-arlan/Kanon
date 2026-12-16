@@ -1,15 +1,20 @@
 "use client";
 
-import { DISCIPLINE_RULE_KINDS } from "@kanon/core";
+import { DISCIPLINE_RULE_KINDS, resolveThesisCurrency } from "@kanon/core";
 import { Badge, Button, DisciplineSwitch, formatMoney } from "@kanon/ui";
 import { IconBell } from "@tabler/icons-react";
 import type { AlertRuleRow } from "../../lib/inbox-ledger-api";
 
-function formatRuleLabel(rule: AlertRuleRow): string {
+function formatRuleLabel(
+  rule: AlertRuleRow,
+  tickerByThesisId?: ReadonlyMap<string, string>,
+): string {
   if (rule.kind === "price_hurdle") {
     const p = Number(rule.configJson?.targetPrice);
     const dir = rule.configJson?.direction === "above" ? "≥" : "≤";
-    return Number.isFinite(p) && p > 0 ? `价格 ${dir} ${formatMoney(p, "USD")}` : "价格阈值";
+    const ticker = rule.thesisId ? (tickerByThesisId?.get(rule.thesisId) ?? "") : "";
+    const cur = resolveThesisCurrency({ ticker });
+    return Number.isFinite(p) && p > 0 ? `价格 ${dir} ${formatMoney(p, cur)}` : "价格阈值";
   }
   if (rule.kind === "pe_band_breach") return "P/E 分位越界";
   if (rule.kind === "form8k_redflag") return "8-K 重大公告";
@@ -56,9 +61,11 @@ function RuleEnableButtons({
 
 export function AlertRulesStrip({
   rules,
+  tickerByThesisId,
   onToggleRule,
 }: {
   rules: readonly AlertRuleRow[];
+  tickerByThesisId?: ReadonlyMap<string, string>;
   onToggleRule: (rule: AlertRuleRow) => void;
 }) {
   const activeCount = rules.filter((r) => r.enabled).length;
@@ -78,7 +85,7 @@ export function AlertRulesStrip({
             <div key={r.id} className="flex items-center justify-between gap-2 py-2">
               <DisciplineSwitch
                 compact
-                label={formatRuleLabel(r)}
+                label={formatRuleLabel(r, tickerByThesisId)}
                 isSelected={r.enabled}
                 onChange={() => onToggleRule(r)}
               />

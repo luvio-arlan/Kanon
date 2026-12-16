@@ -1,4 +1,5 @@
 import type { RedlineToken } from "@kanon/core";
+import { CRITICAL_RISK_PHRASES, DEFINITION_CHANGE_PHRASES } from "./lexicon";
 import {
   baseNormalize,
   buildTrigramShingles,
@@ -166,6 +167,12 @@ function greedyShinglePairs(
   return picked;
 }
 
+const MATERIAL_CUE_RULES = [...CRITICAL_RISK_PHRASES, ...DEFINITION_CHANGE_PHRASES];
+
+function hasNewlyAddedMaterialCue(prevText: string, currText: string): boolean {
+  return MATERIAL_CUE_RULES.some((r) => r.re.test(currText) && !r.re.test(prevText));
+}
+
 function toPairedChanges(
   curr: readonly IndexedParagraph[],
   prev: readonly IndexedParagraph[],
@@ -174,10 +181,12 @@ function toPairedChanges(
 ): AlignedParagraphChange[] {
   const out: AlignedParagraphChange[] = [];
   for (const { ci, pi, sim } of pairs) {
-    if (kind === "modified" && (sim ?? 0) >= 0.85) continue;
     const c = curr[ci];
     const p = prev[pi];
     if (!c || !p) continue;
+    if (kind === "modified" && (sim ?? 0) >= 0.85 && !hasNewlyAddedMaterialCue(p.text, c.text)) {
+      continue;
+    }
     out.push({
       kind,
       current: c,

@@ -22,7 +22,11 @@ import {
 } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
 import { jsonError, jsonOk, readJsonBody } from "../../_lib/http";
-import { checkPersistentRateLimit, verifySameOrigin } from "../../_lib/request-guards";
+import {
+  checkPersistentRateLimit,
+  checkPrincipalRateLimit,
+  verifySameOrigin,
+} from "../../_lib/request-guards";
 
 export const dynamic = "force-dynamic";
 
@@ -195,6 +199,12 @@ export async function POST(request: Request) {
   if (rate) return rate;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const principalErr = await checkPrincipalRateLimit(
+    auth.user.id,
+    { bucket: "portfolio_rebalance", maxRequests: 60, windowMs: 60000 },
+    startedAt,
+  );
+  if (principalErr) return principalErr;
   const body = await readJsonBody(request, startedAt);
   if (!body.ok) return body.response;
   const parsed = RebalancePreviewRequestSchema.safeParse(body.data);

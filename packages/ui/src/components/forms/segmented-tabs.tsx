@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import type { ReactNode } from "react";
+import { type KeyboardEvent, type ReactNode, useRef } from "react";
 import { cn } from "../../lib/cn";
 import { KANON_TAB_TRANSITION } from "../../lib/motion";
 
@@ -17,26 +17,42 @@ export interface SegmentedTabsProps<T extends string> {
   value: T;
   onChange: (next: T) => void;
   layoutId: string;
+  ariaLabel?: string;
   className?: string;
+}
+
+function resolveTabKeyTarget(key: string, idx: number, count: number): number | null {
+  if (key === "ArrowRight") return (idx + 1) % count;
+  if (key === "ArrowLeft") return (idx - 1 + count) % count;
+  if (key === "Home") return 0;
+  if (key === "End") return count - 1;
+  return null;
 }
 
 function SegmentedTabButton<T extends string>({
   item,
   active,
   layoutId,
+  buttonRef,
   onSelect,
+  onKeyDown,
 }: {
   item: SegmentedTabItem<T>;
   active: boolean;
   layoutId: string;
+  buttonRef: (el: HTMLButtonElement | null) => void;
   onSelect: () => void;
+  onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => void;
 }) {
   return (
     <button
+      ref={buttonRef}
       role="tab"
       type="button"
       aria-selected={active}
+      tabIndex={active ? 0 : -1}
       onClick={onSelect}
+      onKeyDown={onKeyDown}
       className={cn(
         "relative inline-flex h-8 cursor-pointer items-center justify-center whitespace-nowrap rounded-badge px-3.5 text-sm font-medium leading-none transition-[color,background-color] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none focus:outline-none focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70",
         active
@@ -68,23 +84,39 @@ export function SegmentedTabs<T extends string>({
   value,
   onChange,
   layoutId,
+  ariaLabel,
   className,
 }: SegmentedTabsProps<T>) {
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const handleKeyDown = (idx: number, e: KeyboardEvent<HTMLButtonElement>) => {
+    const nextIdx = resolveTabKeyTarget(e.key, idx, items.length);
+    if (nextIdx === null) return;
+    e.preventDefault();
+    const target = items[nextIdx];
+    if (!target) return;
+    onChange(target.id);
+    tabRefs.current[nextIdx]?.focus();
+  };
   return (
     <div
       role="tablist"
+      aria-label={ariaLabel}
       className={cn(
         "inline-flex items-center gap-0.5 rounded-control border border-hairline bg-muted/80 p-1 shadow-input",
         className,
       )}
     >
-      {items.map((item) => (
+      {items.map((item, idx) => (
         <SegmentedTabButton
           key={item.id}
           item={item}
           active={item.id === value}
           layoutId={layoutId}
+          buttonRef={(el) => {
+            tabRefs.current[idx] = el;
+          }}
           onSelect={() => onChange(item.id)}
+          onKeyDown={(e) => handleKeyDown(idx, e)}
         />
       ))}
     </div>

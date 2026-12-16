@@ -2,7 +2,8 @@
 
 import type { ThesisSummary } from "@kanon/core";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useOnUnmount } from "@/shared/hooks/use-on-unmount";
 import type { AutoSaveStatus } from "@/shared/hooks/use-thesis-step-draft";
 import { readByokConfig } from "@/shared/lib/client-provider-storage";
 import type { StepId } from "../components/canvas-chrome";
@@ -23,24 +24,44 @@ function findAdjacentThesisId(
 function useSyncTracker() {
   const [syncStatus, setSyncStatus] = useState<AutoSaveStatus>("idle");
   const flushRef = useRef<(() => Promise<void>) | null>(null);
+  const mountedRef = useRef(true);
+  mountedRef.current = true;
+  useOnUnmount(() => {
+    mountedRef.current = false;
+  });
 
   const setSyncState = useCallback(
     (status: AutoSaveStatus, flush: (() => Promise<void>) | null) => {
+      if (!mountedRef.current) return;
       setSyncStatus(status);
       flushRef.current = flush;
     },
     [],
   );
 
+  const clearNonErrorSync = useCallback(() => {
+    if (!mountedRef.current) return;
+    setSyncStatus((prev) => (prev === "error" ? "error" : "idle"));
+  }, []);
+
   const flushPending = useCallback(async () => {
     const fn = flushRef.current;
     if (!fn) return;
-    flushRef.current = null;
     await fn();
   }, []);
 
   const hasPendingDraft = useCallback(() => flushRef.current !== null, []);
-  return { syncStatus, flushRef, setSyncState, flushPending, hasPendingDraft };
+  return useMemo(
+    () => ({
+      syncStatus,
+      flushRef,
+      setSyncState,
+      clearNonErrorSync,
+      flushPending,
+      hasPendingDraft,
+    }),
+    [syncStatus, setSyncState, clearNonErrorSync, flushPending, hasPendingDraft],
+  );
 }
 
 function syncCanvasStepUrl(currentId: string, step: StepId) {
@@ -66,8 +87,11 @@ function useSeamlessNavigation(
   const jumpToStep = useCallback(
     (step: StepId) => {
       if (step === nav.step) return;
-      if (sync.flushRef.current) void sync.flushPending();
-      sync.setSyncState("idle", null);
+      if (sync.flushRef.current) {
+        void sync.flushPending();
+      } else {
+        sync.clearNonErrorSync();
+      }
       setNav((prev) => ({ step, dir: step >= prev.step ? 1 : -1 }));
       syncCanvasStepUrl(currentId, step);
     },
@@ -111,6 +135,10 @@ export function useCanvasChromeState(
 
   const toggleFocus = useCallback(() => setFocusMode((v) => !v), []);
   const toggleAgent = useCallback(() => setModals((prev) => ({ ...prev, agent: !prev.agent })), []);
+  const setModal = useCallback(
+    (key: CanvasModalKey, val: boolean) => setModals((prev) => ({ ...prev, [key]: val })),
+    [],
+  );
 
   useCanvasShortcuts({
     disabled: modals.cmd || modals.ai || modals.del || modals.agent,
@@ -120,13 +148,16 @@ export function useCanvasChromeState(
     onCycleThesis: navCtrl.cycleThesis,
   });
 
-  return {
-    ...navCtrl,
-    focusMode,
-    modals,
-    hasByok,
-    setHasByok,
-    toggleFocus,
-    setModal: (key: CanvasModalKey, val: boolean) => setModals((prev) => ({ ...prev, [key]: val })),
-  };
+  return useMemo(
+    () => ({
+      ...navCtrl,
+      focusMode,
+      modals,
+      hasByok,
+      setHasByok,
+      toggleFocus,
+      setModal,
+    }),
+    [focusMode, hasByok, modals, navCtrl, setModal, toggleFocus],
+  );
 }

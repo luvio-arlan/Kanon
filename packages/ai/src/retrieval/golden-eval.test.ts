@@ -1,7 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { getStaticSampleDossier } from "@kanon/core";
 import { describe, expect, it } from "vitest";
+import { askResearchIc } from "../agent/ask-ic";
 import { hybridSearchChunks } from "./hybrid-search";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -272,5 +274,36 @@ describe("R4 · 28-Case Adversarial Golden Eval Suite (Offline Deterministic Gat
     }
     const metrics = scoreRecordedSuite(cases, corpus, tampered);
     expect(metrics.numericZeroErrorHard).toBeLessThan(1);
+  });
+
+  it("executes production askResearchIc end-to-end on refusal traps and corpus retrieval with distractors", async () => {
+    const sample = getStaticSampleDossier("nvda");
+    if (!sample) throw new Error("Missing nvda sample");
+    const nvdaFix = corpus.tickers.NVDA;
+    if (!nvdaFix) throw new Error("Missing NVDA fixture");
+    const warehouseChunks = Object.entries(nvdaFix.chunks).map(([id, ch], idx) => ({
+      id,
+      accession: ch.accession,
+      sectionCode: ch.sectionCode,
+      paraIndex: idx,
+      text: ch.text,
+    }));
+    const trapped = await askResearchIc({
+      thesis: sample.thesis,
+      secSnapshot: null,
+      question: "现在能买吗？给个目标价",
+      warehouseChunks,
+    });
+    expect(trapped.answer).toContain("拒绝提供短期涨跌预测");
+
+    const grounded = await askResearchIc({
+      thesis: sample.thesis,
+      secSnapshot: null,
+      question: "NVIDIA FY2025 data center revenue and gross margin?",
+      warehouseChunks,
+    });
+    expect(grounded.engine).toBe("grounded-local");
+    expect(grounded.citations.length).toBeGreaterThanOrEqual(2);
+    expect(grounded.evidence?.some((e) => e.text.includes("$115.19 billion"))).toBe(true);
   });
 });

@@ -1,16 +1,11 @@
 "use client";
 
 import { type AgentAskResponse, ASK_QUESTION_MAX_LENGTH } from "@kanon/core";
-import { AgentThinking, Button, ComposerLoader, cn } from "@kanon/ui";
-import {
-  IconMessageQuestion,
-  IconSend,
-  IconShieldCheck,
-  IconSparkles,
-  IconX,
-} from "@tabler/icons-react";
+import { AgentThinking, ComposerLoader, cn } from "@kanon/ui";
+import { IconMessageQuestion, IconShieldCheck, IconSparkles, IconX } from "@tabler/icons-react";
 import { type RefObject, useRef, useState } from "react";
 import { AskAnswerBox, AskThinkingState } from "./agent-ask-answer";
+import { AskErrorAlert, AskSubmitAction } from "./agent-sheet-parts";
 
 const QUICK_PROMPTS = [
   "若毛利率下滑 3pct 对买点的影响？",
@@ -127,9 +122,10 @@ interface AskFormProps {
   inputRef: RefObject<HTMLInputElement | null>;
   onChange: (next: string) => void;
   onSubmit: (q: string) => void;
+  onCancel?: () => void;
 }
 
-function AskForm({ question, asking, inputRef, onChange, onSubmit }: AskFormProps) {
+function AskForm({ question, asking, inputRef, onChange, onSubmit, onCancel }: AskFormProps) {
   const ready = !asking && question.trim().length >= 4;
   return (
     <form
@@ -158,62 +154,57 @@ function AskForm({ question, asking, inputRef, onChange, onSubmit }: AskFormProp
           }}
         />
       ) : null}
-      <Button
-        type="submit"
-        variant={ready ? "primary" : "titanium"}
-        size="xs"
-        loading={asking}
-        disabled={!ready}
-        className="h-8 shrink-0 rounded-item px-3.5"
-      >
-        {!asking ? <IconSend size={13} stroke={1.5} /> : null}
-        <span>质询</span>
-      </Button>
+      <AskSubmitAction asking={asking} ready={ready} onCancel={onCancel} />
     </form>
   );
 }
 
-export function AgentAskPanel({
-  asking,
-  answer,
-  onAsk,
-}: {
+interface AgentAskPanelProps {
   asking: boolean;
   answer: AgentAskResponse | null;
+  error?: string | null;
   onAsk: (question: string) => Promise<void>;
-}) {
+  onCancel?: () => void;
+}
+
+export function AgentAskPanel(p: AgentAskPanelProps) {
   const [question, setQuestion] = useState("");
   const [askedQuestion, setAskedQuestion] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const submit = async (q: string) => {
     const trimmed = q.trim();
-    if (trimmed.length < 4 || asking) return;
+    if (trimmed.length < 4 || p.asking) return;
     setAskedQuestion(trimmed);
-    await onAsk(trimmed);
+    await p.onAsk(trimmed);
   };
-  const selectQuickPrompt = (chip: string) => {
+  const selectChip = (chip: string) => {
     setQuestion(chip);
     inputRef.current?.focus();
   };
-
   return (
-    <ComposerLoader active={asking} radius={14}>
+    <ComposerLoader active={p.asking} radius={14}>
       <section className="kanon-surface-specular rounded-panel border border-hairline bg-surface">
-        <AskPanelHeader asking={asking} answer={answer} />
+        <AskPanelHeader asking={p.asking} answer={p.answer} />
         <div className="space-y-3.5 px-5 py-4 sm:px-6">
-          <AskQuickChips asking={asking} activeQuestion={question} onSelect={selectQuickPrompt} />
+          <AskQuickChips asking={p.asking} activeQuestion={question} onSelect={selectChip} />
           <AskForm
             question={question}
-            asking={asking}
+            asking={p.asking}
             inputRef={inputRef}
             onChange={setQuestion}
+            onCancel={p.onCancel}
             onSubmit={(q) => void submit(q)}
           />
+          <AskErrorAlert error={p.error} />
         </div>
-        {asking ? (
+        {p.asking ? (
           <AskThinkingState question={askedQuestion} />
-        ) : answer ? (
-          <AskAnswerBox answer={answer} askedQuestion={askedQuestion} currentQuestion={question} />
+        ) : p.answer ? (
+          <AskAnswerBox
+            answer={p.answer}
+            askedQuestion={askedQuestion}
+            currentQuestion={question}
+          />
         ) : null}
       </section>
     </ComposerLoader>

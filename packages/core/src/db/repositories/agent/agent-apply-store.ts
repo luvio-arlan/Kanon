@@ -190,18 +190,17 @@ async function loadAuthorizedRunContext(
   appliedProposalIds: string[];
   thesis: ThesisDetail;
 } | null> {
+  const thesisId = await getAgentRunThesisId(tx, runId);
+  if (!thesisId || !(await assertThesisAccess(tx, thesisId, userId, "write"))) return null;
+  await tx.execute(sql`SELECT id FROM theses WHERE id = ${thesisId} FOR UPDATE`);
   const [row] = await tx
     .select({ run: agentRunsTable })
     .from(agentRunsTable)
-    .where(eq(agentRunsTable.id, runId))
+    .where(and(eq(agentRunsTable.id, runId), eq(agentRunsTable.thesisId, thesisId)))
     .for("update");
   if (!row) return null;
-  if (!(await assertThesisAccess(tx, row.run.thesisId, userId, "write"))) {
-    return null;
-  }
-  await tx.execute(sql`SELECT id FROM theses WHERE id = ${row.run.thesisId} FOR UPDATE`);
   const parsed = AgentBriefingSchema.safeParse(row.run.briefingJson);
-  const thesis = await getThesisById(tx, row.run.thesisId, userId);
+  const thesis = await getThesisById(tx, thesisId, userId);
   if (!thesis) return null;
   return {
     proposals: parsed.success ? parsed.data.proposals : [],

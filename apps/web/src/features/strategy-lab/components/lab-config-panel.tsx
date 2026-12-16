@@ -2,8 +2,10 @@
 
 import type { BacktestConfig, BacktestStrategyKind } from "@kanon/core";
 import { Button, Card, cn, DisciplineSwitch, Input, SegmentedTabs } from "@kanon/ui";
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
 import { PARAM_FIELDS, STRATEGY_TABS } from "../lib/lab-defaults";
+
+const fmtNum = (v: number) => (Number.isFinite(v) ? String(v) : "");
 
 function NumberField(p: {
   label: string;
@@ -13,6 +15,8 @@ function NumberField(p: {
   onChange: (v: number) => void;
 }) {
   const id = useId();
+  const [text, setText] = useState(() => fmtNum(p.value));
+  useEffect(() => setText(fmtNum(p.value)), [p.value]);
   return (
     <div className="grid gap-1.5 text-xs text-ink-muted">
       <label htmlFor={id}>
@@ -24,8 +28,15 @@ function NumberField(p: {
         type="number"
         inputMode="decimal"
         step={p.step}
-        value={Number.isFinite(p.value) ? p.value : ""}
-        onChange={(e) => p.onChange(e.target.valueAsNumber)}
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          const num = Number(e.target.value);
+          if (e.target.value.trim() !== "" && Number.isFinite(num)) p.onChange(num);
+        }}
+        onBlur={() => {
+          if (text.trim() === "" || !Number.isFinite(Number(text))) setText(fmtNum(p.value));
+        }}
         className="font-mono tabular-nums"
       />
     </div>

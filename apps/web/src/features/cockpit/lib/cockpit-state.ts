@@ -133,18 +133,25 @@ function useCockpitCollection(initialTheses: ThesisDetail[], initialView: Cockpi
   };
 }
 
-function useCardSelection(visibleTheses: readonly ThesisDetail[], onOpen: (id: string) => void) {
-  const [selectedIndex, setSelectedIndex] = useState(-1);
+function useCardSelection(
+  visibleTheses: readonly ThesisDetail[],
+  resetKey: string,
+  onOpen: (id: string) => void,
+) {
+  const [state, setState] = useState({ key: resetKey, index: -1 });
+  const selectedIndex = state.key === resetKey ? state.index : -1;
   const count = visibleTheses.length;
   const moveSelection = useCallback(
     (delta: -1 | 1) => {
       if (count === 0) return;
-      setSelectedIndex((prev) => {
-        if (prev < 0 || prev >= count) return delta > 0 ? 0 : count - 1;
-        return (prev + delta + count) % count;
+      setState((prev) => {
+        const cur = prev.key === resetKey ? prev.index : -1;
+        const next =
+          cur < 0 || cur >= count ? (delta > 0 ? 0 : count - 1) : (cur + delta + count) % count;
+        return { key: resetKey, index: next };
       });
     },
-    [count],
+    [count, resetKey],
   );
   const active = selectedIndex >= 0 && selectedIndex < count ? visibleTheses[selectedIndex] : null;
   return {
@@ -198,12 +205,14 @@ export function useCockpitState(
   const collection = useCockpitCollection(initialTheses, initialView);
   const [modals, setModals] = useState({ cmd: false, create: false, ai: false });
   const byok = useByokPresence();
-  const setModal = useCallback((key: "cmd" | "create" | "ai", open: boolean) => {
-    setModals((prev) => ({ ...prev, [key]: open }));
-  }, []);
+  const setModal = useCallback(
+    (key: "cmd" | "create" | "ai", open: boolean) => setModals((p) => ({ ...p, [key]: open })),
+    [],
+  );
   const openThesis = useCallback((id: string) => router.push(`/thesis/${id}`), [router]);
-  const selection = useCardSelection(collection.visibleTheses, openThesis);
-  const isCardsView = collection.viewMode === "cards";
+  const resetKey = `${collection.filter}:${collection.query}`;
+  const selection = useCardSelection(collection.visibleTheses, resetKey, openThesis);
+  const cards = collection.viewMode === "cards";
   useCockpitShortcuts({
     disabled: modals.cmd || modals.create || modals.ai || collection.previewThesis !== null,
     pausedRef: externalOverlayOpenRef,
@@ -211,8 +220,8 @@ export function useCockpitState(
     onToggleView: () => collection.setViewMode((v) => (v === "cards" ? "table" : "cards")),
     onToggleTheme: toggleTheme,
     onFocusSearch: () => searchInputRef.current?.focus(),
-    onMoveSelection: isCardsView ? selection.moveSelection : undefined,
-    onOpenSelected: isCardsView ? selection.openSelected : undefined,
+    onMoveSelection: cards ? selection.moveSelection : undefined,
+    onOpenSelected: cards ? selection.openSelected : undefined,
   });
   const commandGroups = useCockpitCommandGroups({
     theses: collection.theses,
@@ -223,14 +232,14 @@ export function useCockpitState(
     openThesis,
   });
   return {
+    ...collection,
+    ...byok,
     router,
     searchInputRef,
     externalOverlayOpenRef,
     modals,
     setModal,
-    ...byok,
     selectedIndex: selection.selectedIndex,
     commandGroups,
-    ...collection,
   };
 }

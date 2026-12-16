@@ -2,12 +2,17 @@ import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createMemoryKanonDb, type KanonDb } from "../../client";
 import {
+  alertRulesTable,
   apiTokensTable,
   auditLogTable,
+  inboxItemsTable,
+  mcpProposalsTable,
   membershipsTable,
   orgInvitationsTable,
   restrictedListTable,
   sessionsTable,
+  thesesTable,
+  thesisPeersTable,
 } from "../../schema";
 import { createApiToken } from "../account/api-tokens-store";
 import { createUserSession, getSessionUser, registerUser } from "../auth-store";
@@ -15,6 +20,7 @@ import {
   addRestrictedTicker,
   appendAuditLog,
   isTickerRestricted,
+  listAuditLogs,
 } from "../enterprise/audit-and-restricted-store";
 import {
   acceptOrgInvitation,
@@ -23,6 +29,10 @@ import {
   listOrgMembers,
   removeOrgMember,
 } from "../enterprise/organizations-and-rls-store";
+import { createThesis } from "../thesis-mutations";
+import { upsertThesisPeer } from "../warehouse/peers-and-estimates-store";
+import { upsertAlertRule } from "../workflows/alert-evaluator-store";
+import { createInboxItem } from "../workflows/inbox-and-forecasts-store";
 import { withSystemContext, withTenantContext } from "./tenant-context";
 
 describe("V2-1 Stage 6b RLS: all 7 auth/audit/org tables (40/40 coverage, G40)", () => {
@@ -200,5 +210,126 @@ describe("V2-1 Stage 6b RLS: all 7 auth/audit/org tables (40/40 coverage, G40)",
       isTickerRestricted(tx, org.id, "NVDA"),
     );
     expect(stillBlocked).toBe(true);
+  });
+
+  it("0054: allows pm/compliance org audit_log reads, blocks pm invitation writes, and cascades thesis deletion under forced RLS", async () => {
+    const owner = await register("+8613800006011", "M54Owner");
+    const pm = await register("+8613800006012", "M54Pm");
+    const compliance = await register("+8613800006013", "M54Comp");
+    const analyst = await register("+8613800006014", "M54Analyst");
+
+    const org = await withTenantContext(db, owner.id, (tx) =>
+      createOrganization(tx, { name: "Migration54 Org", createdBy: owner.id }),
+    );
+    for (const [member, role] of [
+      [pm, "pm"],
+      [compliance, "compliance"],
+      [analyst, "analyst"],
+    ] as const) {
+      const inv = await withTenantContext(db, owner.id, (tx) =>
+        createOrgInvitation(tx, {
+          orgId: org.id,
+          inviteeUserId: member.id,
+          role,
+          invitedBy: owner.id,
+        }),
+      );
+      await withTenantContext(db, member.id, (tx) =>
+        acceptOrgInvitation(tx, { userId: member.id, invitationId: inv.id }),
+      );
+    }
+
+    await withTenantContext(db, owner.id, (tx) =>
+      appendAuditLog(tx, {
+        actorUserId: owner.id,
+        orgId: org.id,
+        action: "ic.approved",
+        targetType: "thesis",
+        targetId: "t-audit-54",
+      }),
+    );
+
+    const pmLogs = await withTenantContext(db, pm.id, (tx) => listAuditLogs(tx, pm.id));
+    const compLogs = await withTenantContext(db, compliance.id, (tx) =>
+      listAuditLogs(tx, compliance.id),
+    );
+    const analystLogs = await withTenantContext(db, analyst.id, (tx) =>
+      tx.select().from(auditLogTable),
+    );
+    expect(pmLogs.some((l) => l.targetId === "t-audit-54")).toBe(true);
+    expect(compLogs.some((l) => l.targetId === "t-audit-54")).toBe(true);
+    expect(analystLogs.some((l) => l.targetId === "t-audit-54")).toBe(false);
+
+    await expect(
+      withTenantContext(db, pm.id, (tx) =>
+        createOrgInvitation(tx, {
+          orgId: org.id,
+          inviteeUserId: analyst.id,
+          role: "viewer",
+          invitedBy: pm.id,
+        }),
+      ),
+    ).rejects.toThrow();
+
+    const thesis = await withTenantContext(db, owner.id, (tx) =>
+      createThesis(
+        tx,
+        {
+          ticker: "CASC54",
+          companyName: "Cascade Test Corp",
+          sectorTag: "半导体",
+          currentPrice: 100,
+          convictionSummary: "Cascade FK test",
+        },
+        owner.id,
+      ),
+    );
+    const inboxId = await withTenantContext(db, owner.id, async (tx) => {
+      await upsertThesisPeer(tx, { thesisId: thesis.id, ticker: "AMD", role: "peer" });
+      await tx.insert(mcpProposalsTable).values({
+        id: "mcp-casc-54",
+        thesisId: thesis.id,
+        userId: owner.id,
+        ticker: thesis.ticker,
+        baseSnapshotHash: "h1",
+        idempotencyKey: "k-casc-54",
+        proposalJson: {},
+      });
+      await upsertAlertRule(tx, {
+        userId: owner.id,
+        thesisId: thesis.id,
+        kind: "price_hurdle",
+        configJson: { targetPrice: 90 },
+      });
+      return createInboxItem(tx, {
+        userId: owner.id,
+        thesisId: thesis.id,
+        kind: "price_hurdle",
+        title: "Cascade inbox check",
+        body: "Should preserve alert with null thesisId",
+      });
+    });
+
+    await withTenantContext(db, owner.id, async (tx) => {
+      await tx.delete(thesesTable).where(eq(thesesTable.id, thesis.id));
+    });
+
+    const after = await withTenantContext(db, owner.id, async (tx) => ({
+      peers: await tx
+        .select()
+        .from(thesisPeersTable)
+        .where(eq(thesisPeersTable.thesisId, thesis.id)),
+      proposals: await tx
+        .select()
+        .from(mcpProposalsTable)
+        .where(eq(mcpProposalsTable.thesisId, thesis.id)),
+      rules: await tx.select().from(alertRulesTable).where(eq(alertRulesTable.thesisId, thesis.id)),
+      inbox: await tx.select().from(inboxItemsTable).where(eq(inboxItemsTable.id, inboxId)),
+    }));
+    expect(after.peers).toHaveLength(0);
+    expect(after.proposals).toHaveLength(0);
+    expect(after.rules).toHaveLength(0);
+    expect(after.inbox).toHaveLength(1);
+    expect(after.inbox[0]?.thesisId).toBeNull();
   });
 });

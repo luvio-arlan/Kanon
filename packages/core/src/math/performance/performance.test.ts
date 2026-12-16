@@ -367,4 +367,28 @@ describe("Ledger and NAV consistency", () => {
     expect(computeDailyTwr([start, end]).twrPct).toBe(-100);
     expect(computeDailyTwr([start, { ...end, netFlow: -100 }]).twrPct).toBe(0);
   });
+
+  it("captures Day-0 intraday return consistently across TWR and Modified Dietz and annualizes by calendar days", () => {
+    const dayZeroMove = computeDailyTwr([
+      { date: "2025-01-02", nav: 105, netFlow: 100 },
+      { date: "2025-01-03", nav: 120, netFlow: 0 },
+    ]);
+    expect(dayZeroMove.twrPct).toBe(20);
+    expect(dayZeroMove.modifiedDietzPct).toBe(20);
+    expect(dayZeroMove.cumSeries).toEqual([5, 20]);
+
+    const multiMarketYear = Array.from({ length: 286 }, (_, i) => {
+      const dt = new Date(Date.UTC(2024, 0, 1) + Math.round((i * 365) / 285) * 86_400_000)
+        .toISOString()
+        .slice(0, 10);
+      return {
+        date: dt,
+        nav: 100 * 1.2 ** (i / 285),
+        netFlow: i === 0 ? 100 : 0,
+      };
+    });
+    const ann = computeDailyTwr(multiMarketYear);
+    expect(ann.twrPct).toBeCloseTo(20, 1);
+    expect(ann.annualizedTwrPct).toBeCloseTo(20, 0);
+  });
 });

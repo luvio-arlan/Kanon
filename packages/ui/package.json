@@ -1,6 +1,6 @@
 {
   "name": "@kanon/ui",
-  "version": "1.0.0",
+  "version": "1.5.0",
   "private": true,
   "type": "module",
   "sideEffects": [
@@ -10,6 +10,7 @@
     ".": "./src/index.ts",
     "./theme": "./src/theme.ts",
     "./charts": "./src/charts/sec-financial-chart.tsx",
+    "./command-menu": "./src/components/overlays/command-menu.tsx",
     "./tokens.css": "./src/styles/tokens.css"
   },
   "scripts": {

@@ -254,3 +254,32 @@ it("keeps bracketed translation glosses positive and ignores bracketed years", (
   );
   expect(hasUnsupportedAmount("FY2024 营业利润为 ($6.25 billion)", source)).toBe(true);
 });
+
+it("catches plain-year mismatches, Non-GAAP basis laundering, spaced USD suffixes, and Chinese bigrams", () => {
+  const crossYear = verifyGroundedClaims({
+    claims: [{ text: "2024年营收达到 $60.9B。", citations: ["f"] }],
+    chunkMap: new Map([["f", "In 2025, total revenue reached $60.9B."]]),
+  });
+  expect(crossYear.results[0]?.status).toBe("unverified");
+
+  const nonGaapLaunder = verifyGroundedClaims({
+    claims: [{ text: "FY2025 EPS was $1.25.", citations: ["f"] }],
+    chunkMap: new Map([["f", "FY2025 non-GAAP EPS was $1.25."]]),
+  });
+  expect(nonGaapLaunder.results[0]?.status).toBe("unverified");
+
+  const spacedUsd = verifyGroundedClaims({
+    claims: [{ text: "FY2025 revenue was 120 million USD.", citations: ["f"] }],
+    chunkMap: new Map([["f", "FY2025 revenue was $120 million."]]),
+  });
+  expect(spacedUsd.results[0]?.status).toBe("verified");
+
+  const cnBigrams = verifyGroundedClaims({
+    claims: [{ text: "FY2025 晶圆代工良率维持在 92.5%。", citations: ["f"] }],
+    chunkMap: new Map([["f", "FY2025 先进制程晶圆代工良率实测为 92.5%。"]]),
+  });
+  expect(cnBigrams.results[0]?.status).toBe("verified");
+
+  const qPlan = planBilingualQuery("Q3 2025 gross margin");
+  expect(qPlan.periods).toEqual([{ fiscalYear: 2025, fiscalPeriod: "Q3" }]);
+});

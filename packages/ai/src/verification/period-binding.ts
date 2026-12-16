@@ -22,13 +22,21 @@ const TRAILING_PERIOD_RE =
   /^\D{0,4}\d[\d.,]*[^\d,，;；。]{0,24}?\b(?:in|for|during)\s+([^,，;；。]{0,48})/i;
 
 function parseYearFromSlice(slice: string): number | null {
-  const fyMatch = [
+  const explicitMatch = [
     ...slice.matchAll(/\b(?:FY|fiscal(?:\s+year)?)\s*(\d{2,4})\b|(\d{4})\s*财年/gi),
   ].at(-1);
-  const rawYr = fyMatch?.[1] ?? fyMatch?.[2];
-  if (!rawYr) return null;
-  const yr = Number(rawYr);
-  return yr < 100 ? 2000 + yr : yr;
+  const rawExplicit = explicitMatch?.[1] ?? explicitMatch?.[2];
+  if (rawExplicit) {
+    const yr = Number(rawExplicit);
+    return yr < 100 ? 2000 + yr : yr;
+  }
+  const plainMatch = [
+    ...slice.matchAll(
+      /\bQ[1-4]\s*['’]?(20\d{2})\b|(20\d{2})\s*年|\b(?:in|for|during)\s+(20\d{2})\b|\b(?:ended|ending)\s+[a-z]+\s+\d{1,2},?\s+(20\d{2})\b/gi,
+    ),
+  ].at(-1);
+  const rawPlain = plainMatch?.[1] ?? plainMatch?.[2] ?? plainMatch?.[3] ?? plainMatch?.[4];
+  return rawPlain ? Number(rawPlain) : null;
 }
 
 function parseQuarterFromSlice(slice: string, fy: number | null): PeriodTag["fp"] {

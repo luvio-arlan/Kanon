@@ -60,6 +60,8 @@ function classifyUnitValue(
 const CURRENCIES: Record<string, string> = {
   $: "USD",
   US$: "USD",
+  DOLLAR: "USD",
+  DOLLARS: "USD",
   美元: "USD",
   "€": "EUR",
   欧元: "EUR",
@@ -70,6 +72,9 @@ const CURRENCIES: Record<string, string> = {
   港币: "HKD",
   NT$: "TWD",
   新台币: "TWD",
+  CA$: "CAD",
+  AU$: "AUD",
+  "¥": "CNY",
   人民币: "CNY",
   RMB: "CNY",
   日元: "JPY",
@@ -80,13 +85,15 @@ function financialUnit(m: RegExpExecArray, unit: string) {
   if (["%", "％", "pct"].includes(unit)) return "percent";
   if (PCT_UNITS.has(unit) || BPS_UNITS.has(unit)) return "points";
   if (["x", "倍", "×"].includes(unit)) return "multiple";
-  const suffix = m.input.slice(m.index + m[0].length, m.index + m[0].length + 4);
+  const suffix = m.input.slice(m.index + m[0].length, m.index + m[0].length + 10);
   const currency = (
     m[0].match(/(?:HK|US|NT|CA|AU)?\$|€|£|¥|USD|EUR|GBP|CNY|RMB|JPY|TWD|HKD/i)?.[0] ??
     suffix.match(
-      /^(?:美元|欧元|英镑|港元|港币|新台币|人民币|日元|元|USD|EUR|GBP|CNY|RMB|JPY|TWD|HKD)/i,
+      /^\s*(?:美元|欧元|英镑|港元|港币|新台币|人民币|日元|元|USD|EUR|GBP|CNY|RMB|JPY|TWD|HKD|dollars?\b)/i,
     )?.[0]
-  )?.toUpperCase();
+  )
+    ?.trim()
+    .toUpperCase();
   return currency ? (CURRENCIES[currency] ?? currency) : undefined;
 }
 

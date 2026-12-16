@@ -4,7 +4,6 @@ import {
   CreateQuarterlyReviewSchema,
   type CrossCheck,
   CrossCheckSchema,
-  SubmitVersionedProposalArgsSchema,
   type ThesisCatalyst,
   ThesisCatalystSchema,
 } from "@kanon/core";
@@ -12,113 +11,10 @@ import {
   createQuarterlyReview,
   getThesisByTicker,
   type KanonDb,
-  updateThesisStep,
+  updateThesisStepChecked,
 } from "@kanon/core/db";
-import { z } from "zod";
+import { MCP_WRITE_TOOL_DEFINITIONS } from "./_mcp-read-schemas";
 import { handleSubmitVersionedProposal } from "./_mcp-v3-tools";
-
-export const MCP_WRITE_TOOL_DEFINITIONS = [
-  {
-    name: "submit_versioned_proposal",
-    description:
-      "Submit a pending proposal against the current thesis snapshot. Requires read_write PAT scope.",
-    inputSchema: z.toJSONSchema(SubmitVersionedProposalArgsSchema, { io: "input" }),
-  },
-  {
-    name: "append_cross_check_note",
-    description:
-      "Append a verified supply-chain or peer cross-check note (Step 3) to an existing thesis. Requires read_write PAT scope.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        ticker: { type: "string", description: "US stock ticker, e.g. NVDA" },
-        peerCompany: { type: "string", description: "Peer / customer / supplier company name" },
-        peerRole: { type: "string", enum: ["upstream", "downstream", "competitor", "primary"] },
-        topic: { type: "string" },
-        sourceAnchor: { type: "string" },
-        statement: { type: "string" },
-        alignment: { type: "string", enum: ["aligned", "divergent", "pending"] },
-        takeaway: { type: "string" },
-        hypothesisId: { type: "string", description: "Optional hypothesis ID to link evidence" },
-      },
-      required: [
-        "ticker",
-        "peerCompany",
-        "peerRole",
-        "topic",
-        "sourceAnchor",
-        "statement",
-        "alignment",
-        "takeaway",
-      ],
-      additionalProperties: false,
-    },
-  },
-  {
-    name: "add_catalyst_event",
-    description:
-      "Add an upcoming catalyst milestone (Step 2) to a tracked thesis. Requires read_write PAT scope.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        ticker: { type: "string" },
-        title: { type: "string" },
-        dateLabel: { type: "string", description: "e.g. FY27 Q1 or 2026-10-15" },
-        category: {
-          type: "string",
-          enum: ["earnings", "product", "capital", "regulatory", "macro"],
-        },
-        impact: { type: "string", enum: ["high", "medium"] },
-        direction: { type: "string", enum: ["bullish", "bearish", "binary"] },
-        verificationMetric: { type: "string" },
-        note: { type: "string" },
-      },
-      required: [
-        "ticker",
-        "title",
-        "dateLabel",
-        "category",
-        "impact",
-        "direction",
-        "verificationMetric",
-      ],
-      additionalProperties: false,
-    },
-  },
-  {
-    name: "draft_quarterly_review",
-    description:
-      "Record a structured quarterly thesis review and optional hypothesis verdicts (Step 5). Draft only by default; live hypothesis statuses are unchanged. Requires read_write PAT scope.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        ticker: { type: "string" },
-        quarterLabel: { type: "string" },
-        summary: { type: "string" },
-        hypothesisVerdicts: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: {
-              hypothesisId: { type: "string" },
-              title: { type: "string" },
-              verdict: { type: "string", enum: ["strengthened", "unchanged", "weakened"] },
-              evidence: { type: "string" },
-            },
-            required: ["hypothesisId", "title", "verdict", "evidence"],
-          },
-        },
-        applyStatusUpdates: {
-          type: "boolean",
-          description:
-            "Defaults to false; pass true explicitly to apply hypothesis status updates.",
-        },
-      },
-      required: ["ticker", "quarterLabel", "summary", "hypothesisVerdicts"],
-      additionalProperties: false,
-    },
-  },
-] as const;
 
 const WRITE_TOOL_NAMES = new Set<string>(MCP_WRITE_TOOL_DEFINITIONS.map((t) => t.name));
 
@@ -134,33 +30,40 @@ async function resolveThesisByTicker(db: KanonDb, userId: string, args: Record<s
   return { thesis: match } as const;
 }
 
+function strArg(args: Record<string, unknown>, key: string, fallback = ""): string {
+  return typeof args[key] === "string" ? args[key].trim() : fallback;
+}
+
+function formatStepWriteFailure(kind: string, label: string) {
+  const error = kind === "conflict" ? "标的已被并发修改，请重试。" : `无权限写入${label}。`;
+  return { isError: true, payload: { error, code: kind } };
+}
+
 async function runAppendCrossCheck(db: KanonDb, userId: string, args: Record<string, unknown>) {
   const resolved = await resolveThesisByTicker(db, userId, args);
   if ("error" in resolved) return { isError: true, payload: { error: resolved.error } };
   const candidate: CrossCheck = {
     id: `${resolved.thesis.id}-cc-mcp-${crypto.randomUUID().slice(0, 6)}`,
-    peerCompany: typeof args.peerCompany === "string" ? args.peerCompany.trim() : "",
-    peerRole: (typeof args.peerRole === "string"
-      ? args.peerRole
-      : "primary") as CrossCheck["peerRole"],
-    topic: typeof args.topic === "string" ? args.topic.trim() : "",
-    sourceAnchor: typeof args.sourceAnchor === "string" ? args.sourceAnchor.trim() : "",
-    statement: typeof args.statement === "string" ? args.statement.trim() : "",
-    alignment: (typeof args.alignment === "string"
-      ? args.alignment
-      : "pending") as CrossCheck["alignment"],
-    takeaway: typeof args.takeaway === "string" ? args.takeaway.trim() : "",
+    peerCompany: strArg(args, "peerCompany"),
+    peerRole: strArg(args, "peerRole", "primary") as CrossCheck["peerRole"],
+    topic: strArg(args, "topic"),
+    sourceAnchor: strArg(args, "sourceAnchor"),
+    statement: strArg(args, "statement"),
+    alignment: strArg(args, "alignment", "pending") as CrossCheck["alignment"],
+    takeaway: strArg(args, "takeaway"),
     hypothesisId: typeof args.hypothesisId === "string" ? args.hypothesisId.trim() : null,
   };
   const parsed = CrossCheckSchema.safeParse(candidate);
   if (!parsed.success)
     return { isError: true, payload: { error: parsed.error.issues[0]?.message } };
-  await updateThesisStep(
+  const res = await updateThesisStepChecked(
     db,
     resolved.thesis.id,
     { step: "cross_checks", crossChecks: [...resolved.thesis.crossChecks, parsed.data] },
     userId,
+    resolved.thesis.updatedAt,
   );
+  if (res.kind !== "ok") return formatStepWriteFailure(res.kind, "交叉验证记录");
   return { payload: { ok: true, id: parsed.data.id, ticker: resolved.thesis.ticker } };
 }
 
@@ -169,29 +72,26 @@ async function runAddCatalyst(db: KanonDb, userId: string, args: Record<string, 
   if ("error" in resolved) return { isError: true, payload: { error: resolved.error } };
   const candidate: ThesisCatalyst = {
     id: `${resolved.thesis.id}-cat-mcp-${crypto.randomUUID().slice(0, 6)}`,
-    title: typeof args.title === "string" ? args.title.trim() : "",
-    dateLabel: typeof args.dateLabel === "string" ? args.dateLabel.trim() : "",
-    category: (typeof args.category === "string"
-      ? args.category
-      : "earnings") as ThesisCatalyst["category"],
-    impact: (typeof args.impact === "string" ? args.impact : "medium") as ThesisCatalyst["impact"],
-    direction: (typeof args.direction === "string"
-      ? args.direction
-      : "bullish") as ThesisCatalyst["direction"],
+    title: strArg(args, "title"),
+    dateLabel: strArg(args, "dateLabel"),
+    category: strArg(args, "category", "earnings") as ThesisCatalyst["category"],
+    impact: strArg(args, "impact", "medium") as ThesisCatalyst["impact"],
+    direction: strArg(args, "direction", "bullish") as ThesisCatalyst["direction"],
     status: "upcoming",
-    verificationMetric:
-      typeof args.verificationMetric === "string" ? args.verificationMetric.trim() : "",
-    note: typeof args.note === "string" ? args.note.trim() : "",
+    verificationMetric: strArg(args, "verificationMetric"),
+    note: strArg(args, "note"),
   };
   const parsed = ThesisCatalystSchema.safeParse(candidate);
   if (!parsed.success)
     return { isError: true, payload: { error: parsed.error.issues[0]?.message } };
-  await updateThesisStep(
+  const res = await updateThesisStepChecked(
     db,
     resolved.thesis.id,
     { step: "catalysts", catalysts: [...resolved.thesis.catalysts, parsed.data] },
     userId,
+    resolved.thesis.updatedAt,
   );
+  if (res.kind !== "ok") return formatStepWriteFailure(res.kind, "催化剂里程碑");
   return { payload: { ok: true, id: parsed.data.id, ticker: resolved.thesis.ticker } };
 }
 

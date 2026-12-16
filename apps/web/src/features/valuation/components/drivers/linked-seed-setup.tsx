@@ -1,8 +1,49 @@
 "use client";
 
-import type { SecAnnualFinancial } from "@kanon/core";
+import type { OperatingCaseDrivers, SecAnnualFinancial } from "@kanon/core";
 import { Button } from "@kanon/ui";
 import { DriverNumInput } from "../ev-owner-fcf-card";
+
+export type LinkedNumericField = {
+  key: keyof OperatingCaseDrivers;
+  label: string;
+  step: number;
+  read: (v: OperatingCaseDrivers) => number;
+};
+
+export const LINKED_CORE_FIELDS: readonly LinkedNumericField[] = [
+  { key: "revenueCagrPct", label: "营收增速%", step: 1, read: (v) => v.revenueCagrPct },
+  {
+    key: "targetOperatingMarginPct",
+    label: "营业利润%",
+    step: 1,
+    read: (v) => v.targetOperatingMarginPct,
+  },
+  {
+    key: "daPctOfRev",
+    label: "D&A%",
+    step: 0.5,
+    read: (v) => v.daPctOfRev ?? Number((v.capexPctOfRev * 0.65).toFixed(1)),
+  },
+  {
+    key: "maintenanceCapexPctOfRev",
+    label: "维护CapEx%",
+    step: 0.5,
+    read: (v) => v.maintenanceCapexPctOfRev ?? v.capexPctOfRev,
+  },
+  {
+    key: "nwcPctOfIncrementalRev",
+    label: "ΔNWC%",
+    step: 0.5,
+    read: (v) => v.nwcPctOfIncrementalRev ?? 0,
+  },
+  {
+    key: "evFcfMultiple",
+    label: "EV/FCF×",
+    step: 1,
+    read: (v) => v.evFcfMultiple ?? v.terminalMultiple,
+  },
+];
 
 export interface BaseSeedInputs {
   baseRevCagrPct: number | null;

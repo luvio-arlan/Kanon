@@ -1,10 +1,10 @@
 "use client";
 
 import { calculateHurdleLadder, type HurdleRung, type ValuationScenarioSummary } from "@kanon/core";
-import { Badge, Card, cn, RollingNumber } from "@kanon/ui";
+import { Badge, Card, cn, currencyPrefix, RollingNumber } from "@kanon/ui";
 import { IconCheck, IconClockHour4 } from "@tabler/icons-react";
 
-function HurdleRungCell({ rung }: { rung: HurdleRung }) {
+function HurdleRungCell({ rung, prefix }: { rung: HurdleRung; prefix: string }) {
   const gapSign = rung.gapFromCurrentPct > 0 ? "+" : "";
   return (
     <div
@@ -24,7 +24,7 @@ function HurdleRungCell({ rung }: { rung: HurdleRung }) {
         )}
       </div>
       <div className="mt-1.5 font-mono text-lg font-semibold text-ink-primary tabular-nums">
-        <RollingNumber value={rung.entryPrice} prefix="$" decimals={1} />
+        <RollingNumber value={rung.entryPrice} prefix={prefix} decimals={1} />
       </div>
       <div
         className={cn(
@@ -40,7 +40,14 @@ function HurdleRungCell({ rung }: { rung: HurdleRung }) {
   );
 }
 
-export function HurdleLadderCard({ summary }: { summary: ValuationScenarioSummary }) {
+export function HurdleLadderCard({
+  summary,
+  currency,
+}: {
+  summary: ValuationScenarioSummary;
+  currency?: string;
+}) {
+  const prefix = currencyPrefix(currency);
   const ladder = calculateHurdleLadder(summary);
   const breakevenLabel =
     ladder.kellyBreakevenWinRatePct !== null
@@ -66,7 +73,7 @@ export function HurdleLadderCard({ summary }: { summary: ValuationScenarioSummar
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {ladder.rungs.map((rung) => (
-          <HurdleRungCell key={rung.hurdlePct} rung={rung} />
+          <HurdleRungCell key={rung.hurdlePct} rung={rung} prefix={prefix} />
         ))}
       </div>
     </Card>

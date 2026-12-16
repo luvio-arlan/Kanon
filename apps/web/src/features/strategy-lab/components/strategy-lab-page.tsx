@@ -5,7 +5,9 @@ import { Button, Card, cn } from "@kanon/ui";
 import { IconArrowLeft } from "@tabler/icons-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { ThemeOrbButton } from "@/shared/components/theme-orb-button";
+import { resolveCockpitHref } from "@/shared/lib/cockpit-return";
 import { STRATEGY_TABS } from "../lib/lab-defaults";
 import { useStrategyLab } from "../lib/use-strategy-lab";
 import { HonestyPanel } from "./honesty-panel";
@@ -79,11 +81,13 @@ function RunHistory(p: {
 }
 
 function LabHeader(p: { experimentId: string | null; onNewExperiment: () => void }) {
+  const [cockpitHref, setCockpitHref] = useState("/");
+  useEffect(() => setCockpitHref(resolveCockpitHref()), []);
   return (
     <header className="kanon-topbar-glass sticky top-0 z-10 flex h-14 items-center justify-between gap-4 border-b border-hairline px-6">
       <div className="flex items-center gap-3">
         <Link
-          href="/"
+          href={cockpitHref}
           aria-label="返回工作台"
           className="group inline-flex h-8 w-8 items-center justify-center rounded-control border border-hairline bg-surface text-ink-secondary shadow-button transition-all duration-150 ease-[var(--ease-kanon)] hover:border-strong hover:text-ink-primary"
         >

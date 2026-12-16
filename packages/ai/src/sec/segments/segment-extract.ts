@@ -81,6 +81,19 @@ function findConsolidatedValue(
   return null;
 }
 
+function findFirstConsolidatedValue(
+  parsed: ParsedXbrlInstance,
+  concepts: readonly string[],
+  periodStart: string,
+  periodEnd: string,
+): number | null {
+  for (const concept of concepts) {
+    const val = findConsolidatedValue(parsed, concept, periodStart, periodEnd);
+    if (val !== null) return val;
+  }
+  return null;
+}
+
 function buildSegmentLines(
   scoped: readonly ScopedAxisFact[],
   revConcept: string,
@@ -121,7 +134,9 @@ function reconcileScopedAxis(p: {
   const extProfit =
     stdProfit ?? p.scoped.find((m) => EXT_PROFIT_RE.test(m.fact.concept))?.fact.concept ?? null;
   const lines = buildSegmentLines(p.scoped, p.revConcept, extProfit, p.linkbaseLabels);
-  const consRev = findConsolidatedValue(p.parsed, p.revConcept, p.periodStart, p.periodEnd);
+  const consRev =
+    findConsolidatedValue(p.parsed, p.revConcept, p.periodStart, p.periodEnd) ??
+    findFirstConsolidatedValue(p.parsed, REVENUE_PRIORITY, p.periodStart, p.periodEnd);
   const consOi = findConsolidatedValue(p.parsed, stdProfit, p.periodStart, p.periodEnd);
   const rec = reconcileSegmentReport({
     lines,
@@ -181,7 +196,7 @@ export function extractAxisReport(params: {
     parsed,
     AXIS_QNAMES[axis],
     form.toUpperCase().startsWith("10-Q"),
-  );
+  ).sort((a, b) => (b.ctx.endDate ?? "").localeCompare(a.ctx.endDate ?? ""));
   const first = matching[0];
   if (!first?.ctx.startDate || !first.ctx.endDate) return null;
   const { startDate: periodStart, endDate: periodEnd } = first.ctx;

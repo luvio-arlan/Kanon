@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef } from "react";
 import {
   type AutoSaveSchedulerOptions,
   type AutoSaveStatus,
+  cancelScheduler,
   cleanupScheduler,
   clearTimer,
   createSchedulerRefs,
@@ -31,6 +32,8 @@ export function useAutoSaveScheduler<T>(opts: AutoSaveSchedulerOptions<T>) {
     await runPersistPass(r, flush, true);
   }, []);
 
+  const cancel = useCallback(() => cancelScheduler(refs.current), []);
+
   useOnUnmount(() => cleanupScheduler(refs.current));
 
   useEffect(() => {
@@ -47,6 +50,7 @@ export function useAutoSaveScheduler<T>(opts: AutoSaveSchedulerOptions<T>) {
 
   return {
     flush,
+    cancel,
     isSelfSaveAck: (candidate: T) => {
       const h = stableDraftHash(candidate);
       return (

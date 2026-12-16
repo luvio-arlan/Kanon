@@ -6,7 +6,11 @@ import {
 } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../../_lib/auth-session";
 import { jsonError, jsonOk, readValidatedBody } from "../../../_lib/http";
-import { checkPersistentRateLimit, verifySameOrigin } from "../../../_lib/request-guards";
+import {
+  checkPersistentRateLimit,
+  checkPrincipalRateLimit,
+  verifySameOrigin,
+} from "../../../_lib/request-guards";
 import { requireThesisAccess } from "../../../_lib/thesis-guard";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +37,8 @@ export async function POST(request: Request) {
   if (rateErr) return rateErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const principalErr = await checkPrincipalRateLimit(auth.user.id, APPLY_RATE_POLICY, startedAt);
+  if (principalErr) return principalErr;
   const parsed = await readValidatedBody(
     request,
     startedAt,

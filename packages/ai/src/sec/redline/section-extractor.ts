@@ -59,6 +59,8 @@ function isPageOrTocNoise(line: string): boolean {
   return false;
 }
 
+const HEADING_KEEP_RE = /^(?:item\s*\d+[a-z]?\b|d\.\s*risk\s+factors)/i;
+
 function stripRepeatedHeaders(lines: readonly string[]): string[] {
   const counts = new Map<string, number>();
   for (const l of lines) {
@@ -68,7 +70,11 @@ function stripRepeatedHeaders(lines: readonly string[]): string[] {
     }
   }
   return lines.filter((l) => {
-    if (l.length < 120 && (counts.get(l.toLowerCase().replace(/\d+/g, "#")) ?? 0) >= 3) {
+    if (
+      !HEADING_KEEP_RE.test(l) &&
+      l.length < 120 &&
+      (counts.get(l.toLowerCase().replace(/\d+/g, "#")) ?? 0) >= 3
+    ) {
       return false;
     }
     return !isPageOrTocNoise(l);
@@ -139,6 +145,22 @@ function bodyScore(paragraphs: readonly string[]): number {
   return paragraphs.reduce((acc, p) => acc + p.length, 0);
 }
 
+const EXCEPTION_RISK_RE =
+  /\bexcept\s+as\s+(?:set\s+forth|described|disclosed)\b|\bother\s+than\b|\baddition(?:al)?\s+risk/i;
+
+function isUnchanged10qRiskBody(
+  form: string,
+  section: RedlineSection,
+  candidate: readonly string[],
+): boolean {
+  if (!form.toUpperCase().startsWith("10-Q") || section !== "risk_factors") return false;
+  if (candidate.length > 2) return false;
+  return (
+    candidate.some((p) => /no\s+material\s+changes/i.test(p)) &&
+    !EXCEPTION_RISK_RE.test(candidate.join(" "))
+  );
+}
+
 export function extractFilingSectionParagraphs(params: {
   rawHtml: string;
   form: string;
@@ -155,11 +177,7 @@ export function extractFilingSectionParagraphs(params: {
     const headingEndIdx = matchSectionHeading(blocks, i, startRe);
     if (headingEndIdx === null) continue;
     const candidate = collectSectionRange(blocks, headingEndIdx);
-    const isNoChange10q =
-      params.form.toUpperCase().startsWith("10-Q") &&
-      params.section === "risk_factors" &&
-      candidate.some((p) => /no\s+material\s+changes/i.test(p));
-    if (isNoChange10q) {
+    if (isUnchanged10qRiskBody(params.form, params.section, candidate)) {
       return { status: "no_material_changes", paragraphs: candidate.slice(0, 2) };
     }
     const score = bodyScore(candidate);

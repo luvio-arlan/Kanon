@@ -147,4 +147,35 @@ describe("R1 Filing Redline Engine", () => {
     });
     expect(hugeOut.response.status).toBe("too_large");
   });
+
+  it("retains 10-Q risk additions after 'Except as set forth below' and catches surgical critical-risk insertions at sim >= 0.85", () => {
+    const q10WithAdditions = `<html><body>
+      <p>Item 1A. Risk Factors</p>
+      <p>Except as set forth below, there have been no material changes to our risk factors from the Form 10-K.</p>
+      <p>New export licensing mandates targeting advanced accelerators could materially impair enterprise sales across Asia.</p>
+      <p>Supply constraints in high-bandwidth memory packaging may delay next-generation server platform deliveries.</p>
+      <p>Item 2. Unregistered Sales</p>
+    </body></html>`;
+    const ext = extractFilingSectionParagraphs({
+      rawHtml: q10WithAdditions,
+      form: "10-Q",
+      section: "risk_factors",
+    });
+    expect(ext.status).toBe("ok");
+    expect(ext.paragraphs.length).toBeGreaterThanOrEqual(3);
+
+    const longShared =
+      "Our global semiconductor manufacturing operations rely on third-party foundries, specialized assembly partners, cleanroom substrate suppliers, wafer testing facilities, long-term capacity commitments, global freight logistics, regional customs clearance, and multi-year enterprise customer qualification cycles across North America, Europe, and Asia Pacific";
+    const prevSurgical = `<html><body><p>Item 1A. Risk Factors</p><p>${longShared} for ongoing operations.</p><p>Second stable risk paragraph discussing customer concentration across hyperscale cloud operators worldwide.</p><p>Third stable risk paragraph discussing intellectual property protection and international patent litigation exposure.</p><p>Item 1B. Unresolved Staff Comments</p></body></html>`;
+    const currSurgical = `<html><body><p>Item 1A. Risk Factors</p><p>${longShared} for ongoing operations and we identified a material weakness in internal controls.</p><p>Second stable risk paragraph discussing customer concentration across hyperscale cloud operators worldwide.</p><p>Third stable risk paragraph discussing intellectual property protection and international patent litigation exposure.</p><p>Item 1B. Unresolved Staff Comments</p></body></html>`;
+    const diff = buildFilingRedline({
+      ticker: "NVDA",
+      section: "risk_factors",
+      current: FY25_10K,
+      previous: FY24_10K,
+      currentHtml: currSurgical,
+      previousHtml: prevSurgical,
+    });
+    expect(diff.response.changes.some((c) => c.severity === "critical")).toBe(true);
+  });
 });

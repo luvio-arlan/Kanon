@@ -42,11 +42,13 @@ export function ScenarioCardsGrid({
   cases,
   epsRange,
   summary,
+  currency,
   onPatch,
 }: {
   cases: CaseMap;
   epsRange: { min: number; max: number; step: number };
   summary: ValuationScenarioSummary;
+  currency?: string;
   onPatch: (key: CaseKey, next: Partial<CasePair>) => void;
 }) {
   return (
@@ -61,6 +63,7 @@ export function ScenarioCardsGrid({
           epsRange={epsRange}
           peRange={PE_RANGE}
           result={summary[meta.key]}
+          currency={currency}
           targetTestId={meta.key === "base" ? "kanon-scenario-base-target" : undefined}
           onChangeEps={(eps) => onPatch(meta.key, { eps })}
           onChangePe={(peMultiple) => onPatch(meta.key, { peMultiple })}

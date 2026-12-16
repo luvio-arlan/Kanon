@@ -129,6 +129,20 @@ export const AgentTraceStepSchema = z.object({
 });
 export type AgentTraceStep = z.infer<typeof AgentTraceStepSchema>;
 
+const VerifiedClaimResultSchema = z.object({
+  text: z.string(),
+  citations: z.array(z.string()),
+  status: z.enum(["verified", "unverified"]),
+  issues: z.array(z.string()),
+});
+const GroundingVerificationReportSchema = z.object({
+  totalClaims: z.number().int().min(0),
+  verifiedClaims: z.number().int().min(0),
+  unverifiedClaims: z.number().int().min(0),
+  groundingRatePct: z.number().min(0).max(100).nullable(),
+  results: z.array(VerifiedClaimResultSchema),
+});
+
 export const AgentBriefingSchema = z.object({
   ticker: z.string().min(1),
   engine: CopilotEngineModeSchema,
@@ -142,6 +156,7 @@ export const AgentBriefingSchema = z.object({
   traces: z.array(AgentTraceStepSchema),
   proposals: z.array(AgentProposalSchema).max(8),
   priceBasis: z.number().positive().optional(),
+  groundingReport: GroundingVerificationReportSchema.optional(),
 });
 export type AgentBriefing = z.infer<typeof AgentBriefingSchema>;
 
@@ -169,20 +184,6 @@ export const AgentAskRequestSchema = z.object({
   sourceText: z.string().max(12000).optional(),
 });
 export type AgentAskRequest = z.infer<typeof AgentAskRequestSchema>;
-
-const VerifiedClaimResultSchema = z.object({
-  text: z.string(),
-  citations: z.array(z.string()),
-  status: z.enum(["verified", "unverified"]),
-  issues: z.array(z.string()),
-});
-const GroundingVerificationReportSchema = z.object({
-  totalClaims: z.number().int().min(0),
-  verifiedClaims: z.number().int().min(0),
-  unverifiedClaims: z.number().int().min(0),
-  groundingRatePct: z.number().min(0).max(100).nullable(),
-  results: z.array(VerifiedClaimResultSchema),
-});
 
 export const AgentAskResponseSchema = z.object({
   groundingReport: GroundingVerificationReportSchema.optional(),

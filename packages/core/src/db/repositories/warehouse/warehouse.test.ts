@@ -44,6 +44,7 @@ import {
   upsertFxRates,
   upsertSecurity,
 } from "./securities-and-fx-store";
+import { resolvePitEpsAtDate } from "./valuation-bands-store";
 
 describe("Point-in-Time Data Warehouse (Stage 1: W1.1-W1.7)", () => {
   let db: KanonDb;
@@ -456,5 +457,45 @@ describe("Point-in-Time Data Warehouse (Stage 1: W1.1-W1.7)", () => {
         expect(visible.some((f) => f.value === 50.0)).toBe(false);
       }
     }
+  });
+
+  it("rejects non-contiguous or duplicate-period quarters when resolving PIT TTM EPS", () => {
+    const gapped = resolvePitEpsAtDate(
+      "2025-11-15",
+      [
+        { periodEnd: "2024-09-30", filedAt: "2024-11-01", duration: "quarter", value: 1 },
+        { periodEnd: "2025-03-31", filedAt: "2025-05-01", duration: "quarter", value: 1 },
+        { periodEnd: "2025-06-30", filedAt: "2025-08-01", duration: "quarter", value: 1 },
+        { periodEnd: "2025-09-30", filedAt: "2025-11-01", duration: "quarter", value: 1 },
+        { periodEnd: "2024-12-31", filedAt: "2025-02-15", duration: "annual", value: 3.5 },
+      ],
+      [],
+    );
+    expect(gapped).toEqual({ eps: 3.5, basis: "fy" });
+
+    const restatedDup = resolvePitEpsAtDate(
+      "2025-11-15",
+      [
+        {
+          periodStart: "2025-07-01",
+          periodEnd: "2025-09-30",
+          filedAt: "2025-10-30",
+          duration: "quarter",
+          value: 2,
+        },
+        {
+          periodStart: null,
+          periodEnd: "2025-09-30",
+          filedAt: "2025-11-05",
+          duration: "quarter",
+          value: 2.5,
+        },
+        { periodEnd: "2025-06-30", filedAt: "2025-08-01", duration: "quarter", value: 2 },
+        { periodEnd: "2025-03-31", filedAt: "2025-05-01", duration: "quarter", value: 2 },
+        { periodEnd: "2024-12-31", filedAt: "2025-02-15", duration: "quarter", value: 2 },
+      ],
+      [],
+    );
+    expect(restatedDup).toEqual({ eps: 8.5, basis: "ttm" });
   });
 });

@@ -4,12 +4,14 @@ import {
   calculateImpliedExpectations,
   type MarketQuoteSnapshot,
   repriceValuationSummary,
+  resolveThesisCurrency,
   type ThesisDetail,
 } from "@kanon/core";
 import {
   Badge,
   Button,
   cn,
+  currencyPrefix,
   KANON_TRANSITION_FAST,
   Kbd,
   MarketSessionBadge,
@@ -35,6 +37,9 @@ function RibbonPriceTelemetry({
   const exp = useMemo(() => calculateImpliedExpectations({ summary: valuation }), [valuation]);
   const live = valuation.currentPrice;
   const below15 = live <= exp.hurdleEntry15;
+  const prefix = currencyPrefix(
+    resolveThesisCurrency({ ticker: thesis.ticker, liveQuoteCurrency: quote?.currency }),
+  );
   const ratioText =
     valuation.riskRewardRatio !== null ? `${valuation.riskRewardRatio.toFixed(2)}×` : "∞";
 
@@ -44,13 +49,13 @@ function RibbonPriceTelemetry({
       {quote ? <MarketSessionBadge session={quote.sessionState} compact /> : null}
       <RollingNumber
         value={live}
-        prefix="$"
+        prefix={prefix}
         decimals={2}
         className="font-medium text-ink-primary"
       />
       <span className="inline-flex items-center gap-1 text-ink-muted">
         <span>→</span>
-        <RollingNumber value={valuation.base.targetPrice} prefix="$" decimals={1} />
+        <RollingNumber value={valuation.base.targetPrice} prefix={prefix} decimals={1} />
       </span>
       <Badge variant={below15 ? "pass" : "titanium"}>
         {below15 ? "买点内" : `赔率 ${ratioText}`}

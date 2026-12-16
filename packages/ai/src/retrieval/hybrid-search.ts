@@ -8,6 +8,7 @@ export interface SearchableFilingChunk {
   paraIndex: number;
   text: string;
   documentUrl?: string;
+  rank?: number;
 }
 
 export interface HybridSearchHit {
@@ -66,11 +67,25 @@ function tokenizeQuery(text: string): { terms: string[]; periods: string[] } {
   return { terms: [...tokens], periods: formatPeriodMarkers(plan.periods) };
 }
 
+function lightStemEnglish(tok: string): string {
+  if (!/^[a-z]{5,}$/.test(tok)) return tok;
+  if (tok.endsWith("ies")) return `${tok.slice(0, -3)}y`;
+  if (tok.endsWith("ing") && tok.length >= 6) return tok.slice(0, -3);
+  if (tok.endsWith("ed")) {
+    const base = tok.slice(0, -2);
+    return /[scg]$/.test(base) ? `${base}e` : base;
+  }
+  if (tok.endsWith("es")) return tok.slice(0, -1);
+  return tok.endsWith("s") && !tok.endsWith("ss") ? tok.slice(0, -1) : tok;
+}
+
 function tokenizeDocument(text: string): string[] {
   const out: string[] = [];
   for (const tok of text.toLowerCase().split(/[^a-z0-9\u4e00-\u9fff]+/)) {
     if (tok.length < 2 || STOP_WORDS.has(tok)) continue;
     out.push(tok);
+    const stem = lightStemEnglish(tok);
+    if (stem !== tok && stem.length >= 3) out.push(stem);
     addCjkBigrams(tok, (bi) => out.push(bi));
   }
   return out;
@@ -116,6 +131,16 @@ export function allowsModelRetrieval(chunk: SearchableFilingChunk) {
   );
 }
 
+function buildRankMap(items: ReadonlyArray<{ idx: number; score: number }>): Map<number, number> {
+  const ranked = items.filter((s) => s.score > 0).sort((a, b) => b.score - a.score);
+  const map = new Map<number, number>();
+  for (let rank = 0; rank < ranked.length; rank += 1) {
+    const item = ranked[rank];
+    if (item) map.set(item.idx, rank + 1);
+  }
+  return map;
+}
+
 export function hybridSearchChunks(params: {
   query: string;
   chunks: readonly SearchableFilingChunk[];
@@ -134,19 +159,31 @@ export function hybridSearchChunks(params: {
     for (const uniq of new Set(doc)) df.set(uniq, (df.get(uniq) ?? 0) + 1);
   }
 
-  return chunks
-    .map((chunk, idx) => {
-      let score = scoreBm25Chunk(queryTerms, tokenizedDocs[idx] ?? [], avgLen, df, chunks.length);
-      if (score > 0 && periods.some((p) => chunk.text.toUpperCase().includes(p))) score *= 1.15;
-      return { chunk, bm25Score: score };
+  const scored = chunks.map((chunk, idx) => {
+    let bm25Score = scoreBm25Chunk(queryTerms, tokenizedDocs[idx] ?? [], avgLen, df, chunks.length);
+    const ftsRankScore = typeof chunk.rank === "number" && chunk.rank > 0 ? chunk.rank : 0;
+    const hasPeriodHit = periods.some((p) => chunk.text.toUpperCase().includes(p));
+    if (bm25Score > 0 && hasPeriodHit) bm25Score *= 1.15;
+    return { idx, chunk, bm25Score, ftsRankScore, hasPeriodHit };
+  });
+  const bm25Ranks = buildRankMap(scored.map((s) => ({ idx: s.idx, score: s.bm25Score })));
+  const ftsRanks = buildRankMap(scored.map((s) => ({ idx: s.idx, score: s.ftsRankScore })));
+
+  return scored
+    .filter((s) => s.bm25Score > 0 || s.ftsRankScore > 0)
+    .map((s) => {
+      const bRank = bm25Ranks.get(s.idx);
+      const fRank = ftsRanks.get(s.idx);
+      let rrf = (bRank ? 1 / (60 + bRank) : 0) + (fRank ? 1 / (60 + fRank) : 0);
+      if (s.hasPeriodHit && rrf > 0) rrf *= 1.08;
+      return { chunk: s.chunk, bm25Score: s.bm25Score, rrfScore: rrf };
     })
-    .filter((s) => s.bm25Score > 0)
-    .sort((a, b) => b.bm25Score - a.bm25Score)
+    .sort((a, b) => b.rrfScore - a.rrfScore || b.bm25Score - a.bm25Score)
     .slice(0, topK)
-    .map((s, rank) => ({
+    .map((s) => ({
       chunk: s.chunk,
       bm25Score: s.bm25Score,
-      rrfScore: 1 / (60 + rank + 1),
+      rrfScore: s.rrfScore,
       deepLinkUrl: buildSecTextFragmentUrl(s.chunk.documentUrl, s.chunk.text),
     }));
 }

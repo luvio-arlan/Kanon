@@ -46,11 +46,12 @@ async function handleThesisDossier(
   const match = await getThesisByTicker(db, ticker, userId);
   if (!match) return { isError: true, payload: { error: `未找到标的 ${ticker} 的研究档案。` } };
 
-  const [secSnapshot, reviews, latestAgentRun, inboundCrossChecks] = await Promise.all([
+  const [secSnapshot, reviews, latestAgentRun, inboundCrossChecks, snapshot] = await Promise.all([
     getSecSnapshotForUser(db, match.ticker, userId),
     listQuarterlyReviews(db, match.id),
     getLatestAgentRun(db, match.id),
     listInboundCrossChecks(db, match.id, userId),
+    buildServerThesisSnapshot(db, match.id),
   ]);
   const secQuality = analyzeSecQuality(secSnapshot?.annuals ?? []);
   const secForensics = analyzeSecForensics(
@@ -61,7 +62,7 @@ async function handleThesisDossier(
   return {
     payload: {
       thesis: match,
-      snapshotHash: (await buildServerThesisSnapshot(db, match.id))?.snapshotHash ?? null,
+      snapshotHash: snapshot?.snapshotHash ?? null,
       price: live.price,
       liveValuation: live.valuation,
       readiness: calculateResearchReadiness(match),

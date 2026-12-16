@@ -174,7 +174,6 @@ export { loadThesisCanvasBootstrap } from "./repositories/thesis-canvas-bootstra
 export {
   type CheckedStepUpdateResult,
   createThesis,
-  updateThesisStep,
   updateThesisStepChecked,
 } from "./repositories/thesis-mutations";
 export { getThesisById, listTheses } from "./repositories/thesis-queries";

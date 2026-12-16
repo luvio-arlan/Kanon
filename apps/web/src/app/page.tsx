@@ -1,4 +1,4 @@
-import { listGlossaryTerms, listTheses } from "@kanon/core/db";
+import { countUnreadInboxItems, listGlossaryTerms, listTheses } from "@kanon/core/db";
 import { redirect } from "next/navigation";
 import { getServerAuthContext } from "@/app/api/_lib/auth-session";
 import { withUserDb } from "@/app/api/_lib/db-context";
@@ -18,8 +18,8 @@ export default async function HomePage({
     redirect(search ? `/login?next=${encodeURIComponent(`/${search}`)}` : "/login");
   }
   const userId = auth.user.id;
-  const [theses, glossary] = await withUserDb(userId, (tx) =>
-    Promise.all([listTheses(tx, userId), listGlossaryTerms(tx)]),
+  const [theses, glossary, initialUnreadInboxCount] = await withUserDb(userId, (tx) =>
+    Promise.all([listTheses(tx, userId), listGlossaryTerms(tx), countUnreadInboxItems(tx, userId)]),
   );
   return (
     <CockpitShell
@@ -27,6 +27,7 @@ export default async function HomePage({
       glossary={glossary}
       currentUser={auth.user}
       initialView={initialView}
+      initialUnreadInboxCount={initialUnreadInboxCount}
     />
   );
 }

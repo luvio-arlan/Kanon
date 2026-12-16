@@ -1,7 +1,7 @@
 "use client";
 
 import type { ValuationCaseResult } from "@kanon/core";
-import { Badge, Card, PrecisionSlider, RollingNumber } from "@kanon/ui";
+import { Badge, Card, currencyPrefix, PrecisionSlider, RollingNumber } from "@kanon/ui";
 
 export interface ScenarioEditorCardProps {
   label: string;
@@ -11,6 +11,7 @@ export interface ScenarioEditorCardProps {
   epsRange: { min: number; max: number; step: number };
   peRange: { min: number; max: number; step: number };
   result: ValuationCaseResult;
+  currency?: string;
   targetTestId?: string;
   onChangeEps: (next: number) => void;
   onChangePe: (next: number) => void;
@@ -20,8 +21,11 @@ function ScenarioMetricHeader({
   label,
   tone,
   result,
+  prefix,
   targetTestId,
-}: Pick<ScenarioEditorCardProps, "label" | "tone" | "result" | "targetTestId">) {
+}: Pick<ScenarioEditorCardProps, "label" | "tone" | "result" | "targetTestId"> & {
+  prefix: string;
+}) {
   const cagrTone =
     result.cagrPct >= 15
       ? "text-status-pass"
@@ -44,7 +48,7 @@ function ScenarioMetricHeader({
       <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2 border-b border-hairline pb-4">
         <RollingNumber
           value={result.targetPrice}
-          prefix="$"
+          prefix={prefix}
           decimals={1}
           testId={targetTestId}
           className="min-w-0 truncate text-4xl font-light tracking-[-0.04em] text-ink-primary"
@@ -58,12 +62,14 @@ function ScenarioMetricHeader({
 }
 
 export function ScenarioEditorCard(props: ScenarioEditorCardProps) {
+  const prefix = currencyPrefix(props.currency);
   return (
     <Card className="group flex min-w-0 flex-col justify-between overflow-hidden p-6 transition-all duration-150 ease-[var(--ease-kanon)] focus-within:border-strong focus-within:shadow-card-hover">
       <ScenarioMetricHeader
         label={props.label}
         tone={props.tone}
         result={props.result}
+        prefix={prefix}
         targetTestId={props.targetTestId}
       />
       <div className="mt-4 space-y-4">
@@ -73,7 +79,7 @@ export function ScenarioEditorCard(props: ScenarioEditorCardProps) {
           min={props.epsRange.min}
           max={props.epsRange.max}
           step={props.epsRange.step}
-          displayValue={`$${props.eps.toFixed(2)}`}
+          displayValue={`${prefix}${props.eps.toFixed(2)}`}
           onChange={props.onChangeEps}
         />
         <PrecisionSlider

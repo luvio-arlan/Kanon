@@ -6,7 +6,7 @@ import {
   type ProbabilityPreset,
   type ValuationModelMode,
 } from "@kanon/core";
-import { ButtonGroup, ButtonGroupItem, Card, Input } from "@kanon/ui";
+import { ButtonGroup, ButtonGroupItem, Card, currencyPrefix, formatMoney, Input } from "@kanon/ui";
 import { useState } from "react";
 import { CustomProbabilityPopover } from "./drivers/custom-probability-strip";
 import { hasLiveDrift, LivePriceSyncChip } from "./live-price-sync-chip";
@@ -104,6 +104,7 @@ function ProbabilityPresetRow(props: {
 function PriceContextChips(p: {
   currentPrice: number;
   livePrice?: number | null;
+  currency?: string;
   latestSecEps?: number | null;
   onPrice: (next: number) => void;
 }) {
@@ -113,12 +114,13 @@ function PriceContextChips(p: {
         <LivePriceSyncChip
           currentPrice={p.currentPrice}
           livePrice={p.livePrice}
+          currency={p.currency}
           onPrice={p.onPrice}
         />
       ) : null}
       {p.latestSecEps && p.latestSecEps > 0 ? (
         <span className="rounded-pill border border-hairline bg-titanium-subtle px-2.5 py-1 font-mono text-xs tabular-nums text-ink-secondary">
-          年报 EPS ${p.latestSecEps.toFixed(2)}
+          年报 EPS {formatMoney(p.latestSecEps, p.currency)}
         </span>
       ) : null}
     </>
@@ -128,11 +130,13 @@ function PriceContextChips(p: {
 function CurrentPriceControl(p: {
   currentPrice: number;
   livePrice?: number | null;
+  currency?: string;
   latestSecEps?: number | null;
   onPrice: (next: number) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [raw, setRaw] = useState(String(p.currentPrice));
+  const prefix = currencyPrefix(p.currency);
   const handleChange = (text: string) => {
     setRaw(text);
     const parsed = Number(text);
@@ -146,9 +150,9 @@ function CurrentPriceControl(p: {
       <div className="relative flex items-center">
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute left-3 font-mono text-xs text-ink-muted"
+          className="pointer-events-none absolute left-2.5 font-mono text-xs text-ink-muted"
         >
-          $
+          {prefix}
         </span>
         <Input
           id="kanon-current-price"
@@ -163,7 +167,7 @@ function CurrentPriceControl(p: {
           }}
           onBlur={() => setEditing(false)}
           onChange={(e) => handleChange(e.target.value)}
-          className="h-9 w-28 pl-6.5 font-mono tabular-nums"
+          className={`h-9 font-mono tabular-nums ${prefix.trim().length > 1 ? "w-32 pl-11" : "w-28 pl-6.5"}`}
         />
       </div>
       <PriceContextChips {...p} />
@@ -174,6 +178,7 @@ function CurrentPriceControl(p: {
 export function ValuationControlsBar(props: {
   currentPrice: number;
   livePrice?: number | null;
+  currency?: string;
   horizonYears: number;
   latestSecEps?: number | null;
   activePreset: string | null;
@@ -193,6 +198,7 @@ export function ValuationControlsBar(props: {
         <CurrentPriceControl
           currentPrice={props.currentPrice}
           livePrice={props.livePrice}
+          currency={props.currency}
           latestSecEps={props.latestSecEps}
           onPrice={props.onPrice}
         />

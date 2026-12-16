@@ -1,60 +1,17 @@
 import { ApiErrorResponseSchema } from "@kanon/core";
+import {
+  consumeSseBody,
+  createIdleWatchdog,
+  createSseParser,
+  parseValidatedJson,
+  type SafeParseSchema,
+} from "./kanon-stream";
 
-export interface SafeParseSchema<T> {
-  safeParse: (
-    input: unknown,
-  ) =>
-    | { success: true; data: T }
-    | { success: false; error: { issues: readonly { message: string }[] } };
-}
+export { parseValidatedJson, type SafeParseSchema };
 
 export type KanonFetchResult<T> =
   | { ok: true; data: T; status: number }
   | { ok: false; error: string; status: number; code?: string };
-
-export function parseValidatedJson<T>(
-  raw: string,
-  schema: SafeParseSchema<T>,
-): { ok: true; data: T } | { ok: false; error: string } {
-  let candidate: unknown;
-  try {
-    candidate = JSON.parse(raw);
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "JSON 解析失败" };
-  }
-  const parsed = schema.safeParse(candidate);
-  if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "响应结构校验失败" };
-  }
-  return { ok: true, data: parsed.data };
-}
-
-function createSseParser<T>(schema: SafeParseSchema<T>, onEvent: (evt: T) => "stop" | undefined) {
-  let data: string[] = [];
-  let line = "";
-  let afterCr = false;
-  function consumeLine(text: string) {
-    if (text.startsWith("data:")) data.push(text.slice(text[5] === " " ? 6 : 5));
-    if (text === "data") data.push("");
-    if (text || !data.length) return false;
-    const parsed = parseValidatedJson(data.join("\n"), schema);
-    data = [];
-    return parsed.ok && onEvent(parsed.data) === "stop";
-  }
-  return (chunk: string) => {
-    if (!chunk) return false;
-    const text = afterCr ? chunk.replace(/^\n/, "") : chunk;
-    afterCr = chunk.endsWith("\r");
-    let start = 0;
-    for (const match of text.matchAll(/\r\n|\r|\n/g)) {
-      if (consumeLine(line + text.slice(start, match.index))) return true;
-      line = "";
-      start = match.index + match[0].length;
-    }
-    line += text.slice(start);
-    return false;
-  };
-}
 
 function buildFetchError<T>(
   rawJson: unknown,
@@ -193,36 +150,35 @@ export async function kanonStream<T>(
     signal: AbortSignal;
     headers: Record<string, string>;
     body: object;
+    idleTimeoutMs?: number;
     onEvent: (evt: T) => "stop" | undefined;
+    onParseError?: (error: string) => void;
   },
 ) {
-  const res = await fetch(url, {
-    method: "POST",
-    signal: opts.signal,
-    headers: { "Content-Type": "application/json", ...opts.headers },
-    body: JSON.stringify(opts.body),
-  });
-  if (!res.ok || !res.body) {
-    const parsed = ApiErrorResponseSchema.safeParse(await res.json().catch(() => null));
-    return parsed.success ? parsed.data.error : "投研请求失败，请重试";
-  }
-  const reader = res.body.getReader();
-
-  const decoder = new TextDecoder();
-  const parse = createSseParser(schema, opts.onEvent);
+  const idle = createIdleWatchdog(opts.idleTimeoutMs ?? 65_000);
+  const combined = AbortSignal.any([opts.signal, idle.signal]);
   try {
-    while (!opts.signal.aborted) {
-      const { done, value } = await reader.read();
-      if (opts.signal.aborted) break;
-      if (done) {
-        parse(`${decoder.decode()}\n\n`);
-        break;
-      }
-      if (parse(decoder.decode(value, { stream: true }))) break;
+    const res = await fetch(url, {
+      method: "POST",
+      signal: combined,
+      headers: { "Content-Type": "application/json", ...opts.headers },
+      body: JSON.stringify(opts.body),
+    });
+    if (!res.ok || !res.body) {
+      const parsed = ApiErrorResponseSchema.safeParse(await res.json().catch(() => null));
+      return parsed.success ? parsed.data.error : "投研请求失败，请重试";
     }
+    await consumeSseBody(
+      res.body,
+      combined,
+      idle.reset,
+      createSseParser(schema, opts.onEvent, opts.onParseError),
+    );
+    return idle.signal.aborted && !opts.signal.aborted ? "流式响应超时，请点击重试" : null;
+  } catch (err) {
+    if (idle.signal.aborted && !opts.signal.aborted) return "流式响应超时，请点击重试";
+    throw err;
   } finally {
-    void reader.cancel().catch(() => undefined);
-    reader.releaseLock();
+    idle.clear();
   }
-  return null;
 }

@@ -118,6 +118,7 @@ export function HistoryRunRow(p: {
   run: SavedAgentRun;
   isLatest: boolean;
   active: boolean;
+  canDelete?: boolean;
   confirming: boolean;
   deleting: boolean;
   onSelect: () => void;
@@ -138,13 +139,15 @@ export function HistoryRunRow(p: {
       )}
     >
       <RunRowSummary run={p.run} isLatest={p.isLatest} active={p.active} onSelect={p.onSelect} />
-      <RunRowAction
-        confirming={p.confirming}
-        deleting={p.deleting}
-        onAskDelete={p.onAskDelete}
-        onConfirmDelete={p.onConfirmDelete}
-        onCancelDelete={p.onCancelDelete}
-      />
+      {p.canDelete !== false ? (
+        <RunRowAction
+          confirming={p.confirming}
+          deleting={p.deleting}
+          onAskDelete={p.onAskDelete}
+          onConfirmDelete={p.onConfirmDelete}
+          onCancelDelete={p.onCancelDelete}
+        />
+      ) : null}
     </motion.div>
   );
 }

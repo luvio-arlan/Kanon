@@ -150,6 +150,7 @@ function LateSteps(p: LateStepsProps) {
         key={ctrl.thesis.id}
         thesis={ctrl.thesis}
         secAnnuals={ctrl.secSnapshot?.annuals}
+        secReportingCurrency={ctrl.secSnapshot?.reportingCurrency}
         latestSecEps={ctrl.secSnapshot?.annuals.at(-1)?.dilutedEps ?? null}
         livePrice={livePrice}
         onSyncChange={onSyncChange}

@@ -33,10 +33,12 @@ export interface ValuationLensBodyProps {
 
 function ScenariosCoreSection({
   epsRange,
+  currency,
   d,
   onExpandCeiling,
 }: {
   epsRange: { min: number; max: number; step: number };
+  currency: string;
   d: ReturnType<typeof useValuationDraft>;
   onExpandCeiling: (eps: number) => void;
 }) {
@@ -57,6 +59,7 @@ function ScenariosCoreSection({
         cases={d.cases}
         epsRange={epsRange}
         summary={d.summary}
+        currency={currency}
         onPatch={d.patchCase}
       />
       <SensitivityMatrixCard
@@ -64,7 +67,7 @@ function ScenariosCoreSection({
         onSelectBaseCell={(eps, peMultiple) => {
           onExpandCeiling(eps);
           d.patchCase("base", { eps, peMultiple });
-          toast.success(`已锚定中性基准 EPS ${formatMoney(eps, "USD")} × ${peMultiple}x`);
+          toast.success(`已锚定中性基准 EPS ${formatMoney(eps, currency)} × ${peMultiple}x`);
         }}
       />
     </>
@@ -74,6 +77,7 @@ function ScenariosCoreSection({
 function applyEvAnchor(
   d: ReturnType<typeof useValuationDraft>,
   targets: { bear: number; base: number; bull: number },
+  currency: string,
   onExpandCeiling: (eps: number) => void,
   onSwitchToScenarios: () => void,
 ) {
@@ -97,51 +101,74 @@ function applyEvAnchor(
   d.applyEvTargetPrices(targets);
   onSwitchToScenarios();
   toast.success(
-    `已联动锚定三情景（中性 ${formatMoney(targets.base, "USD", { maximumFractionDigits: 1 })}）`,
+    `已联动锚定三情景（中性 ${formatMoney(targets.base, currency, { maximumFractionDigits: 1 })}）`,
+  );
+}
+
+function renderModelOrBenchmarks(p: ValuationLensBodyProps) {
+  const { thesisId, ticker, currency, lens, secAnnuals, d } = p;
+  if (lens === "benchmarks") {
+    return (
+      <MarketBenchmarksCard
+        thesisId={thesisId}
+        ticker={ticker}
+        currency={currency}
+        currentPrice={d.currentPrice}
+      />
+    );
+  }
+  return (
+    <InstitutionalModelsPanel
+      key={thesisId}
+      sectorTag={p.sectorTag}
+      currency={currency}
+      priceAsOf={p.priceAsOf}
+      thesisId={thesisId}
+      ticker={ticker}
+      currentPrice={d.currentPrice}
+      horizonYears={d.horizonYears}
+      secAnnuals={secAnnuals}
+      onFlushValuationDraft={d.store.save}
+    />
   );
 }
 
 function renderLensPanel(p: ValuationLensBodyProps) {
-  const { thesisId, ticker, lens, epsRange, secAnnuals, latestSecEps, d } = p;
-  if (lens === "benchmarks")
-    return (
-      <MarketBenchmarksCard thesisId={thesisId} ticker={ticker} currentPrice={d.currentPrice} />
-    );
-  if (lens === "models")
-    return (
-      <InstitutionalModelsPanel
-        key={thesisId}
-        sectorTag={p.sectorTag}
-        currency={p.currency}
-        priceAsOf={p.priceAsOf}
-        thesisId={thesisId}
-        ticker={ticker}
-        currentPrice={d.currentPrice}
-        horizonYears={d.horizonYears}
-        secAnnuals={secAnnuals}
-        onFlushValuationDraft={d.store.save}
-      />
-    );
-  if (lens === "reverse")
+  const { ticker, currency, lens, epsRange, secAnnuals, latestSecEps, d } = p;
+  if (lens === "benchmarks" || lens === "models") return renderModelOrBenchmarks(p);
+  if (lens === "reverse") {
     return (
       <ValuationReverseDcfPanel
         summary={d.summary}
         annuals={secAnnuals}
         trailingEps={latestSecEps}
+        currency={currency}
       />
     );
-  if (lens === "scenarios")
-    return <ScenariosCoreSection epsRange={epsRange} d={d} onExpandCeiling={p.onExpandCeiling} />;
+  }
+  if (lens === "scenarios") {
+    return (
+      <ScenariosCoreSection
+        epsRange={epsRange}
+        currency={currency}
+        d={d}
+        onExpandCeiling={p.onExpandCeiling}
+      />
+    );
+  }
   return (
     <ValuationDriversPanel
       ticker={ticker}
+      currency={currency}
       currentPrice={d.currentPrice}
       horizonYears={d.horizonYears}
       modelMode={d.modelMode}
       secAnnuals={secAnnuals}
       driverInputs={d.driverInputs}
       onPatchDrivers={d.patchDrivers}
-      onApplyEvTargets={(t) => applyEvAnchor(d, t, p.onExpandCeiling, p.onSwitchToScenarios)}
+      onApplyEvTargets={(t) =>
+        applyEvAnchor(d, t, currency, p.onExpandCeiling, p.onSwitchToScenarios)
+      }
       onGoToSec={p.onGoToSec}
     />
   );

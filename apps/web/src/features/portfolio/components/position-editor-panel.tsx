@@ -3,6 +3,7 @@
 import {
   type KellyWeightSuggestion,
   type PortfolioRole,
+  resolveThesisCurrency,
   suggestKellyCappedWeight,
   type ThesisDetail,
 } from "@kanon/core";
@@ -48,25 +49,19 @@ const toDraft = (t: ThesisDetail): PositionDraft => ({
   cost: t.avgCostBasis !== null ? String(t.avgCostBasis) : "",
 });
 
-function PositionSummaryGrid({
-  thesis,
-  kelly,
-}: {
+function PositionSummaryGrid(p: {
   thesis: ThesisDetail;
   kelly: KellyWeightSuggestion;
+  currency: string;
 }) {
+  const { thesis, kelly, currency } = p;
   const cells = [
-    {
-      label: "当前 / 上限",
-      val: `${thesis.currentWeightPct}% / ${thesis.targetMaxWeightPct}%`,
-      cls: "text-ink-primary",
-    },
+    { label: "当前 / 上限", val: `${thesis.currentWeightPct}% / ${thesis.targetMaxWeightPct}%` },
     {
       label: "持仓均价",
       val: thesis.avgCostBasis
-        ? formatMoney(thesis.avgCostBasis, "USD", { maximumFractionDigits: 1 })
+        ? formatMoney(thesis.avgCostBasis, currency, { maximumFractionDigits: 1 })
         : "未建仓",
-      cls: "text-ink-primary",
     },
     { label: "半凯利建议", val: `${kelly.minPct}%–${kelly.maxPct}%`, cls: "text-status-pass" },
   ];
@@ -75,27 +70,32 @@ function PositionSummaryGrid({
       {cells.map((c) => (
         <div key={c.label} className="rounded-control bg-muted/50 px-2.5 py-2">
           <div className="font-sans text-ink-muted">{c.label}</div>
-          <div className={`mt-0.5 font-semibold ${c.cls}`}>{c.val}</div>
+          <div className={`mt-0.5 font-semibold ${c.cls ?? "text-ink-primary"}`}>{c.val}</div>
         </div>
       ))}
     </div>
   );
 }
 
-function PositionNumericInputs({
-  draft,
-  onPatch,
-}: {
+function PositionNumericInputs(p: {
   draft: PositionDraft;
-  onPatch: (p: Partial<PositionDraft>) => void;
+  currency: string;
+  onPatch: (patch: Partial<PositionDraft>) => void;
 }) {
+  const fields = [
+    { id: "pos-weight", label: "当前仓位 (%)", key: "weight" as const, step: 0.5, ph: "0" },
+    { id: "pos-cap", label: "单票上限 (%)", key: "cap" as const, step: 1, ph: "15" },
+    {
+      id: "pos-cost",
+      label: `持仓成本 (${p.currency})`,
+      key: "cost" as const,
+      step: 0.5,
+      ph: "可选",
+    },
+  ];
   return (
     <div className="grid grid-cols-3 gap-2">
-      {[
-        { id: "pos-weight", label: "当前仓位 (%)", key: "weight" as const, step: 0.5, ph: "0" },
-        { id: "pos-cap", label: "单票上限 (%)", key: "cap" as const, step: 1, ph: "15" },
-        { id: "pos-cost", label: "持仓成本 (USD)", key: "cost" as const, step: 0.5, ph: "可选" },
-      ].map((f) => (
+      {fields.map((f) => (
         <div key={f.id} className="space-y-1">
           <label htmlFor={f.id} className="text-xs text-ink-muted">
             {f.label}
@@ -105,8 +105,8 @@ function PositionNumericInputs({
             type="number"
             min={0}
             step={f.step}
-            value={draft[f.key]}
-            onChange={(e) => onPatch({ [f.key]: e.target.value })}
+            value={p.draft[f.key]}
+            onChange={(e) => p.onPatch({ [f.key]: e.target.value })}
             placeholder={f.ph}
             className="h-8 font-mono text-xs tabular-nums"
           />
@@ -118,6 +118,7 @@ function PositionNumericInputs({
 
 function PositionEditForm(p: {
   draft: PositionDraft;
+  currency: string;
   saving: boolean;
   rationale: string;
   onPatch: (patch: Partial<PositionDraft>) => void;
@@ -137,7 +138,7 @@ function PositionEditForm(p: {
           </ButtonGroupItem>
         ))}
       </ButtonGroup>
-      <PositionNumericInputs draft={p.draft} onPatch={p.onPatch} />
+      <PositionNumericInputs draft={p.draft} currency={p.currency} onPatch={p.onPatch} />
       <div className="flex items-center justify-between gap-3">
         <span className="min-w-0 flex-1 text-xs leading-relaxed text-ink-muted">{p.rationale}</span>
         <Button
@@ -209,17 +210,16 @@ function usePositionEditor(thesis: ThesisDetail, onUpdated: (updated: ThesisDeta
 export function PositionEditorPanel({ thesis, onUpdated }: PositionEditorPanelProps) {
   const ed = usePositionEditor(thesis, onUpdated);
   const kelly = suggestKellyCappedWeight(thesis);
-  const overCap = thesis.currentWeightPct > thesis.targetMaxWeightPct;
-
+  const currency = resolveThesisCurrency({ ticker: thesis.ticker });
   return (
     <div className="kanon-surface-specular space-y-3 rounded-panel border border-hairline bg-surface p-4">
       <PositionPanelHeader
         role={thesis.portfolioRole}
-        overCap={overCap}
+        overCap={thesis.currentWeightPct > thesis.targetMaxWeightPct}
         expanded={ed.expanded}
         onToggle={() => ed.setExpanded((v) => !v)}
       />
-      <PositionSummaryGrid thesis={thesis} kelly={kelly} />
+      <PositionSummaryGrid thesis={thesis} kelly={kelly} currency={currency} />
       <AnimatePresence initial={false}>
         {ed.expanded ? (
           <motion.div
@@ -231,6 +231,7 @@ export function PositionEditorPanel({ thesis, onUpdated }: PositionEditorPanelPr
           >
             <PositionEditForm
               draft={ed.draft}
+              currency={currency}
               saving={ed.saving}
               rationale={kelly.rationale}
               onPatch={(p) => ed.setDraft((prev) => ({ ...prev, ...p }))}

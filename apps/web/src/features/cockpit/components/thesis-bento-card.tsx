@@ -227,6 +227,7 @@ export const ThesisBentoCard = memo(function ThesisBentoCard({
       <Card interactive spotlight className="group relative flex w-full flex-col overflow-hidden">
         <CardIdentityHeader thesis={thesis} readiness={readiness} targetHref={next.href} />
         <ValuationAnchorPanel
+          ticker={thesis.ticker}
           valuation={thesis.valuation}
           priceHistory={thesis.priceHistory}
           liveQuote={liveQuote}

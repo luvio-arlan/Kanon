@@ -1,10 +1,26 @@
+import { resolveThesisCurrency } from "../contracts/intel/primitives";
 import { calculateImpliedExpectations } from "../math/implied-expectations";
 import { analyzeSecQuality } from "../math/sec-analytics";
 import { analyzeSecForensics } from "../math/sec-forensics";
+import { hasInvalidValuationInput } from "../math/valuation-scenarios";
 import type { ThesisDetail } from "../schemas/research";
 import type { ThesisExportExtras } from "./formatters-sections";
 
 export type { ThesisExportExtras };
+
+const CURRENCY_PREFIX: Record<string, string> = {
+  USD: "$",
+  HKD: "HK$",
+  CNY: "¥",
+  JPY: "¥",
+  EUR: "€",
+  GBP: "£",
+};
+
+function fmtPrice(value: number, currency: string): string {
+  const sym = CURRENCY_PREFIX[currency] ?? `${currency} `;
+  return `${sym}${value.toFixed(2)}`;
+}
 
 function escapeHtml(text: string): string {
   return text
@@ -39,7 +55,7 @@ function buildFilterHtml(thesis: ThesisDetail): string {
   return variantRows.length > 0 ? `${table}<ul>${variantRows.join("")}</ul>` : table;
 }
 
-function buildScenarioHtml(thesis: ThesisDetail): string {
+function buildScenarioHtml(thesis: ThesisDetail, currency: string): string {
   const { valuation } = thesis;
   const rows = [
     ["悲观", valuation.bear],
@@ -49,12 +65,19 @@ function buildScenarioHtml(thesis: ThesisDetail): string {
   return rows
     .map(
       ([label, item]) =>
-        `<tr><td>${label}</td><td>$${item.eps}</td><td>${item.peMultiple}x</td><td>$${item.targetPrice.toFixed(2)}</td><td>${Math.round(item.probability * 100)}%</td><td>${item.cagrPct}%</td></tr>`,
+        `<tr><td>${label}</td><td>${fmtPrice(item.eps, currency)}</td><td>${item.peMultiple}x</td><td>${fmtPrice(item.targetPrice, currency)}</td><td>${Math.round(item.probability * 100)}%</td><td>${item.cagrPct}%</td></tr>`,
     )
     .join("");
 }
 
-function buildExpectationsHtml(thesis: ThesisDetail, extras?: ThesisExportExtras): string {
+function buildExpectationsHtml(
+  thesis: ThesisDetail,
+  currency: string,
+  extras?: ThesisExportExtras,
+): string {
+  if (hasInvalidValuationInput(thesis)) {
+    return "<p><strong>估值状态：</strong>估值输入待完善（请先补齐三情景 EPS 与 PE 假设）</p>";
+  }
   const quality = analyzeSecQuality(extras?.secSnapshot?.annuals ?? []);
   const exp = calculateImpliedExpectations({
     summary: thesis.valuation,
@@ -64,7 +87,7 @@ function buildExpectationsHtml(thesis: ThesisDetail, extras?: ThesisExportExtras
     exp.impliedEpsCagrPct !== null
       ? ` ｜ <strong>市场隐含 EPS 增速：</strong>${exp.impliedEpsCagrPct}%`
       : "";
-  return `<p><strong>安全边际：</strong>${exp.marginOfSafetyPct}% ｜ <strong>15% CAGR 买点：</strong>$${exp.hurdleEntry15.toFixed(2)} ｜ <strong>20% CAGR 买点：</strong>$${exp.hurdleEntry20.toFixed(2)}${impliedLine}</p>`;
+  return `<p><strong>安全边际：</strong>${exp.marginOfSafetyPct}% ｜ <strong>15% CAGR 买点：</strong>${fmtPrice(exp.hurdleEntry15, currency)} ｜ <strong>20% CAGR 买点：</strong>${fmtPrice(exp.hurdleEntry20, currency)}${impliedLine}</p>`;
 }
 
 function buildForensicsSectionHtml(extras?: ThesisExportExtras): string | null {
@@ -126,24 +149,43 @@ function buildExtraSectionsHtml(thesis: ThesisDetail, extras?: ThesisExportExtra
   return sections;
 }
 
+function buildDisciplineListHtml(thesis: ThesisDetail, currency: string): string {
+  if (thesis.disciplineEntries.length === 0) return "";
+  const omitted = Math.max(0, thesis.disciplineEntries.length - 5);
+  const items = thesis.disciplineEntries
+    .slice(0, 5)
+    .map(
+      (d) =>
+        `<li><code>${escapeHtml(d.createdAt.slice(0, 10))}</code> [${escapeHtml(d.action.toUpperCase())} @ ${fmtPrice(d.priceAnchor, currency)}] 离场条件：${escapeHtml(d.exitRule)}</li>`,
+    )
+    .join("");
+  const tail =
+    omitted > 0 ? `<li><em>（其余 ${omitted} 条历史记录已归档至 JSON 备份）</em></li>` : "";
+  return `<h2>八、交易纪律与复盘留痕</h2><ul>${items}${tail}</ul>`;
+}
+
 export function formatGoogleDocHtml(thesis: ThesisDetail, extras?: ThesisExportExtras): string {
   const { valuation } = thesis;
-  const ratio =
-    valuation.riskRewardRatio !== null ? `${valuation.riskRewardRatio.toFixed(2)}×` : "∞";
+  const incomplete = hasInvalidValuationInput(thesis);
+  const currency = resolveThesisCurrency({
+    ticker: thesis.ticker,
+    secReportingCurrency: extras?.secSnapshot?.reportingCurrency,
+  });
+  const ratio = incomplete
+    ? "待完善"
+    : valuation.riskRewardRatio !== null
+      ? `${valuation.riskRewardRatio.toFixed(2)}×`
+      : "∞";
+  const expectedTarget = incomplete ? "待完善" : fmtPrice(valuation.expectedTargetPrice, currency);
   const hypHtml = thesis.hypotheses
     .map(
       (h) =>
         `<li><strong>${escapeHtml(h.title)}</strong>（${escapeHtml(h.metricLabel)}：${escapeHtml(h.threshold)}）<br/>${escapeHtml(h.note)}</li>`,
     )
     .join("");
-  const omittedDisc = Math.max(0, thesis.disciplineEntries.length - 5);
-  const discHtml = thesis.disciplineEntries
-    .slice(0, 5)
-    .map(
-      (d) =>
-        `<li><code>${escapeHtml(d.createdAt.slice(0, 10))}</code> [${escapeHtml(d.action.toUpperCase())} @ $${d.priceAnchor.toFixed(2)}] 离场条件：${escapeHtml(d.exitRule)}</li>`,
-    )
-    .join("");
+  const valuationTableHtml = incomplete
+    ? "<p>估值输入待完善，暂不生成三情景估值表。</p>"
+    : `<table><thead><tr><th>情景</th><th>EPS</th><th>PE</th><th>目标价</th><th>权重</th><th>年化 CAGR</th></tr></thead><tbody>${buildScenarioHtml(thesis, currency)}</tbody></table>`;
 
   return [
     "<!doctype html>",
@@ -152,17 +194,15 @@ export function formatGoogleDocHtml(thesis: ThesisDetail, extras?: ThesisExportE
     "<style>body{font-family:-apple-system,PingFang SC,sans-serif;max-width:780px;margin:40px auto;padding:0 24px;line-height:1.7;color:CanvasText;background:Canvas}h1{font-size:24px;letter-spacing:-0.02em;border-bottom:2px solid CanvasText;padding-bottom:10px}h2{font-size:16px;margin-top:28px;border-bottom:1px solid silver;padding-bottom:6px}table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}th,td{border:1px solid silver;padding:8px 10px;text-align:left}code{font-family:ui-monospace,monospace}@media print{body{margin:0;max-width:none}}</style>",
     "</head><body>",
     `<h1>${escapeHtml(thesis.indexLabel)} · ${escapeHtml(thesis.companyName)} (${escapeHtml(thesis.ticker)})</h1>`,
-    `<p><strong>赛道：</strong>${escapeHtml(thesis.sectorTag)} ｜ <strong>当前价：</strong>$${thesis.currentPrice.toFixed(2)} ｜ <strong>赔率比：</strong>${ratio} ｜ <strong>期望目标价：</strong>$${valuation.expectedTargetPrice.toFixed(2)}</p>`,
-    buildExpectationsHtml(thesis, extras),
+    `<p><strong>赛道：</strong>${escapeHtml(thesis.sectorTag)} ｜ <strong>当前价：</strong>${fmtPrice(thesis.currentPrice, currency)} ｜ <strong>赔率比：</strong>${ratio} ｜ <strong>期望目标价：</strong>${expectedTarget}</p>`,
+    buildExpectationsHtml(thesis, currency, extras),
     `<h2>一、核心投资论点与商业质量评估</h2><p>${escapeHtml(thesis.convictionSummary)}</p>`,
     buildFilterHtml(thesis),
     `<h2>二、可证伪核心假设（${thesis.hypotheses.length} 条）</h2><ol>${hypHtml}</ol>`,
     `<h2>四、${thesis.horizonYears} 年三情景估值赔率表</h2>`,
-    `<table><thead><tr><th>情景</th><th>EPS</th><th>PE</th><th>目标价</th><th>权重</th><th>年化 CAGR</th></tr></thead><tbody>${buildScenarioHtml(thesis)}</tbody></table>`,
+    valuationTableHtml,
     ...buildExtraSectionsHtml(thesis, extras),
-    discHtml
-      ? `<h2>八、交易纪律与复盘留痕</h2><ul>${discHtml}${omittedDisc > 0 ? `<li><em>（其余 ${omittedDisc} 条历史记录已归档至 JSON 备份）</em></li>` : ""}</ul>`
-      : "",
+    buildDisciplineListHtml(thesis, currency),
     "<p><em>由 KANON（卡农）机构投研操作系统生成 · Conviction, composed.</em></p>",
     "</body></html>",
   ]

@@ -47,7 +47,7 @@ export async function extractSegmentReports(params: {
     if (labRes?.ok) labels = parseLabelLinkbaseXml(await labRes.text());
   }
 
-  const axes = params.axes ?? (["business", "geography"] as const);
+  const axes = params.axes ?? (["business", "geography", "product"] as const);
   const reports: ExtractedAxisReport[] = [];
   for (const axis of axes) {
     const rep = extractAxisReport({ parsed, axis, form: params.form, linkbaseLabels: labels });

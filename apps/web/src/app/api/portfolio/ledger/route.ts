@@ -15,10 +15,12 @@ import {
 } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
 import { formatZodError, jsonError, jsonOk, readJsonBody } from "../../_lib/http";
-import { verifySameOrigin } from "../../_lib/request-guards";
+import { checkPrincipalRateLimit, verifySameOrigin } from "../../_lib/request-guards";
 import { ensureFxCoverage } from "../fx-coverage";
 
 export const dynamic = "force-dynamic";
+
+const LEDGER_WRITE_POLICY = { bucket: "portfolio_ledger", maxRequests: 60, windowMs: 60 * 1000 };
 
 type LedgerPostRequest = ReturnType<typeof LedgerPostRequestSchema.parse>;
 
@@ -134,6 +136,8 @@ export async function POST(request: Request) {
   if (csrfErr) return csrfErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const rateErr = await checkPrincipalRateLimit(auth.user.id, LEDGER_WRITE_POLICY, startedAt);
+  if (rateErr) return rateErr;
   const body = await readJsonBody(request, startedAt);
   if (!body.ok) return body.response;
   const parsed = LedgerPostRequestSchema.safeParse(body.data);

@@ -3,6 +3,7 @@ import {
   type LiveModelDriverInputs,
   LiveModelDriverInputsSchema,
   type LiveModelReadyResult,
+  resolveThesisCurrency,
 } from "@kanon/core";
 import {
   getSecSnapshotForUser,
@@ -163,7 +164,10 @@ async function saveRecomputedLiveVersion(params: {
     ticker: thesis.ticker,
     companyName: thesis.companyName,
     sectorTag: thesis.sectorTag,
-    currency: "USD",
+    currency: resolveThesisCurrency({
+      ticker: thesis.ticker,
+      secReportingCurrency: secSnapshot?.reportingCurrency,
+    }),
     currentPrice: thesis.currentPrice,
     horizonYears: thesis.horizonYears,
     annuals: secSnapshot?.annuals ?? [],

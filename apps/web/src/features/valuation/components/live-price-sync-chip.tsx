@@ -16,10 +16,12 @@ export function hasLiveDrift(
 export function LivePriceSyncChip({
   currentPrice,
   livePrice,
+  currency = "USD",
   onPrice,
 }: {
   currentPrice: number;
   livePrice: number;
+  currency?: string;
   onPrice: (next: number) => void;
 }) {
   const driftPct = ((livePrice - currentPrice) / currentPrice) * 100;
@@ -33,7 +35,7 @@ export function LivePriceSyncChip({
     >
       <IconRefresh size={12} stroke={1.5} aria-hidden="true" />
       <span>
-        实时 {formatMoney(next, "USD")}（{driftPct > 0 ? "+" : ""}
+        实时 {formatMoney(next, currency)}（{driftPct > 0 ? "+" : ""}
         {driftPct.toFixed(1)}%）· 采用
       </span>
     </button>

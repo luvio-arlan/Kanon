@@ -1,14 +1,13 @@
 import {
   getStaticSampleDossier,
+  resolveThesisCurrency,
   SAMPLE_DOSSIER_SLUGS,
   type StaticSampleDossier,
 } from "@kanon/core";
-import { Badge, buttonVariants, Card, cn, formatMoney, KanonMark } from "@kanon/ui";
-import { IconArrowUpRight } from "@tabler/icons-react";
+import { Badge, Card, cn, formatMoney } from "@kanon/ui";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ThemeOrbButton } from "@/shared/components/theme-orb-button";
+import { SampleKpiStrip, SampleTopBar } from "./sample-sections";
 
 export function generateStaticParams() {
   return SAMPLE_DOSSIER_SLUGS.map((slug) => ({ slug }));
@@ -27,80 +26,12 @@ export async function generateMetadata({
   };
 }
 
-function SampleTopBar() {
-  return (
-    <header className="kanon-topbar-glass sticky top-0 z-30 border-b border-hairline">
-      <div className="mx-auto flex h-14 max-w-4xl items-center justify-between gap-4 px-6">
-        <Link
-          href="/"
-          prefetch={false}
-          className="inline-flex items-center gap-2 text-ink-primary transition-opacity duration-150 ease-[var(--ease-kanon)] hover:opacity-80"
-        >
-          <KanonMark size={18} accent />
-          <span className="text-xs font-semibold tracking-[0.22em]">KANON</span>
-          <Badge variant="titanium">示例</Badge>
-        </Link>
-        <div className="flex items-center gap-2.5">
-          <ThemeOrbButton />
-          <Link
-            href="/"
-            prefetch={false}
-            className={cn("group", buttonVariants({ variant: "primary", size: "sm" }))}
-          >
-            <span>进入工作台</span>
-            <IconArrowUpRight
-              size={14}
-              stroke={1.5}
-              className="transition-transform duration-150 ease-[var(--ease-kanon)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-            />
-          </Link>
-        </div>
-      </div>
-    </header>
-  );
-}
-
-function SampleKpiStrip({ sample }: { sample: StaticSampleDossier }) {
-  const { thesis } = sample;
-  const ratio =
-    thesis.valuation.riskRewardRatio !== null
-      ? `${thesis.valuation.riskRewardRatio.toFixed(2)}×`
-      : "∞";
-  const cagr = thesis.valuation.base.cagrPct;
-  const cells = [
-    { label: "参考价", val: formatMoney(thesis.currentPrice, "USD"), tone: "text-ink-primary" },
-    {
-      label: `${thesis.horizonYears}Y 中性目标`,
-      val: formatMoney(thesis.valuation.base.targetPrice, "USD", { maximumFractionDigits: 1 }),
-      tone: "text-ink-primary",
-    },
-    {
-      label: "中性年化",
-      val: `${cagr >= 0 ? "+" : ""}${cagr.toFixed(1)}%`,
-      tone: cagr >= 15 ? "text-status-pass" : cagr < 0 ? "text-status-fail" : "text-ink-primary",
-    },
-    { label: "赔率比", val: ratio, tone: "text-accent-coral" },
-  ];
-  return (
-    <Card className="overflow-hidden">
-      <div className="grid grid-cols-2 divide-y divide-hairline sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-        {cells.map((c) => (
-          <div key={c.label} className="px-5 py-4">
-            <div className="text-xs text-ink-muted">{c.label}</div>
-            <div
-              className={cn(
-                "mt-1.5 font-mono text-2xl font-light tracking-[-0.03em] tabular-nums",
-                c.tone,
-              )}
-            >
-              {c.val}
-            </div>
-          </div>
-        ))}
-      </div>
-    </Card>
-  );
-}
+const HYP_META = {
+  validated: { v: "pass" as const, l: "已验证" },
+  warning: { v: "warn" as const, l: "预警" },
+  watching: { v: "titanium" as const, l: "观察" },
+  invalidated: { v: "warn" as const, l: "证伪" },
+};
 
 function SampleHypothesesSection({ sample }: { sample: StaticSampleDossier }) {
   return (
@@ -115,7 +46,7 @@ function SampleHypothesesSection({ sample }: { sample: StaticSampleDossier }) {
         {sample.thesis.hypotheses.map((h, idx) => (
           <div
             key={h.id}
-            className="flex flex-wrap items-baseline justify-between gap-3 py-3.5 text-xs transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45 -mx-6 px-6"
+            className="-mx-6 flex flex-wrap items-baseline justify-between gap-3 px-6 py-3.5 text-xs hover:bg-canvas/45"
           >
             <div className="flex min-w-0 flex-1 items-baseline gap-2.5">
               <span className="shrink-0 font-mono text-ink-muted tabular-nums">
@@ -128,13 +59,7 @@ function SampleHypothesesSection({ sample }: { sample: StaticSampleDossier }) {
             </div>
             <div className="flex items-center gap-2 font-mono tabular-nums">
               <span className="text-ink-muted">{h.threshold}</span>
-              <Badge
-                variant={
-                  h.status === "validated" ? "pass" : h.status === "warning" ? "warn" : "titanium"
-                }
-              >
-                {h.status === "validated" ? "已验证" : h.status === "warning" ? "预警" : "观察"}
-              </Badge>
+              <Badge variant={HYP_META[h.status].v}>{HYP_META[h.status].l}</Badge>
             </div>
           </div>
         ))}
@@ -143,7 +68,13 @@ function SampleHypothesesSection({ sample }: { sample: StaticSampleDossier }) {
   );
 }
 
-function SampleValuationCard({ sample }: { sample: StaticSampleDossier }) {
+function SampleValuationCard({
+  sample,
+  currency,
+}: {
+  sample: StaticSampleDossier;
+  currency: string;
+}) {
   const { valuation } = sample.thesis;
   const cases = [
     { label: "悲观", row: valuation.bear, base: false },
@@ -164,8 +95,8 @@ function SampleValuationCard({ sample }: { sample: StaticSampleDossier }) {
           >
             <span className="font-sans text-ink-secondary">{label}</span>
             <span className="text-ink-primary">
-              EPS {formatMoney(row.eps, "USD")} × {row.peMultiple}× →{" "}
-              {formatMoney(row.targetPrice, "USD", { maximumFractionDigits: 1 })}{" "}
+              EPS {formatMoney(row.eps, currency)} × {row.peMultiple}× →{" "}
+              {formatMoney(row.targetPrice, currency, { maximumFractionDigits: 1 })}{" "}
               <span className={row.cagrPct >= 0 ? "text-status-pass" : "text-status-fail"}>
                 ({row.cagrPct >= 0 ? "+" : ""}
                 {row.cagrPct}%)
@@ -178,11 +109,12 @@ function SampleValuationCard({ sample }: { sample: StaticSampleDossier }) {
   );
 }
 
-function SampleValuationAndSec({ sample }: { sample: StaticSampleDossier }) {
-  const annuals = sample.secSnapshot?.annuals.slice(-4) ?? [];
+function SampleValuationAndSec(p: { sample: StaticSampleDossier; currency: string }) {
+  const annuals = p.sample.secSnapshot?.annuals.slice(-4) ?? [];
+  const secCurrency = p.sample.secSnapshot?.reportingCurrency ?? p.currency;
   return (
     <section className="grid gap-5 sm:grid-cols-2">
-      <SampleValuationCard sample={sample} />
+      <SampleValuationCard sample={p.sample} currency={p.currency} />
       {annuals.length > 0 ? (
         <Card className="p-6">
           <h2 className="mb-3 text-sm font-semibold text-ink-primary">SEC 财报事实</h2>
@@ -194,8 +126,9 @@ function SampleValuationAndSec({ sample }: { sample: StaticSampleDossier }) {
               >
                 <span className="text-ink-secondary">{a.fiscalYear}</span>
                 <span className="text-ink-primary">
-                  营收 {formatMoney(a.revenue, "USD", { scale: "B", maximumFractionDigits: 1 })} ·
-                  毛利率 {a.grossMarginPct ?? "—"}%
+                  营收{" "}
+                  {formatMoney(a.revenue, secCurrency, { scale: "B", maximumFractionDigits: 1 })} ·
+                  毛利率 {a.grossMarginPct !== null ? `${a.grossMarginPct}%` : "—"}
                 </span>
               </div>
             ))}
@@ -206,18 +139,18 @@ function SampleValuationAndSec({ sample }: { sample: StaticSampleDossier }) {
   );
 }
 
-export default async function PublicSampleDossierPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const { slug } = await params;
+export default async function PublicSampleDossierPage(p: { params: Promise<{ slug: string }> }) {
+  const { slug } = await p.params;
   const sample = getStaticSampleDossier(slug);
   if (!sample) notFound();
   const { thesis } = sample;
+  const currency = resolveThesisCurrency({
+    ticker: thesis.ticker,
+    secReportingCurrency: sample.secSnapshot?.reportingCurrency,
+  });
   return (
     <div className="kanon-ambient-canvas min-h-dvh bg-canvas">
-      <SampleTopBar />
+      <SampleTopBar activeSlug={slug} />
       <main className="mx-auto max-w-4xl space-y-6 px-6 py-8 sm:py-10">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-baseline gap-2.5">
@@ -232,7 +165,7 @@ export default async function PublicSampleDossierPage({
             {thesis.sectorTag} · 数据截止 {sample.asOfDate}
           </div>
         </div>
-        <SampleKpiStrip sample={sample} />
+        <SampleKpiStrip sample={sample} currency={currency} />
         <Card className="space-y-2.5 p-6">
           <p className="text-sm leading-relaxed text-ink-primary">{thesis.convictionSummary}</p>
           {thesis.businessFilter.variantPerception ? (
@@ -242,7 +175,7 @@ export default async function PublicSampleDossierPage({
           ) : null}
         </Card>
         <SampleHypothesesSection sample={sample} />
-        <SampleValuationAndSec sample={sample} />
+        <SampleValuationAndSec sample={sample} currency={currency} />
       </main>
     </div>
   );

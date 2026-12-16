@@ -4,6 +4,7 @@ import {
   deriveDefaultLiveDrivers,
   type LiveModelDriverInputs,
   LiveModelDriverInputsSchema,
+  resolveThesisCurrency,
   type SecAnnualFinancial,
 } from "@kanon/core";
 import {
@@ -154,7 +155,10 @@ export async function buildXlsxExportResponse(params: {
     ticker: thesis.ticker,
     companyName: thesis.companyName,
     sectorTag: thesis.sectorTag,
-    currency: "USD",
+    currency: resolveThesisCurrency({
+      ticker: thesis.ticker,
+      secReportingCurrency: secSnapshot?.reportingCurrency,
+    }),
     currentPrice,
     horizonYears,
     annuals,

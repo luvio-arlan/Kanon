@@ -1,10 +1,30 @@
-# Performance & Size Baseline — 2026-12-14
+# Performance & Size Baseline — 2026-12-16
 
 Re-measure with `pnpm perf` (local prod build, demo seed, median of 3, cache disabled; `KANON_PERF_THROTTLE=1` adds 4× CPU + 10 Mbps / 60 ms RTT). Output: `apps/web/test-results/perf.json`.
 
-## 1. KANON 1.0 · local production build
+## 1. KANON 1.5 · local production build (2026-12-16)
 
-`pnpm perf` on Chrome, unthrottled, median of three reloads following warm-up. The script records transferred script bytes, not parsed size. No console errors were recorded.
+`pnpm perf` on Chrome, unthrottled, median of three reloads following warm-up. The script records transferred script bytes, not parsed size. Zero console errors across all 9 routes.
+
+| Route        | JS (KiB) | Total (KiB) | LCP (ms) |   CLS | Mount API calls                                |
+| ------------ | -------: | ----------: | -------: | ----: | ---------------------------------------------- |
+| Login        |      303 |         452 |       32 |     0 | `/api/auth/me`                                 |
+| Cockpit      |      425 |         596 |       64 | 0.008 | `/api/market/quotes`                           |
+| Canvas 1     |      437 |         603 |       80 |     0 | `/api/market/quotes`                           |
+| Canvas 2     |      449 |         613 |      168 |     0 | `/api/market/quotes`                           |
+| Canvas 3     |      477 |         647 |       80 |     0 | `/api/market/quotes`, `/api/theses/.../intake` |
+| Canvas 4     |      490 |         657 |       84 | 0.001 | `/api/market/quotes`                           |
+| Canvas 5     |      477 |         639 |       68 |     0 | `/api/market/quotes`                           |
+| Presentation |      253 |         405 |       76 |     0 | none                                           |
+| Lab          |      333 |         480 |       48 |     0 | none                                           |
+
+Highlights vs. the 2026-12-14 baseline:
+
+- **Modular `@heroui/styles` CSS**: replaced monolithic `@import "@heroui/styles"` with explicit imports for the 11 used HeroUI components, cutting the main built stylesheet (`apps/web/.next/static/chunks/*.css`) to **226 KiB raw / 29.1 KiB gzipped**.
+- **Cockpit (`/`)**: lazy-loading `CommandMenu` (`cmdk`) and `CockpitWorkflowSheets` via `next/dynamic` + `useHasOpened` cut transferred JS from **443 → 425 KiB (-18 KiB)**; server-side `countUnreadInboxItems` removed the mount `/api/inbox` fetch completely.
+- **LCP stability**: Steps 3–5 measured 80 / 84 / 68 ms unthrottled; single-run LCP differences under ~120 ms remain normal local variance.
+
+### Previous baseline — KANON 1.0 (2026-12-14)
 
 | Route        | JS (KiB) | LCP (ms) |   CLS |
 | ------------ | -------: | -------: | ----: |

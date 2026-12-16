@@ -18,6 +18,7 @@ import { generateRequestId, logStructuredApiEvent } from "../../_lib/logger";
 import {
   acquireSecGlobalSlot,
   checkPersistentRateLimit,
+  checkPrincipalRateLimit,
   verifySameOrigin,
 } from "../../_lib/request-guards";
 import {
@@ -164,6 +165,8 @@ export async function POST(request: Request, context: RouteContext) {
   if (!auth.ok) return auth.response;
   const rateErr = await checkPersistentRateLimit(request, SEC_SYNC_RATE_POLICY, startedAt);
   if (rateErr) return rateErr;
+  const principalErr = await checkPrincipalRateLimit(auth.user.id, SEC_SYNC_RATE_POLICY, startedAt);
+  if (principalErr) return principalErr;
   const parsedTicker = TickerSymbolSchema.safeParse((await context.params).ticker);
   if (!parsedTicker.success) return jsonError("无效的证券代码。", 400, startedAt, "INVALID_TICKER");
   return syncLiveSecAndRespond(parsedTicker.data, auth.user.id, auth.withDb, startedAt);
@@ -177,6 +180,8 @@ export async function PUT(request: Request, context: RouteContext) {
   if (!auth.ok) return auth.response;
   const rateErr = await checkPersistentRateLimit(request, SEC_SYNC_RATE_POLICY, startedAt);
   if (rateErr) return rateErr;
+  const principalErr = await checkPrincipalRateLimit(auth.user.id, SEC_SYNC_RATE_POLICY, startedAt);
+  if (principalErr) return principalErr;
   const parsedTicker = TickerSymbolSchema.safeParse((await context.params).ticker);
   if (!parsedTicker.success) return jsonError("无效的证券代码。", 400, startedAt, "INVALID_TICKER");
   const parsed = await readValidatedBody(

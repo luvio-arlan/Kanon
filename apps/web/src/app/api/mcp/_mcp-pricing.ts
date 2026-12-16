@@ -16,12 +16,15 @@ export async function loadLiveQuotes(
   withDb: WithDb,
   userId: string,
   ticker?: string,
+  preloadedTickers?: readonly string[],
 ): Promise<LiveQuotes> {
   const tickers = ticker
     ? [ticker.trim().toUpperCase()]
-    : (await withDb((tx) => listTheses(tx, userId)))
-        .filter((t) => t.status === "active")
-        .map((t) => t.ticker);
+    : preloadedTickers
+      ? [...new Set(preloadedTickers.map((t) => t.trim().toUpperCase()).filter(Boolean))]
+      : (await withDb((tx) => listTheses(tx, userId)))
+          .filter((t) => t.status === "active")
+          .map((t) => t.ticker);
   if (tickers.length === 0) return {};
   try {
     const { quotes } = await resolveLiveQuotes({ withDb, tickers, bypassCache: false });

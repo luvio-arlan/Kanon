@@ -230,7 +230,7 @@ export async function apiAskResearchIc(
   thesisId: string,
   question: string,
   signal?: AbortSignal,
-): Promise<AgentAskResponse | null> {
+): Promise<{ ok: true; data: AgentAskResponse } | { ok: false; error: string }> {
   const res = await kanonFetch("/api/ai/agent/ask", AgentAskResponseSchema, {
     method: "POST",
     signal,
@@ -241,7 +241,7 @@ export async function apiAskResearchIc(
   });
   if (!res.ok) {
     if (!signal?.aborted) toast.error(res.error);
-    return null;
+    return { ok: false, error: res.error };
   }
-  return res.data;
+  return { ok: true, data: res.data };
 }

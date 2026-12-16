@@ -3,7 +3,7 @@
 import type { CurrencyCode, LedgerPrefill, PortfolioPerformanceResponse } from "@kanon/core";
 import { Button, Sheet } from "@kanon/ui";
 import { IconPlus } from "@tabler/icons-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   apiConfirmLegacyCurrency,
@@ -115,17 +115,23 @@ function ActiveLedgerContent({
 function useLedgerSheetData(open: boolean) {
   const [accounts, setAccounts] = useState<LedgerAccountRow[]>([]);
   const [perf, setPerf] = useState<PortfolioPerformanceResponse | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const reload = useCallback(() => {
     if (!open) return;
+    setLoading(true);
+    setError(null);
     void Promise.all([apiLoadPortfolioLedger(), apiLoadPortfolioPerformance()]).then(
-      ([accts, perfData]) => {
-        setAccounts(accts);
+      ([acctsRes, perfData]) => {
+        if (acctsRes.ok) setAccounts(acctsRes.accounts);
+        else setError(acctsRes.error);
         setPerf(perfData);
+        setLoading(false);
       },
     );
   }, [open]);
   useEffect(() => reload(), [reload]);
-  return { active: accounts[0], perf, reload };
+  return { active: accounts[0], perf, loading, error, reload };
 }
 
 function useLedgerActions(active: LedgerAccountRow | undefined, reload: () => void) {
@@ -165,44 +171,47 @@ function useLedgerActions(active: LedgerAccountRow | undefined, reload: () => vo
   return { actions, create };
 }
 
-function PortfolioLedgerSheet({
-  open,
-  theses,
-  prefill,
-  onClose,
-}: {
+function PortfolioLedgerSheet(p: {
   open: boolean;
   theses: readonly LedgerThesisRef[];
   prefill: LedgerPrefill | null;
   onClose: () => void;
 }) {
-  const { active, perf, reload } = useLedgerSheetData(open);
+  const { active, perf, loading, error, reload } = useLedgerSheetData(p.open);
   const { actions, create } = useLedgerActions(active, reload);
+  const body =
+    loading && !active ? (
+      <div className="space-y-3 py-2" aria-busy="true">
+        <div className="kanon-shimmer h-16 rounded-panel border border-hairline" />
+        <div className="kanon-shimmer h-28 rounded-panel border border-hairline" />
+      </div>
+    ) : error && !active ? (
+      <div className="flex flex-col items-center gap-3 rounded-panel border border-hairline bg-surface p-6 text-center text-xs text-ink-secondary">
+        <span>{error}</span>
+        <Button variant="outline" size="xs" onClick={reload}>
+          重试加载账本
+        </Button>
+      </div>
+    ) : !active ? (
+      <EmptyLedgerState busy={actions.busy} onCreate={create} />
+    ) : (
+      <ActiveLedgerContent
+        key={p.prefill ? `${p.prefill.ticker}:${p.prefill.action}` : "manual"}
+        active={active}
+        perf={perf}
+        theses={p.theses}
+        actions={actions}
+        prefill={p.prefill}
+      />
+    );
   return (
-    <Sheet open={open} onOpenChange={(v) => !v && onClose()} title="账本" size="md">
-      {!active ? (
-        <EmptyLedgerState busy={actions.busy} onCreate={create} />
-      ) : (
-        <ActiveLedgerContent
-          key={prefill ? `${prefill.ticker}:${prefill.action}` : "manual"}
-          active={active}
-          perf={perf}
-          theses={theses}
-          actions={actions}
-          prefill={prefill}
-        />
-      )}
+    <Sheet open={p.open} onOpenChange={(v) => !v && p.onClose()} title="账本" size="md">
+      {body}
     </Sheet>
   );
 }
 
-export function CockpitWorkflowSheets({
-  inboxOpen,
-  ledgerOpen,
-  theses,
-  onCloseInbox,
-  onCloseLedger,
-}: {
+export function CockpitWorkflowSheets(p: {
   inboxOpen: boolean;
   ledgerOpen: boolean;
   theses: readonly LedgerThesisRef[];
@@ -210,23 +219,28 @@ export function CockpitWorkflowSheets({
   onCloseLedger: () => void;
 }) {
   const [prefill, setPrefill] = useState<LedgerPrefill | null>(null);
+  const tickerByThesisId = useMemo(
+    () => new Map(p.theses.map((t) => [t.id, t.ticker])),
+    [p.theses],
+  );
   return (
     <>
       <ResearchInboxSheet
-        open={inboxOpen}
-        onClose={onCloseInbox}
+        open={p.inboxOpen}
+        tickerByThesisId={tickerByThesisId}
+        onClose={p.onCloseInbox}
         onExecuted={(next) => {
-          onCloseInbox();
+          p.onCloseInbox();
           setPrefill(next);
         }}
       />
       <PortfolioLedgerSheet
-        open={ledgerOpen || prefill !== null}
-        theses={theses}
+        open={p.ledgerOpen || prefill !== null}
+        theses={p.theses}
         prefill={prefill}
         onClose={() => {
           setPrefill(null);
-          onCloseLedger();
+          p.onCloseLedger();
         }}
       />
     </>
