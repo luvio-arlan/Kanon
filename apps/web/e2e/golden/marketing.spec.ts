@@ -37,6 +37,8 @@ for (const width of [375, 1440]) {
     await page.keyboard.press("Escape");
     await page.locator('[data-tk="TSM"]').click();
     await expect(page.locator("#gPrice")).toHaveText("$265");
+    await page.locator(".lm-cell.center").scrollIntoViewIfNeeded();
+    await page.mouse.move(0, 0);
     await page.locator(".lm-cell.center").press("ArrowRight");
     await expect(page.locator("#matrixDetail")).toHaveText("$10.60 × 28 = $296.80");
     for (const tab of ["red", "vp", "lock", "val"]) {
