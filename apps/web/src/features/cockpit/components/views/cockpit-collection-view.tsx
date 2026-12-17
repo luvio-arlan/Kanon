@@ -52,14 +52,14 @@ function ThesisCardsGrid({ ui, market }: Pick<CockpitStageProps, "ui" | "market"
       variants={KANON_STAGGER_CONTAINER}
       initial={false}
       animate="visible"
-      className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-2 2xl:grid-cols-3"
+      className="grid grid-cols-1 items-stretch gap-x-5 gap-y-0 xl:grid-cols-2 2xl:grid-cols-3"
     >
       {ui.visibleTheses.map((thesis, idx) => (
         <motion.div
           key={thesis.id}
           variants={KANON_FADE_UP_ITEM}
           className={cn(
-            "flex h-full rounded-card transition-shadow duration-150 ease-[var(--ease-kanon)]",
+            "row-span-4 mb-5 grid grid-rows-subgrid rounded-card transition-shadow duration-150 ease-[var(--ease-kanon)]",
             idx === ui.selectedIndex &&
               "ring-[1.5px] ring-accent-coral/75 ring-offset-2 ring-offset-canvas",
           )}

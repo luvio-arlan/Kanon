@@ -31,6 +31,8 @@ export interface ThesisBentoCardProps {
   onQuickInspect: (thesis: ThesisDetail) => void;
 }
 
+const SUBGRID = "row-span-4 grid grid-rows-subgrid";
+
 const DOT_CLASS: Record<Hypothesis["status"], string> = {
   validated: "bg-status-pass",
   watching: "bg-status-warn",
@@ -94,13 +96,19 @@ function CardIdentityHeader({
 }
 
 function ThesisInsightExcerpt({ thesis }: { thesis: ThesisDetail }) {
-  const written = isStarterConviction(thesis.convictionSummary) ? "" : thesis.convictionSummary;
-  const excerpt = written.trim() || thesis.hypotheses[0]?.title.trim() || "";
-  if (!excerpt) return null;
+  const written = isStarterConviction(thesis.convictionSummary)
+    ? ""
+    : thesis.convictionSummary.trim();
+  const excerpt = written || thesis.hypotheses[0]?.title.trim();
   return (
     <div className="border-t border-hairline px-6 py-4">
-      <p className="line-clamp-2 border-l-2 border-strong/75 pl-3.5 text-sm leading-relaxed text-ink-secondary">
-        {excerpt}
+      <p
+        className={cn(
+          "line-clamp-2 min-h-[2.84rem] border-l-2 border-strong/75 pl-3.5 text-sm leading-relaxed",
+          excerpt ? "text-ink-secondary" : "text-ink-muted",
+        )}
+      >
+        {excerpt || "尚未写下核心判断"}
       </p>
     </div>
   );
@@ -177,7 +185,7 @@ function CardActionFooter({
 }) {
   const next = resolveNextStepHref(thesis.id, readiness);
   return (
-    <div className="mt-auto flex items-center justify-between gap-2 border-t border-hairline bg-muted/25 px-5 py-3.5 sm:px-6">
+    <div className="flex items-center justify-between gap-2 border-t border-hairline bg-muted/25 px-5 py-3.5 sm:px-6">
       <HypothesisSignalButton
         hypotheses={thesis.hypotheses}
         onClick={() => onQuickInspect(thesis)}
@@ -218,13 +226,9 @@ export const ThesisBentoCard = memo(function ThesisBentoCard({
   const reducedMotion = useReducedMotion();
   const readiness = useMemo(() => calculateResearchReadiness(thesis), [thesis]);
   const next = resolveNextStepHref(thesis.id, readiness);
-
   return (
-    <motion.article
-      whileHover={reducedMotion ? undefined : KANON_CARD_HOVER}
-      className="flex h-full"
-    >
-      <Card interactive spotlight className="group relative flex w-full flex-col overflow-hidden">
+    <motion.article whileHover={reducedMotion ? undefined : KANON_CARD_HOVER} className={SUBGRID}>
+      <Card interactive spotlight className={cn("group relative overflow-hidden", SUBGRID)}>
         <CardIdentityHeader thesis={thesis} readiness={readiness} targetHref={next.href} />
         <ValuationAnchorPanel
           ticker={thesis.ticker}
