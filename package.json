@@ -17,7 +17,7 @@
     "format": "biome check --write .",
     "typecheck": "turbo run typecheck",
     "depcruise": "depcruise apps packages --config .dependency-cruiser.cjs",
-    "design:check": "node --test --test-reporter=dot 'scripts/guards/*.test.mjs' && node scripts/guards/check-design-and-limits.mjs",
+    "design:check": "node --test --test-reporter=dot 'scripts/guards/*.test.mjs' 'scripts/improve/*.test.mjs' && node scripts/guards/check-design-and-limits.mjs",
     "map:update": "node scripts/generate-codebase-map.mjs",
     "knip": "knip",
     "check": "pnpm lint && pnpm typecheck && pnpm depcruise && pnpm design:check && pnpm knip",
@@ -29,6 +29,7 @@
     "demo:seed": "pnpm --silent --filter @kanon/ai demo:seed",
     "eval": "node packages/ai/evals/run-evals.mjs --offline",
     "eval:live": "node packages/ai/evals/run-evals.mjs --live",
+    "improve": "node scripts/improve/backlog.mjs",
     "prepare": "lefthook install || true"
   },
   "devDependencies": {

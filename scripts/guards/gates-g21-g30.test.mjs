@@ -238,7 +238,7 @@ try {
     path.join(tmp, "package.json"),
     JSON.stringify({ scripts: { "eval:live": "node run.mjs --offline" } }),
   );
-  fs.writeFileSync(path.join(tmp, ".github/workflows/golden-eval-nightly.yml"), "run: pnpm eval\n");
+  fs.writeFileSync(path.join(tmp, ".github/workflows/live-eval-weekly.yml"), "run: pnpm eval\n");
   fs.writeFileSync(path.join(tmp, "packages/ai/src/retrieval/a.test.ts"), "export const x = 1;\n");
   const g27Errs = [];
   checkG27EvalProductionPath(tmp, g27Errs);
@@ -249,7 +249,7 @@ try {
     JSON.stringify({ scripts: { "eval:live": "node run.mjs --live" } }),
   );
   fs.writeFileSync(
-    path.join(tmp, ".github/workflows/golden-eval-nightly.yml"),
+    path.join(tmp, ".github/workflows/live-eval-weekly.yml"),
     "run: pnpm eval:live\n",
   );
   fs.writeFileSync(

@@ -211,9 +211,20 @@ export function checkG25JobOnceAfterGatewayAst(rel, content, errors) {
   visit(sf);
 }
 
+function checkLiveEvalWorkflow(root, wfPath, errors) {
+  if (fs.existsSync(path.join(root, ".github/workflows"))) {
+    const wf = fs.existsSync(wfPath) ? fs.readFileSync(wfPath, "utf8") : "";
+    if (!wf.includes("pnpm eval:live") || wf.includes("--offline")) {
+      errors.push(
+        `.github/workflows/live-eval-weekly.yml:1 [G27-eval-exercises-production-path] Weekly live-eval workflow must run "pnpm eval:live" without --offline.`,
+      );
+    }
+  }
+}
+
 export function checkG27EvalProductionPath(root, errors) {
   const pkgPath = path.join(root, "package.json");
-  const wfPath = path.join(root, ".github/workflows/golden-eval-nightly.yml");
+  const wfPath = path.join(root, ".github/workflows/live-eval-weekly.yml");
   const retDir = path.join(root, "packages/ai/src/retrieval");
   if (fs.existsSync(pkgPath)) {
     const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
@@ -224,14 +235,7 @@ export function checkG27EvalProductionPath(root, errors) {
       );
     }
   }
-  if (fs.existsSync(wfPath)) {
-    const wf = fs.readFileSync(wfPath, "utf8");
-    if (!wf.includes("pnpm eval:live") || wf.includes("--offline")) {
-      errors.push(
-        `.github/workflows/golden-eval-nightly.yml:1 [G27-eval-exercises-production-path] Nightly workflow must run "pnpm eval:live" without --offline.`,
-      );
-    }
-  }
+  checkLiveEvalWorkflow(root, wfPath, errors);
   if (fs.existsSync(retDir)) {
     const hasFtsTest = fs
       .readdirSync(retDir)

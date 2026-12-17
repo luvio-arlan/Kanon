@@ -1,0 +1,53 @@
+name: Weekly Live Eval
+
+on:
+  schedule:
+    - cron: "0 18 * * 0"
+  workflow_dispatch:
+
+jobs:
+  live-eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - id: keys
+        run: |
+          if [ -n "$OPENAI_API_KEY$GEMINI_API_KEY$ANTHROPIC_API_KEY" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Live eval skipped: no AI provider secret is configured."
+          fi
+      - if: steps.keys.outputs.present == 'true'
+        uses: actions/checkout@v4
+      - if: steps.keys.outputs.present == 'true'
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.4.1
+      - if: steps.keys.outputs.present == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "pnpm"
+      - if: steps.keys.outputs.present == 'true'
+        uses: actions/cache@v4
+        with:
+          path: packages/ai/evals/agentic/runs
+          key: agentic-runs-${{ github.run_id }}
+          restore-keys: agentic-runs-
+      - if: steps.keys.outputs.present == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.keys.outputs.present == 'true'
+        id: eval
+        run: pnpm eval:live
+      - if: always() && steps.keys.outputs.present == 'true'
+        run: pnpm --silent improve --fail-on-p0 >> "$GITHUB_STEP_SUMMARY"
+      - if: always() && steps.keys.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: agentic-runs
+          path: packages/ai/evals/agentic/runs
+          if-no-files-found: ignore

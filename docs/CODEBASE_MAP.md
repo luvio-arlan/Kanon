@@ -201,4 +201,6 @@ Total: **66** Drizzle `pgTable` tables (**54** RLS-protected), **54** expand-onl
 | `scripts/guards/gates-g47-g51.mjs` | G47–G51 — Route maxDuration, parser/export safety, CI/runtime parity, full-table RLS |
 | `scripts/guards/gates-g52.mjs` | G52 — Strategy Lab config carries no leverage, margin, borrowing or short fields |
 | `scripts/guards/repo-hygiene.mjs` | Directory density (<=12), expand-only migrations, AGENTS.md link/command parity, CSS and copy hygiene |
+| `scripts/improve/backlog-core.mjs` | Verification / utility script |
+| `scripts/improve/backlog.mjs` | Verification / utility script |
 | `scripts/verify-ui-truncation.mjs` | Playwright DOM truncation and overflow check across desktop viewports and themes |
