@@ -9,8 +9,9 @@ export function Toaster() {
   return (
     <SonnerToaster
       theme={theme}
-      position="top-center"
-      offset={68}
+      position="bottom-left"
+      offset={24}
+      duration={3200}
       toastOptions={{
         classNames: {
           toast: "kanon-glass-card !rounded-panel !text-ink-primary !font-sans",

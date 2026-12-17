@@ -91,6 +91,7 @@ function KeywordSearchInput({
       <Input
         value={keyword}
         onChange={(e) => onChange(e.target.value)}
+        aria-label="搜索原文关键词（如 Blackwell, margin, capex）"
         placeholder="搜索原文关键词（如 Blackwell, margin, capex）…"
         className="pl-8 text-xs"
       />
@@ -189,6 +190,7 @@ function EmptySourcePrompt({
         variant="editorial"
         value={sourceText}
         onChange={(e) => onChangeSource(e.target.value)}
+        aria-label="粘贴财报或电话会原文，自动高亮核心信号词"
         placeholder="粘贴财报或电话会原文，自动高亮核心信号词…"
         className="min-h-[160px]"
       />

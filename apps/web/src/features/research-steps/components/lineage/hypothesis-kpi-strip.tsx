@@ -92,6 +92,7 @@ function KpiRuleEditor({
       <Input
         type="number"
         step={0.5}
+        aria-label="KPI 阈值"
         value={rule.targetValue}
         onChange={(e) => {
           const v = Number(e.target.value);

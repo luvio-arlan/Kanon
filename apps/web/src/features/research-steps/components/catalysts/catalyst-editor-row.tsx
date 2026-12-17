@@ -146,6 +146,7 @@ function CatalystMetaHeader({
           variant="editorial"
           value={item.dateLabel}
           onChange={(e) => onChange({ ...item, dateLabel: e.target.value })}
+          aria-label="时间窗口"
           placeholder="时间窗口"
           className="w-28 shrink-0 font-mono text-xs text-ink-secondary"
         />
@@ -153,6 +154,7 @@ function CatalystMetaHeader({
           variant="editorial"
           value={item.title}
           onChange={(e) => onChange({ ...item, title: e.target.value })}
+          aria-label="核心催化事件"
           placeholder="核心催化事件…"
           className="text-sm font-semibold"
         />
@@ -181,6 +183,7 @@ export function CatalystEditorRow({
             variant="editorial"
             value={item.verificationMetric}
             onChange={(e) => onChange({ ...item, verificationMetric: e.target.value })}
+            aria-label="毛利率 > 45%"
             placeholder="例如：毛利率 > 45%"
             className="font-mono text-xs"
           />
@@ -191,6 +194,7 @@ export function CatalystEditorRow({
             variant="editorial"
             value={item.note}
             onChange={(e) => onChange({ ...item, note: e.target.value })}
+            aria-label="重估逻辑补充"
             placeholder="重估逻辑补充…"
             className="text-xs"
           />

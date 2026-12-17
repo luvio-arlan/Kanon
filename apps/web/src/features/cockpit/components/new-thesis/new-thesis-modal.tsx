@@ -1,45 +1,37 @@
 "use client";
 
 import type { ThesisDetail } from "@kanon/core";
-import { Button, DialogModal, Input, Textarea } from "@kanon/ui";
+import { Button, DialogModal, Input, Textarea, useOpenFocus } from "@kanon/ui";
 import { IconLoader2, IconSparkles, IconWand } from "@tabler/icons-react";
-import { INSTITUTIONAL_THESIS_PRESETS, type NewThesisDraft } from "../lib/cockpit-api";
-import { useNewThesisDraft } from "../lib/use-new-thesis-draft";
+import Link from "next/link";
+import type { NewThesisDraft } from "../../lib/cockpit-api";
+import { useNewThesisDraft } from "../../lib/use-new-thesis-draft";
+import { PresetQuickPickRow, type TrackedTickerRef } from "./new-thesis-presets";
 
 export interface NewThesisModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated: (thesis: ThesisDetail) => void;
+  tracked?: readonly TrackedTickerRef[];
 }
 
-function PresetQuickPickRow({
-  activeTicker,
-  onPick,
-}: {
-  activeTicker: string;
-  onPick: (preset: NewThesisDraft) => void;
-}) {
+function IdentifyButton(p: { busy: boolean; disabled: boolean; onClick: () => void }) {
   return (
-    <div className="mb-4 border-b border-hairline pb-4">
-      <div className="mb-2.5 text-xs font-medium text-ink-muted">常用样本</div>
-      <div className="flex flex-wrap gap-2">
-        {INSTITUTIONAL_THESIS_PRESETS.map((preset) => (
-          <button
-            key={preset.ticker}
-            type="button"
-            aria-pressed={activeTicker === preset.ticker}
-            onClick={() => onPick(preset)}
-            className={`cursor-pointer rounded-control border px-3 py-1.5 font-mono text-xs transition-[background-color,border-color,color,box-shadow] duration-150 ease-[var(--ease-kanon)] focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70 active:bg-muted ${
-              activeTicker === preset.ticker
-                ? "border-strong bg-titanium font-semibold text-ink-primary shadow-pill-active"
-                : "border-hairline bg-surface text-ink-secondary hover:border-strong hover:text-ink-primary hover:shadow-button"
-            }`}
-          >
-            {preset.ticker} · {preset.companyName}
-          </button>
-        ))}
-      </div>
-    </div>
+    <Button
+      variant="titanium"
+      size="md"
+      disabled={p.busy || p.disabled}
+      onClick={p.onClick}
+      title="自动匹配 SEC CIK、近 5 年 XBRL 与收盘价"
+      className="shrink-0"
+    >
+      {p.busy ? (
+        <IconLoader2 size={14} stroke={1.5} className="animate-spin" />
+      ) : (
+        <IconWand size={14} stroke={1.5} />
+      )}
+      <span>识别</span>
+    </Button>
   );
 }
 
@@ -50,6 +42,7 @@ function TickerInputControl(props: {
   onBootstrap: () => void;
   onBlur: () => void;
 }) {
+  const inputRef = useOpenFocus<HTMLInputElement>();
   return (
     <div>
       <label htmlFor="new-ticker" className="mb-1.5 block text-xs font-medium text-ink-muted">
@@ -57,6 +50,7 @@ function TickerInputControl(props: {
       </label>
       <div className="flex gap-1.5">
         <Input
+          ref={inputRef}
           id="new-ticker"
           value={props.ticker}
           onChange={(e) => props.onChange(e.target.value.toUpperCase().replace(/\s+/g, ""))}
@@ -73,21 +67,11 @@ function TickerInputControl(props: {
           placeholder="如 AVGO / TSM"
           className="font-mono uppercase"
         />
-        <Button
-          variant="titanium"
-          size="md"
-          disabled={props.bootstrapping || !props.ticker.trim()}
+        <IdentifyButton
+          busy={props.bootstrapping}
+          disabled={!props.ticker.trim()}
           onClick={props.onBootstrap}
-          title="自动匹配 SEC CIK、近 5 年 XBRL 与收盘价"
-          className="shrink-0"
-        >
-          {props.bootstrapping ? (
-            <IconLoader2 size={14} stroke={1.5} className="animate-spin" />
-          ) : (
-            <IconWand size={14} stroke={1.5} />
-          )}
-          <span>识别</span>
-        </Button>
+        />
       </div>
     </div>
   );
@@ -189,14 +173,39 @@ function NewThesisFooter(p: {
         disabled={!p.canSubmit}
         onClick={p.onCreate}
       >
-        创建并开始研究
+        {p.submitting ? "正在建立研究档案…" : "创建并开始研究"}
       </Button>
     </>
   );
 }
 
-export function NewThesisModal({ open, onOpenChange, onCreated }: NewThesisModalProps) {
+function IdentifyNoteRow(p: { duplicate?: TrackedTickerRef; note: string | null }) {
+  return (
+    <div
+      aria-live="polite"
+      className={`min-h-7 rounded-control px-3 py-1.5 font-mono text-xs text-ink-secondary ${p.note || p.duplicate ? "bg-titanium-subtle" : ""}`}
+    >
+      {p.duplicate ? (
+        <Link href={`/thesis/${p.duplicate.id}`} className="text-accent-coral hover:underline">
+          {p.duplicate.ticker} 已在跟踪，打开原档案 →
+        </Link>
+      ) : (
+        p.note
+      )}
+    </div>
+  );
+}
+
+export function NewThesisModal({
+  open,
+  onOpenChange,
+  onCreated,
+  tracked = [],
+}: NewThesisModalProps) {
   const s = useNewThesisDraft(onOpenChange, onCreated);
+  const duplicate = tracked.find(
+    (t) => t.ticker.toUpperCase() === s.draft.ticker.trim().toUpperCase(),
+  );
   return (
     <DialogModal
       open={open}
@@ -206,13 +215,13 @@ export function NewThesisModal({ open, onOpenChange, onCreated }: NewThesisModal
       footer={
         <NewThesisFooter
           submitting={s.submitting}
-          canSubmit={s.canSubmit}
+          canSubmit={s.canSubmit && !duplicate}
           onCancel={() => onOpenChange(false)}
           onCreate={s.handleCreate}
         />
       }
     >
-      <PresetQuickPickRow activeTicker={s.draft.ticker} onPick={s.pickPreset} />
+      <PresetQuickPickRow activeTicker={s.draft.ticker} tracked={tracked} onPick={s.pickPreset} />
       <div className="space-y-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <TickerInputControl
@@ -228,11 +237,10 @@ export function NewThesisModal({ open, onOpenChange, onCreated }: NewThesisModal
             onChange={(currentPrice) => s.patch({ currentPrice })}
           />
         </div>
-        {s.bootstrapNote ? (
-          <div className="rounded-control bg-titanium-subtle px-3 py-1.5 font-mono text-xs text-ink-secondary">
-            {s.bootstrapNote}
-          </div>
-        ) : null}
+        <IdentifyNoteRow
+          duplicate={duplicate}
+          note={s.bootstrapNote ?? (s.bootstrapping ? "正在识别…" : null)}
+        />
         <CompanyMetaFields draft={s.draft} onPatch={s.patch} />
       </div>
     </DialogModal>

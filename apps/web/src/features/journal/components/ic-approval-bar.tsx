@@ -58,6 +58,7 @@ function IcRejectForm({
         value={note}
         onChange={(e) => setNote(e.target.value)}
         onKeyDown={(e) => e.key === "Escape" && onCancel()}
+        aria-label="填写驳回理由"
         placeholder="填写驳回理由"
         className="h-8 w-48 text-xs"
       />

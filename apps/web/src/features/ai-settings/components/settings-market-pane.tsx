@@ -80,6 +80,7 @@ function PaidSourcePanel(p: PaidSourceState) {
         maxLength={128}
         value={p.apiKey}
         onChange={(e) => p.onApiKey(e.target.value.slice(0, 128))}
+        aria-label="API Key"
         placeholder="API Key"
         className="font-mono"
       />

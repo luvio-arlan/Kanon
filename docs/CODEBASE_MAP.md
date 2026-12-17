@@ -175,7 +175,7 @@ Total: **66** Drizzle `pgTable` tables (**54** RLS-protected), **54** expand-onl
 | `(root)` | `packages/ui/src/` | `index`, `theme` |
 | `charts` | `packages/ui/src/charts/` | `equity-curve-chart`, `sec-financial-chart`, `valuation-sparkline` |
 | `components` | `packages/ui/src/components/` | `agent/agent-log`, `agent/agent-thinking-indicators`, `agent/agent-thinking`, `agent/composer-loader`, `data-display/heat-grid`, `data-display/market-session-badge`, `data-display/progress-bar`, `data-display/range-position-bar`, `data-display/readiness-ring`, `data-display/rolling-number`, `data-display/stat-card`, `forms/discipline-switch`, `forms/input`, `forms/precision-slider`, `forms/search-field`, `forms/segmented-tabs`, `forms/textarea`, `layout/sidebar-theme-switch`, `layout/use-mobile-drawer-a11y`, `layout/use-workbench-collapse`, `layout/workbench-nav`, `layout/workbench-shell`, `overlays/action-menu`, `overlays/command-menu`, `overlays/dialog-modal`, `overlays/glossary-popover-card`, `overlays/provenance-popover`, `overlays/scroll-fade`, `overlays/settings-shell`, `overlays/sheet`, `overlays/toaster`, `overlays/tooltip`, `primitives/badge`, `primitives/button-group`, `primitives/button`, `primitives/card`, `primitives/kanon-mark`, `primitives/kbd`, `primitives/spinner`, `primitives/theme-provider` |
-| `lib` | `packages/ui/src/lib/` | `cn`, `format-money`, `motion` |
+| `lib` | `packages/ui/src/lib/` | `cn`, `format-money`, `motion`, `use-open-focus` |
 
 ## 12. Mechanical Quality Gates & Scripts (`scripts/**/*.mjs`)
 
@@ -201,6 +201,7 @@ Total: **66** Drizzle `pgTable` tables (**54** RLS-protected), **54** expand-onl
 | `scripts/guards/gates-g43-g46.mjs` | G43–G46 — User-scoped SEC snapshot reads, no price/22 EPS, live eval and AI usage metering |
 | `scripts/guards/gates-g47-g51.mjs` | G47–G51 — Route maxDuration, parser/export safety, CI/runtime parity, full-table RLS |
 | `scripts/guards/gates-g52.mjs` | G52 — Strategy Lab config carries no leverage, margin, borrowing or short fields |
+| `scripts/guards/gates-ux.mjs` | Verification / utility script |
 | `scripts/guards/repo-hygiene.mjs` | Directory density (<=12), expand-only migrations, AGENTS.md link/command parity, CSS and copy hygiene |
 | `scripts/improve/backlog-core.mjs` | Verification / utility script |
 | `scripts/improve/backlog.mjs` | Verification / utility script |

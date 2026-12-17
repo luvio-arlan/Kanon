@@ -57,6 +57,7 @@ function SotpSegmentRow(p: {
       <div className="col-span-2 space-y-1 sm:col-span-3">
         <span className="block text-xs text-ink-muted">业务分部</span>
         <Input
+          aria-label="业务分部"
           value={p.seg.name}
           onChange={(e) => p.onPatch({ name: e.target.value })}
           className="h-9 px-2.5 text-xs"

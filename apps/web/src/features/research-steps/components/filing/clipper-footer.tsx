@@ -44,6 +44,7 @@ export function ClipperFooter(p: {
         <Input
           value={p.anchor}
           onChange={(e) => p.onAnchor(e.target.value)}
+          aria-label="出处锚点（如 FY26 Q4 Call / 10-K）"
           placeholder="出处锚点（如 FY26 Q4 Call / 10-K）"
           className="w-full"
         />

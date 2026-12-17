@@ -95,6 +95,7 @@ export function HypothesisDraftList(p: {
               <Input
                 value={item.evidence}
                 onChange={(e) => p.onChangeAt(idx, { ...item, evidence: e.target.value })}
+                aria-label="填写支持该假设判定的财报证据"
                 placeholder="填写支持该假设判定的财报证据…"
                 className="h-9"
               />

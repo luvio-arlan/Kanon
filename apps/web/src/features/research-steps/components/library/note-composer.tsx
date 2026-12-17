@@ -57,12 +57,14 @@ function NoteMetaRow({
       <Input
         value={draft.periodLabel}
         onChange={(e) => onPatch({ periodLabel: e.target.value })}
+        aria-label="季度如 FY26 Q2"
         placeholder="季度如 FY26 Q2"
         className="h-8 w-28 font-mono text-xs"
       />
       <Input
         value={draft.title}
         onChange={(e) => onPatch({ title: e.target.value })}
+        aria-label="标题（如：云业务毛利与 CapEx 指引）"
         placeholder="标题（如：云业务毛利与 CapEx 指引）"
         className="h-8 min-w-[200px] flex-1 text-xs"
       />
@@ -90,6 +92,7 @@ export function NewNoteComposer({
         variant="editorial"
         value={draft.content}
         onChange={(e) => onPatch({ content: e.target.value })}
+        aria-label="粘贴电话会问答、管理层原话或 10-K 附注摘录"
         placeholder="粘贴电话会问答、管理层原话或 10-K 附注摘录…"
         className="min-h-[92px]"
       />

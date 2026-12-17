@@ -28,6 +28,7 @@ export function OrgInviteForm({
         <Input
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
+          aria-label="成员 +86 手机号"
           placeholder="成员 +86 手机号"
           className="h-9 flex-1 font-mono tabular-nums"
         />
@@ -67,12 +68,14 @@ export function OrgRestrictForm({
       <Input
         value={ticker}
         onChange={(e) => setTicker(e.target.value.toUpperCase())}
+        aria-label="受限代码"
         placeholder="受限代码"
         className="h-9 font-mono uppercase"
       />
       <Input
         value={reason}
         onChange={(e) => setReason(e.target.value)}
+        aria-label="合规静默原因"
         placeholder="合规静默原因"
         className="h-9"
       />

@@ -60,8 +60,10 @@ function summarizeDecisions(entries: ThesisDetail["disciplineEntries"], refPrice
   const longs = rows.filter((r) => r.action === "buy" || r.action === "add");
   return {
     rows,
+    // @kanon-score-prior
     zeroLevPct:
       ratioPct(nonPass.filter((e) => e.noLeverageConfirmed).length, nonPass.length) ?? 100,
+    // @kanon-score-prior
     calmPct: ratioPct(entries.filter((e) => e.emotion === "calm").length, entries.length) ?? 100,
     favorablePct: ratioPct(rows.filter((r) => r.favorable).length, rows.length),
     avgEntryReturnPct:

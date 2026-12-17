@@ -124,6 +124,7 @@ export function ImportArchiveModal({ open, onOpenChange, onImported }: ImportArc
         <Textarea
           value={rawJson}
           onChange={(e) => setRawJson(e.target.value)}
+          aria-label="archive.json 内容"
           placeholder='粘贴由 KANON 导出的 archive.json 内容（包含 "thesis" 字段）...'
           className="min-h-[160px] font-mono text-xs"
         />

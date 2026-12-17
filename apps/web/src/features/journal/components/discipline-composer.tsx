@@ -7,8 +7,8 @@ import { useState } from "react";
 import { DisciplineSignatureStrip, EmotionAndPriceRow, TradeActionRow } from "./discipline-fields";
 
 interface FormState {
-  action: TradeAction;
-  emotion: EmotionState;
+  action: TradeAction | null;
+  emotion: EmotionState | null;
   noLeverage: boolean;
   positionCap: boolean;
   priceAnchor: number;
@@ -19,8 +19,8 @@ interface FormState {
 }
 
 const initialForm = (price: number, rule?: string | null): FormState => ({
-  action: "hold",
-  emotion: "calm",
+  action: null,
+  emotion: null,
   noLeverage: false,
   positionCap: false,
   priceAnchor: price,
@@ -30,7 +30,13 @@ const initialForm = (price: number, rule?: string | null): FormState => ({
   note: "",
 });
 
-function toEntryPayload(form: FormState, defaultPrice: number): CreateDisciplineEntryInput {
+type ReadyForm = FormState & { action: TradeAction; emotion: EmotionState };
+
+function isReady(form: FormState): form is ReadyForm {
+  return form.action !== null && form.emotion !== null && Boolean(form.exitRule.trim());
+}
+
+function toEntryPayload(form: ReadyForm, defaultPrice: number): CreateDisciplineEntryInput {
   const deltaNum = Number(form.weightDelta);
   const hasDelta =
     (form.action === "buy" || form.action === "add" || form.action === "trim") &&
@@ -92,6 +98,7 @@ function ExitRuleFields(props: {
           variant="editorial"
           value={props.note}
           onChange={(e) => props.onNote(e.target.value)}
+          aria-label="决策备忘"
           placeholder="决策备忘…"
         />
       </div>
@@ -116,7 +123,7 @@ function WeightSyncRow({
   onDelta,
   onSync,
 }: {
-  action: TradeAction;
+  action: TradeAction | null;
   weightDelta: string;
   syncPosition: boolean;
   onDelta: (v: string) => void;
@@ -133,7 +140,8 @@ function WeightSyncRow({
           max={100}
           step={0.5}
           value={weightDelta}
-          onChange={(e) => onDelta(e.target.value)}
+          onChange={(e) => onDelta(e.target.value.replace(/-/g, ""))}
+          aria-label={`本次${action === "trim" ? "减仓" : "增仓"}比例`}
           placeholder="如 3.0"
           className="h-8 w-24 font-mono text-xs tabular-nums"
         />
@@ -155,7 +163,7 @@ export function DecisionComposerCard(props: DecisionComposerCardProps) {
   const patch = (p: Partial<FormState>) => setForm((prev) => ({ ...prev, ...p }));
   const blocked = form.action !== "pass" && !form.noLeverage;
   const handleSave = async () => {
-    if (blocked || !form.exitRule.trim()) return;
+    if (blocked || !isReady(form)) return;
     if ((await props.onSubmit(toEntryPayload(form, props.defaultPrice))) === false) return;
     patch({ exitRule: "", note: "", weightDelta: "" });
     props.onClose();
@@ -188,7 +196,7 @@ export function DecisionComposerCard(props: DecisionComposerCardProps) {
         positionCap={form.positionCap}
         blocked={blocked}
         submitting={props.submitting}
-        canSubmit={Boolean(form.exitRule.trim())}
+        canSubmit={isReady(form)}
         onNoLeverage={(noLeverage) => patch({ noLeverage })}
         onPositionCap={(positionCap) => patch({ positionCap })}
         onCancel={props.canCollapse ? props.onClose : undefined}

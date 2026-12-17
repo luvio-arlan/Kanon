@@ -71,6 +71,7 @@ function VerdictRow({
       <Input
         value={item.evidence}
         onChange={(e) => onChange({ ...item, evidence: e.target.value })}
+        aria-label="填写本季度支持该判断的财报数据或管理层原话"
         placeholder="填写本季度支持该判断的财报数据或管理层原话..."
       />
     </div>

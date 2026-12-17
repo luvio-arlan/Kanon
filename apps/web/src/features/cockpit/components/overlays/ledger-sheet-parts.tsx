@@ -81,6 +81,7 @@ export function EmptyLedgerState({
           min="0"
           value={cashText}
           onChange={(e) => setCashText(e.target.value)}
+          aria-label="初始现金"
           placeholder={`初始现金 (${baseCurrency})`}
           className="font-mono tabular-nums"
         />

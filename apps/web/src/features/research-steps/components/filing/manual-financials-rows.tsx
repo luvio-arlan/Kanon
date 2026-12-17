@@ -6,14 +6,16 @@ import { IconChevronDown, IconTrash } from "@tabler/icons-react";
 import { CURRENCIES, type ManualRowDraft } from "./manual-financials-helpers";
 
 const NUM_COLS: ReadonlyArray<{
-  key: Exclude<keyof ManualRowDraft, "id" | "fiscalYear" | "eps" | "needsLegacyReview">;
+  key: Exclude<keyof ManualRowDraft, "id" | "fiscalYear" | "needsLegacyReview">;
+  label: string;
   step: number;
 }> = [
-  { key: "revenueB", step: 0.1 },
-  { key: "grossMarginPct", step: 0.5 },
-  { key: "netIncomeB", step: 0.1 },
-  { key: "fcfB", step: 0.1 },
-  { key: "dilutedSharesM", step: 1 },
+  { key: "revenueB", label: "营业收入（十亿）", step: 0.1 },
+  { key: "grossMarginPct", label: "毛利率 %", step: 0.5 },
+  { key: "netIncomeB", label: "净利润（十亿）", step: 0.1 },
+  { key: "fcfB", label: "自由现金流（十亿）", step: 0.1 },
+  { key: "dilutedSharesM", label: "稀释股本（百万）", step: 1 },
+  { key: "eps", label: "EPS", step: 0.1 },
 ];
 
 function CurrencyPicker({
@@ -62,6 +64,7 @@ export function CurrencyControlsRow(p: {
         <Input
           type="number"
           step={0.001}
+          aria-label="对 USD 汇率"
           value={p.fxToUsd}
           onChange={(e) => p.onFx(e.target.value)}
           className="h-8 font-mono text-xs tabular-nums"
@@ -72,6 +75,7 @@ export function CurrencyControlsRow(p: {
         <Input
           type="number"
           step={1}
+          aria-label="ADR 换股比"
           value={p.adrRatio}
           onChange={(e) => p.onAdr(e.target.value)}
           className="h-8 font-mono text-xs tabular-nums"
@@ -98,6 +102,7 @@ function ManualAnnualRowEditor({
   return (
     <div className={ROW_GRID_CLASS}>
       <Input
+        aria-label="财年"
         value={row.fiscalYear}
         onChange={(e) => onPatch({ fiscalYear: e.target.value })}
         className="min-w-0 h-8 px-1 font-mono text-xs"
@@ -107,18 +112,12 @@ function ManualAnnualRowEditor({
           key={c.key}
           type="number"
           step={c.step}
+          aria-label={c.label}
           value={row[c.key]}
           onChange={(e) => onPatch({ [c.key]: e.target.value })}
           className="min-w-0 h-8 px-1 font-mono text-xs"
         />
       ))}
-      <Input
-        type="number"
-        step={0.1}
-        value={row.eps}
-        onChange={(e) => onPatch({ eps: e.target.value })}
-        className="min-w-0 h-8 px-1 font-mono text-xs"
-      />
       {canDelete ? (
         <button
           type="button"

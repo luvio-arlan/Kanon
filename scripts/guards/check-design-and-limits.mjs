@@ -15,6 +15,7 @@ import {
 } from "./gates-g43-g46.mjs";
 import { checkGatesG47G51 } from "./gates-g47-g51.mjs";
 import { checkGatesG52 } from "./gates-g52.mjs";
+import { checkUxInvariants } from "./gates-ux.mjs";
 import {
   checkDocsEntryParity,
   checkEditorialUiHygiene,
@@ -406,9 +407,11 @@ function main() {
   checkGatesG52(ROOT, errors);
   checkLiveEvalAndUsage(errors);
   checkW0cIntegrityGuards(errors);
+  const sourcesByPath = {};
   for (const filePath of files) {
     const relPath = path.relative(ROOT, filePath).split(path.sep).join("/");
     const content = fs.readFileSync(filePath, "utf8");
+    if (/\.tsx?$/.test(relPath)) sourcesByPath[relPath] = content;
     const lines = content.split("\n");
     if (lines.length > MAX_FILE_LINES && !/\.test\.tsx?$/.test(relPath)) {
       addError(
@@ -424,6 +427,7 @@ function main() {
       checkAstRules(relPath, content, errors);
     }
   }
+  checkUxInvariants(sourcesByPath, errors);
   if (errors.length > 0) {
     process.stderr.write(`KANON Design & Limits Gate failed (${errors.length} violation(s)):\n`);
     for (const err of errors) {

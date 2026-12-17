@@ -106,6 +106,7 @@ export function ForecastComposerRow({
       <Input
         value={question}
         onChange={(e) => setQuestion(e.target.value)}
+        aria-label="可验证的预测命题"
         placeholder={`例如：${ticker} 未来 4 季毛利率维持 65% 以上`}
       />
       <Input
@@ -114,9 +115,15 @@ export function ForecastComposerRow({
         max={99}
         value={probPct}
         onChange={(e) => setProbPct(e.target.value)}
+        aria-label="概率%"
         placeholder="概率%"
       />
-      <Input type="date" value={resolveBy} onChange={(e) => setResolveBy(e.target.value)} />
+      <Input
+        type="date"
+        aria-label="到期日"
+        value={resolveBy}
+        onChange={(e) => setResolveBy(e.target.value)}
+      />
       <Button
         variant="primary"
         size="sm"

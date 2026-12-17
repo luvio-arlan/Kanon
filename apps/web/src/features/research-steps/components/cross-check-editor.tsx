@@ -72,6 +72,7 @@ function DraftInputsGrid(p: {
               variant="editorial"
               value={p.draft[f.key]}
               onChange={(e) => p.onPatch({ [f.key]: e.target.value })}
+              aria-label={f.ph.replace(/（.*）$/, "")}
               placeholder={f.ph}
             />
           </div>
@@ -84,6 +85,7 @@ function DraftInputsGrid(p: {
               variant="editorial"
               value={p.draft[f.key]}
               onChange={(e) => p.onPatch({ [f.key]: e.target.value })}
+              aria-label={f.ph.replace(/（.*）$/, "")}
               placeholder={f.ph}
             />
           </div>

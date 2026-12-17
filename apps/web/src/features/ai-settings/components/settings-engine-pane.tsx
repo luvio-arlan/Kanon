@@ -68,6 +68,7 @@ export function EndpointInputs(p: {
         value={p.model}
         maxLength={100}
         onChange={(e) => p.onModel(e.target.value)}
+        aria-label="模型 ID"
         placeholder={getDefaultModelId(p.provider)}
         className="font-mono"
       />
@@ -75,6 +76,7 @@ export function EndpointInputs(p: {
         value={p.baseUrl}
         maxLength={240}
         onChange={(e) => p.onBaseUrl(e.target.value)}
+        aria-label="Base URL"
         placeholder={p.provider === "openai_compatible" ? "Base URL" : "Base URL（可选）"}
         className="font-mono"
       />
@@ -102,6 +104,7 @@ function CustomOverridePanel(p: EngineSettingsPaneProps) {
         maxLength={160}
         value={p.apiKey}
         onChange={(e) => p.onApiKey(e.target.value)}
+        aria-label="API Key"
         placeholder="API Key"
         className="font-mono"
       />

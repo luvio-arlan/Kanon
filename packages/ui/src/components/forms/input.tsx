@@ -1,8 +1,9 @@
-import type { InputHTMLAttributes } from "react";
+import type { InputHTMLAttributes, Ref } from "react";
 import { cn } from "../../lib/cn";
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   variant?: "default" | "editorial";
+  ref?: Ref<HTMLInputElement>;
 }
 
 export function Input({ className, type = "text", variant = "default", ...props }: InputProps) {

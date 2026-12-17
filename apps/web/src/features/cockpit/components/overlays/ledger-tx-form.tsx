@@ -3,7 +3,6 @@
 import { inferCurrencyFromTicker, type LedgerPrefill } from "@kanon/core";
 import { Button, ButtonGroup, ButtonGroupItem, Input } from "@kanon/ui";
 import { useState } from "react";
-import { toast } from "sonner";
 import type { LedgerMutationResult, LedgerTxInput } from "../../lib/inbox-ledger-api";
 import {
   ACTION_LABELS,
@@ -30,9 +29,11 @@ function NumberField({
     <Input
       type="number"
       inputMode="decimal"
+      min={0}
       value={value}
-      onChange={(e) => onChange(e.target.value)}
+      onChange={(e) => onChange(e.target.value.replace(/-/g, ""))}
       placeholder={placeholder}
+      aria-label={placeholder}
       className="font-mono tabular-nums"
     />
   );
@@ -42,6 +43,18 @@ function foreignTradeCurrency(draft: TxDraft, baseCurrency: string): string | nu
   if (CASH_ACTIONS.has(draft.action)) return null;
   const c = inferCurrencyFromTicker(draft.ticker.trim());
   return c && c !== baseCurrency ? c : null;
+}
+
+function TickerField(p: { value: string; onChange: (v: string) => void }) {
+  return (
+    <Input
+      value={p.value}
+      onChange={(e) => p.onChange(e.target.value.toUpperCase())}
+      placeholder="代码"
+      aria-label="标的代码"
+      className="font-mono uppercase"
+    />
+  );
 }
 
 function TxInputs(p: {
@@ -56,12 +69,7 @@ function TxInputs(p: {
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
       {!isCash ? (
-        <Input
-          value={draft.ticker}
-          onChange={(e) => onPatch({ ticker: e.target.value.toUpperCase() })}
-          placeholder="代码"
-          className="font-mono uppercase"
-        />
+        <TickerField value={draft.ticker} onChange={(ticker) => onPatch({ ticker })} />
       ) : null}
       <NumberField
         value={draft.qty}
@@ -87,6 +95,7 @@ function TxInputs(p: {
         type="date"
         value={draft.tradeDate}
         max={todayDateInput()}
+        aria-label="成交日期"
         onChange={(e) => onPatch({ tradeDate: e.target.value })}
         className="font-mono tabular-nums"
       />
@@ -112,6 +121,36 @@ function ActionBar({
   );
 }
 
+function LedgerFormFooter(p: {
+  error: string | null;
+  linkedTicker: string | null;
+  busy: boolean;
+  pendingDeviation: boolean;
+  onSubmit: () => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+      {p.error ? (
+        <span role="alert" className="text-status-fail">
+          {p.error}
+        </span>
+      ) : (
+        <span className="text-ink-muted">
+          {p.linkedTicker ? `关联档案 · ${p.linkedTicker}` : ""}
+        </span>
+      )}
+      <Button
+        variant={p.pendingDeviation ? "outline" : "primary"}
+        size="sm"
+        loading={p.busy}
+        onClick={p.onSubmit}
+      >
+        <span>{p.pendingDeviation ? "汇率偏离 ECB 超 3% · 确认登记" : "登记成交"}</span>
+      </Button>
+    </div>
+  );
+}
+
 interface LedgerTxFormProps {
   accountId: string;
   baseCurrency: string;
@@ -131,38 +170,36 @@ export function LedgerTxForm({
 }: LedgerTxFormProps) {
   const [draft, setDraft] = useState<TxDraft>(() => initialDraft(prefill));
   const [pendingDeviation, setPendingDeviation] = useState<LedgerTxInput | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const linked = theses.find((t) => t.ticker.toUpperCase() === draft.ticker.trim().toUpperCase());
   const patch = (p: Partial<TxDraft>) => {
     setPendingDeviation(null);
+    setError(null);
     setDraft((d) => ({ ...d, ...p }));
   };
   const send = async (payload: LedgerTxInput) => {
     const res = await onSubmit(payload);
     if (!res.ok && res.code === "FX_DEVIATION") return void setPendingDeviation(payload);
-    if (!res.ok) toast.error(res.error);
+    if (!res.ok) setError(res.error);
   };
   const submit = () => {
     const built = buildPayload(accountId, draft, linked?.id ?? null);
-    if (!built.ok) return void toast.error(built.error);
+    if (!built.ok) return void setError(built.error);
     void send(built.payload);
   };
   return (
     <div className="kanon-surface-specular space-y-3 rounded-panel border border-hairline bg-surface p-4">
       <ActionBar value={draft.action} onChange={(action) => patch({ action })} />
       <TxInputs draft={draft} baseCurrency={baseCurrency} onPatch={patch} />
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="text-ink-muted">{linked ? `关联档案 · ${linked.ticker}` : ""}</span>
-        <Button
-          variant={pendingDeviation ? "outline" : "primary"}
-          size="sm"
-          loading={busy}
-          onClick={() =>
-            pendingDeviation ? void send({ ...pendingDeviation, fxDeviationAck: true }) : submit()
-          }
-        >
-          <span>{pendingDeviation ? "汇率偏离 ECB 超 3% · 确认登记" : "登记成交"}</span>
-        </Button>
-      </div>
+      <LedgerFormFooter
+        error={error}
+        linkedTicker={linked?.ticker ?? null}
+        busy={busy}
+        pendingDeviation={pendingDeviation !== null}
+        onSubmit={() =>
+          pendingDeviation ? void send({ ...pendingDeviation, fxDeviationAck: true }) : submit()
+        }
+      />
     </div>
   );
 }

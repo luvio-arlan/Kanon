@@ -109,6 +109,7 @@ export function IbkrReverseSection(p: {
         <Input
           value={p.batchId}
           onChange={(e) => p.onBatchIdChange(e.target.value)}
+          aria-label="输入或自动带入导入批次号"
           placeholder="输入或自动带入导入批次号"
           className="h-8 min-w-[200px] flex-1 font-mono text-xs"
         />

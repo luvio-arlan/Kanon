@@ -37,9 +37,12 @@ const PortfolioStressSheet = dynamic(
   () => import("@/features/portfolio/public-sheets").then((m) => m.PortfolioStressSheet),
   { ssr: false },
 );
-const NewThesisModal = dynamic(() => import("../new-thesis-modal").then((m) => m.NewThesisModal), {
-  ssr: false,
-});
+const NewThesisModal = dynamic(
+  () => import("../new-thesis/new-thesis-modal").then((m) => m.NewThesisModal),
+  {
+    ssr: false,
+  },
+);
 const ThesisPreviewSheet = dynamic(
   () => import("../thesis-preview-sheet").then((m) => m.ThesisPreviewSheet),
   { ssr: false },
@@ -121,6 +124,7 @@ function CoreWorkspaceModals(p: {
           open={ui.modals.create}
           onOpenChange={(o) => ui.setModal("create", o)}
           onCreated={ext.onCreated}
+          tracked={ui.theses}
         />
       ) : null}
       {aiMounted ? (

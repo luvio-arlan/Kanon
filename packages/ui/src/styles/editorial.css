@@ -160,6 +160,19 @@ select:autofill {
   }
 }
 
+@media (pointer: coarse) {
+  :where(input, textarea):where(
+    .text-xs,
+    .text-sm,
+    [class*="text-[12"],
+    [class*="text-[13"],
+    [class*="text-[14"],
+    [class*="text-[15"]
+  ) {
+    font-size: 16px;
+  }
+}
+
 .tabular-nums {
   transition: opacity 240ms var(--ease-kanon);
 }

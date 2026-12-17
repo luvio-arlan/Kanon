@@ -19,12 +19,14 @@ function ComparisonNumericInputs(p: {
       <Input
         value={row.metric}
         onChange={(e) => onChange({ ...row, metric: e.target.value })}
+        aria-label="指标（如 营收 / EPS）"
         placeholder="指标（如 营收 / EPS）"
         className="h-9 sm:col-span-3"
       />
       <Input
         value={row.unit}
         onChange={(e) => onChange({ ...row, unit: e.target.value })}
+        aria-label="单位"
         placeholder="单位"
         className="h-9 sm:col-span-2"
       />
@@ -33,6 +35,7 @@ function ComparisonNumericInputs(p: {
         step="any"
         value={row.actual}
         onChange={(e) => onChange({ ...row, actual: e.target.value })}
+        aria-label="实际值"
         placeholder="实际值"
         className="h-9 sm:col-span-2"
       />
@@ -41,12 +44,14 @@ function ComparisonNumericInputs(p: {
         step="any"
         value={row.teamForecast}
         onChange={(e) => onChange({ ...row, teamForecast: e.target.value })}
+        aria-label="团队预测"
         placeholder="团队预测"
         className="h-9 sm:col-span-2"
       />
       <Input
         value={row.managementGuidance}
         onChange={(e) => onChange({ ...row, managementGuidance: e.target.value })}
+        aria-label="管理层指引"
         placeholder="管理层指引"
         className="h-9 sm:col-span-3"
       />

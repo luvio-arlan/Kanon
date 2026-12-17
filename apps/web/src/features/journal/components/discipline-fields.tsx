@@ -23,7 +23,7 @@ export function TradeActionRow({
   action,
   onAction,
 }: {
-  action: TradeAction;
+  action: TradeAction | null;
   onAction: (next: TradeAction) => void;
 }) {
   return (
@@ -52,7 +52,7 @@ function EmotionButtons({
   emotion,
   onEmotion,
 }: {
-  emotion: EmotionState;
+  emotion: EmotionState | null;
   onEmotion: (next: EmotionState) => void;
 }) {
   return (
@@ -76,7 +76,7 @@ function EmotionButtons({
 }
 
 export function EmotionAndPriceRow(props: {
-  emotion: EmotionState;
+  emotion: EmotionState | null;
   priceAnchor: number;
   onEmotion: (next: EmotionState) => void;
   onPrice: (next: number) => void;

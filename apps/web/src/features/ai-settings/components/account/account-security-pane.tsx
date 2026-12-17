@@ -49,6 +49,7 @@ function ProfileSection({ user }: { user?: PublicUser }) {
               value={name}
               maxLength={24}
               onChange={(e) => setName(e.target.value)}
+              aria-label="输入称呼"
               placeholder="输入称呼"
               className="h-9 w-full sm:w-40"
             />
@@ -108,6 +109,19 @@ const STRENGTH_TONE = {
   strong: "text-status-pass",
 } as const;
 
+function PasswordField(p: { label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <Input
+      type="password"
+      maxLength={PASSWORD_MAX_LENGTH}
+      value={p.value}
+      onChange={(e) => p.onChange(e.target.value.slice(0, PASSWORD_MAX_LENGTH))}
+      aria-label={p.label}
+      placeholder={p.label}
+    />
+  );
+}
+
 function PasswordSection() {
   const f = usePasswordForm();
   const mismatch = f.newPassword !== f.confirmPassword;
@@ -115,29 +129,16 @@ function PasswordSection() {
     <div>
       <SettingsSectionLabel>修改登录密码</SettingsSectionLabel>
       <div className="kanon-surface-specular space-y-3 rounded-panel border border-hairline bg-muted/40 p-4">
-        <Input
-          type="password"
-          maxLength={PASSWORD_MAX_LENGTH}
-          value={f.currentPassword}
-          onChange={(e) => f.setCurrentPassword(e.target.value.slice(0, PASSWORD_MAX_LENGTH))}
-          placeholder="当前密码"
-        />
+        <PasswordField label="当前密码" value={f.currentPassword} onChange={f.setCurrentPassword} />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Input
-            type="password"
-            maxLength={PASSWORD_MAX_LENGTH}
-            value={f.newPassword}
-            onChange={(e) => f.setNewPassword(e.target.value.slice(0, PASSWORD_MAX_LENGTH))}
-            placeholder={`新密码（${PASSWORD_RULE_HINT}）`}
-          />
-          <Input
-            type="password"
-            maxLength={PASSWORD_MAX_LENGTH}
+          <PasswordField label="新密码" value={f.newPassword} onChange={f.setNewPassword} />
+          <PasswordField
+            label="再次确认新密码"
             value={f.confirmPassword}
-            onChange={(e) => f.setConfirmPassword(e.target.value.slice(0, PASSWORD_MAX_LENGTH))}
-            placeholder="再次确认新密码"
+            onChange={f.setConfirmPassword}
           />
         </div>
+        <p className="text-xs text-ink-muted">{PASSWORD_RULE_HINT}</p>
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
             <IconKey size={14} stroke={1.5} />

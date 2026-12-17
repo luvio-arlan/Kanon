@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import { cn } from "../../lib/cn";
 import { KANON_TAB_TRANSITION } from "../../lib/motion";
+import { useOpenFocus } from "../../lib/use-open-focus";
 import { Kbd } from "../primitives/kbd";
 
 export interface CommandActionItem {
@@ -142,11 +143,14 @@ function CommandSearchBar(p: {
   onQuery: (next: string) => void;
   onScope: (next: "main" | "glossary") => void;
 }) {
+  const inputRef = useOpenFocus<HTMLInputElement>();
   return (
     <div className="flex h-12 items-center gap-2.5 border-b border-hairline px-4">
       <IconSearch size={16} stroke={1.5} className="shrink-0 text-ink-muted" />
       <Command.Input
+        ref={inputRef}
         autoFocus
+        aria-label="快捷检索"
         value={p.query}
         onValueChange={p.onQuery}
         placeholder={p.placeholder}

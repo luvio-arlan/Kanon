@@ -111,6 +111,7 @@ function MetricStrip({
           variant="editorial"
           value={item.metricLabel}
           onChange={(e) => onChange({ ...item, metricLabel: e.target.value })}
+          aria-label="数据中心营收增速"
           placeholder="例如：数据中心营收增速"
         />
       </div>
@@ -120,6 +121,7 @@ function MetricStrip({
           variant="editorial"
           value={item.threshold}
           onChange={(e) => onChange({ ...item, threshold: e.target.value })}
+          aria-label="连续两季低于 20%"
           placeholder="例如：连续两季低于 20%"
           className="font-mono tabular-nums"
         />
@@ -142,12 +144,14 @@ function HypothesisHeaderRow(p: {
         <span className="shrink-0 font-mono text-xs text-ink-muted tabular-nums transition-colors duration-200 group-focus-within/hyp:text-accent-coral">
           {String(p.index + 1).padStart(2, "0")}
         </span>
-        <Input
+        <Textarea
           variant="editorial"
+          rows={1}
           value={p.item.title}
           onChange={(e) => p.onChange({ ...p.item, title: e.target.value })}
           placeholder="核心前提陈述…"
-          className="text-[15px] font-semibold tracking-[-0.01em]"
+          aria-label={`假设 ${p.index + 1} 核心前提`}
+          className="min-h-0 text-[15px] font-semibold leading-snug tracking-[-0.01em] [field-sizing:content]"
         />
       </div>
       <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">
@@ -183,6 +187,7 @@ export function HypothesisEditorCard(props: {
           variant="editorial"
           value={item.note}
           onChange={(e) => onChange({ ...item, note: e.target.value })}
+          aria-label="记录财报佐证或证伪信号"
           placeholder="记录财报佐证或证伪信号…"
           className="min-h-[68px]"
         />

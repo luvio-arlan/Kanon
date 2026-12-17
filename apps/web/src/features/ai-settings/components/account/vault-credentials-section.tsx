@@ -148,6 +148,7 @@ function VaultForm({
           maxLength={256}
           value={apiKey}
           onChange={(e) => setApiKey(e.target.value)}
+          aria-label="输入 API Key"
           placeholder="输入 API Key"
         />
         <Button variant="primary" size="sm" loading={saving} onClick={() => void save()}>

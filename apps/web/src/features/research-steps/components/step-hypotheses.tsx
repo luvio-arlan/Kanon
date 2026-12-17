@@ -190,6 +190,7 @@ function useStepTwoLens(onSyncChange?: StepHypothesesProps["onSyncChange"]) {
 export function StepHypotheses(props: StepHypothesesProps) {
   const { lens, handleSyncChange, switchLens } = useStepTwoLens(props.onSyncChange);
   const lensInitial = useFirstPaintInitial(lens);
+  const [catalystCount, setCatalystCount] = useState(props.thesis.catalysts.length);
   return (
     <div className="space-y-6">
       <StepTwoHeader loading={props.redTeamLoading} onRun={props.onRunRedTeam} />
@@ -199,7 +200,7 @@ export function StepHypotheses(props: StepHypothesesProps) {
         onChange={switchLens}
         items={[
           { id: "hypotheses", label: "核心假设", count: props.thesis.hypotheses.length },
-          { id: "catalysts", label: "催化剂日程", count: props.thesis.catalysts.length },
+          { id: "catalysts", label: "催化剂日程", count: catalystCount },
         ]}
       />
       <motion.div
@@ -216,6 +217,7 @@ export function StepHypotheses(props: StepHypothesesProps) {
             serverVersion={props.thesis.updatedAt}
             onSyncChange={handleSyncChange}
             onSave={props.onSaveCatalysts}
+            onCountChange={setCatalystCount}
           />
         ) : (
           <HypothesesLensBody props={props} onSyncChange={handleSyncChange} />

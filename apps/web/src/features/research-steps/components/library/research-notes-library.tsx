@@ -122,6 +122,7 @@ function NotesListSection(p: {
           variant="editorial"
           value={p.activeText}
           onChange={(e) => p.onText(e.target.value)}
+          aria-label="点击上方已归档纪要或直接粘贴季度电话会原文进行 AI 提炼与划词摘录"
           placeholder="点击上方已归档纪要或直接粘贴季度电话会原文进行 AI 提炼与划词摘录…"
           className="min-h-[84px]"
         />

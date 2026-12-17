@@ -161,3 +161,4 @@ export {
   KANON_TRANSITION_FAST,
   useFirstPaintInitial,
 } from "./lib/motion";
+export { useOpenFocus } from "./lib/use-open-focus";

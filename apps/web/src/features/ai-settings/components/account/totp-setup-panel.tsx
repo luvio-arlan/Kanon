@@ -96,6 +96,7 @@ export function TotpEnrollPanel({
             <Input
               value={code}
               onChange={(e) => onCode(e.target.value)}
+              aria-label="6 位验证码"
               placeholder="6 位验证码"
               className="h-9 w-36 font-mono tracking-[0.18em] tabular-nums"
             />
@@ -180,6 +181,7 @@ export function TotpDisableRow({
       <Input
         value={code}
         onChange={(e) => onCode(e.target.value)}
+        aria-label="输入 6 位验证码或恢复码"
         placeholder="输入 6 位验证码或恢复码"
         className="h-9 w-48 font-mono tracking-[0.14em] tabular-nums"
       />

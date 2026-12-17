@@ -3,7 +3,8 @@
 import type { ThesisCatalyst } from "@kanon/core";
 import { Button, Card } from "@kanon/ui";
 import { IconPlus } from "@tabler/icons-react";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
+import { toast } from "sonner";
 import { type AutoSaveStatus, useThesisStepDraft } from "@/shared/hooks/use-thesis-step-draft";
 import { CatalystEditorRow } from "./catalyst-editor-row";
 
@@ -72,13 +73,16 @@ function AddCatalystTrigger({ onAdd }: { onAdd: () => void }) {
   );
 }
 
-export function CatalystLedgerSection(p: {
+type CatalystLedgerProps = {
   thesisId: string;
   serverCatalysts: readonly ThesisCatalyst[];
   serverVersion: string;
   onSyncChange?: (status: AutoSaveStatus, flush: (() => Promise<void>) | null) => void;
   onSave: (items: ThesisCatalyst[]) => Promise<boolean>;
-}) {
+  onCountChange?: (count: number) => void;
+};
+
+function useCatalystLedger(p: CatalystLedgerProps) {
   const serverValue = useMemo(() => [...p.serverCatalysts], [p.serverCatalysts]);
   const d = useThesisStepDraft<ThesisCatalyst[]>({
     storageKey: `kanon-draft:${p.thesisId}:step2-catalysts`,
@@ -90,6 +94,24 @@ export function CatalystLedgerSection(p: {
     onSave: p.onSave,
   });
   const handleAdd = () => d.setDraft((prev) => [...prev, createBlankCatalyst(p.thesisId)]);
+  const { onCountChange } = p;
+  const count = d.draft.length;
+  useEffect(() => onCountChange?.(count), [onCountChange, count]);
+  const handleRemove = (item: ThesisCatalyst) => {
+    const index = d.draft.findIndex((it) => it.id === item.id);
+    d.setDraft((prev) => prev.filter((it) => it.id !== item.id));
+    toast("已删除催化事件", {
+      action: {
+        label: "撤销",
+        onClick: () => d.setDraft((prev) => [...prev.slice(0, index), item, ...prev.slice(index)]),
+      },
+    });
+  };
+  return { d, handleAdd, handleRemove };
+}
+
+export function CatalystLedgerSection(p: CatalystLedgerProps) {
+  const { d, handleAdd, handleRemove } = useCatalystLedger(p);
   if (d.draft.length === 0) return <CatalystEmptyCard onAdd={handleAdd} />;
 
   return (
@@ -102,7 +124,7 @@ export function CatalystLedgerSection(p: {
             onChange={(next) =>
               d.setDraft((prev) => prev.map((it) => (it.id === item.id ? next : it)))
             }
-            onRemove={() => d.setDraft((prev) => prev.filter((it) => it.id !== item.id))}
+            onRemove={() => handleRemove(item)}
           />
         ))}
       </div>

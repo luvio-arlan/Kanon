@@ -18,13 +18,18 @@ const EMPTY_DRAFT: NewThesisDraft = {
   convictionSummary: "",
 };
 
-function mergeBootstrapInfo(prev: NewThesisDraft, info: MarketBootstrapResponse): NewThesisDraft {
+function mergeBootstrapInfo(
+  prev: NewThesisDraft,
+  info: MarketBootstrapResponse,
+  lastAutoName: string,
+): NewThesisDraft {
   const sameTicker = prev.ticker.trim().toUpperCase() === info.ticker.toUpperCase();
+  const typedName = prev.companyName.trim() === lastAutoName ? "" : prev.companyName.trim();
   return {
     ...prev,
     ticker: info.ticker,
-    companyName: (sameTicker ? prev.companyName.trim() : "") || info.companyName || info.ticker,
-    sectorTag: (sameTicker ? prev.sectorTag.trim() : "") || "美股深度跟踪",
+    companyName: (sameTicker ? typedName : "") || info.companyName || info.ticker,
+    sectorTag: sameTicker ? prev.sectorTag.trim() : "",
     currentPrice: info.currentPrice !== null ? String(info.currentPrice) : prev.currentPrice,
     latestSecEps: info.latestEps ?? (sameTicker ? prev.latestSecEps : undefined),
     priceHistory: info.sparkline ?? (sameTicker ? prev.priceHistory : undefined),
@@ -92,9 +97,14 @@ export function useNewThesisDraft(
   const [submitting, setSubmitting] = useState(false);
   const resolver = useTickerResolver();
   const { patch, pickPreset } = buildDraftMutators(setDraft, resolver);
+  const lastAutoNameRef = useRef("");
   const handleBootstrap = () =>
     resolver.resolveTicker(draft.ticker, (info) =>
-      setDraft((prev) => mergeBootstrapInfo(prev, info)),
+      setDraft((prev) => {
+        const next = mergeBootstrapInfo(prev, info, lastAutoNameRef.current);
+        lastAutoNameRef.current = next.companyName;
+        return next;
+      }),
     );
   const handleTickerBlur = () => {
     if (!draft.ticker.trim() || resolver.isResolved(draft.ticker) || resolver.bootstrapping) return;

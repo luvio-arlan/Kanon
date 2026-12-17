@@ -111,6 +111,7 @@ function CreateOrgForm({
       <Input
         value={orgName}
         onChange={(e) => onChange(e.target.value)}
+        aria-label="输入买方团队名称"
         placeholder="输入买方团队名称"
         className="flex-1"
       />
