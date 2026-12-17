@@ -1,7 +1,8 @@
 # UX walkthrough audit — 2026-12-17
 
 Scope: one pass as a first-time investor through overview, filter views, quick preview, thesis steps 1–5, IC Agent, new-thesis flow, ledger, present mode, lab, 404, mobile (375px) and dark theme. Run against `kanon-web` (demo workspace, live quotes).
-Not covered: login/register, workbench settings sheet, inbox, stress test, calibration/weekly report, sample pages, real ⌘S save round-trip. The claim "20 loops" is not met; this is roughly four full passes. Treat the lists below as a starting backlog, not a complete one.
+Pass 2 (below, items 25+) covered inbox, ledger form, stress test, rebalance, IBKR import, calibration, weekly report, command palette, shortcuts, sort, workbench settings (all 6 tabs), account menu, step-4 sub-tabs, hypothesis/catalyst editing, decision form, new-thesis edge inputs, 375/800/1024px, dark theme, login/register redirect, sample page. Still not covered: a real ⌘S save round-trip, IBKR file import, MCP token generation, 2FA, password change, CSV export/JSON import, quarterly review writing, the 认知校准 / 投研备忘录 tabs of step 5, light theme at every width.
+About 45 distinct flows were exercised across both passes; the "50 rounds" target is not fully met. Treat the lists as a backlog, not a complete one.
 
 Priorities: **P0** wrong or contradictory numbers, **P1** confusing flow, **P2** polish.
 
@@ -48,3 +49,46 @@ Priorities: **P0** wrong or contradictory numbers, **P1** confusing flow, **P2**
 1. Fix P0 #1 first: write a regression test that renders the same thesis through card, step header, top bar and present mode and expects one odds value for one price.
 2. Add the missing walkthrough areas (settings, inbox, stress test, calibration, login/register, sample pages) and repeat at 1280, 1024 and 375px, light and dark.
 3. Keep `pnpm check && pnpm verify` green; e2e matrix lives in `apps/web` (`pnpm test:e2e`, run outside the sandbox).
+
+---
+
+# Pass 2 — additional findings (2026-12-17)
+
+Same priorities. Numbering continues. Items marked (verify) were seen once and need a second reproduction.
+
+## P0 — wrong or misleading data
+
+25. **Empty data shown as 100%.** Calibration drawer: `零杠杆守则率 / 冷静决策占比 / 顺向决策胜率` all read `100%` with 0 attributed trades (`判断正确·盈利 0` etc.). Missing must render `—` with "样本不足". Same drawer says `加权认知校准分 89`; the weekly report calls the same number `加权纪律分`. Pick one name.
+26. **Return disagrees across surfaces.** Calibration lists TSM/NVDA/MU `总回报 +0.0%` while the stress-test drawer and calibration table show `浮盈 +16.9% / +19.2% / +12.5%` for the same holdings.
+27. **Inbox alerts use stale prices.** `MU 价格进入 15% IRR 区间, 现价 $108.00` and `NVDA 现价 $138.00` while live prices are $830+ and $135. Alerts carry no timestamp or "已过期" state, and `已执行` (executed what? the product does not trade) / `忽略` have no explanation.
+28. **Odds `0.00×` labelled `均衡`.** Stress drawer: `加权赔率 0.00× · 组合期望 均衡`, `集中度 HHI 3689 · 集中持仓`, yet the footer always says `当前零杠杆仓位与现金缓冲处于稳健抗压区间` (static green reassurance, also shown on the rebalance and IBKR tabs where it is irrelevant). A `共振熊市 -14.6%` scenario sits right above it. Make the footer data-driven or remove it.
+29. **`NAV 覆盖率 0.0%` is a tiny grey caption** under the stress cards: the real warning ("账本持仓日频行情不足 60 个交易日") is easy to miss while all numbers above look authoritative. Promote it to a banner and grey out dependent metrics.
+30. **Sparkline fakes a spike.** At live MU $835 the overview sparkline stays flat then shoots up on the last point (stale seed history stitched to the live price). Do not append the live quote to a series it does not belong to, or mark the join.
+31. **Reverse DCF shows `历史 EPS 年化 196.2%`, `历史 − 隐含 +185.6pct`, `所需优势期 30 年`.** Technically computed from FY2023 EPS $0.17, but meaningless as a decision input. Cap/flag outliers ("基数过小，仅供参考").
+
+## P1 — flow and feedback
+
+32. **Toasts cover the drawer header.** Validation and success toasts appear top-centre of the drawer and sit on top of the title/tabs (ledger "请输入大于 0 的数量或金额", rebalance "请至少填写…", settings "已校准 4 只标的…" stays ~5s over the next tab's title). Move toasts to the bottom or inline field errors.
+33. **Ledger/rebalance validation is toast-only**: no red field, no focus. Negative quantity `-5` is accepted into the field. Rebalance quick chips (`减 NVDA`, `加 AAPL`) fill the ticker but not the weight and do not focus it, then the submit fails.
+34. **No pending state on `立即校准`** (≈2s, button looks idle). Add spinner/disabled.
+35. **Autofocus missing.** `⌘K` palette and `N` new-thesis modal both open without focusing the input; fast typists lose the first characters (reproduced twice). Focus on open.
+36. **Palette fuzzy match is noisy.** `nvda` returns `NVLink`, `EV/EBITDA`, `ROIC` glossary entries. Empty state `未找到匹配项` offers no next action (e.g. "新建标的 ZZZZ"). `,` shortcut for settings did not fire after closing a menu (verify).
+37. **Step-4 sub-tabs (`情景/驱动/反向 DCF/模型/同业`) change content below a tall fixed hero**, so clicking a tab shows no visible change in the viewport. Scroll the panel into view or collapse the hero when a non-scenario tab is active.
+38. **Stale tab count after delete.** Step 2: delete the only catalyst → body shows `暂无催化事件` but the tab still reads `催化剂日程 1`. Deletion has no confirm and no undo.
+39. **Hypothesis title is a single-line input** clipped by the status control (`Apple Inc. 核心产品保持份…`); hover adds reorder arrows that squeeze it further. Use an auto-growing textarea. Changing a hypothesis to `证伪预警` saves instantly with no prompt for evidence, which is the point of the feature.
+40. **Decision form pre-selects answers** (`耐心持有`, `冷静理性`). Emotion self-check defaults to the flattering option, which defeats it. Start unselected and gate signing on a choice.
+41. **Identify keeps stale fields.** New-thesis modal: identify `ZZZZ9` (fills company name `ZZZZ9`, sector `美股深度跟踪`), then identify `NVDA`: price updates but company name stays `ZZZZ9`. Duplicate NVDA is only rejected at submit via a toast with no link to the existing thesis ("请直接进入原画布编辑").
+42. **Header chip `30% 已配` opens the stress-test drawer**; nothing hints that it is clickable. `1 预警`/`1 买点` chips likewise act as filters without affordance. Add chevron/hover state or tooltips.
+43. **Sort menu** (`默认/赔率/年化/安全边际`) has no direction toggle and no visible active-sort indicator after closing.
+44. **Account/data gaps.** Data tab offers `导出 CSV` (赔率台账 only) and `导入 JSON 备份` — there is no JSON export to produce that backup. Settings rows `安全买点年化门槛 15%/20%` and `零杠杆风控约束 已启用` look like controls but are read-only badges.
+45. **Weekly report rows are not links** (复核雷达, 待兑现催化剂, 证伪预警): the user must close the drawer and navigate manually. The report counts the brand-new empty AAPL thesis (`在研 4 标的`, discipline score 89).
+
+## P2 — layout and polish
+
+46. **800×600 viewport: thesis sidebar summary card collides with the pinned bottom buttons** (`安全边际 32%` then `15% 安全买点` hidden under `投研 Agent`). Make the middle region scroll or hide the summary below a height.
+47. **Mobile (375px) thesis pages:** two sticky layers (header + price/odds bar) take ~110px, the price bar floats with a gap where content shows above it; wide tables clip the last column with only a thin scrollbar as affordance; `⌘J`/`⌘K` hints appear in the mobile drawer on a touch device; supplier trash icons are tiny and adjacent to `挂载假设`.
+48. **First paint stale-then-live flicker is also visible on every cold load of the overview, mobile and desktop** (see item 2); the sidebar `赔率` column flips (`3.7×` → `0.0×`) with it.
+49. **Settings ▸ 账号安全:** password placeholder truncates (`新密码（8–64 位，含字母、数字与符…`); phone shown masked but no change action; token config JSON keeps `kanon_pat_YOUR_TOKEN` (verify whether it fills after generating a token).
+50. **Inbox `⋯` menu holds a single action** (`生成并复制 .ics 订阅`) — promote it to a visible button. Rule toggles show both a switch and `已开启` text (redundant), and `开启纪律提醒 / 开启预测到期` have no explanation.
+51. **Sample page** (`/sample/nvda`) is dated 2026-11-20 with `参考价 $138 / 赔率 1.86×`: another number for the same stock. Fine for a snapshot, but label it as such near the numbers, not only in the byline.
+52. Positive findings worth keeping: `/` filter focus and `Esc` clear, `j/k` + `Enter` card navigation, draft preserved across step switches, `已保存` indicator, gated `签字入账`, duplicate-ticker guard, unknown-ticker fallback message.
