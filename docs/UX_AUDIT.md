@@ -92,3 +92,45 @@ Same priorities. Numbering continues. Items marked (verify) were seen once and n
 50. **Inbox `⋯` menu holds a single action** (`生成并复制 .ics 订阅`) — promote it to a visible button. Rule toggles show both a switch and `已开启` text (redundant), and `开启纪律提醒 / 开启预测到期` have no explanation.
 51. **Sample page** (`/sample/nvda`) is dated 2026-11-20 with `参考价 $138 / 赔率 1.86×`: another number for the same stock. Fine for a snapshot, but label it as such near the numbers, not only in the byline.
 52. Positive findings worth keeping: `/` filter focus and `Esc` clear, `j/k` + `Enter` card navigation, draft preserved across step switches, `已保存` indicator, gated `签字入账`, duplicate-ticker guard, unknown-ticker fallback message.
+
+---
+
+# Pass 3 — scripted sweep (2026-12-17)
+
+Honest scope: 1000 hand-clicked rounds are not achievable in one session. Instead a DOM audit script (accessible names, target size, overflow, clipping, contrast via canvas colour parsing and ancestor compositing, heading order, input labels, fixed/sticky overlap, iOS input zoom) was injected into pages and run across a matrix: 16 routes/views at 375px dark, 11 at 375px light/dark mix, 8 at 1440px light, plus performance observers on 3 pages. That is roughly 45 page-state cells × ~14 check classes ≈ 600 individual checks; a static grep of `apps/web/src` and `packages/ui/src` added ~10 more. Drawer/modal sweeps were attempted by script but returned identical results for every drawer (the dialog root did not change), so treat drawer-level automation as **inconclusive**; the manual drawer findings in pass 2 stand.
+
+The code base is already clean on several mechanical checks (no `div onClick`, no hex colours in TSX, no `window.confirm/alert`, no sub-12px text classes, no page-level horizontal overflow on any route, no duplicate ids, no broken images). Keep those guards.
+
+## A11y
+
+53. **12 inputs on step 2 have no accessible name** (placeholder only): hypothesis title (`核心前提陈述…`, `hypothesis-editor-card.tsx:149`), observation metric (`例如：数据中心营收增速`), threshold (`例如：连续两季低于 20%`), evidence textarea. Same for the transcript textarea on step 3 and one on step 1. Add `aria-label`.
+54. **Heading order skips**: step 2 `h1→h3 反向质询`, step 3 `h1→h3 财报与披露档案`, step 4 `h1→h4 悲观 · 25%` (cards). Present mode has **zero `h1`** (`/thesis/:id/present`).
+55. **Tiny click targets on desktop**: header chips `30% 已配` (61×16) and `N 预警` (46×16), brand link `KANON 官网` (97×20), step back link `返回研究工作台` (90×20), `编辑仓位` (77×20), `绑定财报自动核验红线` (139×16), glossary popovers (58×22), sortable table headers `年化 CAGR` (76×16). Pad to ≥24px high (≥32 preferred).
+56. **Mobile targets under 40px**: menu button 36×36, `Agent` 90×36, `新建` 79×36, tabs 32px high, `先看财务事实 →` chips 26px high, `8-K 重大公告提醒` bell 28×28, supplier trash icons, 51 small targets on step 2/3/4 each.
+57. **Inputs below 16px font on mobile** (iOS zooms the page on focus): overview filter, every hypothesis/step-1 textarea (6), step-2 inputs (12), lab form (10), step-4 number input.
+58. **Scrollable tab bars hide items off-screen on mobile** with no affordance: step 5 tabs `投研备忘录` and `演进日志` sit past the right edge; step 4 weight chip `高确信 15/55/30` is off-screen; the next-step button on step 3 is clipped.
+
+## Layout / data tables at 375px
+
+59. **Table view, peer comps, sensitivity matrix** keep desktop column sets: 43–49 text nodes and 13–17 buttons (sortable headers, 5×5 matrix cells) sit beyond the viewport. They are inside scroll containers (no page overflow), but there is no scroll shadow/hint and sortable header buttons are unreachable without horizontal scroll. Consider a card layout or sticky first column + fade edge.
+60. **Overview cards for NVDA/AAPL report a child clipped by the card** at 375px (`overflow-hidden` hides a child wider than the card; likely the rail legend or badge row). Check `ValuationAnchorPanel` legend and `TargetHeadline` badge wrap.
+61. **Table header wraps CJK headings to two lines** (`财年`, `营业收入`, `毛利率`, `净利润` at 41px high) in step 1/3 financial tables at 375px; set `whitespace-nowrap` and shorten, or stack.
+62. **Lab (`/lab`)**: 10 inputs under 16px, a clipped child, no `h1` check failure but back/theme buttons are 32×32.
+
+## Contrast (light theme; threshold 4.5:1 for small text)
+
+63. Status pills at 12px fall just under AA: `盘中` 4.35–4.37, `通过初筛` 3.99, `高现金流复利` 4.37, `口径一致` 4.37, `指引兑现` 4.38, `偏多催化` 4.37 (7 nodes on step 3). Darken the pill foreground tokens a few percent. Dark theme: no failures detected (verify muted greys manually; the script samples one node per text signature).
+
+## Performance / timing
+
+64. **Quotes request takes ~910ms** (`/api/market/quotes`) while LCP is ~270ms, which is the direct cause of the stale-then-live flash (items 2, 48): the user sees seeded prices for ~0.7s. Either block those numbers behind a skeleton or SSR the latest quote.
+65. Everything else is healthy on the dev server: CLS 0.010 (overview) and 0.000 (steps 3/4), DCL 74–116ms, 50–58 requests, ~16KB transferred (dev cache). Note this is `next dev`, so re-measure on a production build before trusting absolute numbers.
+
+## Static scan notes
+
+66. Two `outline-none` usages have no `focus`/`focus-visible` companion in the same class string: audit them for keyboard focus visibility.
+67. ~40 `title="…"` attributes provide tooltips that never show on touch and are unreliable for screen readers; prefer the existing `Tooltip` component plus `aria-label`.
+
+## Not done (explicitly)
+
+Drawer-level automation, ⌘S round trip, real file imports, 2FA/password flows, 768px and 1280px matrices, Safari/Firefox, reduced-motion, high-contrast mode, RTL/long-text/pseudo-locale stress, 200% zoom, screen-reader walkthrough. Each of these is a likely source of further findings.
