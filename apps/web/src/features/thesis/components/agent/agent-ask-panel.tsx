@@ -4,7 +4,9 @@ import { type AgentAskResponse, ASK_QUESTION_MAX_LENGTH } from "@kanon/core";
 import { AgentThinking, ComposerLoader, cn } from "@kanon/ui";
 import { IconMessageQuestion, IconShieldCheck, IconSparkles, IconX } from "@tabler/icons-react";
 import { type RefObject, useRef, useState } from "react";
+import type { AskIcThread } from "../../hooks/use-ask-ic-thread";
 import { AskAnswerBox, AskThinkingState } from "./agent-ask-answer";
+import { AskThreadHistory } from "./agent-ask-thread";
 import { AskErrorAlert, AskSubmitAction } from "./agent-sheet-parts";
 
 const QUICK_PROMPTS = [
@@ -159,15 +161,7 @@ function AskForm({ question, asking, inputRef, onChange, onSubmit, onCancel }: A
   );
 }
 
-interface AgentAskPanelProps {
-  asking: boolean;
-  answer: AgentAskResponse | null;
-  error?: string | null;
-  onAsk: (question: string) => Promise<void>;
-  onCancel?: () => void;
-}
-
-export function AgentAskPanel(p: AgentAskPanelProps) {
+export function AgentAskPanel(p: AskIcThread) {
   const [question, setQuestion] = useState("");
   const [askedQuestion, setAskedQuestion] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -185,6 +179,7 @@ export function AgentAskPanel(p: AgentAskPanelProps) {
     <ComposerLoader active={p.asking} radius={14}>
       <section className="kanon-surface-specular rounded-panel border border-hairline bg-surface">
         <AskPanelHeader asking={p.asking} answer={p.answer} />
+        <AskThreadHistory turns={p.thread} disabled={p.asking} onReset={p.onReset} />
         <div className="space-y-3.5 px-5 py-4 sm:px-6">
           <AskQuickChips asking={p.asking} activeQuestion={question} onSelect={selectChip} />
           <AskForm

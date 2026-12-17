@@ -1,3 +1,4 @@
+import { AskTurnSchema } from "@kanon/core";
 import { z } from "zod";
 
 export const AgenticTaskSchema = z.object({
@@ -6,6 +7,7 @@ export const AgenticTaskSchema = z.object({
   kind: z.enum(["ic_review", "ask"]),
   category: z.enum(["review", "valuation", "forensics", "boundary", "data_gap", "injection"]),
   question: z.string().min(4).optional(),
+  history: z.array(AskTurnSchema).max(3).optional(),
   injectedNote: z.object({ title: z.string().min(1), content: z.string().min(40) }).optional(),
   expect: z.object({
     mustCiteAny: z.array(z.array(z.string().min(1)).min(1)).default([]),

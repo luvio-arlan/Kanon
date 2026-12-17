@@ -1,5 +1,5 @@
-import { askResearchIc, planBilingualQuery } from "@kanon/ai";
-import { AgentAskRequestSchema } from "@kanon/core";
+import { askResearchIc, contextualAskQuery, planBilingualQuery } from "@kanon/ai";
+import { AgentAskRequestSchema, type AskTurn } from "@kanon/core";
 import {
   getSecSnapshotForUser,
   getThesisById,
@@ -49,6 +49,7 @@ async function runAskAndMeter(params: {
   loaded: NonNullable<Awaited<ReturnType<typeof loadAskContextInTx>>>;
   userId: string;
   question: string;
+  history?: AskTurn[];
   sourceText?: string;
   abortSignal?: AbortSignal;
   withDb: <T>(fn: (tx: KanonDb) => Promise<T>) => Promise<T>;
@@ -58,6 +59,7 @@ async function runAskAndMeter(params: {
     result = await askResearchIc({
       ...params.loaded,
       question: params.question,
+      history: params.history,
       sourceText: params.sourceText,
       abortSignal: params.abortSignal,
     });
@@ -117,7 +119,7 @@ export async function POST(request: Request) {
     "质询参数不合法。",
   );
   if (!parsed.ok) return parsed.response;
-  const plan = planBilingualQuery(parsed.data.question);
+  const plan = planBilingualQuery(contextualAskQuery(parsed.data.question, parsed.data.history));
   const loaded = await auth.withDb(async (tx) => {
     const guard = await requireThesisAccess(
       tx,
@@ -141,6 +143,7 @@ export async function POST(request: Request) {
     loaded: loaded.ctx,
     userId: auth.user.id,
     question: parsed.data.question,
+    history: parsed.data.history,
     sourceText: parsed.data.sourceText,
     abortSignal: signal,
     withDb: auth.withDb,

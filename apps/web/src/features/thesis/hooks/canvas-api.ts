@@ -3,6 +3,7 @@ import {
   type AgentAskResponse,
   AgentAskResponseSchema,
   AgentRunsListResponseSchema,
+  type AskTurn,
   CopilotApiResponseSchema,
   type CreateDisciplineEntryInput,
   type CreateQuarterlyReviewInput,
@@ -229,12 +230,13 @@ export async function apiDeleteAgentRun(runId: string): Promise<boolean> {
 export async function apiAskResearchIc(
   thesisId: string,
   question: string,
+  history: readonly AskTurn[],
   signal?: AbortSignal,
 ): Promise<{ ok: true; data: AgentAskResponse } | { ok: false; error: string }> {
   const res = await kanonFetch("/api/ai/agent/ask", AgentAskResponseSchema, {
     method: "POST",
     signal,
-    body: { thesisId, question },
+    body: { thesisId, question, history },
     timeoutMs: 60000,
     headers: buildByokHeaders(),
     fallbackError: "投委会质询失败，请重试",

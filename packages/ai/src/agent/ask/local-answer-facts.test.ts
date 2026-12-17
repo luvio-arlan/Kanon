@@ -31,3 +31,10 @@ it("reports missing inputs instead of estimating", () => {
   expect(reverseDcfGrowthLine(mu.thesis, mu.secSnapshot)).toContain("暂未测算");
   expect(reverseDcfGrowthLine(nvda.thesis, nvda.secSnapshot)).toContain("历史减隐含");
 });
+
+it("inherits the metric from the prior question for numeric follow-ups", () => {
+  const prior = "毛利率下降 3 个百分点会怎样";
+  const followUp = marginWhatIfFact("那下降 5 个百分点呢？", nvda.thesis, nvda.secSnapshot, prior);
+  expect(followUp).toMatch(/-5 个百分点/);
+  expect(marginWhatIfFact("那下降 5 个百分点呢？", nvda.thesis, nvda.secSnapshot)).toBeNull();
+});

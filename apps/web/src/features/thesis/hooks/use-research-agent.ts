@@ -1,7 +1,6 @@
 "use client";
 
 import type {
-  AgentAskResponse,
   AgentBriefing,
   AgentPartialSynthesis,
   AgentTraceStep,
@@ -17,12 +16,8 @@ import {
   restoreAgentSnapshot,
   runAgentStream,
 } from "./agent-sse-stream";
-import {
-  apiApplyAgentProposals,
-  apiAskResearchIc,
-  apiDeleteAgentRun,
-  apiListAgentRuns,
-} from "./canvas-api";
+import { apiApplyAgentProposals, apiDeleteAgentRun, apiListAgentRuns } from "./canvas-api";
+import { useAskIcThread } from "./use-ask-ic-thread";
 import type { useResearchCanvas } from "./use-research-canvas";
 
 interface AgentRunnerParams {
@@ -115,36 +110,6 @@ function useAgentProposalApplier(
   );
 }
 
-function useAskIcState(thesisId: string) {
-  const [asking, setAsking] = useState(false);
-  const [askAnswer, setAskAnswer] = useState<AgentAskResponse | null>(null);
-  const [askError, setAskError] = useState<string | null>(null);
-  const pending = useRef<AbortController | null>(null);
-  useOnUnmount(() => pending.current?.abort());
-  const cancelAsk = useCallback(() => {
-    pending.current?.abort();
-    pending.current = null;
-    setAsking(false);
-  }, []);
-  const askIc = useCallback(
-    async (question: string) => {
-      pending.current?.abort();
-      const ctrl = new AbortController();
-      pending.current = ctrl;
-      setAskError(null);
-      setAsking(true);
-      const res = await apiAskResearchIc(thesisId, question, ctrl.signal);
-      if (ctrl.signal.aborted) return;
-      pending.current = null;
-      setAsking(false);
-      if (res.ok) setAskAnswer(res.data);
-      else setAskError(res.error);
-    },
-    [thesisId],
-  );
-  return { asking, askAnswer, askError, askIc, cancelAsk };
-}
-
 function useAgentHistory(params: {
   thesisId: string;
   initialRun: SavedAgentRun | null;
@@ -229,7 +194,7 @@ export function useResearchAgent(thesisId: string, initialRun: SavedAgentRun | n
     briefing,
     appliedIds,
     runsHistory,
-    ...useAskIcState(thesisId),
+    ask: useAskIcThread(thesisId),
     runAgent,
     stopAgent,
     loadHistory,

@@ -18,8 +18,9 @@
     "AG-12",
     "AG-13",
     "AG-14",
-    "AG-15"
+    "AG-15",
+    "AG-16"
   ],
   "meanGroundingRatePct": 100,
-  "meanToolSteps": 3.1
+  "meanToolSteps": 3
 }

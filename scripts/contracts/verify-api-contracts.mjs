@@ -541,6 +541,36 @@ async function verifyAiExportImportAndMcp(createdId, nvdaId, cookieA, cookieB) {
   assert.ok(askIc.data.answer.length > 10);
   assert.ok(askIc.data.citations.includes(`手工录入 ${PRIVATE_FISCAL_YEAR} 财务法证`));
 
+  const askFollowUp = await fetchJson(
+    "/api/ai/agent/ask",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        thesisId: nvdaId,
+        question: "那下降 5 个百分点呢？",
+        history: [
+          { question: "如果毛利率下降 3 个百分点，估值会怎么变？", answer: "敏感度测算。" },
+        ],
+      }),
+    },
+    cookieA,
+  );
+  assert.equal(askFollowUp.status, 200);
+  assert.ok(askFollowUp.data.citations.some((c) => c.includes("估值情景测算")));
+  const askTooMuchHistory = await fetchJson(
+    "/api/ai/agent/ask",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        thesisId: nvdaId,
+        question: "那下降 5 个百分点呢？",
+        history: Array.from({ length: 4 }, () => ({ question: "毛利率？", answer: "—" })),
+      }),
+    },
+    cookieA,
+  );
+  assert.equal(askTooMuchHistory.status, 400);
+
   const delUnauth = await fetchJson(`/api/ai/agent?runId=${readyLine.runId}`, { method: "DELETE" });
   assert.equal(delUnauth.status, 401);
   const delBad = await fetchJson("/api/ai/agent", { method: "DELETE" }, cookieA);

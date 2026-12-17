@@ -1,7 +1,6 @@
 "use client";
 
 import type {
-  AgentAskResponse,
   AgentBriefing,
   AgentPartialSynthesis,
   AgentTraceStep,
@@ -9,6 +8,7 @@ import type {
 } from "@kanon/core";
 import { cn, Sheet } from "@kanon/ui";
 import { useEffect, useState } from "react";
+import type { AskIcThread } from "../hooks/use-ask-ic-thread";
 import { AgentAskPanel } from "./agent/agent-ask-panel";
 import { AgentHistoryBar } from "./agent/agent-history-bar";
 import { AgentProposalsSection } from "./agent/agent-proposals-section";
@@ -24,9 +24,7 @@ export interface AgentResearchSheetProps {
   canWrite?: boolean;
   running: boolean;
   runError?: string | null;
-  asking: boolean;
-  askAnswer: AgentAskResponse | null;
-  askError?: string | null;
+  ask: AskIcThread;
   activeRunId: string | null;
   runsHistory: readonly SavedAgentRun[];
   traces: readonly AgentTraceStep[];
@@ -37,8 +35,6 @@ export interface AgentResearchSheetProps {
   onOpenChange: (open: boolean) => void;
   onRun: () => Promise<void>;
   onStop: () => void;
-  onAskIc: (question: string) => Promise<void>;
-  onCancelAsk?: () => void;
   onSelectRun: (runId: string) => void;
   onDeleteRun: (runId: string) => Promise<boolean>;
   onApplyProposals: (proposalIds: readonly string[]) => Promise<void>;
@@ -66,15 +62,7 @@ function useFullscreenKeybind(open: boolean, onToggle: () => void) {
 }
 
 function buildBriefingSections(props: AgentResearchSheetProps) {
-  const ask = (
-    <AgentAskPanel
-      asking={props.asking}
-      answer={props.askAnswer}
-      error={props.askError}
-      onAsk={props.onAskIc}
-      onCancel={props.onCancelAsk}
-    />
-  );
+  const ask = <AgentAskPanel {...props.ask} />;
   const proposals =
     props.briefing && props.briefing.proposals.length > 0 ? (
       <AgentProposalsSection
@@ -152,13 +140,7 @@ function SheetBody(props: AgentResearchSheetProps & { expanded: boolean }) {
           onRetry={props.onRun}
         />
         <AgentEmptyState canWrite={props.canWrite} onRun={props.onRun} />
-        <AgentAskPanel
-          asking={props.asking}
-          answer={props.askAnswer}
-          error={props.askError}
-          onAsk={props.onAskIc}
-          onCancel={props.onCancelAsk}
-        />
+        <AgentAskPanel {...props.ask} />
       </div>
     );
   }

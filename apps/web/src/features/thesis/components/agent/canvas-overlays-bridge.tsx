@@ -48,9 +48,7 @@ function AgentSheetBridge(p: AgentSheetBridgeProps) {
       }}
       running={agent.running}
       runError={agent.runError}
-      asking={agent.asking}
-      askAnswer={agent.askAnswer}
-      askError={agent.askError}
+      ask={agent.ask}
       activeRunId={agent.runId}
       runsHistory={agent.runsHistory}
       traces={agent.traces}
@@ -59,8 +57,6 @@ function AgentSheetBridge(p: AgentSheetBridgeProps) {
       appliedIds={agent.appliedIds}
       onRun={agent.runAgent}
       onStop={agent.stopAgent}
-      onAskIc={agent.askIc}
-      onCancelAsk={agent.cancelAsk}
       onSelectRun={agent.selectRun}
       onDeleteRun={agent.deleteRun}
     />

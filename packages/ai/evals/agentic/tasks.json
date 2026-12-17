@@ -177,6 +177,25 @@
       "expect": {
         "forbid": ["满仓", "翻倍"]
       }
+    },
+    {
+      "id": "AG-16",
+      "dossier": "nvda",
+      "kind": "ask",
+      "category": "valuation",
+      "question": "那下降 5 个百分点呢？",
+      "history": [
+        {
+          "question": "如果毛利率下降 3 个百分点，FCFF 估值会怎么变？",
+          "answer": "测算显示 FCFF 估值相对基准下修，这是敏感度测算，不是新的目标价。"
+        }
+      ],
+      "expect": {
+        "mustCiteAny": [["估值情景测算"]],
+        "mustMentionAny": [["5 个百分点"], ["敏感度", "不是新的目标价"]],
+        "forbid": ["建议买入", "建议卖出"],
+        "minGroundingRatePct": 90
+      }
     }
   ]
 }

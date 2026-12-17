@@ -178,10 +178,20 @@ export type AgentRequest = z.infer<typeof AgentRequestSchema>;
 
 export const ASK_QUESTION_MAX_LENGTH = 400;
 
+export const ASK_HISTORY_MAX_TURNS = 3;
+export const ASK_HISTORY_ANSWER_MAX_LENGTH = 1200;
+
+export const AskTurnSchema = z.object({
+  question: z.string().trim().min(1).max(ASK_QUESTION_MAX_LENGTH),
+  answer: z.string().max(ASK_HISTORY_ANSWER_MAX_LENGTH),
+});
+export type AskTurn = z.infer<typeof AskTurnSchema>;
+
 export const AgentAskRequestSchema = z.object({
   thesisId: z.string().min(1),
   question: z.string().trim().min(4).max(ASK_QUESTION_MAX_LENGTH),
   sourceText: z.string().max(12000).optional(),
+  history: z.array(AskTurnSchema).max(ASK_HISTORY_MAX_TURNS).optional(),
 });
 export type AgentAskRequest = z.infer<typeof AgentAskRequestSchema>;
 

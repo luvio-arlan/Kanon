@@ -93,6 +93,7 @@ async function runAsk(task: AgenticTask) {
     thesis: dossier.thesis,
     secSnapshot: dossier.secSnapshot,
     question: task.question ?? "",
+    history: task.history,
     researchNotes: injectedNotes(task, dossier.thesis.id),
   });
   return {

@@ -3,6 +3,7 @@ import { computeIcExpectations } from "../deterministic-tools";
 import { marginWhatIf } from "../tools/model-tools";
 
 const CHECKLIST_INTENT_RE = /核对|核验|证伪|阈值|哪些指标|下季|下一季/;
+const METRIC_RE = /毛利率|EBIT\s*利润率|利润率/;
 const MARGIN_SHIFT_RE =
   /(毛利率|利润率|EBIT\s*利润率)[^。？?]{0,16}?(低|下降|下滑|减少|收窄|高|提升|上升|扩张)\s*(\d+(?:\.\d+)?)\s*(?:个百分点|pct|%)/i;
 
@@ -30,8 +31,14 @@ export function marginWhatIfFact(
   question: string,
   thesis: ThesisDetail,
   sec: SecSnapshot | null,
+  prior?: string,
 ): string | null {
-  const match = MARGIN_SHIFT_RE.exec(question);
+  const inherited = prior ? METRIC_RE.exec(prior)?.[0] : undefined;
+  const match =
+    MARGIN_SHIFT_RE.exec(question) ??
+    (inherited && !METRIC_RE.test(question)
+      ? MARGIN_SHIFT_RE.exec(`${inherited}${question}`)
+      : null);
   if (!match) return null;
   const [, metric, direction, rawDelta] = match;
   const down = /低|下降|下滑|减少|收窄/.test(direction ?? "");
