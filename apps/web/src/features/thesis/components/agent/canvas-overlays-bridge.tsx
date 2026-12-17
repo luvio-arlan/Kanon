@@ -8,7 +8,9 @@ import { readByokConfig } from "@/shared/lib/client-provider-storage";
 import type { useCanvasChromeState } from "../../hooks/use-canvas-chrome";
 import type { useResearchAgent } from "../../hooks/use-research-agent";
 import type { useResearchCanvas } from "../../hooks/use-research-canvas";
+import { quoteQuestion } from "../../hooks/use-selection-ask";
 import { CanvasOverlays, type useCanvasShellActions } from "../canvas-footer-controls";
+import { SelectionAskChip } from "./selection-ask-chip";
 
 const AgentResearchSheet = dynamic(
   () => import("../agent-research-sheet").then((m) => m.AgentResearchSheet),
@@ -107,6 +109,13 @@ export function CanvasOverlaysBridge(p: CanvasOverlaysBridgeProps) {
         livePrice={p.livePrice}
         onOpenChange={(o) => ui.setModal("agent", o)}
         onApplyProposals={p.onApplyProposals}
+      />
+      <SelectionAskChip
+        enabled={!ui.modals.agent}
+        onAsk={(text) => {
+          agent.ask.onPrefill(quoteQuestion(text));
+          ui.setModal("agent", true);
+        }}
       />
     </>
   );

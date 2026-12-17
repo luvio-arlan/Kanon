@@ -3,9 +3,25 @@ import { computeIcExpectations } from "../deterministic-tools";
 import { marginWhatIf } from "../tools/model-tools";
 
 const CHECKLIST_INTENT_RE = /核对|核验|证伪|阈值|哪些指标|下季|下一季/;
-const METRIC_RE = /毛利率|EBIT\s*利润率|利润率/;
+const METRIC_RE = /毛利率|EBIT\s*利润率|利润率/g;
+const SHIFT_AMOUNT_RE = /\d+(?:\.\d+)?\s*(?:个百分点|pct|%)/i;
+const CLAUSE_SPLIT_RE = /[。？?！!；;]/;
 const MARGIN_SHIFT_RE =
   /(毛利率|利润率|EBIT\s*利润率)[^。？?]{0,16}?(低|下降|下滑|减少|收窄|高|提升|上升|扩张)\s*(\d+(?:\.\d+)?)\s*(?:个百分点|pct|%)/i;
+
+function lastMetric(text: string): string | undefined {
+  return [...text.matchAll(METRIC_RE)].at(-1)?.[0];
+}
+
+function lastMarginShift(question: string, prior?: string): RegExpExecArray | null {
+  const clauses = question.split(CLAUSE_SPLIT_RE).filter((c) => SHIFT_AMOUNT_RE.test(c));
+  const clause = clauses.at(-1);
+  if (!clause) return null;
+  const metric = lastMetric(question) ?? lastMetric(prior ?? "");
+  return (
+    MARGIN_SHIFT_RE.exec(clause) ?? (metric ? MARGIN_SHIFT_RE.exec(`${metric}${clause}`) : null)
+  );
+}
 
 export function reverseDcfGrowthLine(thesis: ThesisDetail, sec: SecSnapshot | null): string {
   const { rdcf, ronic, epsPeriod } = computeIcExpectations(thesis, sec?.annuals ?? []);
@@ -33,12 +49,7 @@ export function marginWhatIfFact(
   sec: SecSnapshot | null,
   prior?: string,
 ): string | null {
-  const inherited = prior ? METRIC_RE.exec(prior)?.[0] : undefined;
-  const match =
-    MARGIN_SHIFT_RE.exec(question) ??
-    (inherited && !METRIC_RE.test(question)
-      ? MARGIN_SHIFT_RE.exec(`${inherited}${question}`)
-      : null);
+  const match = lastMarginShift(question, prior);
   if (!match) return null;
   const [, metric, direction, rawDelta] = match;
   const down = /低|下降|下滑|减少|收窄/.test(direction ?? "");
@@ -47,5 +58,5 @@ export function marginWhatIfFact(
   if (typeof result === "string") return `${metric}情景测算不可用：${result}`;
   const base = thesis.valuation.base.targetPrice;
   const scaled = Math.round(base * (1 + result.deltaPct / 100) * 10) / 10;
-  return `${metric}变动 ${deltaPts > 0 ? "+" : ""}${deltaPts} 个百分点的测算口径：假设全额传导至 EBIT 利润率（基期 ${result.marginPct}% → ${result.scenarioMarginPct}%），其余 FCFF 默认假设不变，每股价值相对变动 ${result.deltaPct}%。按同比例折算，中性情景目标价 $${base.toFixed(1)} 约变为 $${scaled}。这是敏感度测算，不是新的目标价；毛利率变化是否全额传导至经营利润需另行核对费用率。`;
+  return `${metric}${down ? "下降" : "提升"} ${Math.abs(deltaPts)} 个百分点的测算口径：假设全额传导至 EBIT 利润率（基期 ${result.marginPct}% → ${result.scenarioMarginPct}%），其余 FCFF 默认假设不变，每股价值相对变动 ${result.deltaPct}%。按同比例折算，中性情景目标价 $${base.toFixed(1)} 约变为 $${scaled}。这是敏感度测算，不是新的目标价；毛利率变化是否全额传导至经营利润需另行核对费用率。`;
 }

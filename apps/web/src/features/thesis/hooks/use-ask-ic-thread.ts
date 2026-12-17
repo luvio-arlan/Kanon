@@ -15,13 +15,22 @@ export interface AskIcThread {
   answer: AgentAskResponse | null;
   error: string | null;
   thread: readonly AskTurn[];
-  onAsk: (question: string) => Promise<void>;
+  onAsk: (question: string) => Promise<boolean>;
   onCancel: () => void;
   onReset: () => void;
+  prefill: string | null;
+  onPrefill: (question: string) => void;
+  onPrefillConsumed: () => void;
 }
 
 function toTurn(question: string, response: AgentAskResponse): AskTurn {
   return { question, answer: response.answer.slice(0, ASK_HISTORY_ANSWER_MAX_LENGTH) };
+}
+
+function usePrefill() {
+  const [prefill, setPrefill] = useState<string | null>(null);
+  const onPrefillConsumed = useCallback(() => setPrefill(null), []);
+  return { prefill, onPrefill: setPrefill, onPrefillConsumed };
 }
 
 export function useAskIcThread(thesisId: string): AskIcThread {
@@ -59,17 +68,15 @@ export function useAskIcThread(thesisId: string): AskIcThread {
       setError(null);
       setAsking(true);
       const res = await apiAskResearchIc(thesisId, question, history, ctrl.signal);
-      if (ctrl.signal.aborted) return;
+      if (ctrl.signal.aborted) return false;
       pending.current = null;
       setAsking(false);
-      if (!res.ok) {
-        setError(res.error);
-        return;
-      }
-      currentTurn.current = toTurn(question, res.data);
-      setAnswer(res.data);
+      if (res.ok) currentTurn.current = toTurn(question, res.data);
+      setAnswer(res.ok ? res.data : null);
+      setError(res.ok ? null : res.error);
+      return res.ok;
     },
     [thesisId, thread],
   );
-  return { asking, answer, error, thread, onAsk, onCancel, onReset };
+  return { asking, answer, error, thread, onAsk, onCancel, onReset, ...usePrefill() };
 }

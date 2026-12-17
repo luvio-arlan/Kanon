@@ -3,7 +3,7 @@
 import { type AgentAskResponse, ASK_QUESTION_MAX_LENGTH } from "@kanon/core";
 import { AgentThinking, ComposerLoader, cn } from "@kanon/ui";
 import { IconMessageQuestion, IconShieldCheck, IconSparkles, IconX } from "@tabler/icons-react";
-import { type RefObject, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import type { AskIcThread } from "../../hooks/use-ask-ic-thread";
 import { AskAnswerBox, AskThinkingState } from "./agent-ask-answer";
 import { AskThreadHistory } from "./agent-ask-thread";
@@ -161,15 +161,29 @@ function AskForm({ question, asking, inputRef, onChange, onSubmit, onCancel }: A
   );
 }
 
+function useConsumePrefill(
+  { prefill, onPrefillConsumed }: Pick<AskIcThread, "prefill" | "onPrefillConsumed">,
+  setQuestion: (next: string) => void,
+  inputRef: RefObject<HTMLInputElement | null>,
+) {
+  useEffect(() => {
+    if (!prefill) return;
+    setQuestion(prefill);
+    onPrefillConsumed();
+    requestAnimationFrame(() => inputRef.current?.focus());
+  }, [prefill, onPrefillConsumed, setQuestion, inputRef]);
+}
+
 export function AgentAskPanel(p: AskIcThread) {
   const [question, setQuestion] = useState("");
   const [askedQuestion, setAskedQuestion] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  useConsumePrefill(p, setQuestion, inputRef);
   const submit = async (q: string) => {
     const trimmed = q.trim();
     if (trimmed.length < 4 || p.asking) return;
     setAskedQuestion(trimmed);
-    await p.onAsk(trimmed);
+    if (await p.onAsk(trimmed)) setQuestion("");
   };
   const selectChip = (chip: string) => {
     setQuestion(chip);
