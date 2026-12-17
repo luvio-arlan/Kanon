@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  formatPrice2,
   MAX_VALUATION_PRICE,
   PROBABILITY_PRESETS,
   type ProbabilityPreset,
@@ -135,7 +136,7 @@ function CurrentPriceControl(p: {
   onPrice: (next: number) => void;
 }) {
   const [editing, setEditing] = useState(false);
-  const [raw, setRaw] = useState(String(p.currentPrice));
+  const [raw, setRaw] = useState(formatPrice2(p.currentPrice));
   const prefix = currencyPrefix(p.currency);
   const handleChange = (text: string) => {
     setRaw(text);
@@ -160,9 +161,9 @@ function CurrentPriceControl(p: {
           min={0.5}
           max={MAX_VALUATION_PRICE}
           step={0.5}
-          value={editing ? raw : String(p.currentPrice)}
+          value={editing ? raw : formatPrice2(p.currentPrice)}
           onFocus={() => {
-            setRaw(String(p.currentPrice));
+            setRaw(formatPrice2(p.currentPrice));
             setEditing(true);
           }}
           onBlur={() => setEditing(false)}

@@ -7,15 +7,10 @@ import {
   type ImpliedExpectations,
   type ValuationScenarioSummary,
 } from "@kanon/core";
-import { Badge, Card, currencyPrefix, RollingNumber } from "@kanon/ui";
+import { Card, currencyPrefix, RollingNumber } from "@kanon/ui";
 import { AlertBellToggle } from "@/shared/components/alert-bell-toggle";
 import { ScenarioBreachNotice } from "@/shared/components/valuation-signals";
-
-const ZONE_META = {
-  attractive: { label: "具吸引力", variant: "pass" as const },
-  balanced: { label: "均衡", variant: "titanium" as const },
-  stretched: { label: "偏紧", variant: "warn" as const },
-};
+import { OddsBadge } from "./odds-badge";
 
 function OddsRangeLegend(p: {
   summary: ValuationScenarioSummary;
@@ -174,7 +169,6 @@ function ExpectationsRow(p: { exp: ImpliedExpectations; thesisId?: string; prefi
 
 function BannerHeadline(p: { summary: ValuationScenarioSummary; prefix: string }) {
   const { summary, prefix } = p;
-  const zone = ZONE_META[summary.convictionZone];
   const upsideCls =
     summary.upsidePct >= 0
       ? "text-lg font-medium text-status-pass"
@@ -206,15 +200,7 @@ function BannerHeadline(p: { summary: ValuationScenarioSummary; prefix: string }
           </span>
         </div>
       </div>
-      <Badge variant={zone.variant} className="px-3.5 py-2 font-mono text-sm tabular-nums">
-        <span>赔率</span>
-        {summary.riskRewardRatio !== null ? (
-          <RollingNumber value={summary.riskRewardRatio} suffix="×" decimals={2} />
-        ) : (
-          <span>∞</span>
-        )}
-        <span>· {zone.label}</span>
-      </Badge>
+      <OddsBadge summary={summary} />
     </div>
   );
 }

@@ -46,7 +46,7 @@
 | :--- | :--- | :--- |
 | `components` | `apps/web/src/shared/components/` | `alert-bell-toggle`, `editorial-caustic-field`, `recovery-panel`, `theme-orb-button`, `usage-beacon`, `valuation-signals` |
 | `hooks` | `apps/web/src/shared/hooks/` | `use-autosave-scheduler`, `use-dirty-guard`, `use-draft-state`, `use-has-opened`, `use-on-unmount`, `use-thesis-step-draft`, `use-usage-flush` |
-| `lib` | `apps/web/src/shared/lib/` | `autosave-engine`, `client-provider-storage`, `cockpit-return`, `draft-storage`, `kanon-fetch`, `kanon-stream`, `report-client-error`, `usage-tracker` |
+| `lib` | `apps/web/src/shared/lib/` | `autosave-engine`, `client-provider-storage`, `cockpit-return`, `draft-storage`, `fetch-market-quotes`, `kanon-fetch`, `kanon-stream`, `report-client-error`, `usage-tracker` |
 
 ## 5. API Route Surface (`apps/web/src/app/api/**/route.ts`)
 
@@ -119,6 +119,7 @@ Total: **66** Drizzle `pgTable` tables (**54** RLS-protected), **54** expand-onl
 | `calibration` | `packages/core/src/math/calibration/` | `forecast-scoring`, `index`, `performance-attribution` |
 | `dcf` | `packages/core/src/math/dcf/` | `equity-bridge`, `fcff-dcf`, `index`, `live-model-engine`, `live-model-sector`, `reverse-dcf-cap`, `sec-model-base`, `wacc` |
 | `discipline` | `packages/core/src/math/discipline/` | `discipline-gate`, `index`, `irr-ladder-entry`, `kpi-falsified`, `position-limit`, `review-overdue` |
+| `display` | `packages/core/src/math/display/` | `display-format` |
 | `forensics` | `packages/core/src/math/forensics/` | `altman`, `beneish`, `dupont`, `index`, `piotroski` |
 | `guidance` | `packages/core/src/math/guidance/` | `credibility`, `guidance-outcome`, `index`, `period-binding` |
 | `institutional` | `packages/core/src/math/institutional/` | `business-filter-evidence`, `catalyst-radar`, `cognitive-calibration`, `index`, `peer-comps`, `portfolio-calibration`, `thesis-revision-diff`, `weekly-digest` |

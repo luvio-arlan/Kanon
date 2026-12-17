@@ -176,8 +176,11 @@ function RiskStatusNotice({ risk }: { risk: PortfolioRiskResponse }) {
       ? `当前行情 NAV 覆盖率仅 ${covPct ?? "不足"}（低于 60% 阈值），已暂停展示组合波动与风险贡献。`
       : `账本持仓日频行情不足 60 个交易日（${missingList}）。`;
   return (
-    <section className="flex flex-wrap items-center justify-between gap-2 border-y border-hairline py-3 text-xs text-ink-muted">
-      <span>{msg}</span>
+    <section
+      role="status"
+      className="flex flex-wrap items-center justify-between gap-2 rounded-panel bg-status-warn-soft px-3 py-2.5 text-sm text-ink-primary"
+    >
+      <span>{msg} 下方依赖日频行情的指标仅供参考。</span>
       {covPct ? <span className="font-mono tabular-nums">NAV 覆盖率 {covPct}</span> : null}
     </section>
   );

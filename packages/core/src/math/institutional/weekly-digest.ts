@@ -98,7 +98,7 @@ export function buildWeeklyIcDigest(
 ): WeeklyIcDigest {
   const active = theses.filter((t) => t.status !== "archived_veto");
   const signals = collectDigestSignals(active, now);
-  const summaryLine = `在研 ${active.length} 标的 · 加权纪律分 ${calibration.weightedCalibrationScore} · 待验证催化剂 ${signals.upcomingCatalysts.length} 项 · 预警假设 ${signals.warningHypotheses.length} 条`;
+  const summaryLine = `在研 ${active.length} 标的 · 加权认知校准分 ${calibration.weightedCalibrationScore} · 待验证催化剂 ${signals.upcomingCatalysts.length} 项 · 预警假设 ${signals.warningHypotheses.length} 条`;
 
   return {
     generatedAt: now.toISOString(),

@@ -1,9 +1,10 @@
 "use client";
 
-import type {
-  PortfolioStressReport,
-  PortfolioStressScenario,
-  PositionSizingRow,
+import {
+  formatOdds,
+  type PortfolioStressReport,
+  type PortfolioStressScenario,
+  type PositionSizingRow,
 } from "@kanon/core";
 import { Badge, Button, cn, ProgressBar, RollingNumber, StatCard } from "@kanon/ui";
 import { IconAdjustmentsHorizontal } from "@tabler/icons-react";
@@ -27,7 +28,14 @@ function formatStressPnl(pnlPct: number | null) {
 
 function formatStressOdds(allocatedPct: number, rr: number | null): string {
   if (allocatedPct === 0) return "—";
-  return rr !== null ? `${rr.toFixed(2)}×` : "∞";
+  return formatOdds(rr);
+}
+
+function describeStressOdds(allocatedPct: number, rr: number | null): string {
+  if (allocatedPct === 0) return "待建仓";
+  if (rr === null || rr <= 0) return "无法计算";
+  if (rr >= 2) return "优选";
+  return rr >= 1.2 ? "均衡" : "偏紧";
 }
 
 export function StressKpiStrip({ report }: { report: PortfolioStressReport }) {
@@ -46,16 +54,9 @@ export function StressKpiStrip({ report }: { report: PortfolioStressReport }) {
         label="加权赔率"
         value={rrText}
         caption="组合期望"
-        delta={
-          report.allocatedWeightPct === 0
-            ? "待建仓"
-            : report.portfolioRiskReward === null || report.portfolioRiskReward >= 2
-              ? "优选"
-              : "均衡"
-        }
+        delta={describeStressOdds(report.allocatedWeightPct, report.portfolioRiskReward)}
         deltaTone={
-          report.allocatedWeightPct > 0 &&
-          (report.portfolioRiskReward === null || report.portfolioRiskReward >= 2)
+          report.allocatedWeightPct > 0 && (report.portfolioRiskReward ?? 0) >= 2
             ? "pass"
             : "neutral"
         }

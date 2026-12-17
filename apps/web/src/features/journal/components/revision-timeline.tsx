@@ -1,6 +1,11 @@
 "use client";
 
-import type { RevisionSnapshot, RevisionStep, ThesisRevision } from "@kanon/core";
+import {
+  formatOdds,
+  type RevisionSnapshot,
+  type RevisionStep,
+  type ThesisRevision,
+} from "@kanon/core";
 import { ActionMenu, Badge, Button, Card } from "@kanon/ui";
 import { IconArrowRight, IconChevronDown, IconGitCompare, IconHistory } from "@tabler/icons-react";
 import { useState } from "react";
@@ -95,7 +100,6 @@ function HypothesisDiffList({
 }
 
 function DiffMetricGrid({ older, latest }: { older: RevisionSnapshot; latest: RevisionSnapshot }) {
-  const fmtRatio = (r: number | null) => (r !== null ? `${r.toFixed(2)}×` : "∞");
   const readinessDiff = latest.readinessScore - older.readinessScore;
   return (
     <div className="grid grid-cols-1 divide-y divide-hairline overflow-hidden rounded-control border border-hairline bg-surface sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
@@ -113,8 +117,8 @@ function DiffMetricGrid({ older, latest }: { older: RevisionSnapshot; latest: Re
       />
       <DiffMetricCell
         label="风险回报赔率"
-        before={fmtRatio(older.riskRewardRatio)}
-        after={fmtRatio(latest.riskRewardRatio)}
+        before={formatOdds(older.riskRewardRatio)}
+        after={formatOdds(latest.riskRewardRatio)}
       />
       <DiffMetricCell
         label="研究成熟度"
@@ -175,7 +179,7 @@ function CognitiveDiffPanel({
 }
 
 function RevisionRow({ item }: { item: ThesisRevision }) {
-  const ratio = item.riskRewardRatio !== null ? `${item.riskRewardRatio.toFixed(2)}×` : "∞";
+  const ratio = formatOdds(item.riskRewardRatio);
   return (
     <article className="-mx-6 px-6 py-4 transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">

@@ -3,6 +3,7 @@
 import {
   calculateImpliedExpectations,
   calculateResearchReadiness,
+  formatOdds,
   type ThesisDetail,
 } from "@kanon/core";
 import { Badge, Button, buttonVariants, cn, ReadinessRing } from "@kanon/ui";
@@ -146,8 +147,7 @@ export function PortfolioComparisonRow(p: {
 }) {
   const { valuation } = p.thesis;
   const readiness = calculateResearchReadiness(p.thesis);
-  const ratioText =
-    valuation.riskRewardRatio !== null ? `${valuation.riskRewardRatio.toFixed(2)}×` : "∞";
+  const ratioText = formatOdds(valuation.riskRewardRatio);
   return (
     <tr
       className={cn(

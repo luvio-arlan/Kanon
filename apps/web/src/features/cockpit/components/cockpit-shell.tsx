@@ -27,7 +27,7 @@ export interface CockpitShellProps {
 }
 
 function buildHeaderProps(
-  { ui, ext, analytics }: CockpitStageProps,
+  { ui, ext, analytics, market }: CockpitStageProps,
   sheets: {
     inboxOpen: boolean;
     onOpenInbox: () => void;
@@ -39,6 +39,11 @@ function buildHeaderProps(
 ) {
   return {
     analytics,
+    quotes: {
+      fetchedAt: market.fetchedAt,
+      settled: market.settled,
+      unavailable: market.activeSource === "none",
+    },
     theses: ui.theses,
     filter: ui.filter,
     viewMode: ui.viewMode,
@@ -132,6 +137,29 @@ function buildSidebarProps(
   };
 }
 
+function MobileCreateButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Button variant="primary" size="sm" onClick={onClick}>
+      <IconPlus size={15} stroke={1.5} />
+      <span>新建</span>
+    </Button>
+  );
+}
+
+function buildSheetProps(
+  r: ReturnType<typeof useCockpitRuntime>,
+  initialUnreadInboxCount?: number,
+) {
+  return {
+    inboxOpen: r.inboxOpen,
+    onOpenInbox: () => r.setInboxOpen(true),
+    onCloseInbox: () => r.setInboxOpen(false),
+    ledgerOpen: r.ledgerOpen,
+    onCloseLedger: () => r.setLedgerOpen(false),
+    initialUnreadInboxCount,
+  };
+}
+
 export function CockpitShell({
   initialTheses,
   glossary,
@@ -141,30 +169,27 @@ export function CockpitShell({
 }: CockpitShellProps) {
   const r = useCockpitRuntime(initialTheses, glossary, initialView);
   const openMarketSettings = () => r.openSettings("market");
-  const mobileBtn = (
-    <Button variant="primary" size="sm" onClick={() => r.ui.setModal("create", true)}>
-      <IconPlus size={15} stroke={1.5} />
-      <span>新建</span>
-    </Button>
-  );
+  const quotesPending = r.market.settled ? undefined : "";
+  const mobileBtn = <MobileCreateButton onClick={() => r.ui.setModal("create", true)} />;
   return (
     <>
       <WorkbenchShell
         mobileActions={mobileBtn}
-        sidebar={(s) => <CockpitSidebar {...buildSidebarProps(currentUser, r, s)} />}
+        sidebar={(s) => (
+          <div className="contents" data-quotes-pending={quotesPending}>
+            <CockpitSidebar {...buildSidebarProps(currentUser, r, s)} />
+          </div>
+        )}
       >
-        <div className="w-full space-y-5 px-5 pb-10 pt-5 sm:px-8 lg:px-9 lg:pt-5">
+        <div
+          className="w-full space-y-5 px-5 pb-10 pt-5 sm:px-8 lg:px-9 lg:pt-5"
+          data-quotes-pending={quotesPending}
+          aria-busy={quotesPending !== undefined}
+        >
           <CockpitHeader
             {...buildHeaderProps(
               { ...r, onOpenMarketSettings: openMarketSettings },
-              {
-                inboxOpen: r.inboxOpen,
-                onOpenInbox: () => r.setInboxOpen(true),
-                onCloseInbox: () => r.setInboxOpen(false),
-                ledgerOpen: r.ledgerOpen,
-                onCloseLedger: () => r.setLedgerOpen(false),
-                initialUnreadInboxCount,
-              },
+              buildSheetProps(r, initialUnreadInboxCount),
             )}
           />
           <ThesisCollectionView {...r} onOpenMarketSettings={openMarketSettings} />

@@ -3,6 +3,7 @@
 import {
   calculateImpliedExpectations,
   calculateResearchReadiness,
+  formatOdds,
   resolveThesisCurrency,
   type ThesisDetail,
 } from "@kanon/core";
@@ -101,8 +102,7 @@ function buildRiskAndReadinessRows(theses: readonly ThesisDetail[]): CompareRowS
       label: "安全边际 / 赔率",
       cells: theses.map((t) => {
         const exp = calculateImpliedExpectations({ summary: t.valuation });
-        const ratio =
-          t.valuation.riskRewardRatio !== null ? `${t.valuation.riskRewardRatio.toFixed(2)}×` : "∞";
+        const ratio = formatOdds(t.valuation.riskRewardRatio);
         return {
           id: t.id,
           content: (

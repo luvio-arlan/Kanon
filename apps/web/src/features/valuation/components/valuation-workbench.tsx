@@ -19,7 +19,7 @@ import {
 } from "../lib/use-valuation-draft";
 import { type ValuationLens, ValuationLensBody } from "./drivers/valuation-lens-body";
 import { ExportLiveXlsxButton } from "./live-model-versions-card";
-import { LiveOddsBanner } from "./live-odds-banner";
+import { LiveOddsBanner } from "./odds/live-odds-banner";
 import { computeStableEpsRange } from "./scenario-cards-grid";
 import { ValuationControlsBar } from "./valuation-controls-bar";
 

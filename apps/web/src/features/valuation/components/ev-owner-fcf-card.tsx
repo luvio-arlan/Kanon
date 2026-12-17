@@ -3,6 +3,7 @@
 import {
   calculateEvOwnerFcfValuation,
   type EvOwnerFcfResult,
+  formatOdds,
   type ValuationDriverInputs,
 } from "@kanon/core";
 import { Badge, Button, Card, currencyPrefix, formatMoney, Input, RollingNumber } from "@kanon/ui";
@@ -79,7 +80,7 @@ function EvSummaryGrid({ ev, prefix }: { ev: EvOwnerFcfResult; prefix: string })
         <div className="font-sans text-ink-muted">EV 乐观 / 赔率</div>
         <div className="mt-1 text-sm font-semibold text-status-pass">
           <RollingNumber value={ev.bullTargetPrice} prefix={prefix} decimals={1} /> ·{" "}
-          {ev.riskRewardRatio !== null ? `${ev.riskRewardRatio}×` : "∞"}
+          {formatOdds(ev.riskRewardRatio)}
         </div>
       </div>
     </div>

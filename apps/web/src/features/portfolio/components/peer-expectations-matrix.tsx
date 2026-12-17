@@ -2,6 +2,7 @@
 
 import {
   calculatePeerCompsTable,
+  formatOdds,
   type MarketQuoteSnapshot,
   type PeerCompRow,
   type PeerCompsMedians,
@@ -55,7 +56,7 @@ function PeerMetricsCells({ row, currency }: { row: PeerCompRow; currency: strin
       </td>
       <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-sm tabular-nums">
         <Badge variant={(row.riskRewardRatio ?? 99) >= 2.5 ? "pass" : "titanium"}>
-          {row.riskRewardRatio !== null ? `${row.riskRewardRatio.toFixed(2)}×` : "∞"}
+          {formatOdds(row.riskRewardRatio)}
         </Badge>
       </td>
       <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-xs tabular-nums">
@@ -128,9 +129,7 @@ function MediansFooterRow({ medians }: { medians: PeerCompsMedians }) {
       </td>
       <td className="px-3 py-3 text-right">{formatPct(medians.baseCagrPct)}</td>
       <td className="px-3 py-3 text-right">{formatPct(medians.marginOfSafetyPct)}</td>
-      <td className="px-3 py-3 text-right">
-        {medians.riskRewardRatio !== null ? `${medians.riskRewardRatio.toFixed(2)}×` : "—"}
-      </td>
+      <td className="px-3 py-3 text-right">{formatOdds(medians.riskRewardRatio)}</td>
       <td className="px-3 py-3 text-right text-ink-muted">
         成熟度 {medians.readinessScore ?? "—"}%
       </td>

@@ -385,6 +385,7 @@ it("adjusts split fallback prices and keeps entry basis after partial sales", ()
     entryPrice: 50,
     exitOrMarkPrice: 50,
     totalReturnPct: 0,
+    markIsFallback: true,
   });
   const sale = {
     ...buy,

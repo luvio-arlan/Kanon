@@ -27,6 +27,7 @@ export interface RawDecisionEpisode {
   entryPrice: number;
   exitOrMarkPrice: number;
   totalReturnPct: number;
+  markIsFallback: boolean;
   snapshotHash: string | null;
   snapshotHypothesisIds: string[];
 }
@@ -66,6 +67,7 @@ function finalizeEpisode(
   ep: ActiveEp,
   closeDate: string | null,
   markPrice: number,
+  markIsFallback = false,
 ): RawDecisionEpisode {
   const isClosed = closeDate !== null;
   const endValue = isClosed ? ep.totalReturned : ep.totalReturned + ep.shares * markPrice;
@@ -84,6 +86,7 @@ function finalizeEpisode(
     entryPrice,
     exitOrMarkPrice: roundTo(markPrice, 2),
     totalReturnPct,
+    markIsFallback: !isClosed && markIsFallback,
     snapshotHash: ep.snapshotHash,
     snapshotHypothesisIds: ep.snapshotHypothesisIds,
   };
@@ -162,8 +165,8 @@ export function buildDecisionEpisodes(params: {
   }
   for (const ep of activeByTicker.values()) {
     applyEpSplits(ep, params.splitsByTicker.get(ep.ticker) ?? [], params.asOfDate);
-    const mark = params.latestCloseByTicker.get(ep.ticker) ?? ep.lastPrice;
-    finished.push(finalizeEpisode(ep, null, mark));
+    const close = params.latestCloseByTicker.get(ep.ticker);
+    finished.push(finalizeEpisode(ep, null, close ?? ep.lastPrice, close === undefined));
   }
   return finished.sort((a, b) => b.openDate.localeCompare(a.openDate));
 }

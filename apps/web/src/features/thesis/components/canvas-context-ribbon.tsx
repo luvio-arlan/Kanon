@@ -2,6 +2,7 @@
 
 import {
   calculateImpliedExpectations,
+  formatOdds,
   type MarketQuoteSnapshot,
   repriceValuationSummary,
   resolveThesisCurrency,
@@ -40,8 +41,7 @@ function RibbonPriceTelemetry({
   const prefix = currencyPrefix(
     resolveThesisCurrency({ ticker: thesis.ticker, liveQuoteCurrency: quote?.currency }),
   );
-  const ratioText =
-    valuation.riskRewardRatio !== null ? `${valuation.riskRewardRatio.toFixed(2)}×` : "∞";
+  const ratioText = formatOdds(valuation.riskRewardRatio);
 
   return (
     <div className="flex shrink-0 items-center gap-2 whitespace-nowrap font-mono text-xs tabular-nums">

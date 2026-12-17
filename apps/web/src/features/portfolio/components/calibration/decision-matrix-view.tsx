@@ -56,10 +56,16 @@ function EpisodeRow({ ep }: { ep: DecisionEpisode }) {
         ) : null}
       </div>
       <div className="flex items-center gap-2.5 font-mono tabular-nums">
-        <span className="text-ink-secondary">
-          总回报 {ep.totalReturnPct >= 0 ? "+" : ""}
-          {ep.totalReturnPct.toFixed(1)}%
-        </span>
+        {ep.markIsFallback ? (
+          <span className="text-ink-muted" title="缺少最新收盘价，无法计算持仓回报">
+            总回报 —
+          </span>
+        ) : (
+          <span className="text-ink-secondary">
+            总回报 {ep.totalReturnPct >= 0 ? "+" : ""}
+            {ep.totalReturnPct.toFixed(1)}%
+          </span>
+        )}
         {ep.idioReturnPct !== null && ep.outcomeBasis !== "unavailable" ? (
           <span className="text-ink-muted">
             {excessLabel} {ep.idioReturnPct >= 0 ? "+" : ""}

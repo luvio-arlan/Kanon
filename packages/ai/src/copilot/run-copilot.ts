@@ -4,6 +4,7 @@ import { createOpenAI } from "@ai-sdk/openai";
 import {
   analyzeSecQuality,
   calculateImpliedExpectations,
+  formatOdds,
   INTAKE_LOCAL_ONLY_MARKER,
   type SecSnapshot,
   type ThesisDetail,
@@ -131,7 +132,7 @@ function buildContextBrief(
   return [
     `标的: ${thesis.companyName} (${thesis.ticker}) | 赛道: ${thesis.sectorTag} | 当前价: $${thesis.currentPrice}`,
     `核心论点: ${thesis.convictionSummary}`,
-    `三情景目标价: 悲观 $${thesis.valuation.bear.targetPrice} / 中性 $${thesis.valuation.base.targetPrice} / 乐观 $${thesis.valuation.bull.targetPrice} (赔率 ${thesis.valuation.riskRewardRatio ?? "∞"} | 安全边际 ${expectations.marginOfSafetyPct}% | 15%买点 $${expectations.hurdleEntry15})`,
+    `三情景目标价: 悲观 $${thesis.valuation.bear.targetPrice} / 中性 $${thesis.valuation.base.targetPrice} / 乐观 $${thesis.valuation.bull.targetPrice} (赔率 ${formatOdds(thesis.valuation.riskRewardRatio)} | 安全边际 ${expectations.marginOfSafetyPct}% | 15%买点 $${expectations.hurdleEntry15})`,
     `财务记录（${financialSource(secSnapshot)}）: ${facts || "暂未拉取，严禁编造任何具体财务数字"}`,
     qualityLine,
     reviewPacket(thesis, secSnapshot),

@@ -59,8 +59,8 @@ export interface PortfolioCalibrationReport {
   totalActiveWeightPct: number;
   weightedCalibrationScore: number;
   totalDecisionCount: number;
-  zeroLeverageCompliancePct: number;
-  calmSharePct: number;
+  zeroLeverageCompliancePct: number | null;
+  calmSharePct: number | null;
   overallWinRatePct: number | null;
   emotionBreakdown: EmotionAttributionRow[];
   verdictSummary: VerdictTrackSummary;
@@ -201,7 +201,7 @@ export function calculatePortfolioCalibration(
   const nonPass = allEntries.filter((e) => e.action !== "pass");
   const zeroLevPct =
     nonPass.length === 0
-      ? 100
+      ? null
       : Math.round((nonPass.filter((e) => e.noLeverageConfirmed).length / nonPass.length) * 100);
   const calmCount = allEntries.filter((e) => e.emotion === "calm").length;
   const favCount = m.allRows.filter((r) => r.favorable).length;
@@ -215,7 +215,8 @@ export function calculatePortfolioCalibration(
       m.scoredWeight > 0 ? Math.round(m.weightedScoreSum / m.scoredWeight) : avgScore,
     totalDecisionCount: allEntries.length,
     zeroLeverageCompliancePct: zeroLevPct,
-    calmSharePct: allEntries.length === 0 ? 100 : Math.round((calmCount / allEntries.length) * 100),
+    calmSharePct:
+      allEntries.length === 0 ? null : Math.round((calmCount / allEntries.length) * 100),
     overallWinRatePct:
       m.allRows.length === 0 ? null : Math.round((favCount / m.allRows.length) * 100),
     emotionBreakdown: aggregateEmotions(m.allRows),

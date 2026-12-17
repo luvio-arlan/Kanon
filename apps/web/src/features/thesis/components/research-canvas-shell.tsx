@@ -121,14 +121,16 @@ function StageTopBanner({ b }: { b: ReturnType<typeof useCanvasBindings> }) {
     );
   }
   return (
-    <CanvasContextRibbon
-      thesis={ctrl.thesis}
-      liveQuote={live.quote}
-      syncStatus={ctrl.canWrite ? ui.syncStatus : "idle"}
-      readOnly={!ctrl.canWrite}
-      onRetrySave={() => void ui.flushPending()}
-      onOpenAgent={() => ui.setModal("agent", true)}
-    />
+    <div className="contents" data-quotes-pending={live.settled ? undefined : ""}>
+      <CanvasContextRibbon
+        thesis={ctrl.thesis}
+        liveQuote={live.quote}
+        syncStatus={ctrl.canWrite ? ui.syncStatus : "idle"}
+        readOnly={!ctrl.canWrite}
+        onRetrySave={() => void ui.flushPending()}
+        onOpenAgent={() => ui.setModal("agent", true)}
+      />
+    </div>
   );
 }
 

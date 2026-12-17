@@ -109,6 +109,9 @@ export function checkScenarioMonotonicity(p: {
   baseTarget: number;
   bullTarget: number;
 }) {
+  if (p.bearTarget === p.baseTarget && p.baseTarget === p.bullTarget) {
+    return { isMonotonic: true, warning: null };
+  }
   if (p.bearTarget >= p.baseTarget) {
     return { isMonotonic: false, warning: "悲观目标价不低于中性基准，建议核对情景假设单调性。" };
   }

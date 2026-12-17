@@ -2,7 +2,7 @@
 
 import { calculatePortfolioStress, type ThesisDetail } from "@kanon/core";
 import { Button, KANON_LENS_VARIANTS, SegmentedTabs, Sheet } from "@kanon/ui";
-import { IconAlertTriangle, IconShieldCheck } from "@tabler/icons-react";
+import { IconAlertTriangle } from "@tabler/icons-react";
 import { motion } from "framer-motion";
 import { useMemo, useState } from "react";
 import { IbkrImportPanel } from "./ibkr/ibkr-import-panel";
@@ -38,14 +38,9 @@ function StressSheetFooter({
         {hasBearAlert ? (
           <>
             <IconAlertTriangle size={14} stroke={1.5} className="text-status-warn" />
-            <span>共振熊市组合回撤超 15%，建议检查单一赛道集中度与现金缓冲。</span>
+            <span>共振熊市情景下组合回撤超过 15%</span>
           </>
-        ) : (
-          <>
-            <IconShieldCheck size={14} stroke={1.5} className="text-status-pass" />
-            <span>当前零杠杆仓位与现金缓冲处于稳健抗压区间。</span>
-          </>
-        )}
+        ) : null}
       </div>
       <Button variant="outline" size="sm" onClick={onClose}>
         关闭
@@ -116,7 +111,7 @@ export function PortfolioStressSheet(p: PortfolioStressSheetProps) {
       title="组合压力测试"
       footer={
         <StressSheetFooter
-          hasBearAlert={report.weightedBearImpactPct <= -15}
+          hasBearAlert={tab === "stress" && report.weightedBearImpactPct <= -15}
           onClose={() => p.onOpenChange(false)}
         />
       }

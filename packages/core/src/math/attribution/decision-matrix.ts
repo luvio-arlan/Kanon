@@ -99,6 +99,7 @@ function buildEpisodeRow(
     entryPrice: ep.entryPrice,
     exitOrMarkPrice: ep.exitOrMarkPrice,
     totalReturnPct: ep.totalReturnPct,
+    markIsFallback: ep.markIsFallback,
     spyReturnPct: calc.spyReturnPct,
     pitBeta: calc.pitBeta,
     idioReturnPct: calc.idioReturnPct,

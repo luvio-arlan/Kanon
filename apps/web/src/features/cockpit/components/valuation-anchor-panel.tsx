@@ -4,6 +4,7 @@ import {
   type ConvictionZone,
   calculateImpliedExpectations,
   calculatePriceMarkerPosition,
+  formatOdds,
   type MarketQuoteSnapshot,
   repriceValuationSummary,
   resolveThesisCurrency,
@@ -135,8 +136,7 @@ function TargetHeadline(p: {
   modelMode?: ValuationModelMode;
 }) {
   const { valuation } = p;
-  const ratioText =
-    valuation.riskRewardRatio !== null ? `${valuation.riskRewardRatio.toFixed(2)}×` : "∞";
+  const ratioText = formatOdds(valuation.riskRewardRatio);
   return (
     <div className="min-w-0">
       <TargetMetaRow

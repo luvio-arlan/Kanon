@@ -8,6 +8,7 @@ import dynamic from "next/dynamic";
 import type { RefObject } from "react";
 import { useHasOpened } from "@/shared/hooks/use-has-opened";
 import { useInboxUnread } from "../lib/use-inbox-unread";
+import { type QuoteFreshness, SingleLineTelemetry } from "./cockpit-header-telemetry";
 
 const CockpitWorkflowSheets = dynamic(
   () => import("./overlays/inbox-and-ledger-sheets").then((m) => m.CockpitWorkflowSheets),
@@ -22,6 +23,7 @@ export type CockpitFilterCounts = Record<CockpitFilter, number>;
 
 export interface CockpitHeaderProps {
   analytics: PortfolioAnalytics;
+  quotes: QuoteFreshness;
   theses: readonly ThesisDetail[];
   filter: CockpitFilter;
   viewMode: CockpitViewMode;
@@ -44,9 +46,9 @@ export interface CockpitHeaderProps {
 
 const SORT_OPTIONS: ReadonlyArray<{ id: CockpitSortBy; label: string }> = [
   { id: "index", label: "默认" },
-  { id: "odds", label: "赔率" },
-  { id: "cagr", label: "年化" },
-  { id: "margin", label: "安全边际" },
+  { id: "odds", label: "赔率 ↓" },
+  { id: "cagr", label: "年化 ↓" },
+  { id: "margin", label: "安全边际 ↓" },
 ];
 
 const VIEW_TITLES: Record<string, string> = {
@@ -58,62 +60,6 @@ const VIEW_TITLES: Record<string, string> = {
   attention: "假设预警",
   archived: "已归档观察",
 };
-
-function TelemetryLink(p: { label: string; tone: string; onClick: () => void }) {
-  return (
-    <>
-      <span aria-hidden="true">·</span>
-      <button
-        type="button"
-        onClick={p.onClick}
-        className={`-mx-1 cursor-pointer rounded-badge px-1 transition-[color,background-color] duration-150 ease-[var(--ease-kanon)] hover:bg-muted/70 ${p.tone}`}
-      >
-        {p.label}
-      </button>
-    </>
-  );
-}
-
-function SingleLineTelemetry(p: {
-  analytics: PortfolioAnalytics;
-  onFocusBuyZone: () => void;
-  onFocusWarnings: () => void;
-  onOpenStressTest: () => void;
-}) {
-  const { analytics } = p;
-  const overCapCount = analytics.overCapTickers.length;
-  return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-ink-muted tabular-nums">
-      <span>{analytics.activeCount} 跟踪</span>
-      <TelemetryLink
-        label={`${analytics.totalWeightPct.toFixed(0)}% 已配`}
-        tone="transition-colors hover:text-ink-primary"
-        onClick={p.onOpenStressTest}
-      />
-      {overCapCount > 0 ? (
-        <TelemetryLink
-          label={`${overCapCount} 超限`}
-          tone="text-status-warn"
-          onClick={p.onOpenStressTest}
-        />
-      ) : null}
-      {analytics.inBuyZoneCount > 0 ? (
-        <TelemetryLink
-          label={`${analytics.inBuyZoneCount} 买点`}
-          tone="text-status-pass"
-          onClick={p.onFocusBuyZone}
-        />
-      ) : null}
-      {analytics.warningThesisCount > 0 ? (
-        <TelemetryLink
-          label={`${analytics.warningThesisCount} 预警`}
-          tone="text-status-fail"
-          onClick={p.onFocusWarnings}
-        />
-      ) : null}
-    </div>
-  );
-}
 
 function SortCompactDropdown(p: {
   sortBy: CockpitSortBy;
@@ -221,6 +167,7 @@ export function CockpitHeader(props: CockpitHeaderProps) {
           </motion.h1>
           <SingleLineTelemetry
             analytics={props.analytics}
+            quotes={props.quotes}
             onFocusBuyZone={props.onFocusBuyZone}
             onFocusWarnings={props.onFocusWarnings}
             onOpenStressTest={props.onOpenStressTest}

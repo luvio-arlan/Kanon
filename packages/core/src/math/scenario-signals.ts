@@ -5,6 +5,10 @@ export type ScenarioBreach =
   | { kind: "within" }
   | { kind: "above_bull" | "below_bear"; boundPrice: number; distancePct: number };
 
+function relativeGapPct(high: number, low: number): number {
+  return ((high - low) / low) * 100;
+}
+
 export function detectScenarioBreach(
   summary: Pick<ValuationScenarioSummary, "currentPrice" | "bear" | "bull">,
 ): ScenarioBreach {
@@ -12,14 +16,14 @@ export function detectScenarioBreach(
   const bear = summary.bear.targetPrice;
   const bull = summary.bull.targetPrice;
   if (![price, bear, bull].every((v) => Number.isFinite(v) && v > 0)) return { kind: "within" };
-  if (price > bull) {
+  if (price > bull && relativeGapPct(price, bull) >= 0.05) {
     return {
       kind: "above_bull",
       boundPrice: bull,
       distancePct: roundTo(((price - bull) / bull) * 100, 1),
     };
   }
-  if (price < bear) {
+  if (price < bear && relativeGapPct(bear, price) >= 0.05) {
     return {
       kind: "below_bear",
       boundPrice: bear,

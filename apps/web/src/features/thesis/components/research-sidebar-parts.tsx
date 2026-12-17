@@ -1,6 +1,6 @@
 "use client";
 
-import type { ThesisDetail, ThesisSummary } from "@kanon/core";
+import { formatOdds, type ThesisDetail, type ThesisSummary } from "@kanon/core";
 import { ActionMenu, type ActionMenuItem, cn } from "@kanon/ui";
 import {
   IconChevronDown,
@@ -55,7 +55,7 @@ export function CompanySwitcherTile(p: {
   const items: ActionMenuItem[] = p.allTheses.map((item) => ({
     id: item.id,
     label: `${item.companyName} (${item.ticker})`,
-    shortcut: item.riskRewardRatio !== null ? `${item.riskRewardRatio.toFixed(1)}×` : "∞",
+    shortcut: formatOdds(item.riskRewardRatio),
     selected: item.id === p.thesis.id,
     icon: <IconTrendingUp size={15} stroke={1.5} />,
     onSelect: () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import type { PortfolioCalibrationReport } from "@kanon/core";
+import { formatSampleRate, MISSING_VALUE, type PortfolioCalibrationReport } from "@kanon/core";
 import { Badge, Card, cn } from "@kanon/ui";
 import { DecisionMatrixView } from "./decision-matrix-view";
 
@@ -92,20 +92,23 @@ function PositionEfficiencyTable({ report }: { report: PortfolioCalibrationRepor
 }
 
 export function CalibrationMetricsView({ report }: { report: PortfolioCalibrationReport }) {
+  const sample = report.totalDecisionCount;
+  const hasSample = sample > 0;
   return (
     <div className="space-y-5">
+      {hasSample ? null : <p className="text-sm text-ink-muted">样本不足：签字入账的决策为 0 笔</p>}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <KpiCell label="加权认知校准分" value={`${report.weightedCalibrationScore}`} />
+        <KpiCell
+          label="加权认知校准分"
+          value={hasSample ? `${report.weightedCalibrationScore}` : MISSING_VALUE}
+        />
         <KpiCell
           label="零杠杆守则率"
-          value={`${report.zeroLeverageCompliancePct}%`}
+          value={formatSampleRate(report.zeroLeverageCompliancePct, sample)}
           tone={report.zeroLeverageCompliancePct === 100 ? "text-status-pass" : "text-status-warn"}
         />
-        <KpiCell label="冷静决策占比" value={`${report.calmSharePct}%`} />
-        <KpiCell
-          label="顺向决策胜率"
-          value={report.overallWinRatePct !== null ? `${report.overallWinRatePct}%` : "—"}
-        />
+        <KpiCell label="冷静决策占比" value={formatSampleRate(report.calmSharePct, sample)} />
+        <KpiCell label="顺向决策胜率" value={formatSampleRate(report.overallWinRatePct, sample)} />
       </div>
       <DecisionMatrixView />
       <VerdictTrackCard report={report} />

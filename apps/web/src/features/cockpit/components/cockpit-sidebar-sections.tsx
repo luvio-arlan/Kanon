@@ -1,6 +1,6 @@
 "use client";
 
-import type { ThesisDetail } from "@kanon/core";
+import { formatOdds, type ThesisDetail } from "@kanon/core";
 import { SidebarNavItem, SidebarSection } from "@kanon/ui";
 import {
   IconActivityHeartbeat,
@@ -28,7 +28,7 @@ export function QuickThesesNav(p: {
             key={t.id}
             label={t.companyName}
             code={t.ticker}
-            badge={rr !== null ? `${rr.toFixed(1)}×` : "∞"}
+            badge={formatOdds(rr)}
             onClick={() => {
               p.onCloseMobile();
               router.push(`/thesis/${t.id}`);

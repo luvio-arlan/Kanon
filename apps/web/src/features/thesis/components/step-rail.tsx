@@ -4,6 +4,7 @@ import {
   calculateImpliedExpectations,
   calculateResearchReadiness,
   describeValuationGap,
+  formatOdds,
   type ImpliedExpectations,
   RESEARCH_STEP_META,
   type ResearchStepId,
@@ -76,8 +77,7 @@ function ValuationAnchorCard({ thesis, livePrice }: { thesis: ThesisDetail; live
     [thesis.valuation, livePrice],
   );
   const exp = useMemo(() => calculateImpliedExpectations({ summary: valuation }), [valuation]);
-  const ratio =
-    valuation.riskRewardRatio !== null ? `${valuation.riskRewardRatio.toFixed(2)}×` : "∞";
+  const ratio = formatOdds(valuation.riskRewardRatio);
 
   return (
     <div className="kanon-surface-specular overflow-hidden rounded-control border border-hairline bg-surface p-3 shadow-card">

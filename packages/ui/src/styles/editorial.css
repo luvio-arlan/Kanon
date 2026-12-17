@@ -160,6 +160,14 @@ select:autofill {
   }
 }
 
+.tabular-nums {
+  transition: opacity 240ms var(--ease-kanon);
+}
+
+[data-quotes-pending] .tabular-nums {
+  opacity: 0.32;
+}
+
 @layer components {
   .slider .slider__thumb,
   .slider [data-slot="slider-thumb"] {

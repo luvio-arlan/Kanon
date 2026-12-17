@@ -61,6 +61,7 @@ export * from "./math/attribution";
 export * from "./math/backtest";
 export * from "./math/calibration";
 export * from "./math/dcf";
+export * from "./math/display/display-format";
 export * from "./math/forensics";
 export * from "./math/guidance";
 export {

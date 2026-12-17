@@ -31,6 +31,7 @@ export const DecisionEpisodeSchema = z.object({
   entryPrice: z.number().finite(),
   exitOrMarkPrice: z.number().finite(),
   totalReturnPct: z.number().finite(),
+  markIsFallback: z.boolean().default(false),
   spyReturnPct: z.number().finite().nullable(),
   pitBeta: z.number().finite().nullable(),
   idioReturnPct: z.number().finite().nullable(),

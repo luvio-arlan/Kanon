@@ -161,3 +161,13 @@ describe("Portfolio calibration & Weekly IC Digest", () => {
     expect(md).toContain("MU");
   });
 });
+
+describe("calculatePortfolioCalibration with no decisions", () => {
+  it("reports missing rates instead of 100%", () => {
+    const report = calculatePortfolioCalibration([], new Map());
+    expect(report.totalDecisionCount).toBe(0);
+    expect(report.zeroLeverageCompliancePct).toBeNull();
+    expect(report.calmSharePct).toBeNull();
+    expect(report.overallWinRatePct).toBeNull();
+  });
+});

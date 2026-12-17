@@ -1,10 +1,11 @@
-import type {
-  GuidanceCommitment,
-  GuidanceCredibility,
-  RedlineChange,
-  RedlineSection,
-  RedlineStats,
-  ThesisDetail,
+import {
+  formatOdds,
+  type GuidanceCommitment,
+  type GuidanceCredibility,
+  type RedlineChange,
+  type RedlineSection,
+  type RedlineStats,
+  type ThesisDetail,
 } from "@kanon/core";
 import { Badge, formatMoney } from "@kanon/ui";
 
@@ -36,7 +37,6 @@ const HYP_META: Record<
 };
 
 export const fmtSignedPct = (v: number) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}%`;
-const fmtRatio = (v: number | null, digits = 1) => (v !== null ? `${v.toFixed(digits)}×` : "∞");
 
 export interface KpiStripItem {
   label: string;
@@ -83,7 +83,7 @@ export function SlideConclusion({ data }: { data: PresentSlideData }) {
     },
     {
       label: "赔率",
-      value: fmtRatio(thesis.valuation.riskRewardRatio),
+      value: formatOdds(thesis.valuation.riskRewardRatio),
       tone:
         thesis.valuation.riskRewardRatio !== null && thesis.valuation.riskRewardRatio >= 2
           ? "pass"
@@ -164,7 +164,7 @@ function buildValuationSummary(data: PresentSlideData): KpiStripItem[] {
     },
     {
       label: "非对称赔率",
-      value: fmtRatio(rr, 2),
+      value: formatOdds(rr),
       tone: rr !== null && rr >= 2 ? "pass" : undefined,
     },
   ];

@@ -129,7 +129,12 @@ function buildCalibrationCards(report: CalReport) {
     {
       label: "冷静决策占比",
       icon: <IconMoodSmile size={16} stroke={1.5} />,
-      value: <RollingNumber value={report.calmDecisionPct} suffix="%" decimals={0} />,
+      value:
+        report.decisionCount > 0 ? (
+          <RollingNumber value={report.calmDecisionPct} suffix="%" decimals={0} />
+        ) : (
+          <span>—</span>
+        ),
       caption: `共 ${report.decisionCount} 笔留痕`,
       delta: favDelta,
       deltaTone: (report.calmDecisionPct >= 80 ? "pass" : "warn") as "pass" | "warn",
