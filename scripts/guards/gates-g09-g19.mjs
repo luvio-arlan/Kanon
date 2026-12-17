@@ -748,7 +748,7 @@ export function checkG16HoldingsUseCloseOnlyAst(rel, content, errors) {
   visit(sf);
 }
 
-export function checkWaveGuardsRs(root, errors) {
+export function checkGatesG09G19(root, errors) {
   const dirs = ["apps/web/src", "packages/ai/src", "packages/core/src"];
   for (const d of dirs) {
     const files = [];

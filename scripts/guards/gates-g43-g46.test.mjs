@@ -5,7 +5,7 @@ import {
   checkG45,
   checkG46,
   checkUserScopedSecSnapshot,
-} from "./wave-guards-w.mjs";
+} from "./gates-g43-g46.mjs";
 
 const runner =
   'spawn(["src/retrieval/live-ic.test.ts"], {env:{KANON_EVAL_MODE: offline ? "offline" : "live"}})';

@@ -1,29 +1,29 @@
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
-import { checkApiMutationCsrfGuard } from "./api-security-guards.mjs";
-import { checkExtendedAstGuards } from "./ast-guard-rules.mjs";
-import {
-  checkDocsEntryParity,
-  checkEditorialUiHygiene,
-  checkExpandOnlyMigrations,
-  checkGardenAstRules,
-  checkMarketingOpticalGuards,
-  checkUniversalDirDensity,
-  IGNORED_DIRS,
-} from "./garden-guards.mjs";
-import { checkWaveGuards } from "./wave-guards.mjs";
-import { checkWaveGuardsLab } from "./wave-guards-lab.mjs";
-import { checkWaveGuardsRs } from "./wave-guards-rs.mjs";
-import { checkWaveGuardsU } from "./wave-guards-u.mjs";
-import { checkWaveGuardsV } from "./wave-guards-v.mjs";
+import { checkApiMutationCsrfGuard } from "./api-security.mjs";
+import { checkExtendedAstGuards } from "./ast-ui-rules.mjs";
+import { checkGatesG01G08 } from "./gates-g01-g08.mjs";
+import { checkGatesG09G19 } from "./gates-g09-g19.mjs";
+import { checkGatesG21G30 } from "./gates-g21-g30.mjs";
+import { checkGatesG32G42 } from "./gates-g32-g42.mjs";
 import {
   checkFabricatedPe22,
   checkLiveEvalAndUsage,
   checkUserScopedSecSnapshot,
   checkW0cIntegrityGuards,
-} from "./wave-guards-w.mjs";
-import { checkWaveGuardsW3 } from "./wave-guards-w3.mjs";
+} from "./gates-g43-g46.mjs";
+import { checkGatesG47G51 } from "./gates-g47-g51.mjs";
+import { checkGatesG52 } from "./gates-g52.mjs";
+import {
+  checkDocsEntryParity,
+  checkEditorialUiHygiene,
+  checkExpandOnlyMigrations,
+  checkMarketingOpticalGuards,
+  checkRepoHygieneAst,
+  checkUniversalDirDensity,
+  IGNORED_DIRS,
+} from "./repo-hygiene.mjs";
 
 const ROOT = process.cwd();
 const SCAN_DIRS = ["apps", "packages"];
@@ -338,7 +338,7 @@ function checkAstRules(relPath, content, errors) {
 
   walk(sf, 0);
   checkExtendedAstGuards(relPath, sf, isTestFile, errors);
-  checkGardenAstRules(relPath, sf, isTestFile, errors);
+  checkRepoHygieneAst(relPath, sf, isTestFile, errors);
   checkUserScopedSecSnapshot(relPath, sf, errors);
   checkFabricatedPe22(relPath, sf, errors);
 }
@@ -398,12 +398,12 @@ function main() {
   checkMarketingOpticalGuards(ROOT, errors);
   checkEditorialUiHygiene(ROOT, errors);
   checkApiMutationCsrfGuard(ROOT, errors);
-  checkWaveGuards(ROOT, errors);
-  checkWaveGuardsRs(ROOT, errors);
-  checkWaveGuardsU(ROOT, errors);
-  checkWaveGuardsV(ROOT, errors);
-  checkWaveGuardsW3(ROOT, errors);
-  checkWaveGuardsLab(ROOT, errors);
+  checkGatesG01G08(ROOT, errors);
+  checkGatesG09G19(ROOT, errors);
+  checkGatesG21G30(ROOT, errors);
+  checkGatesG32G42(ROOT, errors);
+  checkGatesG47G51(ROOT, errors);
+  checkGatesG52(ROOT, errors);
   checkLiveEvalAndUsage(errors);
   checkW0cIntegrityGuards(errors);
   for (const filePath of files) {

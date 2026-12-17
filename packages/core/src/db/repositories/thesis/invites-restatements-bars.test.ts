@@ -53,7 +53,7 @@ import {
   listPortfolioTransactions,
 } from "../workflows/portfolio-ledger-store";
 
-describe("Wave W0 Remediation (Q5-1..Q5-12 & Migration 0026)", () => {
+describe("Invites, restatement grouping, price bars and honest valuation defaults", () => {
   let db: KanonDb;
   let close: () => Promise<void>;
 

@@ -9,7 +9,7 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-describe("Wave W0 SEC EDGAR Hardening (Q5-8 & Q5-10)", () => {
+describe("SEC EDGAR client", () => {
   it("resolves BRK.B via canonical normalization to BRK-B CIK 0001067983 and includes 10-K/A in filings", async () => {
     const fetchMock = vi.fn(async (input: string | URL | Request) => {
       const url = String(input);

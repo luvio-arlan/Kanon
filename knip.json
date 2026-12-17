@@ -4,7 +4,7 @@
   "ignoreExportsUsedInFile": true,
   "workspaces": {
     ".": {
-      "entry": ["scripts/*.mjs", "marketing/site.js"]
+      "entry": ["scripts/**/*.mjs", "marketing/site.js"]
     },
     "packages/core": {
       "entry": ["scripts/*.mjs"]

@@ -244,7 +244,7 @@ function checkHonestConsensusNode(relPath, sf, node, insideLiveGuard, errors) {
   );
 }
 
-function checkBasicGardenNode(relPath, sf, node, isClientSlice, insideLiveGuard, errors) {
+function checkBasicHygieneNode(relPath, sf, node, isClientSlice, insideLiveGuard, errors) {
   if (ts.isAsExpression(node) && isJsonDeserializationCall(node.expression, sf)) {
     addError(
       errors,
@@ -360,12 +360,12 @@ function checkClippedOverlayNode(relPath, sf, node, insideClipBox, errors) {
   return insideClipBox;
 }
 
-export function checkGardenAstRules(relPath, sf, isTestFile, errors) {
+export function checkRepoHygieneAst(relPath, sf, isTestFile, errors) {
   if (isTestFile) return;
   const isClientSlice = /^apps\/web\/src\/(?:features|shared)\//.test(relPath);
 
   function walk(node, insideLiveGuard, insideClipBox) {
-    checkBasicGardenNode(relPath, sf, node, isClientSlice, insideLiveGuard, errors);
+    checkBasicHygieneNode(relPath, sf, node, isClientSlice, insideLiveGuard, errors);
     const nextClip = checkClippedOverlayNode(relPath, sf, node, insideClipBox, errors);
     if (tryWalkLiveGuardBranch(node, sf, insideLiveGuard, (n, g) => walk(n, g, nextClip))) return;
     ts.forEachChild(node, (child) => walk(child, insideLiveGuard, nextClip));

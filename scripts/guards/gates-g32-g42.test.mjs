@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { buildCodebaseMap } from "./generate-codebase-map.mjs";
+import { buildCodebaseMap } from "../generate-codebase-map.mjs";
 import {
   checkG32LiveHealthPostureWatch,
   checkG33LedgerReplayInputSingleSourceAst,
@@ -11,7 +11,7 @@ import {
   checkG39TelemetryIsolatedFromJobStateAst,
   checkG41HostedAiQuotaGateAst,
   checkG42CodebaseMapParity,
-} from "./wave-guards-v.mjs";
+} from "./gates-g32-g42.mjs";
 
 function expectCaught(fn, rule, label) {
   const errors = [];
@@ -222,5 +222,5 @@ withTempRepo({ "apps/web/src/app/api/ping/route.ts": "export async function GET(
 });
 
 process.stdout.write(
-  "✓ wave-guards-v.test.mjs: all G32, G33, G34, G39, G41 & G42 adversarial fixtures caught and clean examples passed.\n",
+  "✓ gates-g32-g42.test.mjs: all G32, G33, G34, G39, G41 & G42 adversarial fixtures caught and clean examples passed.\n",
 );

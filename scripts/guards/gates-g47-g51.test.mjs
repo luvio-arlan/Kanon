@@ -5,7 +5,7 @@ import {
   checkG49NoWeakMapOrSwallowedRouteErr,
   checkG50CiAndRuntimeParity,
   checkG51AllSensitiveTablesRls,
-} from "./wave-guards-w3.mjs";
+} from "./gates-g47-g51.mjs";
 
 const ALL_MAX_ROUTES = [
   "apps/web/src/app/api/ai/agent/route.ts",

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
-import { IGNORED_DIRS } from "./garden-guards.mjs";
+import { IGNORED_DIRS } from "./repo-hygiene.mjs";
 
 export function parseTs(rel, content) {
   const kind = rel.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
@@ -384,7 +384,7 @@ export function checkG30EntryExportProdCallers(root, errors, opts = {}) {
   }
 }
 
-export function checkWaveGuardsU(root, errors) {
+export function checkGatesG21G30(root, errors) {
   const files = [];
   for (const dir of ["apps", "packages"]) {
     collectTsFiles(path.join(root, dir), files);

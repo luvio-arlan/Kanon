@@ -14,7 +14,7 @@ Start with the behavior the user wants. Follow one request from feature to route
 ## When relevant
 
 - **New table**: use expand-only migrations. Next migration id = latest in [docs/CODEBASE_MAP.md](docs/CODEBASE_MAP.md) + 1 under `packages/core/src/db/migrations/v5/`, registered in its `index.ts`; mirror the `pgTable` in `schema-*.ts` with `kanonUserOwnedPolicies` / `kanonSystemOnlyPolicy` / `kanonThesisChildPolicies`; bump `rlsCoveredTables` in `repository.test.ts`; add a forced-RLS cross-tenant test beside the store.
-- **New API route**: `verifySameOrigin` → `requireWorkspaceContext` → `checkPrincipalRateLimit` → `readValidatedBody(Schema)` → `auth.withDb`; add it to `KNOWN_ROUTES` in `scripts/verify-api-contracts.mjs` with a 401 / 403 / 400 / success assertion.
+- **New API route**: `verifySameOrigin` → `requireWorkspaceContext` → `checkPrincipalRateLimit` → `readValidatedBody(Schema)` → `auth.withDb`; add it to `KNOWN_ROUTES` in `scripts/contracts/verify-api-contracts.mjs` with a 401 / 403 / 400 / success assertion.
 - **New usage signal**: call `trackUsage("action", "<scope>:<id>")` from `apps/web/src/shared/lib/usage-tracker.ts`; page views and command-palette picks are already counted.
 - **Agent sandboxes**: `pnpm build`, `test:api`, `test:e2e`, `perf` and `vercel deploy` bind local ports — run `pnpm exec turbo daemon stop` first and run them outside the sandbox.
 

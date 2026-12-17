@@ -1,14 +1,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
-import { buildCodebaseMap } from "./generate-codebase-map.mjs";
+import { buildCodebaseMap } from "../generate-codebase-map.mjs";
 import {
   collectTsFiles,
   extractNumericLiteralValue,
   G21_PREFIXES,
   getLine,
   parseTs,
-} from "./wave-guards-u.mjs";
+} from "./gates-g21-g30.mjs";
 
 export function checkG32LiveHealthPostureWatch(root, errors) {
   const wf = path.join(root, ".github/workflows/health-watch.yml");
@@ -165,7 +165,7 @@ export function checkG42CodebaseMapParity(root, errors) {
   }
 }
 
-export function checkWaveGuardsV(root, errors) {
+export function checkGatesG32G42(root, errors) {
   const files = [];
   for (const dir of ["apps", "packages"]) collectTsFiles(path.join(root, dir), files);
   for (const filePath of files) {

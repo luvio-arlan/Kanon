@@ -48,7 +48,7 @@ function assertAaplAltmanAndBeneish(fy23: SecAnnualFinancial, fy24: SecAnnualFin
   expect(beneish.components.depi).not.toBe(1);
 }
 
-describe("Wave P2 Real XBRL Balance Sheet Extraction & Honest Forensics", () => {
+describe("XBRL balance sheet extraction and honest forensics", () => {
   it("extracts AAPL FY2024 real balance sheet tags (Assets, CurrentLiabilities, negative RetainedEarnings, D&A, SGA)", () => {
     const facts: SecFactsPayload = {
       "us-gaap": {

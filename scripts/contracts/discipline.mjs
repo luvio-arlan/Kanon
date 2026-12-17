@@ -32,7 +32,7 @@ async function enableDisciplineRules(fetchJson, cookieA) {
   assert.equal(badGrace.status, 400);
   const tick = await fetchJson("/api/internal/jobs/tick", {
     method: "POST",
-    headers: { authorization: "Bearer test-cron-secret-wave-u" },
+    headers: { authorization: "Bearer test-cron-secret" },
   });
   assert.equal(tick.status, 200, "WP3: tick must evaluate discipline rules without failing");
   assert.equal(tick.data.cron?.state, "ok");

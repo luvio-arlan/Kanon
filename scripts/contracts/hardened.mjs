@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { verifyLiveModelAndXlsx } from "./verify-api-contracts-live-model.mjs";
+import { verifyLiveModelAndXlsx } from "./live-model.mjs";
 
 async function verifySecAndMarketHardening(ctx, createdId, nvdaId, cookieA, cookieB) {
   const { BASE, fetchJson } = ctx;
@@ -124,7 +124,7 @@ async function verifyCronWorkflowsAndOrgs(ctx, createdId, nvdaId, cookieA) {
   assert.ok([401, 503].includes(cronUnauth.status));
   const cronAuth = await fetchJson("/api/internal/jobs/tick", {
     method: "POST",
-    headers: { authorization: "Bearer test-cron-secret-wave-u" },
+    headers: { authorization: "Bearer test-cron-secret" },
   });
   assert.equal(cronAuth.status, 200, `G20: authorized tick failed with ${cronAuth.status}`);
   const healthAfterTick = await fetchJson("/api/health");
@@ -444,7 +444,7 @@ async function verifyCronWorkflowsAndOrgs(ctx, createdId, nvdaId, cookieA) {
   assert.equal(icGet.data.approvals[0].state, "approved");
 }
 
-async function verifyWavesRSAndU(ctx, nvdaId, cookieA, cookieB) {
+async function verifyResearchDepthRoutes(ctx, nvdaId, cookieA, cookieB) {
   const { BASE, fetchJson } = ctx;
   const redlineRes = await fetchJson("/api/sec/NVDA/redline?section=risk_factors", {}, cookieA);
   assert.ok(redlineRes.status === 200 || redlineRes.status === 202);
@@ -513,10 +513,10 @@ async function verifyWavesRSAndU(ctx, nvdaId, cookieA, cookieB) {
   assert.ok(attrRes.data.status === "ready" || attrRes.data.status === "empty");
 
   const healthValidReq = await fetch(`${BASE}/api/health`, {
-    headers: { "x-request-id": "wave_u3_trace_01" },
+    headers: { "x-request-id": "contract_trace_01" },
   });
   assert.equal(healthValidReq.status, 200);
-  assert.equal(healthValidReq.headers.get("x-request-id"), "wave_u3_trace_01");
+  assert.equal(healthValidReq.headers.get("x-request-id"), "contract_trace_01");
 
   const healthBadReq = await fetch(`${BASE}/api/health`, {
     headers: { "x-request-id": "bad!@#id" },
@@ -812,6 +812,6 @@ export async function verifyHardenedEndpoints(ctx, createdId, nvdaId, cookieA, c
   await verifySecAndMarketHardening(ctx, createdId, nvdaId, cookieA, cookieB);
   await verifyCronWorkflowsAndOrgs(ctx, createdId, nvdaId, cookieA);
   await verifyLiveModelAndXlsx(ctx, createdId, nvdaId, cookieA, cookieB);
-  await verifyWavesRSAndU(ctx, nvdaId, cookieA, cookieB);
+  await verifyResearchDepthRoutes(ctx, nvdaId, cookieA, cookieB);
   await verifyEarningsDeltaContracts(ctx, nvdaId, cookieA, cookieB);
 }

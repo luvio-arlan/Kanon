@@ -56,7 +56,7 @@ export function checkG52BacktestConfigNoLeverage(filesByRelPath, errors) {
   }
 }
 
-export function checkWaveGuardsLab(root, errors) {
+export function checkGatesG52(root, errors) {
   const files = {};
   for (const rel of BACKTEST_CONFIG_FILES) {
     const full = path.join(root, rel);

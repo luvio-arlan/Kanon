@@ -36,15 +36,7 @@ async function callMcpTool(fetchJson, pat, id, name, args) {
   return { isError: Boolean(res.data.result.isError), payload };
 }
 
-export async function verifyWaveW2McpV3({
-  fetchJson,
-  createdId,
-  nvdaId,
-  cookieA,
-  cookieB,
-  pat,
-  rwPat,
-}) {
+export async function verifyMcpV3({ fetchJson, createdId, nvdaId, cookieA, cookieB, pat, rwPat }) {
   const today = new Date().toISOString().slice(0, 10);
 
   const asOfNow = await callMcpTool(fetchJson, pat, 401, "read_dossier_as_of", {
@@ -212,13 +204,7 @@ export async function verifyWaveW2McpV3({
   );
 }
 
-export async function verifyWaveW2DownstreamSignal({
-  fetchJson,
-  createdId,
-  nvdaId,
-  cookieA,
-  cookieB,
-}) {
+export async function verifyDownstreamSignal({ fetchJson, createdId, nvdaId, cookieA, cookieB }) {
   const avgoBefore = await fetchJson(`/api/theses/${createdId}`, {}, cookieA);
   const nvdaBefore = await fetchJson(`/api/theses/${nvdaId}`, {}, cookieA);
   assert.equal(avgoBefore.status, 200);
@@ -294,7 +280,7 @@ export async function verifyWaveW2DownstreamSignal({
   );
 }
 
-export async function verifyWaveW2PortfolioRoutes({ fetchJson, cookieA, cookieB }) {
+export async function verifyPortfolioRoutes({ fetchJson, cookieA, cookieB }) {
   const riskRes = await fetchJson("/api/portfolio/risk", {}, cookieA);
   assert.equal(riskRes.status, 200);
   assert.ok(riskRes.data.localSecurityRisk && riskRes.data.baseCurrencyRisk);

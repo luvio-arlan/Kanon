@@ -2,37 +2,34 @@
 node_modules/
 .pnpm-store/
 
-# Build outputs
+# Build outputs and caches
 .next/
 .turbo/
 dist/
 out/
 coverage/
 *.tsbuildinfo
+apps/web/playwright-report/
+apps/web/test-results/
 
-# Local embedded Postgres data
+# Local data, deploy linkage and agent state
 .data/
 .vercel/
+.claude/
 
 # Environment
-.env
-.env.local
-.env.*.local
+.env*
+!.env.example
+!deploy/self-host.env.example
 
-# OS & Editor
+# OS and logs
 .DS_Store
 Thumbs.db
 *.log
 
-# Generated video intermediate outputs (final published film lives in marketing/assets/)
+# Film render outputs (published film lives in marketing/assets/)
 promo-video/preview_stills/
 promo-video/*.wav
 promo-video/*.mp4
 promo-video/_tmp_*
-.vercel
-.env*
-.claude/
-scripts/.claude/
 promo-video/product-film/out/
-apps/web/playwright-report/
-apps/web/test-results/

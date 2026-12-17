@@ -12,7 +12,7 @@ import {
   checkG17HitlConfirmOnlyAst,
   checkG18NoSubstringChunkRetrievalAst,
   checkG19E2eNoArbitraryWaitAst,
-} from "./wave-guards-rs.mjs";
+} from "./gates-g09-g19.mjs";
 
 function expectCaught(fn, expectedRule, label) {
   const errors = [];
@@ -552,5 +552,5 @@ expectClean(
 );
 
 process.stdout.write(
-  "✓ wave-guards-rs.test.mjs: all G6+, G9, G10, G12, G13, G14, G15, G16, G17, G18 & G19 adversarial fixtures caught and clean examples passed.\n",
+  "✓ gates-g09-g19.test.mjs: all G6+, G9, G10, G12, G13, G14, G15, G16, G17, G18 & G19 adversarial fixtures caught and clean examples passed.\n",
 );

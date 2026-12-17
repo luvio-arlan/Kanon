@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { BACKTEST_CONFIG_FILES, checkG52BacktestConfigNoLeverage } from "./wave-guards-lab.mjs";
+import { BACKTEST_CONFIG_FILES, checkG52BacktestConfigNoLeverage } from "./gates-g52.mjs";
 
 const [rel] = BACKTEST_CONFIG_FILES;
 const clean = `const S = z.object({ kind: z.literal("dca"), targetWeightPct: z.number().max(100) }).strict();`;

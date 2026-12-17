@@ -11,7 +11,7 @@ import {
   checkG27EvalProductionPath,
   checkG29MoneyCurrencyExplicitAst,
   checkG30EntryExportProdCallers,
-} from "./wave-guards-u.mjs";
+} from "./gates-g21-g30.mjs";
 
 function expectCaught(fn, expectedRule, label) {
   const errors = [];
@@ -289,5 +289,5 @@ try {
 }
 
 process.stdout.write(
-  "✓ wave-guards-u.test.mjs: all G21, G22, G23, G25, G27, G29 & G30 adversarial fixtures caught and clean examples passed.\n",
+  "✓ gates-g21-g30.test.mjs: all G21, G22, G23, G25, G27, G29 & G30 adversarial fixtures caught and clean examples passed.\n",
 );

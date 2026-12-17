@@ -39,7 +39,7 @@ import {
   recordPortfolioTransaction,
 } from "../workflows/portfolio-ledger-store";
 
-describe("Wave P1 & Wave Q Negative Security, Data Integrity & RLS Tests", () => {
+describe("Split bands, edge alerts, calendar tokens and TOTP rotation", () => {
   let db: KanonDb;
   let close: () => Promise<void>;
 

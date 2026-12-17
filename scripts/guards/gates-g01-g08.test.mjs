@@ -6,7 +6,7 @@ import {
   checkG6FinancialHonestyAst,
   checkG7ApiCapabilityGuard,
   checkRepoAst,
-} from "./wave-guards.mjs";
+} from "./gates-g01-g08.mjs";
 
 function expectCaught(fn, expectedRule, label) {
   const errors = [];
@@ -221,5 +221,5 @@ expectCaught(
 );
 
 process.stdout.write(
-  "✓ wave-guards.test.mjs: all 21 adversarial bypass fixtures caught by G1–G8 (incl. G7+).\n",
+  "✓ gates-g01-g08.test.mjs: all 21 adversarial bypass fixtures caught by G1–G8 (incl. G7+).\n",
 );

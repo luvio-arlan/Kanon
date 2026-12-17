@@ -175,29 +175,29 @@ Total: **66** Drizzle `pgTable` tables (**54** RLS-protected), **54** expand-onl
 | `components` | `packages/ui/src/components/` | `agent/agent-log`, `agent/agent-thinking-indicators`, `agent/agent-thinking`, `agent/composer-loader`, `data-display/heat-grid`, `data-display/market-session-badge`, `data-display/progress-bar`, `data-display/range-position-bar`, `data-display/readiness-ring`, `data-display/rolling-number`, `data-display/stat-card`, `forms/discipline-switch`, `forms/input`, `forms/precision-slider`, `forms/search-field`, `forms/segmented-tabs`, `forms/textarea`, `layout/sidebar-theme-switch`, `layout/use-mobile-drawer-a11y`, `layout/use-workbench-collapse`, `layout/workbench-nav`, `layout/workbench-shell`, `overlays/action-menu`, `overlays/command-menu`, `overlays/dialog-modal`, `overlays/glossary-popover-card`, `overlays/provenance-popover`, `overlays/scroll-fade`, `overlays/settings-shell`, `overlays/sheet`, `overlays/toaster`, `overlays/tooltip`, `primitives/badge`, `primitives/button-group`, `primitives/button`, `primitives/card`, `primitives/kanon-mark`, `primitives/kbd`, `primitives/spinner`, `primitives/theme-provider` |
 | `lib` | `packages/ui/src/lib/` | `cn`, `format-money`, `motion` |
 
-## 12. Mechanical Quality Gates & Scripts (`scripts/*.mjs`)
+## 12. Mechanical Quality Gates & Scripts (`scripts/**/*.mjs`)
 
 | Script | Role / Enforced Guards |
 | :--- | :--- |
-| `scripts/api-security-guards.mjs` | AST per-handler CSRF (`verifySameOrigin`) gate on all API mutations |
-| `scripts/ast-guard-rules.mjs` | Extended AST UI/React guards (box-in-box, popover-in-p, raw fetch, effect limits) |
-| `scripts/check-design-and-limits.mjs` | Master `pnpm design:check` runner (file/fn/nesting limits, tokens, copy, all wave guards) |
-| `scripts/garden-guards.mjs` | Directory density (<=12), expand-only migrations, AGENTS parity, optical/editorial CSS hygiene |
+| `scripts/contracts/discipline.mjs` | Discipline rules, decisions and cron tick contracts |
+| `scripts/contracts/feedback.mjs` | Friction notes and usage counters contracts, plus `feedback:export` |
+| `scripts/contracts/hardened.mjs` | Health, auth, MCP scopes, ledger, telemetry, redline, segments and guidance contracts |
+| `scripts/contracts/intake.mjs` | Document intake extraction and adoption contracts |
+| `scripts/contracts/lab.mjs` | Strategy Lab backtest contracts (400 / 422 / 201 / 404) |
+| `scripts/contracts/live-model.mjs` | Live operating model and frozen XLSX export contracts |
+| `scripts/contracts/manual-financials.mjs` | Per-user manual financials isolation contracts |
+| `scripts/contracts/mcp-portfolio.mjs` | MCP v3 tools, downstream signals and portfolio route contracts |
+| `scripts/contracts/verify-api-contracts.mjs` | `pnpm test:api` entry: route inventory (`KNOWN_ROUTES`), isolated server, fail-closed RLS |
 | `scripts/generate-codebase-map.mjs` | G42 — Deterministic generator for `docs/CODEBASE_MAP.md` (`pnpm map:update`) |
-| `scripts/verify-api-contracts-hardened.mjs` | Hardened API contract assertions (G20 health, auth, MCP scopes, ledger, telemetry) |
-| `scripts/verify-api-contracts-live-model.mjs` | Verification / utility script |
-| `scripts/verify-api-contracts-w2.mjs` | Verification / utility script |
-| `scripts/verify-api-contracts.mjs` | Inventory-checked isolated API + SSR + Fail-Closed RLS (`KANON_RLS_ENFORCE_LOCAL=1`) verifier |
-| `scripts/verify-discipline-contracts.mjs` | Verification / utility script |
-| `scripts/verify-feedback-contracts.mjs` | Verification / utility script |
-| `scripts/verify-intake-contracts.mjs` | Verification / utility script |
-| `scripts/verify-lab-contracts.mjs` | Verification / utility script |
-| `scripts/verify-manual-financials.mjs` | Verification / utility script |
-| `scripts/verify-ui-truncation.mjs` | Playwright DOM truncation & overflow verifier across desktop viewports and themes |
-| `scripts/wave-guards-lab.mjs` | G52 — Strategy Lab backtest config schemas carry no leverage, margin, borrowing or short fields |
-| `scripts/wave-guards-rs.mjs` | G6+, G9–G19 — Single DB gateway, 3-phase LLM routes, immutable events, unadjusted close, E2E waits |
-| `scripts/wave-guards-u.mjs` | G21–G30 — Zero fabricated fallbacks, split basis, chunk retention, entry-export prod callers |
-| `scripts/wave-guards-v.mjs` | G32–G34, G39, G41–G42 — Prod health watch, single-source replay, telemetry isolation, hosted-AI quota, map parity |
-| `scripts/wave-guards-w.mjs` | G43–G46 — User-scoped SEC snapshot reads, no price/22 EPS fallback, live eval & Agent usage metering |
-| `scripts/wave-guards-w3.mjs` | Verification / utility script |
-| `scripts/wave-guards.mjs` | G1–G8 — Client fetch/fallback bans, AST capability-to-method RBAC (G7+) |
+| `scripts/guards/api-security.mjs` | AST per-handler CSRF (`verifySameOrigin`) gate on all API mutations |
+| `scripts/guards/ast-ui-rules.mjs` | AST UI/React rules (box-in-box, popover-in-p, raw fetch, effect limits) |
+| `scripts/guards/check-design-and-limits.mjs` | `pnpm design:check` runner: file/function/nesting limits, tokens, copy and every gate module |
+| `scripts/guards/gates-g01-g08.mjs` | G1–G8 — Client fetch/fallback bans, AST capability-to-method RBAC |
+| `scripts/guards/gates-g09-g19.mjs` | G6+, G9–G19 — Single DB gateway, no network in DB tx, immutable events, unadjusted close, E2E waits |
+| `scripts/guards/gates-g21-g30.mjs` | G21–G30 — Zero fabricated fallbacks, split basis, money currency, entry-export prod callers |
+| `scripts/guards/gates-g32-g42.mjs` | G32–G42 — Prod health watch, single-source replay, telemetry isolation, hosted-AI quota, map parity |
+| `scripts/guards/gates-g43-g46.mjs` | G43–G46 — User-scoped SEC snapshot reads, no price/22 EPS, live eval and AI usage metering |
+| `scripts/guards/gates-g47-g51.mjs` | G47–G51 — Route maxDuration, parser/export safety, CI/runtime parity, full-table RLS |
+| `scripts/guards/gates-g52.mjs` | G52 — Strategy Lab config carries no leverage, margin, borrowing or short fields |
+| `scripts/guards/repo-hygiene.mjs` | Directory density (<=12), expand-only migrations, AGENTS.md link/command parity, CSS and copy hygiene |
+| `scripts/verify-ui-truncation.mjs` | Playwright DOM truncation and overflow check across desktop viewports and themes |

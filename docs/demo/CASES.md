@@ -34,7 +34,7 @@
 
 **证据**
 
-- 代码：[`rls-policies.ts`](../../packages/core/src/db/repositories/security/rls-policies.ts) · [`tenant-context.ts`](../../packages/core/src/db/repositories/security/tenant-context.ts) · [`api-security-guards.mjs`](../../scripts/api-security-guards.mjs) · [`ic-and-compliance-store.ts`](../../packages/core/src/db/repositories/enterprise/ic-and-compliance-store.ts) · [`signup-invites-store.ts`](../../packages/core/src/db/repositories/security/signup-invites-store.ts) · [`rls-provision-app-role.sql`](../../deploy/rls-provision-app-role.sql)
+- 代码：[`rls-policies.ts`](../../packages/core/src/db/repositories/security/rls-policies.ts) · [`tenant-context.ts`](../../packages/core/src/db/repositories/security/tenant-context.ts) · [`api-security.mjs`](../../scripts/guards/api-security.mjs) · [`ic-and-compliance-store.ts`](../../packages/core/src/db/repositories/enterprise/ic-and-compliance-store.ts) · [`signup-invites-store.ts`](../../packages/core/src/db/repositories/security/signup-invites-store.ts) · [`rls-provision-app-role.sql`](../../deploy/rls-provision-app-role.sql)
 - 测试：[`rls-fail-closed.test.ts`](../../packages/core/src/db/repositories/security/rls-fail-closed.test.ts) · [`discipline-decisions.test.ts`](../../packages/core/src/db/repositories/discipline/discipline-decisions.test.ts) · [`repository.test.ts`](../../packages/core/src/db/repository.test.ts)（54/54 表 RLS 反射校验）· e2e [`08-org-invites-rbac`](../../apps/web/e2e/golden/08-org-invites-rbac.spec.ts) · [`10-viewer-readonly`](../../apps/web/e2e/golden/10-viewer-readonly.spec.ts)
 
 ## 3. 金融数据工程
@@ -51,7 +51,7 @@
 **证据**
 
 - 代码：[`edgar-client.ts`](../../packages/ai/src/sec/edgar-client.ts) · [`pit-facts-extractor.ts`](../../packages/ai/src/sec/pit/pit-facts-extractor.ts) · [`facts-pit-store.ts`](../../packages/core/src/db/repositories/warehouse/facts-pit-store.ts) · [`split-basis.ts`](../../packages/core/src/math/performance/split-basis.ts) · [`ledger-replay.ts`](../../packages/core/src/math/performance/ledger-replay.ts)
-- 测试：[`edgar-w0.test.ts`](../../packages/ai/src/sec/edgar-w0.test.ts) · [`intake.test.ts`](../../packages/ai/src/intake/intake.test.ts) · [`split-basis.test.ts`](../../packages/core/src/math/performance/split-basis.test.ts) · [`ledger-currency.test.ts`](../../packages/core/src/db/repositories/workflows/ledger-currency.test.ts) · [`fx-attribution.test.ts`](../../packages/core/src/math/performance/fx-attribution.test.ts)
+- 测试：[`edgar-client.test.ts`](../../packages/ai/src/sec/edgar-client.test.ts) · [`intake.test.ts`](../../packages/ai/src/intake/intake.test.ts) · [`split-basis.test.ts`](../../packages/core/src/math/performance/split-basis.test.ts) · [`ledger-currency.test.ts`](../../packages/core/src/db/repositories/workflows/ledger-currency.test.ts) · [`fx-attribution.test.ts`](../../packages/core/src/math/performance/fx-attribution.test.ts)
 
 ## 4. 量化素养
 
@@ -82,5 +82,5 @@
 
 **证据**
 
-- 代码：[`check-design-and-limits.mjs`](../../scripts/check-design-and-limits.mjs) · [`garden-guards.mjs`](../../scripts/garden-guards.mjs) · [`CODEBASE_MAP.md`](../CODEBASE_MAP.md) · [`postmortems.md`](../../.rules/postmortems.md) · [`AGENTS.md`](../../AGENTS.md)
-- 测试：[`repository.test.ts`](../../packages/core/src/db/repository.test.ts) · `scripts/wave-guards*.test.mjs`（门禁负样本）· e2e [`13-demo-walkthrough`](../../apps/web/e2e/golden/13-demo-walkthrough.spec.ts)
+- 代码：[`check-design-and-limits.mjs`](../../scripts/guards/check-design-and-limits.mjs) · [`repo-hygiene.mjs`](../../scripts/guards/repo-hygiene.mjs) · [`CODEBASE_MAP.md`](../CODEBASE_MAP.md) · [`postmortems.md`](../../.rules/postmortems.md) · [`AGENTS.md`](../../AGENTS.md)
+- 测试：[`repository.test.ts`](../../packages/core/src/db/repository.test.ts) · `scripts/guards/gates-*.test.mjs`（门禁负样本）· e2e [`13-demo-walkthrough`](../../apps/web/e2e/golden/13-demo-walkthrough.spec.ts)

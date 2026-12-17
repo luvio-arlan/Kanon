@@ -3,21 +3,17 @@ import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { verifyHardenedEndpoints } from "./verify-api-contracts-hardened.mjs";
-import {
-  verifyWaveW2DownstreamSignal,
-  verifyWaveW2McpV3,
-  verifyWaveW2PortfolioRoutes,
-} from "./verify-api-contracts-w2.mjs";
-import { verifyDisciplineContracts } from "./verify-discipline-contracts.mjs";
+import { verifyDisciplineContracts } from "./discipline.mjs";
 import {
   verifyFeedbackContracts,
   verifyFeedbackExport,
   verifyUsageContracts,
-} from "./verify-feedback-contracts.mjs";
-import { verifyIntakeContracts } from "./verify-intake-contracts.mjs";
-import { seedLabFixture, verifyLabContracts } from "./verify-lab-contracts.mjs";
-import { PRIVATE_FISCAL_YEAR, verifyPrivateManualFacts } from "./verify-manual-financials.mjs";
+} from "./feedback.mjs";
+import { verifyHardenedEndpoints } from "./hardened.mjs";
+import { verifyIntakeContracts } from "./intake.mjs";
+import { seedLabFixture, verifyLabContracts } from "./lab.mjs";
+import { PRIVATE_FISCAL_YEAR, verifyPrivateManualFacts } from "./manual-financials.mjs";
+import { verifyDownstreamSignal, verifyMcpV3, verifyPortfolioRoutes } from "./mcp-portfolio.mjs";
 
 const ROOT = process.cwd();
 const API_DIR = path.join(ROOT, "apps/web/src/app/api");
@@ -769,9 +765,9 @@ async function verifyAiExportImportAndMcp(createdId, nvdaId, cookieA, cookieB) {
   assert.equal(mcpWriteOk.data.result.isError, false);
 
   await verifyMcpReview(nvdaId, cookieA, rwPat);
-  await verifyWaveW2McpV3({ fetchJson, createdId, nvdaId, cookieA, cookieB, pat, rwPat });
-  await verifyWaveW2DownstreamSignal({ fetchJson, createdId, nvdaId, cookieA, cookieB });
-  await verifyWaveW2PortfolioRoutes({ fetchJson, cookieA, cookieB });
+  await verifyMcpV3({ fetchJson, createdId, nvdaId, cookieA, cookieB, pat, rwPat });
+  await verifyDownstreamSignal({ fetchJson, createdId, nvdaId, cookieA, cookieB });
+  await verifyPortfolioRoutes({ fetchJson, cookieA, cookieB });
   const rwRevoke = await fetchJson(
     `/api/auth/tokens?id=${encodeURIComponent(rwPatRes.data.token.id)}`,
     { method: "DELETE" },
@@ -910,7 +906,7 @@ async function main() {
       KANON_DATA_DIR: tmpDir,
       KANON_RLS_ENFORCE_LOCAL: "1",
       KANON_SIGNUP_MODE: "",
-      CRON_SECRET: "test-cron-secret-wave-u",
+      CRON_SECRET: "test-cron-secret",
       OPENAI_API_KEY: "",
       OPENAI_BASE_URL: "https://api.openai.com/v1",
       KANON_OPENAI_MODEL: "",

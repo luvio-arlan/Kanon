@@ -189,7 +189,7 @@ export function checkG51AllSensitiveTablesRls(repoTestSource, errors) {
   }
 }
 
-export function checkWaveGuardsW3(root, errors) {
+export function checkGatesG47G51(root, errors) {
   const routeMap = {};
   for (const relPath of MAX_DURATION_ROUTES) {
     routeMap[relPath] = readOptional(root, relPath) ?? "";

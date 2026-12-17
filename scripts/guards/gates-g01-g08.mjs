@@ -531,7 +531,7 @@ export function checkG7ApiCapabilityGuard(rel, content, errors) {
   visit(sf);
 }
 
-export function checkWaveGuards(root, errors) {
+export function checkGatesG01G08(root, errors) {
   const webFiles = [];
   walkTsFiles(path.join(root, "apps/web/src"), webFiles);
   for (const full of webFiles) {
