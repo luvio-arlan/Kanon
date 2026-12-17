@@ -53,7 +53,7 @@ export type ByokProvider = z.infer<typeof ByokProviderSchema>;
 
 const DEFAULT_MODEL_BY_PROVIDER: Readonly<Record<ByokProvider, string>> = {
   gemini: "gemini-3.8-flash",
-  anthropic: "claude-sonnet-4-6",
+  anthropic: "claude-sonnet-5-5",
   openai: "gpt-5-mini",
   openai_compatible: "deepseek-chat",
 };

@@ -157,6 +157,7 @@ Total: **66** Drizzle `pgTable` tables (**54** RLS-protected), **54** expand-onl
 | `cli` | `packages/ai/src/cli/` | `demo-seed-cli` |
 | `copilot` | `packages/ai/src/copilot/` | `draft-starter-hypotheses`, `grounded-fallback`, `run-copilot`, `safe-provider-fetch` |
 | `demo` | `packages/ai/src/demo/` | `demo-intake`, `seed-demo` |
+| `evals` | `packages/ai/src/evals/` | `agentic-fixtures`, `agentic-runner`, `agentic-scorer`, `agentic-task-schema` |
 | `guidance` | `packages/ai/src/guidance/` | `draft-extractor`, `quote-anchor` |
 | `intake` | `packages/ai/src/intake/` | `candidate-extractor`, `index`, `intake-patterns`, `intake-rules`, `pdf-cmap`, `pdf-extractor`, `pdf-text-ops`, `row-extractor` |
 | `market` | `packages/ai/src/market/` | `bars/providers`, `consensus-and-peers`, `daily-bars`, `finnhub-adapter`, `fmp-adapter`, `fx-ecb`, `peer-catalog`, `polygon-adapter`, `provider-registry`, `quote-client`, `types`, `yahoo-adapter` |

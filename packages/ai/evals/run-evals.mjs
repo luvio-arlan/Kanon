@@ -35,7 +35,8 @@ const res = spawnSync(
     "src/agent/research-review.test.ts",
     "src/verification/verification.test.ts",
     "src/agent/autonomous-ic.test.ts",
-    ...(wantsLive ? ["src/retrieval/live-ic.test.ts"] : []),
+    "src/evals/agentic-eval.test.ts",
+    ...(wantsLive ? ["src/retrieval/live-ic.test.ts", "src/evals/agentic-live.test.ts"] : []),
   ],
   {
     stdio: "inherit",
@@ -48,6 +49,6 @@ if (res.status !== 0) {
 }
 process.stdout.write(
   offline
-    ? "[kanon eval] PASS: 评分器自检 + PGlite GIN FTS Recall@6 生产检索 + IC 门禁通过。\n"
+    ? "[kanon eval] PASS: 评分器自检 + PGlite GIN FTS Recall@6 生产检索 + IC 门禁 + Agentic 任务集无回退。\n"
     : "[kanon eval:live] PASS: 在线 IC 评测 + PGlite GIN FTS Recall@6 门禁通过。\n",
 );

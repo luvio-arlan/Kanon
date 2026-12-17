@@ -158,3 +158,12 @@
 3. 更新模型目录到 Claude 5 系列，`pnpm eval:live` 验证。
 4. 设计统一工具注册表的类型与 `agent_run_steps` 迁移，先写跨租户 RLS 测试。
 5. 用三个现有工具（法证、反向 DCF、原文检索）打通「规划 → 并行执行 → 复核」最小闭环，在评测集上与旧流水线对比。
+
+## 7. 进度
+
+### Phase 0（2026-12-17）
+
+- **Agentic 评测集**：`packages/ai/evals/agentic/tasks.json`（10 个任务：投委会审阅、估值、法证、边界、数据缺口、提示注入），评分与运行器在 `packages/ai/src/evals/`。`pnpm eval` 跑本地确定性引擎并拦截回退；`pnpm eval:live` 用托管密钥跑真实模型，结果写入 `evals/agentic/runs/`。基线变化须显式重录：`KANON_EVAL_UPDATE_BASELINE=1 pnpm eval`。
+- **本地引擎基线**：5/10 通过，引用核验率 100%。未通过：AG-01（未给安全边际/买点）、AG-03（未与历史增速对比）、AG-04（未列下季核对指标）、AG-09（无毛利率假设测算）、AG-10（未列假设阈值）。这些是 Phase 1 的首批目标。
+- **模型目录**：Anthropic 默认 `claude-sonnet-5-5`，推理档 `claude-opus-5-5`，另有 `claude-haiku-5-5`、`claude-fable-5-2`；旧型号移入兼容价目，并纠正 `claude-opus-4-6` 价格（$5 / $25）。
+- **待办**：摩擦日志与使用计数需在生产库导出（`DATABASE_URL_MIGRATE`）；首次在线评测需用户确认费用后运行；INP 基线随 Phase 3 一并测量。

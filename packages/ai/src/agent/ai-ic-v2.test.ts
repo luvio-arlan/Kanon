@@ -157,7 +157,22 @@ describe("AI IC 2.0: Hybrid Retrieval, Claim Grounding, Tools, Redline & Prompt-
     for (const provider of ByokProviderSchema.options) {
       expect(resolveDefaultModelId(provider)).toBe(getDefaultModelId(provider));
     }
-    expect(resolveDefaultModelId("anthropic")).toBe("claude-sonnet-4-6");
+    expect(resolveDefaultModelId("anthropic")).toBe("claude-sonnet-5-5");
+    expect(resolveDefaultModelId("anthropic", "reasoning")).toBe("claude-opus-5-5");
+    expect(
+      estimateTokenCostUsd({
+        modelId: "claude-opus-5-5",
+        promptTokens: 100_000,
+        completionTokens: 10_000,
+      }),
+    ).toBe(0.6);
+    expect(
+      estimateTokenCostUsd({
+        modelId: "claude-opus-4-6",
+        promptTokens: 100_000,
+        completionTokens: 10_000,
+      }),
+    ).toBe(0.75);
     expect(resolveDefaultModelId("gemini")).toBe("gemini-3.8-flash");
     expect(
       estimateTokenCostUsd({
