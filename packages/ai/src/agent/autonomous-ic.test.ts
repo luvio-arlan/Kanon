@@ -405,3 +405,69 @@ it("binds each proposal to its cited step, never the pooled dossier or another s
   });
   expect(result).toEqual([{ ...draft, id: "llm-proof", citation: "步骤 1 · SEC 10-Q" }]);
 });
+
+function scriptedModel(rounds: Record<string, object>[]) {
+  return new MockLanguageModelV3({
+    doGenerate: rounds.flatMap((calls) => [
+      {
+        content: Object.entries(calls).map(([toolName, input]) => ({
+          type: "tool-call" as const,
+          toolName,
+          toolCallId: `${toolName}-${Math.random()}`,
+          input: JSON.stringify(input),
+        })),
+        finishReason: { unified: "tool-calls" as const, raw: "tool-calls" },
+        warnings: [],
+        usage,
+      },
+      {
+        content: [{ type: "text" as const, text: "Finished" }],
+        finishReason: { unified: "stop" as const, raw: "stop" },
+        warnings: [],
+        usage,
+      },
+    ]),
+  });
+}
+
+it("runs one follow-up pass when the first pass used a single tool", async () => {
+  const model = scriptedModel([
+    { compare_sec_periods: { fromFiscalYear: "FY2024", toFiscalYear: "FY2025" } },
+    { inspect_intel_and_forecasts: {} },
+  ]);
+  const inv = await runAutonomousIcInvestigation(model, financialContext(), 0);
+  expect(new Set(inv.traces.map((t) => t.toolName))).toEqual(
+    new Set(["agent_compare_sec_periods", "agent_inspect_intel_and_forecasts"]),
+  );
+  expect(inv.investigationSummary).toBe("Finished");
+  expect(model.doGenerateCalls).toHaveLength(4);
+  expect(JSON.stringify(model.doGenerateCalls[2]?.prompt)).toContain("已用工具");
+  expect(inv.usage).toEqual({ promptTokens: 4, completionTokens: 4 });
+});
+
+it("streams traces as tools finish and hands prior findings to the investigator", async () => {
+  const model = scriptedModel([
+    {
+      compare_sec_periods: { fromFiscalYear: "FY2024", toFiscalYear: "FY2025" },
+      inspect_intel_and_forecasts: {},
+    },
+  ]);
+  const streamed: string[] = [];
+  const prior = {
+    stepIndex: 1,
+    toolName: "stress_test_reverse_dcf",
+    label: "PRIOR-REVERSE-DCF",
+    status: "done" as const,
+    durationMs: 1,
+    finding: "implied growth 11%",
+    citation: "NVDA Reverse-DCF",
+  };
+  const inv = await runAutonomousIcInvestigation(model, financialContext(), 1, {
+    priorFindings: [prior],
+    onTrace: (t) => streamed.push(t.toolName),
+  });
+  expect(streamed).toEqual(inv.traces.map((t) => t.toolName));
+  expect(inv.traces.map((t) => t.stepIndex)).toEqual([2, 3]);
+  expect(JSON.stringify(model.doGenerateCalls[0]?.prompt)).toContain("PRIOR-REVERSE-DCF");
+  expect(model.doGenerateCalls).toHaveLength(2);
+});

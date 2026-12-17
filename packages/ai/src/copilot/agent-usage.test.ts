@@ -97,8 +97,8 @@ it.each([
         }
       }
       expect(engine).toBe(valid ? "vercel-ai-sdk" : "grounded-local");
-      expect(onUsage).toHaveBeenNthCalledWith(1, { promptTokens: 17, completionTokens: 3 });
-      expect(onUsage).toHaveBeenLastCalledWith({ promptTokens: 38, completionTokens: 6 });
+      expect(onUsage).toHaveBeenNthCalledWith(1, { promptTokens: 34, completionTokens: 6 });
+      expect(onUsage).toHaveBeenLastCalledWith({ promptTokens: 55, completionTokens: 9 });
     } finally {
       resolve.mockRestore();
     }
@@ -243,6 +243,12 @@ it("verifies all 5 IC briefing fields and runs a single repair turn when synthes
     doGenerate: [
       {
         content: [{ type: "text", text: "Investigation complete." }],
+        usage,
+        finishReason,
+        warnings: [],
+      },
+      {
+        content: [{ type: "text", text: "Follow-up investigation complete." }],
         usage,
         finishReason,
         warnings: [],

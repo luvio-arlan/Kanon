@@ -32,6 +32,7 @@ import {
 } from "./proposal-grounding";
 import { PIPELINE_TOOL_SEQUENCE } from "./tools/catalog";
 import type { ResearchContext, ResearchTool } from "./tools/research-tool";
+import { createTraceChannel } from "./trace-channel";
 import {
   type AgentBriefing,
   AgentBriefingSchema,
@@ -174,12 +175,18 @@ async function* resolveSynthesisOutcome(
       synth: buildLocalSynthesis(params.thesis, traces, params.secSnapshot),
     };
   }
-  const inv = await runAutonomousIcInvestigation(model, params, traces.length, abortSignal);
-  if (inv.usage.promptTokens + inv.usage.completionTokens > 0) params.onUsage?.(inv.usage);
-  for (const extraTrace of inv.traces) {
+  const channel = createTraceChannel<AgentTraceStep>();
+  const investigation = runAutonomousIcInvestigation(model, params, traces.length, {
+    abortSignal,
+    priorFindings: [...traces],
+    onTrace: channel.push,
+  });
+  for await (const extraTrace of channel.drain(investigation)) {
     traces.push(extraTrace);
     yield { type: "trace_done" as const, trace: extraTrace };
   }
+  const inv = await investigation;
+  if (inv.usage.promptTokens + inv.usage.completionTokens > 0) params.onUsage?.(inv.usage);
   return yield* streamLlmSynthesis(
     model,
     params,
