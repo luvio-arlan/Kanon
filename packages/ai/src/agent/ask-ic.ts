@@ -15,6 +15,11 @@ import { wrapUntrustedEvidence } from "../copilot/safe-provider-fetch";
 import { financialSource } from "../research-review";
 import { hybridSearchChunks, type SearchableFilingChunk } from "../retrieval/hybrid-search";
 import { annualComparison, splitAnswerIntoClaims, verifyGroundedClaims } from "../verification";
+import {
+  hypothesisChecklistFact,
+  marginWhatIfFact,
+  reverseDcfGrowthLine,
+} from "./ask/local-answer-facts";
 import { ftsCitation } from "./autonomous/evidence-packets";
 import { verifyOrRepairAskOutput } from "./autonomous/ic-synthesis-repair";
 import { computeIcExpectations } from "./deterministic-tools";
@@ -91,11 +96,13 @@ function buildAskContext(p: AskInput) {
   const { thesis, secSnapshot } = p;
   const annuals = secSnapshot?.annuals ?? [];
   const forensics = analyzeSecForensics(annuals, secSnapshot?.quarterlies ?? []);
-  const { exp, rdcf, ronic } = computeIcExpectations(thesis, annuals);
-  const growth = rdcf
-    ? `Reverse-DCF 隐含 EPS 年化增速 ${rdcf.requiredCagrPct}%（${thesis.horizonYears} 年，折现率 15%，终值 ${thesis.valuation.base.peMultiple}×，RONIC ${ronic}%）`
-    : "暂缺正值每股收益，暂未测算 Reverse-DCF 隐含增速";
+  const { exp } = computeIcExpectations(thesis, annuals);
+  const growth = reverseDcfGrowthLine(thesis, secSnapshot);
   const facts = new Map<string, string>();
+  const whatIf = marginWhatIfFact(p.question, thesis, secSnapshot);
+  if (whatIf) facts.set(`${thesis.ticker} 估值情景测算 · FCFF`, whatIf);
+  const checklist = hypothesisChecklistFact(p.question, thesis);
+  if (checklist) facts.set(`${thesis.ticker} 核心假设与证伪阈值`, checklist);
   const { bear, base, bull } = thesis.valuation;
   facts.set(
     `${thesis.ticker} 三情景估值与 Reverse-DCF`,

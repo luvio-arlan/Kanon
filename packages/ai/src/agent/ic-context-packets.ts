@@ -14,6 +14,7 @@ import { wrapUntrustedEvidence } from "../copilot/safe-provider-fetch";
 import { financialSource, reviewHypotheses, reviewPacket } from "../research-review";
 import type { SearchableFilingChunk } from "../retrieval/hybrid-search";
 import { type ExtendedIntel, formatExtendedIntelPacket } from "./autonomous/evidence-packets";
+import { computeIcExpectations } from "./deterministic-tools";
 import type { LlmProposalDraft } from "./proposal-grounding";
 import type { AgentTraceStep } from "./types";
 
@@ -164,8 +165,9 @@ export function buildLocalSynthesis(
     focus && focus.priority <= 3
       ? `先复核 H${focus.index + 1}「${focus.hypothesis.title}」，不能用情景回报抵消反证。`
       : "情景回报取决于假设能否兑现。";
+  const { exp } = computeIcExpectations(thesis, sec?.annuals ?? []);
   return {
-    verdict: `${caveat}${thesis.horizonYears} 年中性情景 $${base.targetPrice.toFixed(1)}，年化 ${base.cagrPct.toFixed(1)}%。`,
+    verdict: `${caveat}${thesis.horizonYears} 年中性情景 $${base.targetPrice.toFixed(1)}，年化 ${base.cagrPct.toFixed(1)}%；相对中性安全边际 ${exp.marginOfSafetyPct}%，15% 买点 $${exp.hurdleEntry15.toFixed(1)}。`,
     bullSynthesis: `研究者的预期差：${thesis.businessFilter.variantPerception.trim() || "未记录。先比较市场隐含要求与自己的经营假设。"}`,
     bearCritique: focus
       ? `H${focus.index + 1}「${focus.hypothesis.title}」：${focus.evidence}。${thesis.businessFilter.preMortem.trim()}`

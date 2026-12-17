@@ -15,8 +15,8 @@ import {
   checkPrincipalRateLimit,
   verifySameOrigin,
 } from "../../_lib/request-guards";
+import type { AgentStreamParams } from "../../_lib/research/agent-evidence";
 import { requireThesisAccess } from "../../_lib/thesis-guard";
-import type { AgentStreamParams } from "./agent-evidence";
 import { type AgentMeter, createAgentSseStream, SSE_HEADERS } from "./agent-stream";
 
 export const dynamic = "force-dynamic";

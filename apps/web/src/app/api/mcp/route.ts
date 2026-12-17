@@ -10,6 +10,7 @@ import {
   verifySameOrigin,
 } from "../_lib/request-guards";
 import { type LiveQuotes, liveQuoteScope, loadLiveQuotes } from "./_mcp-pricing";
+import { executeMcpResearchTool, isMcpResearchTool } from "./_mcp-research-tools";
 import {
   executeMcpToolCall,
   listMcpResources,
@@ -64,6 +65,28 @@ export async function GET(request: Request) {
   );
 }
 
+function toolArguments(rpcParams: Record<string, unknown>): Record<string, unknown> {
+  const args = rpcParams.arguments;
+  return args && typeof args === "object" && !Array.isArray(args)
+    ? (args as Record<string, unknown>)
+    : {};
+}
+
+function toolCallResult(
+  id: string | number | null | undefined,
+  outcome: { isError?: boolean; payload: unknown },
+  startedAt: number,
+) {
+  return rpcSuccess(
+    id,
+    {
+      isError: Boolean(outcome.isError),
+      content: [{ type: "text", text: JSON.stringify(outcome.payload, null, 2) }],
+    },
+    startedAt,
+  );
+}
+
 async function executeWorkspaceRpcInTx(
   tx: KanonDb,
   params: {
@@ -79,21 +102,9 @@ async function executeWorkspaceRpcInTx(
   const { id, method, rpcParams, userId, scope, startedAt, quotes } = params;
   if (method === "tools/call") {
     const name = typeof rpcParams.name === "string" ? rpcParams.name : "";
-    const args =
-      rpcParams.arguments &&
-      typeof rpcParams.arguments === "object" &&
-      !Array.isArray(rpcParams.arguments)
-        ? (rpcParams.arguments as Record<string, unknown>)
-        : {};
+    const args = toolArguments(rpcParams);
     const outcome = await executeMcpToolCall(tx, userId, name, args, scope, quotes);
-    return rpcSuccess(
-      id,
-      {
-        isError: Boolean(outcome.isError),
-        content: [{ type: "text", text: JSON.stringify(outcome.payload, null, 2) }],
-      },
-      startedAt,
-    );
+    return toolCallResult(id, outcome, startedAt);
   }
   if (method === "resources/list") {
     return rpcSuccess(id, { resources: await listMcpResources(tx, userId) }, startedAt);
@@ -116,6 +127,16 @@ async function dispatchWorkspaceRpc(params: {
   withDb: <T>(fn: (tx: KanonDb) => Promise<T>) => Promise<T>;
   startedAt: number;
 }) {
+  const toolName = typeof params.rpcParams.name === "string" ? params.rpcParams.name : "";
+  if (params.method === "tools/call" && isMcpResearchTool(toolName)) {
+    const outcome = await executeMcpResearchTool({
+      withDb: params.withDb,
+      userId: params.userId,
+      name: toolName,
+      args: toolArguments(params.rpcParams),
+    });
+    return toolCallResult(params.id, outcome, params.startedAt);
+  }
   const quoteScope = liveQuoteScope(params.method, params.rpcParams);
   const quotes = quoteScope
     ? await loadLiveQuotes(params.withDb, params.userId, quoteScope.ticker)

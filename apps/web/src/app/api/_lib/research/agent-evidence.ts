@@ -21,7 +21,7 @@ import {
   listThesisRevisions,
   searchFilingChunksFts,
 } from "@kanon/core/db";
-import { parseMarketHeaders } from "../../_lib/market-headers";
+import { parseMarketHeaders } from "../market-headers";
 
 export type WithDbFn = <T>(fn: (tx: KanonDb) => Promise<T>) => Promise<T>;
 
@@ -33,6 +33,10 @@ export interface AgentStreamParams {
   sourceText?: string;
   byok: ByokCredentials | undefined;
 }
+
+export type EvidenceParams = Pick<AgentStreamParams, "withDb" | "thesis" | "userId"> & {
+  request?: Request;
+};
 
 async function loadSecurityIntel(tx: KanonDb, ticker: string) {
   const security = await getSecurityByTicker(tx, ticker);
@@ -57,7 +61,7 @@ async function loadSecurityIntel(tx: KanonDb, ticker: string) {
   };
 }
 
-async function loadExtendedEvidence(tx: KanonDb, { thesis, userId }: AgentStreamParams) {
+async function loadExtendedEvidence(tx: KanonDb, { thesis, userId }: EvidenceParams) {
   const { tsQuery } = planBilingualQuery(
     [
       thesis.convictionSummary,
@@ -81,7 +85,7 @@ async function loadExtendedEvidence(tx: KanonDb, { thesis, userId }: AgentStream
 }
 
 function buildAgentSearchFts(
-  params: AgentStreamParams,
+  params: EvidenceParams,
   fallbackChunks: Awaited<ReturnType<typeof loadExtendedEvidence>>["ftsChunks"],
 ) {
   return async (query: string) => {
@@ -99,7 +103,7 @@ function buildAgentSearchFts(
 }
 
 function loadAgentBenchmarks(
-  params: AgentStreamParams,
+  params: EvidenceParams,
   marketQuote: Extract<Awaited<ReturnType<typeof fetchMarketQuote>>, { ok: true }>["quote"] | null,
   secSnapshot: Awaited<ReturnType<typeof getSecSnapshotForUser>>,
   marketCreds: ReturnType<typeof parseMarketHeaders>,
@@ -120,8 +124,8 @@ function loadAgentBenchmarks(
   }).catch(() => null);
 }
 
-export async function loadAgentEvidence(params: AgentStreamParams) {
-  const marketCreds = parseMarketHeaders(params.request);
+export async function loadAgentEvidence(params: EvidenceParams) {
+  const marketCreds = params.request ? parseMarketHeaders(params.request) : undefined;
   const [dbBundle, quoteRes] = await Promise.all([
     params.withDb(async (tx) => {
       const [

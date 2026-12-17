@@ -677,7 +677,37 @@ async function verifyAiExportImportAndMcp(createdId, nvdaId, cookieA, cookieB) {
     body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" }),
   });
   assert.equal(mcpTools.status, 200);
-  assert.equal(mcpTools.data.result.tools.length, 12);
+  const mcpToolNames = mcpTools.data.result.tools.map((t) => t.name);
+  assert.equal(mcpToolNames.filter((n) => !n.startsWith("ic_")).length, 12);
+  assert.ok(mcpToolNames.includes("ic_stress_test_reverse_dcf"));
+  assert.ok(mcpToolNames.includes("ic_run_valuation_what_if"));
+
+  const mcpResearchCall = await fetchJson("/api/mcp", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${pat}` },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 201,
+      method: "tools/call",
+      params: { name: "ic_stress_test_reverse_dcf", arguments: { ticker: "NVDA" } },
+    }),
+  });
+  assert.equal(mcpResearchCall.status, 200);
+  assert.equal(mcpResearchCall.data.result.isError, false);
+  assert.match(mcpResearchCall.data.result.content[0].text, /Reverse-DCF/);
+
+  const mcpResearchBadArgs = await fetchJson("/api/mcp", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${pat}` },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 202,
+      method: "tools/call",
+      params: { name: "ic_compare_sec_periods", arguments: { ticker: "NVDA" } },
+    }),
+  });
+  assert.equal(mcpResearchBadArgs.status, 200);
+  assert.equal(mcpResearchBadArgs.data.result.isError, true);
 
   const mcpCall = await fetchJson("/api/mcp", {
     method: "POST",

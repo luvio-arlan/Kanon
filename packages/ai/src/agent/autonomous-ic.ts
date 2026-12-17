@@ -1,75 +1,9 @@
-import { generateText, type LanguageModel, stepCountIs, tool } from "ai";
-import { z } from "zod";
+import { generateText, type LanguageModel, stepCountIs } from "ai";
 import { wrapUntrustedEvidence } from "../copilot/safe-provider-fetch";
-import { hybridSearchChunks } from "../retrieval/hybrid-search";
-import { buildDeterministicTools, type PushTrace } from "./autonomous/deterministic-tool-wrappers";
-import { ftsCitation } from "./autonomous/evidence-packets";
-import { searchFilingExcerpts } from "./filing-search-tool";
-import {
-  type AutonomousIcContext,
-  buildFullDossierContext,
-  buildGuidanceAuditPacket,
-  buildPeersPacket,
-  formatFinancialsPacket,
-} from "./ic-context-packets";
+import { type AutonomousIcContext, buildFullDossierContext } from "./ic-context-packets";
+import { buildAiSdkTools, type PushTrace } from "./tools/ai-sdk-adapter";
+import { INVESTIGATION_TOOLS } from "./tools/catalog";
 import type { AgentTraceStep } from "./types";
-
-function makeTimedReadTool(
-  description: string,
-  meta: { toolName: string; label: string; citation: string },
-  run: () => string,
-  push: PushTrace,
-) {
-  return tool({
-    description,
-    inputSchema: z.object({ focus: z.string().min(1) }),
-    execute: async () => {
-      const started = performance.now();
-      const output = run();
-      const durationMs = Math.max(1, Math.round(performance.now() - started));
-      return push(meta.toolName, meta.label, output, meta.citation, durationMs);
-    },
-  });
-}
-
-function buildSearchTool(ctx: AutonomousIcContext, push: PushTrace) {
-  return tool({
-    description: "跨语种检索 10-K/10-Q 与多季法说会纪要库，返回带段落坐标的原文证据",
-    inputSchema: z.object({ query: z.string().min(2) }),
-    execute: async ({ query }) => {
-      const started = performance.now();
-      const excerpts = searchFilingExcerpts({
-        query,
-        filings: ctx.cachedFilings,
-        researchNotes: ctx.researchNotes,
-        sourceText: ctx.sourceText,
-        limit: 4,
-      });
-      const candidateChunks = ctx.searchFts
-        ? await ctx.searchFts(query).catch(() => ctx.ftsChunks ?? [])
-        : (ctx.ftsChunks ?? []);
-      const fts = hybridSearchChunks({ query, chunks: candidateChunks, topK: 6 });
-      const hits = [
-        ...fts.map(({ chunk }) => ({ citation: ftsCitation(chunk), text: chunk.text })),
-        ...excerpts,
-      ];
-      const text =
-        hits.length > 0
-          ? wrapUntrustedEvidence(
-              "原文检索命中段落",
-              hits.map((h) => `[${h.citation}] ${h.text.slice(0, 500)}`).join("\n"),
-            )
-          : "未检索到匹配段落。";
-      return push(
-        "agent_search_filings",
-        `自主检索原文「${query.slice(0, 18)}」`,
-        text,
-        hits[0]?.citation ?? `${ctx.thesis.ticker} 资料库`,
-        Math.max(1, Math.round(performance.now() - started)),
-      );
-    },
-  });
-}
 
 function createTracePusher(
   traces: AgentTraceStep[],
@@ -109,40 +43,7 @@ function buildAutonomousTools(
   baseIdx: number,
 ) {
   const push = createTracePusher(traces, rawFindings, rawFindingsByStep, baseIdx);
-  return {
-    ...buildDeterministicTools(ctx, push),
-    search_primary_filings: buildSearchTool(ctx, push),
-    inspect_financial_history: makeTimedReadTool(
-      "调取 5 年完整财报、ROIC/ROIIC、SBC 及 Form 4 内部人交易明细",
-      {
-        toolName: "agent_inspect_financials",
-        label: "自主核查 5 年财报与 Form 4",
-        citation: `SEC XBRL & Form 4 · ${ctx.thesis.ticker}`,
-      },
-      () => formatFinancialsPacket(ctx.secSnapshot),
-      push,
-    ),
-    audit_guidance_credibility: makeTimedReadTool(
-      "比对管理层多季法说会承诺、指引兑现记录与历史季度复盘",
-      {
-        toolName: "agent_audit_guidance",
-        label: "审计管理层指引兑现轨迹",
-        citation: `${ctx.thesis.ticker} 多季纪要库`,
-      },
-      () => buildGuidanceAuditPacket(ctx.researchNotes ?? [], ctx.reviews ?? []),
-      push,
-    ),
-    check_peers_and_consensus: makeTimedReadTool(
-      "核对行业可比公司估值/ROIC、同业倍数区间及已接入的外部卖方预期",
-      {
-        toolName: "agent_check_peers",
-        label: "核对行业同业坐标与外部预期",
-        citation: `${ctx.thesis.ticker} 行业同业基准`,
-      },
-      () => buildPeersPacket(ctx.benchmarks),
-      push,
-    ),
-  };
+  return buildAiSdkTools(INVESTIGATION_TOOLS, ctx, push);
 }
 
 const investigationSystem =

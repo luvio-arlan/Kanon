@@ -1,5 +1,6 @@
 import { SubmitVersionedProposalArgsSchema } from "@kanon/core";
 import { z } from "zod";
+import { MCP_RESEARCH_TOOL_DEFINITIONS } from "./_mcp-research-tools";
 import { AsOfArgs, DiffArgs } from "./_mcp-v3-tools";
 
 const READ_ANNOTATIONS = {
@@ -209,4 +210,5 @@ export const MCP_WRITE_TOOL_DEFINITIONS = [
 export const MCP_TOOL_DEFINITIONS = [
   ...MCP_READ_TOOL_DEFINITIONS,
   ...MCP_WRITE_TOOL_DEFINITIONS,
-] as const;
+  ...MCP_RESEARCH_TOOL_DEFINITIONS,
+];

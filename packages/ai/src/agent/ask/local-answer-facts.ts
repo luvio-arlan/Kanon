@@ -1,0 +1,44 @@
+import type { SecSnapshot, ThesisDetail } from "@kanon/core";
+import { computeIcExpectations } from "../deterministic-tools";
+import { marginWhatIf } from "../tools/model-tools";
+
+const CHECKLIST_INTENT_RE = /核对|核验|证伪|阈值|哪些指标|下季|下一季/;
+const MARGIN_SHIFT_RE =
+  /(毛利率|利润率|EBIT\s*利润率)[^。？?]{0,16}?(低|下降|下滑|减少|收窄|高|提升|上升|扩张)\s*(\d+(?:\.\d+)?)\s*(?:个百分点|pct|%)/i;
+
+export function reverseDcfGrowthLine(thesis: ThesisDetail, sec: SecSnapshot | null): string {
+  const { rdcf, ronic, epsPeriod } = computeIcExpectations(thesis, sec?.annuals ?? []);
+  if (!rdcf) return "暂缺正值每股收益，暂未测算 Reverse-DCF 隐含增速";
+  const head = `Reverse-DCF 隐含 EPS 年化增速 ${rdcf.requiredCagrPct}%（${thesis.horizonYears} 年，折现率 15%，终值 ${thesis.valuation.base.peMultiple}×，RONIC ${ronic}%）`;
+  const gap = rdcf.expectationsGapPct;
+  if (rdcf.historicalCagrPct == null || gap == null) return `${head}；暂缺可比历史 EPS 增速`;
+  return `${head}；${epsPeriod ?? "历史区间"} 历史 EPS 年化 ${rdcf.historicalCagrPct}%，历史减隐含 ${gap > 0 ? "+" : ""}${gap} 个百分点（历史差距不代表市场共识或低估）`;
+}
+
+export function hypothesisChecklistFact(question: string, thesis: ThesisDetail): string | null {
+  if (!CHECKLIST_INTENT_RE.test(question) || thesis.hypotheses.length === 0) return null;
+  const rows = thesis.hypotheses
+    .slice(0, 5)
+    .map(
+      (h, i) =>
+        `H${i + 1}「${h.title}」核对 ${h.metricLabel || "观测指标未填"}，证伪阈值 ${h.threshold || "未填"}`,
+    );
+  return `下季核对清单：${rows.join("；")}。达标只说明指标符合阈值，不证明因果。`;
+}
+
+export function marginWhatIfFact(
+  question: string,
+  thesis: ThesisDetail,
+  sec: SecSnapshot | null,
+): string | null {
+  const match = MARGIN_SHIFT_RE.exec(question);
+  if (!match) return null;
+  const [, metric, direction, rawDelta] = match;
+  const down = /低|下降|下滑|减少|收窄/.test(direction ?? "");
+  const deltaPts = Number(rawDelta) * (down ? -1 : 1);
+  const result = marginWhatIf(thesis, sec, deltaPts);
+  if (typeof result === "string") return `${metric}情景测算不可用：${result}`;
+  const base = thesis.valuation.base.targetPrice;
+  const scaled = Math.round(base * (1 + result.deltaPct / 100) * 10) / 10;
+  return `${metric}变动 ${deltaPts > 0 ? "+" : ""}${deltaPts} 个百分点的测算口径：假设全额传导至 EBIT 利润率（基期 ${result.marginPct}% → ${result.scenarioMarginPct}%），其余 FCFF 默认假设不变，每股价值相对变动 ${result.deltaPct}%。按同比例折算，中性情景目标价 $${base.toFixed(1)} 约变为 $${scaled}。这是敏感度测算，不是新的目标价；毛利率变化是否全额传导至经营利润需另行核对费用率。`;
+}

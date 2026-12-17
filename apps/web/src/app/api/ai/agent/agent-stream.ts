@@ -3,7 +3,7 @@ import { repriceValuationSummary } from "@kanon/core";
 import { saveAgentRun } from "@kanon/core/db";
 import { resolveRequestId } from "../../_lib/http";
 import { logStructuredApiEvent } from "../../_lib/logger";
-import { type AgentStreamParams, loadAgentEvidence } from "./agent-evidence";
+import { type AgentStreamParams, loadAgentEvidence } from "../../_lib/research/agent-evidence";
 
 const AGENT_STREAM_TIMEOUT_MS = 55_000;
 

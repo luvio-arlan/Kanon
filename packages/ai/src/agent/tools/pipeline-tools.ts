@@ -2,44 +2,20 @@ import {
   analyzeSecForensics,
   analyzeSecQuality,
   calculateResearchReadiness,
-  type MarketBenchmarkResponse,
-  type MarketQuoteSnapshot,
-  type QuarterlyReview,
-  type ResearchNote,
-  type SecFilingReaderResponse,
-  type SecSnapshot,
   type ThesisDetail,
-  type ThesisRevision,
 } from "@kanon/core";
-import { financialSource, reviewHypotheses } from "../research-review";
-import { computeIcExpectations } from "./deterministic-tools";
-import { runPortfolioDisciplineTool, runQuarterlyDriftTool } from "./drift-audit-tool";
-import { runFilingExcerptsTool } from "./filing-search-tool";
+import { z } from "zod";
+import { financialSource, reviewHypotheses } from "../../research-review";
+import { computeIcExpectations } from "../deterministic-tools";
+import { runPortfolioDisciplineTool, runQuarterlyDriftTool } from "../drift-audit-tool";
+import { runFilingExcerptsTool } from "../filing-search-tool";
 import {
   runCatalystValueTrapTool,
   runLiveMarketRegimeTool,
   runSupplyChainPeerTool,
-} from "./market-catalyst-tools";
-import type { AgentProposal, ResearchToolOutput } from "./types";
-
-export interface ResearchToolContext {
-  thesis: ThesisDetail;
-  secSnapshot: SecSnapshot | null;
-  reviews?: readonly QuarterlyReview[];
-  revisions?: readonly ThesisRevision[];
-  marketQuote?: MarketQuoteSnapshot | null;
-  cachedFilings?: readonly SecFilingReaderResponse[];
-  researchNotes?: readonly ResearchNote[];
-  benchmarks?: MarketBenchmarkResponse | null;
-  sourceText?: string;
-}
-
-export interface ResearchToolSpec {
-  name: string;
-  label: string;
-  description: string;
-  execute: (ctx: ResearchToolContext) => ResearchToolOutput;
-}
+} from "../market-catalyst-tools";
+import type { AgentProposal, ResearchToolOutput } from "../types";
+import { defineResearchTool, type ResearchContext } from "./research-tool";
 
 function buildForensicProposal(
   thesis: ThesisDetail,
@@ -63,7 +39,7 @@ function buildForensicProposal(
   };
 }
 
-function runForensicsTool({ thesis, secSnapshot }: ResearchToolContext): ResearchToolOutput {
+function runForensicsTool({ thesis, secSnapshot }: ResearchContext): ResearchToolOutput {
   const annuals = secSnapshot?.annuals ?? [];
   const quality = analyzeSecQuality(annuals);
   const forensics = analyzeSecForensics(annuals, secSnapshot?.quarterlies ?? []);
@@ -86,7 +62,7 @@ function runForensicsTool({ thesis, secSnapshot }: ResearchToolContext): Researc
   };
 }
 
-function runReverseDcfTool({ thesis, secSnapshot }: ResearchToolContext): ResearchToolOutput {
+function runReverseDcfTool({ thesis, secSnapshot }: ResearchContext): ResearchToolOutput {
   const { exp, rdcf, epsPeriod, ronic } = computeIcExpectations(thesis, secSnapshot?.annuals ?? []);
   const gap = rdcf?.expectationsGapPct;
   const gapText =
@@ -113,7 +89,7 @@ function runReverseDcfTool({ thesis, secSnapshot }: ResearchToolContext): Resear
   return { finding, citation, proposal };
 }
 
-function runHypothesisAuditTool({ thesis, secSnapshot }: ResearchToolContext): ResearchToolOutput {
+function runHypothesisAuditTool({ thesis, secSnapshot }: ResearchContext): ResearchToolOutput {
   const readiness = calculateResearchReadiness(thesis);
   const warnings = thesis.hypotheses.filter((h) => h.status === "warning");
   const divergent = thesis.crossChecks.filter((c) => c.alignment === "divergent");
@@ -145,66 +121,86 @@ function runHypothesisAuditTool({ thesis, secSnapshot }: ResearchToolContext): R
   return { finding, citation, proposal };
 }
 
-export const RESEARCH_AGENT_TOOLS: readonly ResearchToolSpec[] = [
-  {
+const noInput = z.object({});
+
+export const PIPELINE_TOOLS = [
+  defineResearchTool({
+    pipeline: true,
+    input: noInput,
     name: "inspect_sec_forensics",
     label: "核验 SEC 法证评分、ROIC/ROIIC 与 SBC 稀释风险",
     description: "Run deterministic SEC forensic accounting & SBC/working-capital red-flag checks.",
-    execute: runForensicsTool,
-  },
-  {
+    run: runForensicsTool,
+  }),
+  defineResearchTool({
+    pipeline: true,
+    input: noInput,
     name: "stress_test_reverse_dcf",
     label: "运行反向折现现金流（Reverse-DCF）与安全买点压力测试",
     description: "Run Reverse-DCF implied growth solver and 15%/20% hurdle entry analysis.",
-    execute: runReverseDcfTool,
-  },
-  {
+    run: runReverseDcfTool,
+  }),
+  defineResearchTool({
+    pipeline: true,
+    input: noInput,
     name: "audit_thesis_blindspots",
     label: "审计假设成熟度、核心预期差与盲区",
     description: "Audit falsifiability and buy-side variant perception scaffolding.",
-    execute: runHypothesisAuditTool,
-  },
-  {
+    run: runHypothesisAuditTool,
+  }),
+  defineResearchTool({
+    pipeline: true,
+    input: noInput,
     name: "audit_supply_chain_peers",
     label: "交叉审计上下游产业链口径分歧",
     description: "Scan cross-check alignments and flag peer divergence against hypotheses.",
-    execute: runSupplyChainPeerTool,
-  },
-  {
+    run: runSupplyChainPeerTool,
+  }),
+  defineResearchTool({
+    pipeline: true,
+    input: noInput,
     name: "check_portfolio_discipline",
     label: "复核仓位上限与零杠杆交易纪律覆盖",
     description: "Verify position weight vs cap and zero-leverage discipline coverage.",
-    execute: (ctx) => runPortfolioDisciplineTool(ctx.thesis),
-  },
-  {
+    run: (ctx) => runPortfolioDisciplineTool(ctx.thesis),
+  }),
+  defineResearchTool({
+    pipeline: true,
+    input: noInput,
     name: "audit_quarterly_drift",
     label: "扫描季度财报复盘与估值锚点漂移轨迹",
     description: "Audit quarterly hypothesis verdicts and cross-quarter target price drift.",
-    execute: (ctx) =>
+    run: (ctx) =>
       runQuarterlyDriftTool({
         thesis: ctx.thesis,
         reviews: ctx.reviews ?? [],
         revisions: ctx.revisions ?? [],
       }),
-  },
-  {
+  }),
+  defineResearchTool({
+    pipeline: true,
+    input: noInput,
     name: "analyze_live_market_regime",
     label: "对照实时盘前/盘后报价与 52 周分位校准买点",
     description: "Compare live extended-hours price and 52W percentile against 15% buy hurdle.",
-    execute: (ctx) => runLiveMarketRegimeTool(ctx.thesis, ctx.marketQuote),
-  },
-  {
+    run: (ctx) => runLiveMarketRegimeTool(ctx.thesis, ctx.marketQuote),
+  }),
+  defineResearchTool({
+    pipeline: true,
+    input: noInput,
     name: "audit_catalyst_and_value_trap",
     label: "审计催化剂日程与价值陷阱核查",
     description:
       "Check upcoming hard/soft catalysts to prevent value traps without rerating events.",
-    execute: (ctx) => runCatalystValueTrapTool(ctx.thesis, ctx.secSnapshot),
-  },
-  {
+    run: (ctx) => runCatalystValueTrapTool(ctx.thesis, ctx.secSnapshot),
+  }),
+  defineResearchTool({
+    pipeline: true,
+    input: noInput,
     name: "search_sec_filing_excerpts",
     label: "BM25 检索 10-K/10-Q 与电话会一阶原文证据",
     description:
       "Retrieve grounded paragraphs from cached SEC filings and call transcripts matching core hypotheses.",
-    execute: runFilingExcerptsTool,
-  },
+    run: runFilingExcerptsTool,
+  }),
 ];

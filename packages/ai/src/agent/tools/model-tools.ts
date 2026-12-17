@@ -1,22 +1,17 @@
-import type { MultiStageFcffInput, SecAnnualFinancial } from "@kanon/core";
-import { tool } from "ai";
+import type {
+  MultiStageFcffInput,
+  SecAnnualFinancial,
+  SecSnapshot,
+  ThesisDetail,
+} from "@kanon/core";
 import { z } from "zod";
+import { formatExtendedIntelPacket } from "../autonomous/evidence-packets";
 import {
   compareSecPeriodsTool,
   evaluateKpiRuleTool,
   runValuationWhatIfTool,
 } from "../deterministic-tools";
-import type { AutonomousIcContext } from "../ic-context-packets";
-import { formatExtendedIntelPacket } from "./evidence-packets";
-
-export type PushTrace = (
-  toolName: string,
-  label: string,
-  finding: string,
-  citation: string,
-  durationMs: number,
-  factual?: boolean,
-) => string;
+import { defineResearchTool, type ResearchContext } from "./research-tool";
 
 const scenarioOverrides = z
   .object({
@@ -126,54 +121,6 @@ function kpiPeriod(annual: SecAnnualFinancial) {
   return period;
 }
 
-type RecordFinding = (
-  name: string,
-  label: string,
-  source: string,
-  run: () => string,
-  factual?: boolean,
-) => string;
-
-function buildKpiTool(annuals: SecAnnualFinancial[], record: RecordFinding) {
-  return tool({
-    description: "在按时间排序的 SEC 财报或指定的假设序列上验证 KPI 表达式。",
-    inputSchema: z.object({
-      expression: z.string().min(3),
-      consecutivePeriods: z.number().int().min(1).max(10).optional(),
-      customSeries: z.array(z.record(z.string(), z.number().finite())).optional(),
-    }),
-    execute: async ({ expression, consecutivePeriods = 1, customSeries }) =>
-      record(
-        "evaluate_kpi_rule",
-        "KPI 连续期验证",
-        customSeries ? "自定义情景" : "SEC XBRL",
-        () => {
-          const result = evaluateKpiRuleTool({
-            expression,
-            consecutivePeriods,
-            periodSeries: customSeries ?? annuals.map(kpiPeriod),
-          });
-          return JSON.stringify({ ...result, requiredPeriods: consecutivePeriods });
-        },
-        !customSeries,
-      ),
-  });
-}
-
-function traceRecorder(ticker: string, push: PushTrace) {
-  return (name: string, label: string, source: string, run: () => string, factual = true) => {
-    const start = performance.now();
-    const finding = run();
-    return push(
-      `agent_${name}`,
-      label,
-      factual ? finding : `[假设情景·非财报基数] ${finding}`,
-      `${ticker} · ${source}`,
-      Math.max(1, Math.round(performance.now() - start)),
-      factual,
-    );
-  };
-}
 function hasSecBaseOverride(base: Assumptions | undefined) {
   return [
     base?.baseRevenueB,
@@ -183,47 +130,99 @@ function hasSecBaseOverride(base: Assumptions | undefined) {
   ].some((v) => v !== undefined);
 }
 
-export function buildDeterministicTools(ctx: AutonomousIcContext, push: PushTrace) {
-  const annuals = [...(ctx.secSnapshot?.annuals ?? [])].sort((a, b) =>
+function sortedAnnuals(ctx: Pick<ResearchContext, "secSnapshot">) {
+  return [...(ctx.secSnapshot?.annuals ?? [])].sort((a, b) =>
     a.fiscalYear.localeCompare(b.fiscalYear, "en", { numeric: true }),
   );
-  const record = traceRecorder(ctx.thesis.ticker, push);
-  return {
-    run_valuation_what_if: tool({
-      description:
-        "对 SEC 基数和明确给出的假设运行 FCFF 估值；现金/营收/债务单位十亿，股数百万。仅在有依据时补充基数。",
-      inputSchema: z.object({
-        base: assumptions.optional(),
-        overrides: scenarioOverrides.optional(),
-      }),
-      execute: async ({ base, overrides }) =>
-        record(
-          "valuation_what_if",
-          "估值情景对照",
-          "FCFF 情景模型",
-          () => whatIf(annuals.at(-1), base ?? {}, overrides ?? {}, ctx.thesis.currentPrice),
-          !hasSecBaseOverride(base),
-        ),
-    }),
-    compare_sec_periods: tool({
-      description: "比较两个指定 SEC 财年的营收、毛利率、FCF 和 EPS。",
-      inputSchema: z.object({ fromFiscalYear: z.string().min(2), toFiscalYear: z.string().min(2) }),
-      execute: async ({ fromFiscalYear, toFiscalYear }) =>
-        record("compare_sec_periods", "年度财报对比", "SEC XBRL", () =>
-          periodComparison(annuals, fromFiscalYear, toFiscalYear),
-        ),
-    }),
-    evaluate_kpi_rule: buildKpiTool(annuals, record),
-    inspect_intel_and_forecasts: tool({
-      description: "查阅红线、分部、PIT 重述、概率预测和 FTS 证据。",
-      inputSchema: z.object({}),
-      execute: async () =>
-        record(
-          "inspect_intel_and_forecasts",
-          "核查结构化证据",
-          "情报与预测",
-          () => formatExtendedIntelPacket(ctx) || "暂无扩展证据。",
-        ),
-    }),
-  };
 }
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+export function marginWhatIf(thesis: ThesisDetail, sec: SecSnapshot | null, deltaPts: number) {
+  const input = valuationBase(sortedAnnuals({ secSnapshot: sec }).at(-1), {}, thesis.currentPrice);
+  if (typeof input === "string") return input;
+  const marginPct = round1(input.initialEbitMarginPct);
+  const scenarioMarginPct = round1(marginPct + deltaPts);
+  try {
+    const result = runValuationWhatIfTool(input, {
+      initialEbitMarginPct: scenarioMarginPct,
+      terminalEbitMarginPct: scenarioMarginPct,
+    });
+    return {
+      marginPct,
+      scenarioMarginPct,
+      baselineValue: result.baseline.fairValuePerShare,
+      scenarioValue: result.scenario.fairValuePerShare,
+      deltaPct: result.deltaPct,
+    };
+  } catch (error) {
+    return error instanceof Error ? error.message : "无效假设";
+  }
+}
+
+function cite(ctx: ResearchContext, source: string) {
+  return `${ctx.thesis.ticker} · ${source}`;
+}
+
+export const MODEL_TOOLS = [
+  defineResearchTool({
+    name: "run_valuation_what_if",
+    traceName: "agent_valuation_what_if",
+    label: "估值情景对照",
+    description:
+      "对 SEC 基数和明确给出的假设运行 FCFF 估值；现金/营收/债务单位十亿，股数百万。仅在有依据时补充基数。",
+    input: z.object({ base: assumptions.optional(), overrides: scenarioOverrides.optional() }),
+    run: (ctx, { base, overrides }) => ({
+      finding: whatIf(
+        sortedAnnuals(ctx).at(-1),
+        base ?? {},
+        overrides ?? {},
+        ctx.thesis.currentPrice,
+      ),
+      citation: cite(ctx, "FCFF 情景模型"),
+      factual: !hasSecBaseOverride(base),
+    }),
+  }),
+  defineResearchTool({
+    name: "compare_sec_periods",
+    label: "年度财报对比",
+    description: "比较两个指定 SEC 财年的营收、毛利率、FCF 和 EPS。",
+    input: z.object({ fromFiscalYear: z.string().min(2), toFiscalYear: z.string().min(2) }),
+    run: (ctx, { fromFiscalYear, toFiscalYear }) => ({
+      finding: periodComparison(sortedAnnuals(ctx), fromFiscalYear, toFiscalYear),
+      citation: cite(ctx, "SEC XBRL"),
+    }),
+  }),
+  defineResearchTool({
+    name: "evaluate_kpi_rule",
+    label: "KPI 连续期验证",
+    description: "在按时间排序的 SEC 财报或指定的假设序列上验证 KPI 表达式。",
+    input: z.object({
+      expression: z.string().min(3),
+      consecutivePeriods: z.number().int().min(1).max(10).optional(),
+      customSeries: z.array(z.record(z.string(), z.number().finite())).optional(),
+    }),
+    run: (ctx, { expression, consecutivePeriods = 1, customSeries }) => {
+      const result = evaluateKpiRuleTool({
+        expression,
+        consecutivePeriods,
+        periodSeries: customSeries ?? sortedAnnuals(ctx).map(kpiPeriod),
+      });
+      return {
+        finding: JSON.stringify({ ...result, requiredPeriods: consecutivePeriods }),
+        citation: cite(ctx, customSeries ? "自定义情景" : "SEC XBRL"),
+        factual: !customSeries,
+      };
+    },
+  }),
+  defineResearchTool({
+    name: "inspect_intel_and_forecasts",
+    label: "核查结构化证据",
+    description: "查阅红线、分部、PIT 重述、概率预测和 FTS 证据。",
+    input: z.object({}),
+    run: (ctx) => ({
+      finding: formatExtendedIntelPacket(ctx) || "暂无扩展证据。",
+      citation: cite(ctx, "情报与预测"),
+    }),
+  }),
+];

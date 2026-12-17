@@ -33,7 +33,7 @@ KANON（卡农）服务个人投资者与买方研究团队。用户保留判断
 - **2–3 只标的并排对比抽屉**：从赔率矩阵勾选 2–3 只标的，在宽幅抽屉中同屏对比买点、CAGR、安全边际、赔率比、成熟度、仓位、核心预期差与未来 18 个月争论。
 - **去水分认知校准与 IC 投研周报（Honest Calibration & Weekly Digest）**：零杠杆作为 0/1 硬闸门（不充作虚假加分），基于真实决定的**情绪胜率归因**、**相对 SPY 基准超额 Alpha**、目标价漂移率与季度复盘强化率计算真实投资纪律评分（预测到期 Brier 计分待不可篡改预测账本上线后启用，不以当前价替代到期结局），并一键生成与复制 Markdown 格式周报（`GET /api/portfolio/calibration`）。
 - **IBKR Flex 零杠杆导入、跨币种风险拆解与调仓预演**：支持 IBKR Flex CSV（逗号、分号、制表符）与 XML 幂等导入与整批冲销（`POST /api/portfolio/import-ibkr`，零杠杆重放闸门与 2 MB 文件上限）；组合风控拆解本地证券波动与外汇波动（`GET /api/portfolio/risk`），并提供交易前调仓风险预演（`POST /api/portfolio/rebalance`，含跨币种 FX `-10d` 历史补齐与诚实覆盖率提示）。
-- **数据可携带性与 MCP Server v3**：支持导出全量 `archive.json`（含 `catalysts / quarterlyReviews / copilotOutputs / agentRuns / researchNotes` lossless v3）与 `POST /api/import/thesis`；提供基于 `read` / `read_write` 分级 PAT 的 Streamable HTTP MCP Server v3（12 工具：8 只读 + 4 读写，含版本演进 Diff 与幂等版本化提案提交流程）。
+- **数据可携带性与 MCP Server v3**：支持导出全量 `archive.json`（含 `catalysts / quarterlyReviews / copilotOutputs / agentRuns / researchNotes` lossless v3）与 `POST /api/import/thesis`；提供基于 `read` / `read_write` 分级 PAT 的 Streamable HTTP MCP Server v3（12 个工作区工具：8 只读 + 4 读写，含版本演进 Diff 与幂等版本化提案提交流程；另有 `ic_*` 研究工具，与应用内投委会 Agent 共用同一工具目录 `packages/ai/src/agent/tools/catalog.ts`，均为只读、带出处）。
 
 ### 3.2 五步引导式研究画布（草稿恢复与冲突保护）
 

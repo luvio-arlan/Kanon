@@ -30,7 +30,8 @@ import {
   proposalSources,
   verifyBriefingGrounding,
 } from "./proposal-grounding";
-import { RESEARCH_AGENT_TOOLS } from "./tool-registry";
+import { PIPELINE_TOOL_SEQUENCE } from "./tools/catalog";
+import type { ResearchContext, ResearchTool } from "./tools/research-tool";
 import {
   type AgentBriefing,
   AgentBriefingSchema,
@@ -113,13 +114,9 @@ async function* streamLlmSynthesis(
   }
 }
 
-function executeToolStep(
-  tool: (typeof RESEARCH_AGENT_TOOLS)[number],
-  stepIndex: number,
-  ctx: Parameters<(typeof RESEARCH_AGENT_TOOLS)[number]["execute"]>[0],
-) {
+async function executeToolStep(tool: ResearchTool, stepIndex: number, ctx: ResearchContext) {
   const started = performance.now();
-  const out = tool.execute(ctx);
+  const out = await tool.execute(ctx, {});
   const trace: AgentTraceStep = {
     stepIndex,
     toolName: tool.name,
@@ -210,11 +207,11 @@ export async function* streamResearchAgent(
 ): AsyncGenerator<AgentStreamEvent> {
   const traces: AgentTraceStep[] = [];
   const proposals: AgentProposal[] = [];
-  for (const [idx, toolSpec] of RESEARCH_AGENT_TOOLS.slice(0, MAX_AGENT_STEPS).entries()) {
+  for (const [idx, toolSpec] of PIPELINE_TOOL_SEQUENCE.slice(0, MAX_AGENT_STEPS).entries()) {
     if (params.abortSignal?.aborted) return;
     const stepIndex = idx + 1;
     yield { type: "trace_start", stepIndex, toolName: toolSpec.name, label: toolSpec.label };
-    const { trace, proposal } = executeToolStep(toolSpec, stepIndex, params);
+    const { trace, proposal } = await executeToolStep(toolSpec, stepIndex, params);
     traces.push(trace);
     if (proposal) proposals.push(proposal);
     yield { type: "trace_done", trace };

@@ -1,7 +1,8 @@
 export { askResearchIc } from "./agent/ask-ic";
 export { type FilingExcerptMatch, searchFilingExcerpts } from "./agent/filing-search-tool";
 export { streamResearchAgent } from "./agent/run-research-agent";
-export { RESEARCH_AGENT_TOOLS, type ResearchToolSpec } from "./agent/tool-registry";
+export { RESEARCH_TOOL_CATALOG } from "./agent/tools/catalog";
+export type { ResearchContext, ResearchTool } from "./agent/tools/research-tool";
 export {
   type AgentBriefing,
   AgentBriefingSchema,
