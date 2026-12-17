@@ -1,4 +1,4 @@
-import type { MarketQuoteSnapshot, ThesisRevision } from "@kanon/core";
+import type { MarketQuoteSnapshot, SavedAgentRun, ThesisRevision } from "@kanon/core";
 import type { z } from "zod";
 import type { AutonomousIcContext } from "../ic-context-packets";
 import type { ResearchToolOutput } from "../types";
@@ -6,6 +6,7 @@ import type { ResearchToolOutput } from "../types";
 export interface ResearchContext extends AutonomousIcContext {
   revisions?: readonly ThesisRevision[];
   marketQuote?: MarketQuoteSnapshot | null;
+  priorRun?: SavedAgentRun | null;
 }
 
 export interface ResearchToolResult extends ResearchToolOutput {

@@ -1,6 +1,7 @@
 import {
   AgentPartialSynthesisSchema,
   type MarketQuoteSnapshot,
+  type SavedAgentRun,
   type ThesisRevision,
 } from "@kanon/core";
 import { type LanguageModel, Output, streamText } from "ai";
@@ -41,7 +42,6 @@ import {
   type AgentTraceStep,
 } from "./types";
 
-const MAX_AGENT_STEPS = 9;
 type ReportUsage = (usage: TokenUsage) => void;
 
 type SynthesisOutcome = {
@@ -206,6 +206,7 @@ export async function* streamResearchAgent(
   params: AutonomousIcContext & {
     revisions?: readonly ThesisRevision[];
     marketQuote?: MarketQuoteSnapshot | null;
+    priorRun?: SavedAgentRun | null;
     byok?: ByokCredentials;
     localOnly?: boolean;
     onUsage?: ReportUsage;
@@ -214,7 +215,7 @@ export async function* streamResearchAgent(
 ): AsyncGenerator<AgentStreamEvent> {
   const traces: AgentTraceStep[] = [];
   const proposals: AgentProposal[] = [];
-  for (const [idx, toolSpec] of PIPELINE_TOOL_SEQUENCE.slice(0, MAX_AGENT_STEPS).entries()) {
+  for (const [idx, toolSpec] of PIPELINE_TOOL_SEQUENCE.entries()) {
     if (params.abortSignal?.aborted) return;
     const stepIndex = idx + 1;
     yield { type: "trace_start", stepIndex, toolName: toolSpec.name, label: toolSpec.label };

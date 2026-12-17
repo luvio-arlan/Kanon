@@ -711,6 +711,7 @@ async function verifyAiExportImportAndMcp(createdId, nvdaId, cookieA, cookieB) {
   assert.equal(mcpToolNames.filter((n) => !n.startsWith("ic_")).length, 12);
   assert.ok(mcpToolNames.includes("ic_stress_test_reverse_dcf"));
   assert.ok(mcpToolNames.includes("ic_run_valuation_what_if"));
+  assert.ok(mcpToolNames.includes("ic_recall_prior_review"));
 
   const mcpResearchCall = await fetchJson("/api/mcp", {
     method: "POST",

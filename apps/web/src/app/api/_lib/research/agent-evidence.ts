@@ -7,6 +7,7 @@ import {
 import { computeGuidanceCredibility, type ThesisDetail } from "@kanon/core";
 import {
   detectFactRestatements,
+  getLatestAgentRun,
   getLatestFilingRedline,
   getLatestSegmentReport,
   getSecSnapshotForUser,
@@ -136,6 +137,7 @@ export async function loadAgentEvidence(params: EvidenceParams) {
         researchNotes,
         guidanceItems,
         extended,
+        priorRun,
       ] = await Promise.all([
         getSecSnapshotForUser(tx, params.thesis.ticker, params.userId),
         listQuarterlyReviews(tx, params.thesis.id),
@@ -144,9 +146,11 @@ export async function loadAgentEvidence(params: EvidenceParams) {
         listResearchNotes(tx, params.thesis.id, 12),
         listGuidanceCommitments(tx, params.thesis.id),
         loadExtendedEvidence(tx, params),
+        getLatestAgentRun(tx, params.thesis.id),
       ]);
       return {
         ...extended,
+        priorRun,
         secSnapshot,
         reviews,
         revisions,

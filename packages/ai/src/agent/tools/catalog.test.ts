@@ -31,6 +31,7 @@ it("preserves the deterministic pipeline order", () => {
     "analyze_live_market_regime",
     "audit_catalyst_and_value_trap",
     "search_sec_filing_excerpts",
+    "recall_prior_review",
   ]);
   expect(INVESTIGATION_TOOLS.length + PIPELINE_TOOL_SEQUENCE.length).toBe(
     RESEARCH_TOOL_CATALOG.length,
