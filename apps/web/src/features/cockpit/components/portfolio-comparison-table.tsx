@@ -27,7 +27,7 @@ function SortableTh(props: {
       <button
         type="button"
         onClick={props.onClick}
-        className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap font-medium text-ink-muted transition-colors duration-150 ease-[var(--ease-kanon)] hover:text-ink-primary"
+        className="kanon-hit-area inline-flex cursor-pointer items-center gap-1 whitespace-nowrap font-medium text-ink-muted transition-colors duration-150 ease-[var(--ease-kanon)] hover:text-ink-primary"
       >
         <span className={props.active ? "text-ink-primary" : ""}>{props.label}</span>
         <IconChevronDown size={12} stroke={1.5} className={iconCls} />

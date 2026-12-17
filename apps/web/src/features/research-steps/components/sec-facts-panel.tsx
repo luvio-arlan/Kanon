@@ -128,9 +128,9 @@ export function SecFactsPanel({
     <Card className="overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
         <div className="flex flex-wrap items-center gap-2.5">
-          <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-ink-primary">
+          <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-ink-primary">
             财报与披露档案
-          </h3>
+          </h2>
           <span className="font-mono text-xs text-ink-muted tabular-nums">
             {snapshot ? `CIK ${snapshot.cik}` : ticker}
           </span>

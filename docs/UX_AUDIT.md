@@ -6,6 +6,15 @@ About 45 distinct flows were exercised across both passes; the "50 rounds" targe
 
 Priorities: **P0** wrong or contradictory numbers, **P1** confusing flow, **P2** polish.
 
+## Status (2026-12-17, after fixes)
+
+Re-run the walkthrough with `pnpm build && pnpm ux:sweep` → `apps/web/test-results/ux-sweep.md`. Last run: 40 page states, 0 P0, 0 P1, 458 P2 `target-size` (mostly 32px controls at 375px).
+
+- **Fixed**: 1 (one formatter, quote time in the header; step 4 still prices from its own reference-price input), 2, 4–10, 14, 18, 19, 22, 25–33, 35, 38, 40–43, 48, 49, 53, 54, 57, 58, 61, 63, 64 (numbers dimmed until quotes settle), 66 (checked: remaining `outline-none` items show focus through highlight).
+- **Partial**: 39 (title auto-grows; moving to 证伪预警 still asks for no evidence), 55 (hit areas widened on the listed desktop targets).
+- **Locked by guards** (`scripts/guards/gates-ux.mjs`): ad-hoc odds formatting, empty sample shown as 100%, inputs without an accessible name.
+- **Open**: 3, 11–13, 15–17, 20, 21, 23, 34, 36, 37, 44–47, 50, 51, 56, 59, 60, 62, 67. Item 24 is dev-only; 52 lists strengths to keep; 65 needs a production-build measurement.
+
 ## Fixed in this pass
 
 - Overview cards had different internal row heights (notice banner / 1- vs 2-line excerpt shifted dividers and footers). Cards now share rows through CSS subgrid (`row-span-4 grid-rows-subgrid` on wrapper, article and card; row gap moved to `mb-5`). Verified at 1400px (2 columns, 2 rows) and 375px.

@@ -53,7 +53,7 @@ function TxHistoryRow({
           loading={busy && confirming}
           onClick={onClick}
         >
-          <span>{confirming ? "确认冲销" : "冲销"}</span>
+          <span>{confirming ? "确认撤销此笔" : "撤销"}</span>
         </Button>
       )}
     </div>

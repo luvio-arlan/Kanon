@@ -59,7 +59,7 @@ export function RedTeamResultCard({
   return (
     <Card className="overflow-hidden">
       <div className="border-b border-hairline px-6 py-4 sm:px-7">
-        <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-ink-primary">反向质询</h3>
+        <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-ink-primary">反向质询</h2>
         {generatedAt ? (
           <p className="mt-1 text-xs text-ink-muted">
             生成于 <span className="font-mono tabular-nums">{generatedAt.slice(0, 10)}</span>

@@ -5,6 +5,7 @@ import {
   calculateImpliedExpectations,
   calculateTrueReverseDcf,
   defaultReverseRonic,
+  isOutlierGrowthPct,
   type ReverseDcfResult,
   type SecAnnualFinancial,
   type ValuationScenarioSummary,
@@ -53,6 +54,8 @@ function PillGroup(props: {
 }
 
 function ReverseDcfMetrics({ r }: { r: ReverseDcfResult }) {
+  const outlier = isOutlierGrowthPct(r.historicalCagrPct);
+  const gap = outlier ? null : r.expectationsGapPct;
   const gapTone = (r.expectationsGapPct ?? 0) >= 0 ? "text-status-pass" : "text-status-warn";
   return (
     <div className="space-y-3">
@@ -65,16 +68,17 @@ function ReverseDcfMetrics({ r }: { r: ReverseDcfResult }) {
         </div>
         <div className="px-3">
           <div className="font-sans text-ink-muted">历史 EPS 年化</div>
-          <div className="mt-1 text-lg font-semibold text-ink-primary">
+          <div
+            className={`mt-1 text-lg font-semibold ${outlier ? "text-ink-muted" : "text-ink-primary"}`}
+          >
             {r.historicalCagrPct !== null ? `${r.historicalCagrPct.toFixed(1)}%` : "—"}
           </div>
+          {outlier ? <div className="font-sans text-ink-muted">基数过小，仅供参考</div> : null}
         </div>
         <div className="px-3">
           <div className="whitespace-nowrap font-sans text-ink-muted">历史 − 隐含</div>
           <div className={`mt-1 text-lg font-semibold ${gapTone}`}>
-            {r.expectationsGapPct !== null
-              ? `${r.expectationsGapPct > 0 ? "+" : ""}${r.expectationsGapPct.toFixed(1)}pct`
-              : "—"}
+            {gap !== null ? `${gap > 0 ? "+" : ""}${gap.toFixed(1)}pct` : "—"}
           </div>
         </div>
       </div>

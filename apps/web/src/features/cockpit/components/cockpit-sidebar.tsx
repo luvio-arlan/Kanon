@@ -63,7 +63,7 @@ function SidebarBrandRow(p: { collapsed: boolean; onToggleCollapse: () => void }
         rel="noreferrer"
         title="KANON 官网"
         aria-label="KANON 官网"
-        className="inline-flex items-center gap-2.5 text-ink-primary transition-opacity hover:opacity-75"
+        className="kanon-hit-area inline-flex items-center gap-2.5 text-ink-primary transition-opacity hover:opacity-75"
       >
         <KanonMark size={20} accent />
         {!p.collapsed ? (

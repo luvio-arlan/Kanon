@@ -165,7 +165,7 @@ export function HypothesisKpiStrip({
               kpiRule: { metricKey: "grossMarginPct", operator: ">=", targetValue: 50 },
             })
           }
-          className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-ink-muted transition-colors hover:text-ink-primary"
+          className="kanon-hit-area inline-flex cursor-pointer items-center gap-1.5 text-xs text-ink-muted transition-colors hover:text-ink-primary"
         >
           <IconLink size={13} stroke={1.5} />
           <span>绑定财报自动核验红线</span>

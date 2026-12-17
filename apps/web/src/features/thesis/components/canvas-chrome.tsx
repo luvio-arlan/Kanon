@@ -99,7 +99,7 @@ function SidebarTopHeader(p: {
         onClick={handleHomeClick}
         title="返回研究工作台"
         aria-label="返回研究工作台"
-        className="group inline-flex items-center gap-2 text-sm font-medium text-ink-secondary transition-colors duration-150 ease-[var(--ease-kanon)] hover:text-ink-primary"
+        className="kanon-hit-area group inline-flex items-center gap-2 text-sm font-medium text-ink-secondary transition-colors duration-150 ease-[var(--ease-kanon)] hover:text-ink-primary"
       >
         <IconArrowLeft
           size={16}

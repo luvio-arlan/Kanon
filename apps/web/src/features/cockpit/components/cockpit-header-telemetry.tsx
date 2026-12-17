@@ -18,7 +18,7 @@ function TelemetryLink(p: { label: string; hint: string; tone: string; onClick: 
         onClick={p.onClick}
         title={p.hint}
         aria-label={`${p.label}，${p.hint}`}
-        className={`group -mx-1 inline-flex min-h-6 cursor-pointer items-center gap-0.5 rounded-badge px-1 underline decoration-dotted decoration-from-font underline-offset-4 transition-[color,background-color] duration-150 ease-[var(--ease-kanon)] hover:bg-muted/70 ${p.tone}`}
+        className={`kanon-hit-area group -mx-1 inline-flex min-h-6 cursor-pointer items-center gap-0.5 rounded-badge px-1 underline decoration-dotted decoration-from-font underline-offset-4 transition-[color,background-color] duration-150 ease-[var(--ease-kanon)] hover:bg-muted/70 ${p.tone}`}
       >
         {p.label}
         <IconChevronRight

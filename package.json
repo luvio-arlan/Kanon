@@ -13,6 +13,7 @@
     "test:api": "node scripts/contracts/verify-api-contracts.mjs",
     "test:e2e": "pnpm --filter @kanon/web e2e",
     "perf": "pnpm --filter @kanon/web exec playwright test --config playwright.perf.config.ts",
+    "ux:sweep": "pnpm --filter @kanon/web exec playwright test --config playwright.sweep.config.ts",
     "lint": "biome check .",
     "format": "biome check --write .",
     "typecheck": "turbo run typecheck",

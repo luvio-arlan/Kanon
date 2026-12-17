@@ -5,6 +5,7 @@ import {
   formatOdds,
   formatPrice2,
   formatSampleRate,
+  isOutlierGrowthPct,
   isUntouchedScenarioSet,
 } from "./display-format";
 
@@ -63,5 +64,14 @@ describe("small formatters", () => {
   it("rounds raw float prices for display", () => {
     expect(formatPrice2(327.940801234)).toBe("327.94");
     expect(formatPrice2(null)).toBe("");
+  });
+});
+
+describe("isOutlierGrowthPct", () => {
+  it("flags growth rates computed from a tiny base", () => {
+    expect(isOutlierGrowthPct(196.2)).toBe(true);
+    expect(isOutlierGrowthPct(-75)).toBe(true);
+    expect(isOutlierGrowthPct(18)).toBe(false);
+    expect(isOutlierGrowthPct(null)).toBe(false);
   });
 });

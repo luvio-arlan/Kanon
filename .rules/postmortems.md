@@ -16,6 +16,9 @@ New entry: one line under the right heading — `**Rule** — cause in one claus
 - **Slider ranges come from stable anchors, never live values** — feeding the dragged value back into its own range ran EPS to `1e31`. Gate: Zod upper bounds, `valuation-scenarios.test.ts`.
 - **Exact methods, not heuristics** — Kelly uses simplex projection, Monte Carlo discounts interim FCFF, TWR follows GIPS calendar days, reverse DCF brackets roots it cannot reach. Gate: `kelly-discrete.test.ts`, `dcf.test.ts`, `valuation-advanced.test.ts`.
 - **Backtests count every trial** — dropped zero-variance variants understated the DSR trial count; noise PBO is judged across seeds. No leverage, margin or short fields exist in config. Gate: G52, `honesty.test.ts`, `backtest.test.ts`.
+- **One value, one formatter** — odds were formatted in 15 places with 1 or 2 decimals and `0.00×` / `∞` for "missing", so one thesis showed four different odds. Use `formatOdds` / `describeMissingOdds` from `@kanon/core`. Gate: `ux-single-odds-format`, `display-format.test.ts`.
+- **An empty sample is `—`, never 100%** — calibration showed 100% discipline from zero trades; open positions without a close price showed `+0.0%`. Return `null` (or a `markIsFallback` flag); score priors carry `@kanon-score-prior`. Gate: `ux-missing-is-not-full`, `portfolio-calibration.test.ts`.
+- **A quote never joins a series it does not belong to** — calibration overwrote a months-old sparkline's last point with today's price, drawing a fake spike. Gate: `price-history.test.ts`.
 - **Templates scaffold, they never conclude** — starter hypotheses and valuations marked steps complete before the user wrote anything. Gate: `thesis-starters.test.ts`.
 
 ## AI grounding
@@ -60,6 +63,7 @@ See [editorial craft](editorial-craft.md) for the standing rules.
 - **Inline popover triggers render `<span>`** — `<div>` inside `<p>` caused hydration error #418. Gate: `no-block-popover-in-p`.
 - **Release `clip-path` to `none` after reveal animations** — residual clips cut tooltips. Gate: `no-permanent-clip-path-forwards`.
 - **No `AnimatePresence mode="wait"` or blur transitions on tabs; reserve fixed widths for changing labels** — both caused layout jumps. Gate: `no-mode-wait-tab-collapse`, `no-filter-blur-transition`.
+- **A placeholder is not a name; validation is inline** — 53 inputs had only placeholders and form errors lived in toasts that covered drawer titles. Gate: `ux-input-accessible-name`; errors render beside the action with `role="alert"`.
 - **Labels ≥ 12px, body ≥ 14px, ≤ 3 visual layers per card** — Gate: `min-readable-font-size`, `no-box-in-box-card`.
 - **Institutional copy, no DB jargon in UI** — Gate: `institutional-copy-hygiene`, `no-user-facing-db-jargon`.
 

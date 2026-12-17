@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { type KeyboardEvent, type ReactNode, useRef } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
 import { cn } from "../../lib/cn";
 import { KANON_TAB_TRANSITION } from "../../lib/motion";
 
@@ -54,7 +54,7 @@ function SegmentedTabButton<T extends string>({
       onClick={onSelect}
       onKeyDown={onKeyDown}
       className={cn(
-        "relative inline-flex h-8 cursor-pointer items-center justify-center whitespace-nowrap rounded-badge px-3.5 text-sm font-medium leading-none transition-[color,background-color] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none focus:outline-none focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70",
+        "relative inline-flex h-8 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-badge px-3.5 text-sm font-medium leading-none transition-[color,background-color] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none focus:outline-none focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70",
         active
           ? "text-ink-primary"
           : "text-ink-secondary hover:bg-surface/45 hover:text-ink-primary",
@@ -97,12 +97,19 @@ export function SegmentedTabs<T extends string>({
     onChange(target.id);
     tabRefs.current[nextIdx]?.focus();
   };
+  const activeIdx = items.findIndex((item) => item.id === value);
+  useEffect(() => {
+    const tab = tabRefs.current[activeIdx];
+    const list = tab?.parentElement;
+    if (!tab || !list || list.scrollWidth <= list.clientWidth) return;
+    list.scrollTo({ left: Math.max(0, tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2) });
+  }, [activeIdx]);
   return (
     <div
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex items-center gap-0.5 rounded-control border border-hairline bg-muted/80 p-1 shadow-input",
+        "relative inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-control border border-hairline bg-muted/80 p-1 shadow-input [scrollbar-width:none]",
         className,
       )}
     >

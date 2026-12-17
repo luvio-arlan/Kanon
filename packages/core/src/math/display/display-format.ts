@@ -36,3 +36,9 @@ export function formatPrice2(value: number | null | undefined): string {
   if (typeof value !== "number" || !Number.isFinite(value)) return "";
   return String(Math.round(value * 100) / 100);
 }
+
+const GROWTH_OUTLIER_PCT = 60;
+
+export function isOutlierGrowthPct(pct: number | null | undefined): boolean {
+  return typeof pct === "number" && Number.isFinite(pct) && Math.abs(pct) > GROWTH_OUTLIER_PCT;
+}

@@ -8,6 +8,15 @@ import { kanonDownloadFile } from "@/shared/lib/kanon-fetch";
 import { extractLiveInputsFromVersion } from "../lib/live-model-draft";
 import type { SavedModelVersion } from "../lib/model-versions-api";
 
+function ExportHint({ hint }: { hint?: string }) {
+  if (!hint) return null;
+  return (
+    <span id="excel-export-hint" className="text-xs text-ink-muted">
+      {hint}
+    </span>
+  );
+}
+
 export function ExportLiveXlsxButton({
   thesisId,
   ticker,
@@ -40,17 +49,20 @@ export function ExportLiveXlsxButton({
     }
   }
   return (
-    <Button
-      size="sm"
-      variant="outline"
-      loading={exporting}
-      disabled={inapplicableSector || !hasCompleteSecBase}
-      title={disabledHint}
-      onClick={() => void handleExport()}
-    >
-      <IconFileSpreadsheet size={14} stroke={1.5} />
-      <span>导出活公式 Excel</span>
-    </Button>
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <Button
+        size="sm"
+        variant="outline"
+        loading={exporting}
+        disabled={disabledHint !== undefined}
+        aria-describedby={disabledHint ? "excel-export-hint" : undefined}
+        onClick={() => void handleExport()}
+      >
+        <IconFileSpreadsheet size={14} stroke={1.5} />
+        <span>导出活公式 Excel</span>
+      </Button>
+      <ExportHint hint={disabledHint} />
+    </span>
   );
 }
 

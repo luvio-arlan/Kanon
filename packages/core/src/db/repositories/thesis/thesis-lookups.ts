@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
 import { DEFAULT_WORKSPACE_USER_ID } from "../../../contracts/auth-contracts";
+import { stitchLatestPrice } from "../../../math/display/price-history";
 import { calculateValuationScenarios, roundTo } from "../../../math/valuation-scenarios";
 import type { ThesisDetail, ThesisSummary } from "../../../schemas/research";
 import { type KanonDb, runInTransaction } from "../../client";
@@ -130,14 +131,14 @@ async function applyAnchorWritesInTx(
       .update(thesesTable)
       .set({ currentPrice: price, lastReviewedLabel: "刚刚校准 · 现价锚点", updatedAt: now })
       .where(and(eq(thesesTable.id, item.thesisId), eq(thesesTable.userId, userId)));
-    const history = histMap.get(item.thesisId);
-    if (history && history.length > 0) {
-      const nextHistory = history.map((pt, idx, arr) =>
-        idx === arr.length - 1 ? { label: item.label, price } : pt,
-      );
+    const nextHistory = stitchLatestPrice(histMap.get(item.thesisId) ?? [], {
+      label: item.label,
+      price,
+    });
+    if (nextHistory) {
       await tx
         .update(valuationScenariosTable)
-        .set({ priceHistory: nextHistory })
+        .set({ priceHistory: [...nextHistory] })
         .where(eq(valuationScenariosTable.thesisId, item.thesisId));
     }
   }

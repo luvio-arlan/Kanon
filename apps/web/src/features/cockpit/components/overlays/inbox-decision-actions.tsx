@@ -90,6 +90,7 @@ export function InboxDecisionActions({
         size="xs"
         loading={busy}
         onClick={() => void submit({ inboxItemId: item.id, decision: "executed" })}
+        title="已在券商自行完成该操作（KANON 不下单）"
       >
         <span>已执行</span>
       </Button>

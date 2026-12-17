@@ -172,7 +172,7 @@ function PositionPanelHeader(p: {
       <button
         type="button"
         onClick={p.onToggle}
-        className="inline-flex cursor-pointer items-center gap-1 rounded-badge px-1.5 py-0.5 text-xs font-medium text-ink-secondary transition-[color,background-color] duration-150 ease-[var(--ease-kanon)] hover:bg-muted/70 hover:text-ink-primary"
+        className="kanon-hit-area inline-flex cursor-pointer items-center gap-1 rounded-badge px-1.5 py-0.5 text-xs font-medium text-ink-secondary transition-[color,background-color] duration-150 ease-[var(--ease-kanon)] hover:bg-muted/70 hover:text-ink-primary"
       >
         <IconAdjustmentsHorizontal size={13} stroke={1.5} />
         <span>{p.expanded ? "收起" : "编辑仓位"}</span>

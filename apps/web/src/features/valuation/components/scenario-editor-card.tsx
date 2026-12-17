@@ -35,7 +35,7 @@ function ScenarioMetricHeader({
   return (
     <div>
       <div className="flex items-center justify-between gap-2">
-        <h4 className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">{label}</h4>
+        <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">{label}</h2>
         <Badge variant={tone} className="font-mono tabular-nums">
           <RollingNumber
             value={result.returnPct}

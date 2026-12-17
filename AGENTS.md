@@ -9,6 +9,7 @@ Start with the behavior the user wants. Follow one request from feature to route
 - `apps/web/src/app` owns server pages and routes; only this web layer imports `@kanon/core/db`. Keep `shared` independent of features, app and DB. Cross-feature imports go through `index.ts` or `public-*.ts`.
 - Client JSON/SSE uses `kanonFetch` and shared Zod contracts (`packages/core/src/contracts`). Editable steps use `useThesisStepDraft` with draft protection and ⌘S. Keep `packages/ui` independent of core, AI and web; follow [editorial craft](.rules/editorial-craft.md) for visual work.
 - Financial formulas are pure functions in `packages/core/src/math`. Keep period, currency, unit and source attached. Missing is not zero. Distinguish disclosed facts, assumptions, model output and user-approved changes. `packages/ai` runs on the server; respect local-only material.
+- One value, one formatter: a number shown in two places goes through one helper (`formatOdds`, `formatMoney`, …), and missing or empty data renders `—` with its reason. Show which price a number uses and when it was fetched.
 - Keep code self-explanatory through names, types and tests. Only pragmas and `@kanon-*` guard annotations survive the no-comments check.
 
 ## When relevant
@@ -17,7 +18,13 @@ Start with the behavior the user wants. Follow one request from feature to route
 - **New API route**: `verifySameOrigin` → `requireWorkspaceContext` → `checkPrincipalRateLimit` → `readValidatedBody(Schema)` → `auth.withDb`; add it to `KNOWN_ROUTES` in `scripts/contracts/verify-api-contracts.mjs` with a 401 / 403 / 400 / success assertion.
 - **New usage signal**: call `trackUsage("action", "<scope>:<id>")` from `apps/web/src/shared/lib/usage-tracker.ts`; page views and command-palette picks are already counted.
 - **Improving the agent**: `pnpm improve` ranks work from live-eval runs, local eval gaps and an optional friction export (`--feedback <file>`). Take the top item, reproduce it as a test or eval task first, then fix and rerun `pnpm check && pnpm eval`. Baseline changes are explicit: `KANON_EVAL_UPDATE_BASELINE=1 pnpm eval`.
-- **Agent sandboxes**: `pnpm build`, `test:api`, `test:e2e`, `perf` and `vercel deploy` bind local ports — run `pnpm exec turbo daemon stop` first and run them outside the sandbox.
+- **Agent sandboxes**: `pnpm build`, `test:api`, `test:e2e`, `perf`, `ux:sweep` and `vercel deploy` bind local ports — run `pnpm exec turbo daemon stop` first and run them outside the sandbox.
+
+## Self-improvement loop
+
+1. **See**: `pnpm ux:sweep` (after `pnpm build`) walks every route at 375/1440 in light and dark and writes `apps/web/test-results/ux-sweep.md`; P0 fails the run. Open backlog lives in [UX audit](docs/UX_AUDIT.md); `pnpm improve` ranks agent work.
+2. **Fix the class, not the instance**: find every sibling of the bug (`rg` the pattern), fix them through one shared helper, and prove it with a test.
+3. **Lock it**: if a mistake can recur, add a rule to `scripts/guards/` with a fixture that fails without it (see `gates-ux.mjs`), plus one postmortem line. Prefer a guard over more prose here.
 
 ## Delivery
 

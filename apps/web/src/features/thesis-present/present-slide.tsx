@@ -100,9 +100,9 @@ export function SlideConclusion({ data }: { data: PresentSlideData }) {
           <span>{thesis.sectorTag}</span>
           <Badge variant="default">{thesis.status === "active" ? "跟踪中" : "暂不纳入"}</Badge>
         </div>
-        <h2 className="text-3xl font-semibold tracking-tight text-ink-primary">
+        <h1 className="text-3xl font-semibold tracking-tight text-ink-primary">
           {thesis.companyName}
-        </h2>
+        </h1>
         <p className="max-w-3xl text-base leading-relaxed text-ink-secondary">
           {thesis.convictionSummary}
         </p>

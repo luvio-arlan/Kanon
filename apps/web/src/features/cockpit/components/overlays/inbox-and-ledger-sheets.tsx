@@ -151,7 +151,7 @@ function useLedgerActions(active: LedgerAccountRow | undefined, reload: () => vo
     record: (p) => run(() => apiRecordLedgerTx(p), "已登记"),
     reverse: (id) => {
       if (!active) return;
-      void run(() => apiReverseLedgerTx(active.id, id), "已冲销").then(
+      void run(() => apiReverseLedgerTx(active.id, id), "已撤销（已生成反向分录）").then(
         (r) => !r.ok && toast.error(r.error),
       );
     },

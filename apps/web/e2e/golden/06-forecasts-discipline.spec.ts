@@ -43,6 +43,8 @@ async function verifyDisciplineSignoff(page: Page, thesisId: string) {
   if (!(await exitInput.isVisible())) {
     await page.getByRole("button", { name: "记录新决策" }).click();
   }
+  await page.getByRole("button", { name: "耐心持有", exact: true }).click();
+  await page.getByRole("button", { name: "冷静理性", exact: true }).click();
   await exitInput.fill("若数据中心毛利率连续两季跌破 68% 则无条件减仓");
   await page.getByText("零杠杆确认", { exact: true }).click();
   await page.getByText("严守单票仓位上限", { exact: true }).click();

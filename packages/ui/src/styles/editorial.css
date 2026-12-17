@@ -67,6 +67,10 @@
     outline: 1.5px solid var(--accent-coral);
     outline-offset: 2px;
   }
+
+  th {
+    white-space: nowrap;
+  }
 }
 
 /* Browser autofill hygiene — eliminate default blue tint in Light & Dark themes */
@@ -170,6 +174,22 @@ select:autofill {
     [class*="text-[15"]
   ) {
     font-size: 16px;
+  }
+}
+
+.kanon-hit-area {
+  position: relative;
+}
+
+.kanon-hit-area::after {
+  content: "";
+  position: absolute;
+  inset: -6px -4px;
+}
+
+@media (pointer: coarse) {
+  .kanon-hit-area::after {
+    inset: -10px -6px;
   }
 }
 

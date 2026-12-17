@@ -43,10 +43,10 @@
     --agent-beam-start: #b84020;
     --agent-beam-mid: #b87749;
     --agent-beam-end: #525560;
-    --status-pass: #15803d;
-    --status-pass-soft: rgba(21, 128, 61, 0.1);
-    --status-warn: #925606;
-    --status-warn-soft: rgba(146, 86, 6, 0.11);
+    --status-pass: #126b34;
+    --status-pass-soft: rgba(18, 107, 52, 0.1);
+    --status-warn: #7f4c06;
+    --status-warn-soft: rgba(127, 76, 6, 0.11);
     --status-fail: #b91c1c;
     --status-fail-soft: rgba(185, 28, 28, 0.1);
     --glass-topbar: rgba(245, 244, 240, 0.95);

@@ -10,7 +10,13 @@
       "entry": ["scripts/*.mjs"]
     },
     "apps/web": {
-      "entry": ["src/**/*.test.ts", "e2e/**/*.{ts,mjs}", "playwright.perf.config.ts"]
+      "entry": [
+        "src/**/*.test.ts",
+        "e2e/**/*.{ts,mjs}",
+        "e2e/sweep/*.browser.js",
+        "playwright.perf.config.ts",
+        "playwright.sweep.config.ts"
+      ]
     }
   }
 }

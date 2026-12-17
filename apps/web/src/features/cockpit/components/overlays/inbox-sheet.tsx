@@ -5,6 +5,7 @@ import { ActionMenu, Button, Sheet } from "@kanon/ui";
 import { IconCalendar, IconCheck, IconChecks, IconDots } from "@tabler/icons-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { formatAge, isOlderThan, STALE_ALERT_MS } from "@/shared/lib/format-age";
 import {
   type AlertRuleRow,
   apiLoadInbox,
@@ -21,6 +22,18 @@ function severityRailClass(severity: InboxItemRow["severity"]): string {
   if (severity === "critical") return "border-l-2 border-l-status-fail";
   if (severity === "warn") return "border-l-2 border-l-status-warn";
   return "border-l-2 border-l-hairline";
+}
+
+function InboxAge({ createdAt }: { createdAt: string }) {
+  const age = formatAge(createdAt);
+  if (!age) return null;
+  const stale = isOlderThan(createdAt, STALE_ALERT_MS);
+  return (
+    <span className="shrink-0 font-mono font-normal text-ink-muted tabular-nums">
+      {age}
+      {stale ? " · 价格可能已变化" : ""}
+    </span>
+  );
 }
 
 function InboxRowCard(p: {
@@ -42,6 +55,7 @@ function InboxRowCard(p: {
             />
           ) : null}
           <span>{item.title}</span>
+          <InboxAge createdAt={item.createdAt} />
         </div>
         <p className="whitespace-pre-line leading-relaxed text-ink-secondary">{item.body}</p>
         <InboxDecisionActions item={item} onDecided={p.onDecided} />
