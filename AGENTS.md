@@ -30,4 +30,4 @@ Start with the behavior the user wants. Follow one request from feature to route
 
 Start cross-package changes with a focused regression test. Update affected docs, run `pnpm map:update` when the map changes, then `pnpm format`, `pnpm check` and `pnpm verify`. Report failures and skipped checks; remove temporary artifacts. For recurring issues, add a test and a short postmortem. [README](README.md) covers setup and verification; [package scripts](package.json) list commands.
 
-Deployment requires separate authorization. Follow [deployment instructions](deploy/README.md) and verify the commit, production health and Pages independently. Never publish secrets or demo credentials.
+Once `pnpm check`, `pnpm test`, `pnpm build`, `test:e2e` and `test:api` pass on pushed `main`, deploy to production without asking: follow [deployment instructions](deploy/README.md) (`db:migrate` before `vercel deploy`), then verify `/api/health`, that the new code is live, and Pages. Stop and report instead if any check fails. Never publish secrets or demo credentials.
