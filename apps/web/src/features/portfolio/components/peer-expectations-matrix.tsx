@@ -199,7 +199,7 @@ export function PeerExpectationsMatrix({
           <span className="text-sm font-semibold text-ink-primary">同业预期横评</span>
         </div>
       </div>
-      <div className="kanon-scroll-thin overflow-x-auto">
+      <div className="kanon-scroll-thin kanon-scroll-x overflow-x-auto">
         <table className="w-full min-w-[960px] border-collapse text-left">
           <thead>
             <tr className="bg-muted/45 text-xs font-medium text-ink-muted">

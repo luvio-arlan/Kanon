@@ -1,6 +1,13 @@
 "use client";
 
-import { Button, KANON_STEP_VARIANTS, KANON_TRANSITION_FAST, KanonMark, Kbd } from "@kanon/ui";
+import {
+  Button,
+  buttonVariants,
+  KANON_STEP_VARIANTS,
+  KANON_TRANSITION_FAST,
+  KanonMark,
+  Kbd,
+} from "@kanon/ui";
 import { IconArrowLeft, IconArrowRight, IconPrinter, IconX } from "@tabler/icons-react";
 import { motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
@@ -46,7 +53,7 @@ function PresentHeader(p: { ticker: string; index: number; exitHref: string }) {
         <Link
           href={p.exitHref}
           aria-label="退出投委会演示"
-          className="inline-flex h-8 items-center gap-1.5 rounded-control border border-hairline bg-surface px-3 text-xs font-medium text-ink-secondary shadow-button transition-all duration-150 ease-[var(--ease-kanon)] hover:border-strong hover:text-ink-primary"
+          className={buttonVariants({ variant: "outline", size: "sm" })}
         >
           <IconX size={14} stroke={1.5} />
           <span>退出</span>

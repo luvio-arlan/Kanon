@@ -74,7 +74,7 @@ function FxExposureTable({ data }: { data: RebalancePreviewData }) {
   return (
     <div className="space-y-2">
       <div className="text-xs font-semibold text-ink-muted">币种敞口分布</div>
-      <div className="kanon-scroll-thin overflow-x-auto border-y border-hairline">
+      <div className="kanon-scroll-thin kanon-scroll-x overflow-x-auto border-y border-hairline">
         <table className="w-full min-w-[360px] text-left text-xs">
           <thead className="border-b border-hairline text-ink-muted">
             <tr>
@@ -116,7 +116,7 @@ function FxExposureTable({ data }: { data: RebalancePreviewData }) {
 
 function RiskDeltaRows({ rows }: { rows: RebalancePreviewData["riskDelta"]["rows"] }) {
   return (
-    <div className="kanon-scroll-thin overflow-x-auto border-y border-hairline">
+    <div className="kanon-scroll-thin kanon-scroll-x overflow-x-auto border-y border-hairline">
       <table className="w-full min-w-[460px] text-left text-xs">
         <thead className="border-b border-hairline text-ink-muted">
           <tr>

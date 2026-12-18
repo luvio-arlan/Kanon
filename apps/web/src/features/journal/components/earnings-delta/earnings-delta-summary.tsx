@@ -109,7 +109,7 @@ function ComparisonsTable({ items }: { items: readonly EarningsComparisonItem[] 
     return <div className="pt-3 text-xs text-ink-muted">本季暂未录入实际与预期对比项。</div>;
   }
   return (
-    <div className="kanon-scroll-thin overflow-x-auto border-t border-hairline pt-3">
+    <div className="kanon-scroll-thin kanon-scroll-x overflow-x-auto border-t border-hairline pt-3">
       <table className="w-full min-w-[520px] border-collapse text-left text-xs">
         <thead>
           <tr className="border-b border-hairline text-ink-muted">

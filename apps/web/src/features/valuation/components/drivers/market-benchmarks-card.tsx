@@ -78,7 +78,7 @@ function PeerBenchmarksTable({
           暂未收录 {ticker} 的行业可比图谱，不以默认大盘科技股代替同业对照。
         </div>
       ) : (
-        <div className="kanon-scroll-thin overflow-x-auto">
+        <div className="kanon-scroll-thin kanon-scroll-x overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-hairline bg-canvas/45 text-ink-muted">
               <tr>

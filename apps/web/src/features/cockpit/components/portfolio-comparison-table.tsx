@@ -114,7 +114,7 @@ export function PortfolioComparisonTable({
   return (
     <Card className="overflow-hidden">
       <TableHeaderBar selectedCount={selectedIds.length} onOpenCompare={onOpenCompare} />
-      <div className="kanon-scroll-thin overflow-x-auto">
+      <div className="kanon-scroll-thin kanon-scroll-x overflow-x-auto">
         <table className="w-full min-w-[820px] border-collapse text-left">
           <ComparisonTableHead sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
           <tbody>

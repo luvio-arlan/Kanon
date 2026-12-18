@@ -9,7 +9,7 @@ const run = (files) => {
 
 assert.equal(
   run({
-    "apps/web/src/a.tsx": `const t = formatOdds(v.riskRewardRatio);\nexport const A = () => <Input aria-label="代码" placeholder="代码" />;`,
+    "apps/web/src/a.tsx": `const t = formatOdds(v.riskRewardRatio);\nexport const A = () => <Input aria-label="代码" placeholder="代码" />;\nconst W = () => <div className="kanon-scroll-thin kanon-scroll-x overflow-x-auto" />;`,
     "packages/core/src/math/x.ts": `const p = n === 0 ? null : 1;\nconst q = (capex ?? 100) <= 20;`,
   }).length,
   0,
@@ -38,6 +38,11 @@ for (const [file, bad, rule] of [
     "ux-missing-is-not-full",
   ],
   ["packages/core/src/math/y.ts", "const pct = ratio(a, b) ?? 100;", "ux-missing-is-not-full"],
+  [
+    "apps/web/src/b.tsx",
+    `export const B = () => <div className="kanon-scroll-thin overflow-x-auto"><table /></div>;`,
+    "ux-scroll-x-affordance",
+  ],
 ]) {
   const errors = run({ [file]: bad });
   assert.ok(

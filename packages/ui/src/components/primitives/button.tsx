@@ -5,7 +5,7 @@ import { Spinner } from "./spinner";
 
 export const buttonVariants = tv({
   base: [
-    "inline-flex shrink-0 items-center justify-center whitespace-nowrap font-medium leading-none",
+    "kanon-touch-target inline-flex shrink-0 items-center justify-center whitespace-nowrap font-medium leading-none",
     "rounded-control text-sm select-none cursor-pointer",
     "transition-[background-color,border-color,box-shadow,color,filter] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none",
     "focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70 focus-visible:ring-offset-1 focus-visible:ring-offset-canvas",
@@ -31,8 +31,8 @@ export const buttonVariants = tv({
       sm: "h-9 gap-1.5 px-3.5 text-sm",
       md: "h-10 gap-2 px-4 text-sm",
       lg: "h-11 gap-2 px-5 text-sm",
-      icon: "h-9 w-9 p-0",
-      "icon-sm": "h-8 w-8 p-0",
+      icon: "kanon-touch-square h-9 w-9 p-0",
+      "icon-sm": "kanon-touch-square h-8 w-8 p-0",
     },
   },
   defaultVariants: {

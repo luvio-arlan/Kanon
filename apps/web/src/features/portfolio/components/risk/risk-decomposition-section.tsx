@@ -25,7 +25,7 @@ function RiskHairlineMetric(p: { label: string; value: string }) {
 
 function RiskContribTable({ rows }: { rows: RiskBreakdownBlock["contributions"] }) {
   return (
-    <div className="kanon-scroll-thin overflow-x-auto border-y border-hairline">
+    <div className="kanon-scroll-thin kanon-scroll-x overflow-x-auto border-y border-hairline">
       <table className="w-full min-w-[440px] text-left text-xs">
         <thead className="border-b border-hairline text-ink-muted">
           <tr>

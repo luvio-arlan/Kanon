@@ -74,3 +74,4 @@ See [editorial craft](editorial-craft.md) for the standing rules.
 - **Counts that drift live only in the generated map** — Gate: G42 (`CODEBASE_MAP.md` byte parity).
 - **≤ 12 source files per directory, ≤ 250 lines per file** — Gate: `universal-max-directory-files`, `max-file-lines`.
 - **A permanently red CI job hides real regressions** — the nightly live eval failed daily for lack of secrets, and a hover-vs-focus race made the 375px marketing E2E flaky; both stayed red for days. Jobs that need secrets skip with a notice; E2E keyboard steps move the pointer away first. Gate: G27 (`live-eval-weekly.yml`), `marketing.spec.ts`.
+- **Wide tables hid columns on mobile with no hint** — only a thin scrollbar signalled more content. Every horizontally scrolling table now carries the shared `kanon-scroll-x` edge fade. Gate: `ux-scroll-x-affordance`.

@@ -145,7 +145,7 @@ function CompareTable({ theses }: { theses: readonly ThesisDetail[] }) {
     ...buildNarrativeRows(theses),
   ];
   return (
-    <div className="kanon-surface-specular kanon-scroll-thin overflow-x-auto rounded-panel border border-hairline bg-surface">
+    <div className="kanon-surface-specular kanon-scroll-thin kanon-scroll-x overflow-x-auto rounded-panel border border-hairline bg-surface">
       <table className="w-full border-collapse">
         <thead>
           <tr className="bg-muted/50 text-left text-xs">

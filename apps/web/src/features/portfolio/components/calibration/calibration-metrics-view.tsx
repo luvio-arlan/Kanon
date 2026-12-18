@@ -69,7 +69,7 @@ function PositionEfficiencyTable({ report }: { report: PortfolioCalibrationRepor
   return (
     <section className="space-y-2">
       <h3 className="text-xs font-semibold text-ink-muted">在仓标的 Kelly 上限与未实现盈亏</h3>
-      <div className="kanon-surface-specular kanon-scroll-thin overflow-x-auto rounded-panel border border-hairline bg-surface">
+      <div className="kanon-surface-specular kanon-scroll-thin kanon-scroll-x overflow-x-auto rounded-panel border border-hairline bg-surface">
         <table className="w-full min-w-[520px] text-left text-xs">
           <thead className="border-b border-hairline bg-canvas/50 text-ink-muted">
             <tr className="transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45">

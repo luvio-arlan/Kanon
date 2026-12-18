@@ -88,3 +88,46 @@ html::-webkit-scrollbar-thumb:hover {
   border-width: 1.5px;
   background-color: color-mix(in oklab, var(--accent-coral) 62%, var(--ink-primary));
 }
+
+@property --kanon-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --kanon-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes kanon-scroll-x-fade {
+  0% {
+    --kanon-fade-start: 0px;
+    --kanon-fade-end: 28px;
+  }
+  8% {
+    --kanon-fade-start: 28px;
+  }
+  92% {
+    --kanon-fade-end: 28px;
+  }
+  100% {
+    --kanon-fade-start: 28px;
+    --kanon-fade-end: 0px;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .kanon-scroll-x {
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      black var(--kanon-fade-start),
+      black calc(100% - var(--kanon-fade-end)),
+      transparent 100%
+    );
+    animation: kanon-scroll-x-fade linear both;
+    animation-timeline: scroll(self inline);
+  }
+}

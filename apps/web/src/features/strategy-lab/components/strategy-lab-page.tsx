@@ -1,7 +1,7 @@
 "use client";
 
 import type { BacktestRunSummary } from "@kanon/core";
-import { Button, Card, cn } from "@kanon/ui";
+import { Button, buttonVariants, Card, cn } from "@kanon/ui";
 import { IconArrowLeft } from "@tabler/icons-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -88,14 +88,14 @@ function LabHeader(p: { experimentId: string | null; onNewExperiment: () => void
       <div className="flex items-center gap-3">
         <Link
           href={cockpitHref}
-          aria-label="返回工作台"
-          className="group inline-flex h-8 w-8 items-center justify-center rounded-control border border-hairline bg-surface text-ink-secondary shadow-button transition-all duration-150 ease-[var(--ease-kanon)] hover:border-strong hover:text-ink-primary"
+          className={cn("group", buttonVariants({ variant: "outline", size: "sm" }))}
         >
           <IconArrowLeft
             size={16}
             stroke={1.5}
             className="transition-transform duration-150 ease-[var(--ease-kanon)] group-hover:-translate-x-0.5"
           />
+          <span>工作台</span>
         </Link>
         <h1 className="text-base font-semibold tracking-[-0.015em] text-ink-primary">策略实验室</h1>
       </div>

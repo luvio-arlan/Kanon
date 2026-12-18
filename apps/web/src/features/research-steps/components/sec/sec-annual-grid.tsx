@@ -99,7 +99,7 @@ export function SecTableGrid({
   restatements: readonly RestatementMarker[];
 }) {
   return (
-    <div className="kanon-scroll-thin overflow-x-auto">
+    <div className="kanon-scroll-thin kanon-scroll-x overflow-x-auto">
       <table className="w-full min-w-[560px] border-collapse font-mono text-sm tabular-nums">
         <thead>
           <tr className="bg-muted/45 font-sans text-xs text-ink-muted">

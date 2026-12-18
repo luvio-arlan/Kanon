@@ -54,7 +54,7 @@ function SegmentedTabButton<T extends string>({
       onClick={onSelect}
       onKeyDown={onKeyDown}
       className={cn(
-        "relative inline-flex h-8 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-badge px-3.5 text-sm font-medium leading-none transition-[color,background-color] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none focus:outline-none focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70",
+        "kanon-touch-target relative inline-flex h-8 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-badge px-3.5 text-sm font-medium leading-none transition-[color,background-color] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none focus:outline-none focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70",
         active
           ? "text-ink-primary"
           : "text-ink-secondary hover:bg-surface/45 hover:text-ink-primary",

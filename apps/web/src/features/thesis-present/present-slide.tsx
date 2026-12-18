@@ -76,7 +76,10 @@ export function KpiStrip({ items }: { items: readonly KpiStripItem[] }) {
 export function SlideConclusion({ data }: { data: PresentSlideData }) {
   const { thesis, currency } = data;
   const kpis: KpiStripItem[] = [
-    { label: "参考价", value: formatMoney(thesis.currentPrice, currency) },
+    {
+      label: `参考价 · ${thesis.updatedAt.slice(0, 10)} 保存`,
+      value: formatMoney(thesis.currentPrice, currency),
+    },
     {
       label: "期望回报",
       value: fmtSignedPct(thesis.valuation.expectedReturnPct),
@@ -176,7 +179,7 @@ export function SlideValuation({ data }: { data: PresentSlideData }) {
   return (
     <section className="space-y-6">
       <h2 className="text-2xl font-semibold tracking-tight text-ink-primary">三情景估值与赔率</h2>
-      <div className="kanon-scroll-thin overflow-x-auto border-y border-hairline">
+      <div className="kanon-scroll-thin kanon-scroll-x overflow-x-auto border-y border-hairline">
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="border-b border-hairline text-xs text-ink-muted">

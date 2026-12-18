@@ -237,7 +237,7 @@ export function ValuationAnchorPanel(p: ValuationAnchorPanelProps) {
         hurdle15={exp.hurdleEntry15}
         belowHurdle={exp.isBelowHurdle15}
       />
-      <div className="mt-3">
+      <div className="mt-3 empty:hidden">
         <ScenarioBreachNotice summary={valuation} reviewHref={p.reviewHref} compact />
       </div>
     </div>

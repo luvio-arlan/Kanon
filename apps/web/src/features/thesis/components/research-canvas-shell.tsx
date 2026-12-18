@@ -148,7 +148,7 @@ function CanvasStageSection(p: {
       )}
     >
       <StageTopBanner b={p.b} />
-      <section className="min-h-[540px] min-w-0">
+      <section className="min-h-[360px] min-w-0">
         <Suspense fallback={<div className="kanon-shimmer h-64 rounded-card" aria-busy="true" />}>
           <motion.div
             key={ui.nav.step}

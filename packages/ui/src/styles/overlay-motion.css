@@ -46,7 +46,7 @@
   }
 
   .kanon-backdrop[data-entering="true"] {
-    animation: kanon-backdrop-enter var(--duration-overlay-in) var(--ease-kanon) both;
+    animation: kanon-backdrop-enter calc(var(--duration-overlay-in) * 0.5) var(--ease-kanon) both;
   }
 
   .kanon-backdrop[data-exiting="true"] {

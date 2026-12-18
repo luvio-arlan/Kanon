@@ -8,6 +8,7 @@ const ADHOC_ODDS_RE = /riskRewardRatio[^\n]*toFixed\([^)]*\)\}×|["']∞["']|>�
 const EMPTY_AS_FULL_RE =
   /(?:length|count|size|total\w*)\s*===\s*0\s*\?\s*100\b|\?\?\s*100\b(?!\)?\s*[<>])/;
 const SCORE_PRIOR_MARK = "@kanon-score-prior";
+const SCROLL_TABLE_RE = /kanon-scroll-thin\b(?![^"]*kanon-scroll-x)[^"]*\boverflow-x-auto/;
 
 function lineOf(sf, node) {
   return sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
@@ -68,6 +69,12 @@ export function checkUxInvariants(filesByPath, errors) {
       });
     }
     if (isUiSource(relPath)) {
+      source.split("\n").forEach((text, i) => {
+        if (!SCROLL_TABLE_RE.test(text) || /<pre\b/.test(text)) return;
+        errors.push(
+          `${relPath}:${i + 1} [ux-scroll-x-affordance] Horizontally scrolling content needs kanon-scroll-x so clipped columns show an edge fade.`,
+        );
+      });
       for (const line of unnamedInputLines(relPath, source)) {
         errors.push(
           `${relPath}:${line} [ux-input-accessible-name] Inputs need aria-label, aria-labelledby or an id bound to a <label>; a placeholder is not a name.`,
