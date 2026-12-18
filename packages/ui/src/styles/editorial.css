@@ -192,14 +192,6 @@ select:autofill {
     inset: -10px -6px;
   }
 
-  .kanon-touch-target {
-    min-height: 40px;
-  }
-
-  .kanon-touch-square {
-    min-width: 40px;
-  }
-
   kbd {
     display: none;
   }

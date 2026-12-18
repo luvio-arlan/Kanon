@@ -124,7 +124,7 @@ export function CanvasContextRibbon({
   onOpenAgent: () => void;
 }) {
   return (
-    <div className="no-print kanon-glass-ribbon sticky top-3 z-20 mb-6 rounded-card border border-hairline">
+    <div className="no-print kanon-glass-ribbon z-20 mb-6 lg:sticky lg:top-3 rounded-card border border-hairline">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5">
         <RibbonPriceTelemetry thesis={thesis} quote={liveQuote} />
         <div className="flex shrink-0 items-center gap-2">

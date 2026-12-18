@@ -200,7 +200,13 @@ function BannerHeadline(p: { summary: ValuationScenarioSummary; prefix: string }
           </span>
         </div>
       </div>
-      <OddsBadge summary={summary} />
+      <div className="flex flex-col items-start gap-1.5">
+        <OddsBadge summary={summary} />
+        <span className="font-mono text-xs text-ink-muted tabular-nums">
+          按参考价 {prefix}
+          {summary.currentPrice.toFixed(2)} 计算
+        </span>
+      </div>
     </div>
   );
 }

@@ -6,15 +6,15 @@ About 45 distinct flows were exercised across both passes; the "50 rounds" targe
 
 Priorities: **P0** wrong or contradictory numbers, **P1** confusing flow, **P2** polish.
 
-## Status (2026-12-18, after backlog pass)
+## Status (2026-12-18, backlog closed)
 
-Re-run the walkthrough with `pnpm build && pnpm ux:sweep` → `apps/web/test-results/ux-sweep.md`. Last run: 40 page states, 0 P0, 0 P1, 327 P2 `target-size` (was 458; remaining are mostly inline chips, links and badge buttons outside the shared Button/tabs), no clipped-child findings.
+Re-run the walkthrough with `pnpm build && pnpm ux:sweep` → `apps/web/test-results/ux-sweep.md` (all findings in `ux-sweep.json`; `KANON_SWEEP_SHOTS=1` saves a screenshot per page state). Last run: 40 page states, **0 findings**. P0 and P1 (now including `target-size`) fail the run.
 
-- **Fixed**: 1 (one formatter, quote time in the header; step 4 still prices from its own reference-price input), 2, 3 (odds pause with a reason once price drifts >50% from the modelled price), 4–11, 13–17, 18–23, 25–38, 40–45, 48–51, 53, 54, 57–61, 63, 64 (numbers dimmed until quotes settle), 66 (checked: remaining `outline-none` items show focus through highlight), 67 (every DOM `title` replaced by `Tooltip`, an accessible name or text that is already visible).
-- **Verified, no change**: 12 (active state is synchronous; the highlight slides by design), 16 (ribbon already 95% opaque with blur), 34 (button already shows 校准中…), 46 (middle sidebar region scrolls).
-- **Partial**: 39 (title auto-grows; moving to 证伪预警 still asks for no evidence), 47 (⌘ hints hidden on touch, tables fade at the edge; two sticky layers remain), 55/56/62 (shared Button and tabs reach 40px on coarse pointers; inline chips and links still small).
-- **Locked by guards** (`scripts/guards/gates-ux.mjs`): ad-hoc odds formatting, empty sample shown as 100%, inputs without an accessible name, horizontally scrolling content without the `kanon-scroll-x` edge fade, `title=` tooltips on DOM elements.
-- **Open**: none from the walkthrough. Item 24 is dev-only; 52 lists strengths to keep; 65 needs a production-build measurement.
+- **Fixed**: 1–23, 25–51, 53–64, 66, 67. Notable: 1 (step 4 labels its odds 按参考价 … 计算, so it no longer reads as a second number for the same stock), 3 (odds pause once price drifts >50% from the modelled price), 39 (证伪预警 requires dated evidence, appended to the note), 47 (price ribbon sticks only on desktop), 55/56/62 (one base-layer rule: every button, link-button, tab and select is ≥24px, ≥40px on touch).
+- **Verified, no change**: 12, 16, 34, 46 (see earlier notes).
+- **Measured**: 65 on a production build (`pnpm perf`, 4× CPU and 10 Mbps throttling): LCP 0.30–0.71s, CLS ≤ 0.008, 290–495 KB JS (compressed), 25–41 requests, no console errors.
+- **Locked by guards** (`scripts/guards/gates-ux.mjs`): ad-hoc odds formatting, empty sample shown as 100%, inputs without an accessible name, horizontal scroll without `kanon-scroll-x`, `title=` tooltips. The sweep blocks small touch targets.
+- **Not actionable**: 24 is dev-only; 52 lists strengths to keep.
 
 ## Fixed in this pass
 

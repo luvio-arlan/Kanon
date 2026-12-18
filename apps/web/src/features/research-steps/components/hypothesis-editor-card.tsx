@@ -19,6 +19,7 @@ import {
 } from "@kanon/ui";
 import { IconArrowDown, IconArrowUp, IconTrash } from "@tabler/icons-react";
 import { GlossaryChips } from "@/features/glossary";
+import { FalsificationPrompt, useFalsificationGate } from "./lineage/falsification-prompt";
 import { HypothesisKpiStrip } from "./lineage/hypothesis-kpi-strip";
 import { HypothesisLinkedEvidence } from "./lineage/hypothesis-link-controls";
 
@@ -142,30 +143,31 @@ function HypothesisHeaderRow(p: {
   onMove: (delta: -1 | 1) => void;
   onRemove?: () => void;
 }) {
+  const gate = useFalsificationGate(p.item, p.onChange);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-6 py-4 transition-colors duration-200 ease-[var(--ease-kanon)] focus-within:bg-canvas/35 sm:px-7">
-      <div className="flex min-w-0 flex-1 items-center gap-3">
-        <span className="shrink-0 font-mono text-xs text-ink-muted tabular-nums transition-colors duration-200 group-focus-within/hyp:text-accent-coral">
-          {String(p.index + 1).padStart(2, "0")}
-        </span>
-        <Textarea
-          variant="editorial"
-          rows={1}
-          value={p.item.title}
-          onChange={(e) => p.onChange({ ...p.item, title: e.target.value })}
-          placeholder="核心前提陈述…"
-          aria-label={`假设 ${p.index + 1} 核心前提`}
-          className="min-h-0 text-[15px] font-semibold leading-snug tracking-[-0.01em] [field-sizing:content]"
-        />
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-6 py-4 transition-colors duration-200 ease-[var(--ease-kanon)] focus-within:bg-canvas/35 sm:px-7">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <span className="shrink-0 font-mono text-xs text-ink-muted tabular-nums transition-colors duration-200 group-focus-within/hyp:text-accent-coral">
+            {String(p.index + 1).padStart(2, "0")}
+          </span>
+          <Textarea
+            variant="editorial"
+            rows={1}
+            value={p.item.title}
+            onChange={(e) => p.onChange({ ...p.item, title: e.target.value })}
+            placeholder="核心前提陈述…"
+            aria-label={`假设 ${p.index + 1} 核心前提`}
+            className="min-h-0 text-[15px] font-semibold leading-snug tracking-[-0.01em] [field-sizing:content]"
+          />
+        </div>
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">
+          <ReorderActions index={p.index} total={p.total} onMove={p.onMove} onRemove={p.onRemove} />
+          <StatusButtonGroup status={p.item.status} onSelect={gate.selectStatus} />
+        </div>
       </div>
-      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">
-        <ReorderActions index={p.index} total={p.total} onMove={p.onMove} onRemove={p.onRemove} />
-        <StatusButtonGroup
-          status={p.item.status}
-          onSelect={(status) => p.onChange({ ...p.item, status })}
-        />
-      </div>
-    </div>
+      {gate.asking ? <FalsificationPrompt onConfirm={gate.confirm} onCancel={gate.cancel} /> : null}
+    </>
   );
 }
 

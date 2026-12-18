@@ -40,3 +40,8 @@ export function swapHypotheses(prev: Hypothesis[], idx: number, delta: -1 | 1): 
   copy[target] = moved;
   return copy;
 }
+
+export function appendFalsificationEvidence(note: string, evidence: string, date: string): string {
+  const entry = `[证伪预警 ${date}] ${evidence.trim()}`;
+  return note.trim() ? `${note.trimEnd()}\n${entry}` : entry;
+}

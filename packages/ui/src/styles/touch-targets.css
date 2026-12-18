@@ -1,0 +1,17 @@
+@layer base {
+  :where(button, a[href], [role="button"], [role="tab"], summary, select):where(
+    :not(.absolute, .kanon-touch-exempt)
+  ) {
+    min-height: 24px;
+    min-width: 24px;
+  }
+
+  @media (pointer: coarse) {
+    :where(button, a[href], [role="button"], [role="tab"], summary, select):where(
+        :not(.absolute, .kanon-touch-exempt)
+      ) {
+      min-height: 40px;
+      min-width: 40px;
+    }
+  }
+}

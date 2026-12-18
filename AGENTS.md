@@ -22,7 +22,7 @@ Start with the behavior the user wants. Follow one request from feature to route
 
 ## Self-improvement loop
 
-1. **See**: `pnpm ux:sweep` (after `pnpm build`) walks every route at 375/1440 in light and dark and writes `apps/web/test-results/ux-sweep.md`; P0 fails the run. Open backlog lives in [UX audit](docs/UX_AUDIT.md); `pnpm improve` ranks agent work.
+1. **See**: `pnpm ux:sweep` (after `pnpm build`) walks every route at 375/1440 in light and dark and writes `apps/web/test-results/ux-sweep.md` (+ `.json`; `KANON_SWEEP_SHOTS=1` adds screenshots); P0/P1 fail the run. Open backlog lives in [UX audit](docs/UX_AUDIT.md); `pnpm improve` ranks agent work.
 2. **Fix the class, not the instance**: find every sibling of the bug (`rg` the pattern), fix them through one shared helper, and prove it with a test.
 3. **Lock it**: if a mistake can recur, add a rule to `scripts/guards/` with a fixture that fails without it (see `gates-ux.mjs`), plus one postmortem line. Prefer a guard over more prose here.
 

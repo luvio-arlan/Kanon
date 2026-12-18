@@ -52,8 +52,8 @@ function SearchClearButton({ visible, onClear }: { visible: boolean; onClear: ()
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClear}
       className={cn(
-        "absolute right-2 flex h-5 w-5 cursor-pointer items-center justify-center rounded-pill bg-muted/90 text-ink-muted transition-[opacity,transform,color,background-color] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none hover:bg-titanium hover:text-ink-primary",
-        visible ? "scale-100 opacity-100" : "pointer-events-none scale-50 opacity-0",
+        "absolute right-2 flex h-6 w-6 cursor-pointer pointer-coarse:h-8 pointer-coarse:w-8 items-center justify-center rounded-pill bg-muted/90 text-ink-muted transition-[opacity,transform,color,background-color] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none hover:bg-titanium hover:text-ink-primary",
+        visible ? "scale-100 opacity-100" : "pointer-events-none invisible scale-50 opacity-0",
       )}
     >
       <IconX size={12} stroke={1.5} />

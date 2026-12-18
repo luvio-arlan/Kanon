@@ -1,15 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
 import { readDemoAccount } from "../support/fixtures";
+import { openStep, walkFalsificationGate } from "../support/thesis-steps";
 
 const EMPTY_STATES = ["暂未导入核验文档", "尚未生成投研备忘录", "当前文档暂无候选条目"];
 
 async function expectNoEmptyState(page: Page) {
   for (const text of EMPTY_STATES) await expect(page.getByText(text)).toHaveCount(0);
-}
-
-async function openStep(page: Page, thesisPath: string, step: number) {
-  await page.goto(`${thesisPath}?step=${step}`);
-  await expect(page.getByRole("button", { name: "打开投研 Agent" })).toBeVisible();
 }
 
 async function loginAsDemo(page: Page) {
@@ -67,6 +63,7 @@ test.describe
       await expect(page.getByText("预期差与逆向推演")).toBeVisible();
       await walkEvidenceAndValuation(page, thesisPath);
       await walkIcAndMemo(page, thesisPath);
+      await walkFalsificationGate(page, thesisPath);
     });
 
     test("opens the discipline inbox and the zero-leverage ledger with seeded records", async ({

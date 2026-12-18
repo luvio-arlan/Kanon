@@ -51,7 +51,7 @@
     const r = el.getBoundingClientRect();
     const inline = getComputedStyle(el).display === "inline";
     if (!inline && (r.height < min || r.width < min)) {
-      add("target-size", "P2", el, ` ${Math.round(r.width)}×${Math.round(r.height)}`);
+      add("target-size", "P1", el, ` ${Math.round(r.width)}×${Math.round(r.height)}`);
     }
   }
 

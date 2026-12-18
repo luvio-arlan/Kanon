@@ -17,6 +17,15 @@ const DEVICES = [
 ] as const;
 const THEMES = ["light", "dark"] as const;
 const REPORT = path.resolve("test-results/ux-sweep.md");
+const SHOTS_DIR = process.env.KANON_SWEEP_SHOTS
+  ? path.resolve("test-results/ux-sweep-shots")
+  : null;
+
+async function captureCell(page: Page, cell: Omit<Cell, "findings">) {
+  if (!SHOTS_DIR) return;
+  const slug = `${cell.route.replace(/[^a-z0-9]+/gi, "_")}-${cell.viewport}-${cell.theme}.png`;
+  await page.screenshot({ path: path.join(SHOTS_DIR, slug), fullPage: true });
+}
 
 interface Cell {
   route: string;
@@ -63,7 +72,7 @@ function renderReport(cells: Cell[]): string {
   const rows = [...byRule.entries()].sort(([, a], [, b]) => a.severity.localeCompare(b.severity));
   const body = rows.map(
     ([rule, e]) =>
-      `## ${e.severity} ${rule} (${e.hits.length})\n${[...new Set(e.hits)]
+      `## ${e.severity} ${rule} (${e.hits.length}, all in ux-sweep.json)\n${[...new Set(e.hits)]
         .slice(0, 15)
         .map((h) => `- ${h}`)
         .join("\n")}`,
@@ -79,11 +88,17 @@ async function sweepDevice(
   const cells: Cell[] = [];
   for (const theme of THEMES) {
     const { name, ...options } = device;
-    const context = await browser.newContext({ ...options, colorScheme: theme });
+    const context = await browser.newContext({
+      ...options,
+      colorScheme: theme,
+      reducedMotion: SHOTS_DIR ? "reduce" : "no-preference",
+    });
     const page = await context.newPage();
     await loginAsDemo(page);
     for (const route of routes) {
-      cells.push({ route, viewport: name, theme, findings: await auditCell(page, route) });
+      const findings = await auditCell(page, route);
+      await captureCell(page, { route, viewport: name, theme });
+      cells.push({ route, viewport: name, theme, findings });
     }
     await context.close();
   }
@@ -98,6 +113,7 @@ test("ux sweep: every route × device × theme", async ({ page, browser }) => {
   for (const device of DEVICES) cells.push(...(await sweepDevice(browser, device, routes)));
   fs.mkdirSync(path.dirname(REPORT), { recursive: true });
   fs.writeFileSync(REPORT, renderReport(cells), "utf8");
-  const blocking = cells.flatMap((c) => c.findings.filter((f) => f.severity === "P0"));
-  expect(blocking, `P0 findings — see ${REPORT}`).toEqual([]);
+  fs.writeFileSync(REPORT.replace(/\.md$/, ".json"), JSON.stringify(cells, null, 2), "utf8");
+  const blocking = cells.flatMap((c) => c.findings.filter((f) => f.severity !== "P2"));
+  expect(blocking, `P0/P1 findings — see ${REPORT}`).toEqual([]);
 });

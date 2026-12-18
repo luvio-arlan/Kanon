@@ -20,6 +20,7 @@
 @import "./overlay-motion.css";
 @import "./boardui-motion.css";
 @import "./scrollbars.css";
+@import "./touch-targets.css";
 
 @layer base {
   :root,

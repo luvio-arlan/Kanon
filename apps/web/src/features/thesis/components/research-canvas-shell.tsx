@@ -106,7 +106,7 @@ function StageTopBanner({ b }: { b: ReturnType<typeof useCanvasBindings> }) {
   const { ui, ctrl, live } = b;
   if (ui.focusMode) {
     return (
-      <div className="no-print sticky top-3 z-20 mb-6 flex justify-end">
+      <div className="no-print z-20 mb-6 flex justify-end lg:sticky lg:top-3">
         <Button
           variant="outline"
           size="sm"
