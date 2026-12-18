@@ -1,5 +1,6 @@
 import {
   formatOdds,
+  formatSummaryOdds,
   type GuidanceCommitment,
   type GuidanceCredibility,
   type RedlineChange,
@@ -83,7 +84,7 @@ export function SlideConclusion({ data }: { data: PresentSlideData }) {
     },
     {
       label: "赔率",
-      value: formatOdds(thesis.valuation.riskRewardRatio),
+      value: formatSummaryOdds(thesis.valuation),
       tone:
         thesis.valuation.riskRewardRatio !== null && thesis.valuation.riskRewardRatio >= 2
           ? "pass"

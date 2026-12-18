@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  describeStaleModel,
   describeValuationGap,
   detectScenarioBreach,
   scenarioBreachMessage,
@@ -43,6 +44,9 @@ export function ValuationGapText({
   );
 }
 
+const STALE_MODEL_HINT =
+  "价格已远离建模时的参考价，赔率暂停计算。先按最新财报更新 EPS 与估值倍数。";
+
 const NOTICE_SHELL =
   "flex gap-2 rounded-control border border-status-warn/40 bg-status-warn-soft text-xs text-status-warn";
 
@@ -52,12 +56,15 @@ export function ScenarioBreachNotice({
   reviewHref,
   compact = false,
 }: {
-  summary: Pick<ValuationScenarioSummary, "currentPrice" | "bear" | "bull">;
+  summary: Pick<ValuationScenarioSummary, "currentPrice" | "modelPrice" | "bear" | "bull">;
   priceLabel?: string;
   reviewHref?: string;
   compact?: boolean;
 }) {
-  const message = scenarioBreachMessage(detectScenarioBreach(summary), priceLabel);
+  const stale = describeStaleModel(summary);
+  const message = stale
+    ? { title: stale, hint: STALE_MODEL_HINT }
+    : scenarioBreachMessage(detectScenarioBreach(summary), priceLabel);
   if (!message) return null;
   if (compact) return <CompactBreachNotice message={message} reviewHref={reviewHref} />;
   return (

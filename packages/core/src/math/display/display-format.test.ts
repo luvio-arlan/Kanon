@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import { calculateValuationScenarios, repriceValuationSummary } from "../valuation-scenarios";
 import {
   describeMissingOdds,
+  describeStaleModel,
   formatOdds,
   formatPrice2,
   formatSampleRate,
+  formatSummaryOdds,
   isOutlierGrowthPct,
   isUntouchedScenarioSet,
 } from "./display-format";
@@ -73,5 +75,36 @@ describe("isOutlierGrowthPct", () => {
     expect(isOutlierGrowthPct(-75)).toBe(true);
     expect(isOutlierGrowthPct(18)).toBe(false);
     expect(isOutlierGrowthPct(null)).toBe(false);
+  });
+});
+
+describe("describeStaleModel", () => {
+  const summary = (currentPrice: number, modelPrice?: number) => ({
+    currentPrice,
+    modelPrice,
+    bear: { targetPrice: 80 },
+    base: { targetPrice: 175 },
+    bull: { targetPrice: 256 },
+    riskRewardRatio: 0,
+  });
+
+  it("stops computing odds when price has drifted far from the model price", () => {
+    expect(describeStaleModel(summary(831, 108))).toContain("+669%");
+    expect(formatSummaryOdds(summary(831, 108))).toBe("—");
+    expect(describeStaleModel(summary(112, 108))).toBeNull();
+    expect(describeStaleModel(summary(112))).toBeNull();
+  });
+
+  it("records the model price when repricing", () => {
+    const stored = calculateValuationScenarios({
+      currentPrice: 108,
+      horizonYears: 3,
+      bear: scenario(4, 20, 0.25),
+      base: scenario(7, 25, 0.55),
+      bull: scenario(9, 28, 0.2),
+    });
+    const live = repriceValuationSummary(stored, 831);
+    expect(live.modelPrice).toBe(108);
+    expect(repriceValuationSummary(live, 840).modelPrice).toBe(108);
   });
 });

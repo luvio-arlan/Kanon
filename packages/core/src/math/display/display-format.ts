@@ -7,20 +7,44 @@ export function formatOdds(ratio: number | null | undefined): string {
   return `${ratio.toFixed(ODDS_DIGITS)}×`;
 }
 
+const STALE_MODEL_DRIFT = 0.5;
+
 interface OddsInputs {
   currentPrice: number;
+  modelPrice?: number;
   bear: { targetPrice: number };
   base: { targetPrice: number };
   bull: { targetPrice: number };
 }
 
+export function describeStaleModel(
+  summary: Pick<OddsInputs, "currentPrice" | "modelPrice">,
+): string | null {
+  const { currentPrice, modelPrice } = summary;
+  if (!modelPrice || modelPrice <= 0 || currentPrice <= 0) return null;
+  const drift = currentPrice / modelPrice - 1;
+  if (Math.abs(drift) <= STALE_MODEL_DRIFT) return null;
+  const pct = Math.round(drift * 100);
+  return `三情景按参考价 ${modelPrice} 设定，现价已偏离 ${pct > 0 ? "+" : ""}${pct}%，请复核`;
+}
+
 export function describeMissingOdds(summary: OddsInputs): string | null {
+  const stale = describeStaleModel(summary);
+  if (stale) return stale;
   const { currentPrice, bear, base, bull } = summary;
   const flat = [bear, base, bull].every((c) => Math.abs(c.targetPrice - currentPrice) < 0.005);
   if (flat) return "尚未设定三情景";
   if (base.targetPrice <= currentPrice) return "现价已高于中性目标";
   if (bear.targetPrice >= currentPrice) return "悲观目标不低于现价，下行未定义";
   return null;
+}
+
+export function formatSummaryOdds(
+  summary: OddsInputs & { riskRewardRatio: number | null },
+): string {
+  return describeMissingOdds(summary) === null
+    ? formatOdds(summary.riskRewardRatio)
+    : MISSING_VALUE;
 }
 
 export function isUntouchedScenarioSet(summary: OddsInputs): boolean {

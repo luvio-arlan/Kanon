@@ -1,4 +1,4 @@
-import { formatOdds } from "../math/display/display-format";
+import { formatSummaryOdds } from "../math/display/display-format";
 import { calculateImpliedExpectations } from "../math/implied-expectations";
 import { calculateResearchReadiness } from "../math/research-readiness";
 import { analyzeSecQuality } from "../math/sec-analytics";
@@ -87,7 +87,7 @@ const DATA_SOURCE_FOOTNOTES = [
 export function formatThesisMarkdown(thesis: ThesisDetail, extras?: ThesisExportExtras): string {
   const { valuation } = thesis;
   const incomplete = hasInvalidValuationInput(thesis);
-  const ratio = formatOdds(valuation.riskRewardRatio);
+  const ratio = formatSummaryOdds(valuation);
   const readiness = calculateResearchReadiness(thesis);
   const { hypothesisLines, crossCheckLines } = formatResearchBullets(thesis);
   const valuationLines = incomplete

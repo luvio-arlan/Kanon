@@ -1,5 +1,5 @@
 import { resolveThesisCurrency } from "../contracts/intel/primitives";
-import { formatOdds } from "../math/display/display-format";
+import { formatSummaryOdds } from "../math/display/display-format";
 import { calculateImpliedExpectations } from "../math/implied-expectations";
 import { analyzeSecQuality } from "../math/sec-analytics";
 import { analyzeSecForensics } from "../math/sec-forensics";
@@ -172,7 +172,7 @@ export function formatGoogleDocHtml(thesis: ThesisDetail, extras?: ThesisExportE
     ticker: thesis.ticker,
     secReportingCurrency: extras?.secSnapshot?.reportingCurrency,
   });
-  const ratio = incomplete ? "待完善" : formatOdds(valuation.riskRewardRatio);
+  const ratio = incomplete ? "待完善" : formatSummaryOdds(valuation);
   const expectedTarget = incomplete ? "待完善" : fmtPrice(valuation.expectedTargetPrice, currency);
   const hypHtml = thesis.hypotheses
     .map(

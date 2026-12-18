@@ -1,6 +1,6 @@
 "use client";
 
-import { formatOdds, type ThesisDetail } from "@kanon/core";
+import { formatSummaryOdds, type ThesisDetail } from "@kanon/core";
 import { SidebarNavItem, SidebarSection } from "@kanon/ui";
 import {
   IconActivityHeartbeat,
@@ -22,13 +22,12 @@ export function QuickThesesNav(p: {
   return (
     <SidebarSection title="研究档案" collapsed={false}>
       {active.map((t) => {
-        const rr = t.valuation.riskRewardRatio;
         return (
           <SidebarNavItem
             key={t.id}
             label={t.companyName}
             code={t.ticker}
-            badge={formatOdds(rr)}
+            badge={formatSummaryOdds(t.valuation)}
             onClick={() => {
               p.onCloseMobile();
               router.push(`/thesis/${t.id}`);

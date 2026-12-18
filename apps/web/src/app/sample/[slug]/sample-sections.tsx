@@ -1,4 +1,4 @@
-import { formatOdds, SAMPLE_DOSSIER_SLUGS, type StaticSampleDossier } from "@kanon/core";
+import { formatSummaryOdds, SAMPLE_DOSSIER_SLUGS, type StaticSampleDossier } from "@kanon/core";
 import { Badge, buttonVariants, Card, cn, formatMoney, KanonMark } from "@kanon/ui";
 import { IconArrowUpRight } from "@tabler/icons-react";
 import Link from "next/link";
@@ -60,7 +60,7 @@ export function SampleKpiStrip({
   currency: string;
 }) {
   const { thesis } = sample;
-  const ratio = formatOdds(thesis.valuation.riskRewardRatio);
+  const ratio = formatSummaryOdds(thesis.valuation);
   const cagr = thesis.valuation.base.cagrPct;
   const cells = [
     { label: "参考价", val: formatMoney(thesis.currentPrice, currency), tone: "text-ink-primary" },

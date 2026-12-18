@@ -184,7 +184,11 @@ export function repriceValuationSummary(
     base: pick(summary.base),
     bull: pick(summary.bull),
   });
-  return parsed.success ? calculateValuationScenarios(parsed.data) : summary;
+  if (!parsed.success) return summary;
+  return {
+    ...calculateValuationScenarios(parsed.data),
+    modelPrice: summary.modelPrice ?? summary.currentPrice,
+  };
 }
 
 export function relativeChangePct(

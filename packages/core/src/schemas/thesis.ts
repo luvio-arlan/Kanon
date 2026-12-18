@@ -66,6 +66,7 @@ export type ValuationCaseResult = z.infer<typeof ValuationCaseResultSchema>;
 
 export const ValuationScenarioSummarySchema = z.object({
   currentPrice: z.number(),
+  modelPrice: z.number().positive().optional(),
   horizonYears: z.number(),
   bear: ValuationCaseResultSchema,
   base: ValuationCaseResultSchema,
