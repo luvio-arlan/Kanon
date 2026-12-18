@@ -14,8 +14,21 @@ import { SelectionAskChip } from "./selection-ask-chip";
 
 const AgentResearchSheet = dynamic(
   () => import("../agent-research-sheet").then((m) => m.AgentResearchSheet),
-  { ssr: false },
+  { ssr: false, loading: () => <AgentSheetPlaceholder /> },
 );
+
+function AgentSheetPlaceholder() {
+  return (
+    <div
+      role="status"
+      className="fixed inset-y-0 right-0 z-50 flex w-full max-w-xl flex-col gap-4 border-l border-strong bg-surface-elevated p-6 shadow-overlay"
+    >
+      <span className="text-sm text-ink-muted">正在打开 IC Agent…</span>
+      <div aria-hidden="true" className="kanon-shimmer h-24 rounded-panel" />
+      <div aria-hidden="true" className="kanon-shimmer h-48 rounded-panel" />
+    </div>
+  );
+}
 
 interface AgentSheetBridgeProps {
   open: boolean;

@@ -165,6 +165,7 @@ export function CockpitOverlays(props: {
           open={props.ui.modals.cmd}
           onOpenChange={onCmdOpenChange}
           groups={withCommandUsage(groups)}
+          emptyAction={{ label: "新建研究档案", onSelect: () => setModal("create", true) }}
         />
       ) : null}
       <CoreWorkspaceModals {...props} />

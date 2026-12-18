@@ -137,6 +137,8 @@ export function CanvasContextRibbon({
             variant="outline"
             size="xs"
             onClick={onOpenAgent}
+            onPointerEnter={preloadAgentSheet}
+            onFocus={preloadAgentSheet}
             className="hidden lg:inline-flex"
           >
             <IconSparkles size={13} stroke={1.5} className="text-accent-coral" />
@@ -147,4 +149,8 @@ export function CanvasContextRibbon({
       </div>
     </div>
   );
+}
+
+function preloadAgentSheet() {
+  void import("./agent-research-sheet");
 }

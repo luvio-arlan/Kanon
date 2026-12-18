@@ -10,8 +10,9 @@ import {
 } from "@kanon/core";
 import { SegmentedTabs } from "@kanon/ui";
 import { IconAlertTriangle } from "@tabler/icons-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { AutoSaveStatus } from "@/shared/hooks/use-thesis-step-draft";
+import { revealBelowFold } from "@/shared/lib/reveal-below-fold";
 import {
   type CaseMap,
   useValuationDraft,
@@ -170,14 +171,47 @@ function useWorkbench(props: ValuationWorkbenchProps) {
   };
 }
 
+function WorkbenchControls({
+  wb,
+  livePrice,
+}: {
+  wb: ReturnType<typeof useWorkbench>;
+  livePrice?: number | null;
+}) {
+  return (
+    <ValuationControlsBar
+      currency={wb.currency}
+      latestSecEps={wb.latestSecEps}
+      currentPrice={wb.d.currentPrice}
+      livePrice={livePrice}
+      horizonYears={wb.d.horizonYears}
+      activePreset={wb.d.activePreset}
+      modelMode={wb.d.modelMode}
+      bearProb={wb.d.cases.bear.probability}
+      baseProb={wb.d.cases.base.probability}
+      bullProb={wb.d.cases.bull.probability}
+      onPrice={wb.setPrice}
+      onHorizon={wb.setHorizon}
+      onApplyPreset={wb.d.applyPreset}
+      onCustomProb={wb.d.applyProbabilities}
+      onModelMode={wb.handleModelMode}
+    />
+  );
+}
+
 export function ValuationWorkbench(props: ValuationWorkbenchProps) {
   const wb = useWorkbench(props);
   const { thesis, d, currency, secAnnuals, latestSecEps, lens, setLens } = wb;
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const selectLens = (next: ValuationLens) => {
+    setLens(next);
+    requestAnimationFrame(() => revealBelowFold(bodyRef.current));
+  };
   return (
     <div className="space-y-6">
       <ValuationHeaderBar
         lens={lens}
-        onLens={setLens}
+        onLens={selectLens}
         thesisId={thesis.id}
         ticker={thesis.ticker}
         inapplicableSector={wb.inapplicableSector}
@@ -190,33 +224,20 @@ export function ValuationWorkbench(props: ValuationWorkbenchProps) {
         trailingEps={latestSecEps}
         currency={currency}
       />
-      <ValuationControlsBar
-        {...{ currency, latestSecEps }}
-        currentPrice={d.currentPrice}
-        livePrice={props.livePrice}
-        horizonYears={d.horizonYears}
-        activePreset={d.activePreset}
-        modelMode={d.modelMode}
-        bearProb={d.cases.bear.probability}
-        baseProb={d.cases.base.probability}
-        bullProb={d.cases.bull.probability}
-        onPrice={wb.setPrice}
-        onHorizon={wb.setHorizon}
-        onApplyPreset={d.applyPreset}
-        onCustomProb={d.applyProbabilities}
-        onModelMode={wb.handleModelMode}
-      />
-      <ValuationLensBody
-        {...{ lens, secAnnuals, latestSecEps, d, currency }}
-        epsRange={wb.epsRange}
-        sectorTag={thesis.sectorTag}
-        priceAsOf={thesis.updatedAt.slice(0, 10)}
-        thesisId={thesis.id}
-        ticker={thesis.ticker}
-        onExpandCeiling={wb.expandCeiling}
-        onSwitchToScenarios={() => setLens("scenarios")}
-        onGoToSec={props.onGoToSec}
-      />
+      <WorkbenchControls wb={wb} livePrice={props.livePrice} />
+      <div ref={bodyRef} className="scroll-mt-24">
+        <ValuationLensBody
+          {...{ lens, secAnnuals, latestSecEps, d, currency }}
+          epsRange={wb.epsRange}
+          sectorTag={thesis.sectorTag}
+          priceAsOf={thesis.updatedAt.slice(0, 10)}
+          thesisId={thesis.id}
+          ticker={thesis.ticker}
+          onExpandCeiling={wb.expandCeiling}
+          onSwitchToScenarios={() => setLens("scenarios")}
+          onGoToSec={props.onGoToSec}
+        />
+      </div>
     </div>
   );
 }

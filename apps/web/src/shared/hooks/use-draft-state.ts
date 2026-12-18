@@ -11,6 +11,10 @@ function offerOlderDraft(storageKey: string, restore: () => void) {
   });
 }
 
+function announceRestoredDraft(storageKey: string) {
+  toast("已恢复上次未保存的草稿", { id: `restored-draft:${storageKey}` });
+}
+
 export function useDraftState<T>(
   options: { serverValue: T; serverVersion: string; validateStored?: (v: unknown) => v is T },
   storageKey: string,
@@ -30,22 +34,20 @@ export function useDraftState<T>(
   }, []);
   useEffect(() => {
     const state = track.current;
-    if (enabled && validateStored && state.hydratedKey !== storageKey && !state.userEdited) {
-      state.hydratedKey = storageKey;
-      const saved = readStoredDraft(storageKey, validateStored);
-      if (saved?.baseVersion === serverVersion) setDraftRaw(saved.value);
-      else if (saved && !isDraftEqual(saved.value, serverValue)) {
-        offerOlderDraft(storageKey, () => {
-          if (
-            state.userEdited ||
-            state.version !== serverVersion ||
-            state.hydratedKey !== storageKey
-          )
-            return;
-          setDraft(saved.value);
-        });
-      }
+    if (!enabled || !validateStored || state.hydratedKey === storageKey || state.userEdited) return;
+    state.hydratedKey = storageKey;
+    const saved = readStoredDraft(storageKey, validateStored);
+    if (!saved || isDraftEqual(saved.value, serverValue)) return;
+    if (saved.baseVersion === serverVersion) {
+      setDraftRaw(saved.value);
+      announceRestoredDraft(storageKey);
+      return;
     }
+    offerOlderDraft(storageKey, () => {
+      const stillPristine =
+        !state.userEdited && state.version === serverVersion && state.hydratedKey === storageKey;
+      if (stillPristine) setDraft(saved.value);
+    });
   }, [enabled, validateStored, storageKey, serverVersion, serverValue, setDraft]);
   return { draft, setDraft, setDraftRaw, track };
 }

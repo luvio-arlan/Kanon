@@ -10,6 +10,8 @@ import { cn } from "../../lib/cn";
 import { KANON_TAB_TRANSITION } from "../../lib/motion";
 import { useOpenFocus } from "../../lib/use-open-focus";
 import { Kbd } from "../primitives/kbd";
+import type { CommandEmptyAction } from "./command-menu-parts";
+import { CommandEmptyState, CommandFooterBar, commandFilter } from "./command-menu-parts";
 
 export interface CommandActionItem {
   id: string;
@@ -32,6 +34,7 @@ export interface CommandMenuProps {
   onOpenChange: (open: boolean) => void;
   groups: CommandActionGroup[];
   placeholder?: string;
+  emptyAction?: CommandEmptyAction;
 }
 
 function CommandRow({
@@ -119,22 +122,6 @@ function ScopeSwitcher({
   );
 }
 
-function CommandFooterBar() {
-  return (
-    <div className="flex h-10 items-center justify-between border-t border-hairline bg-canvas/45 px-4 text-xs text-ink-muted">
-      <span className="inline-flex items-center gap-1.5">
-        <Kbd>↑</Kbd>
-        <Kbd>↓</Kbd>
-        <span>切换</span>
-      </span>
-      <span className="inline-flex items-center gap-1.5">
-        <Kbd>↵</Kbd>
-        <span>执行</span>
-      </span>
-    </div>
-  );
-}
-
 function CommandSearchBar(p: {
   query: string;
   placeholder: string;
@@ -162,26 +149,31 @@ function CommandSearchBar(p: {
   );
 }
 
-function CommandPaletteBody({
-  groups,
-  placeholder,
-  onRun,
-}: {
+function isGroupVisible(group: CommandActionGroup, query: string, scope: "main" | "glossary") {
+  if (group.items.length === 0) return false;
+  if (query.trim()) return true;
+  return scope === "glossary" ? Boolean(group.secondary) : !group.secondary;
+}
+
+interface CommandPaletteBodyProps {
   groups: CommandActionGroup[];
   placeholder: string;
+  emptyAction?: CommandEmptyAction;
   onRun: (item: CommandActionItem) => void;
-}) {
+}
+
+function CommandPaletteBody({ groups, placeholder, emptyAction, onRun }: CommandPaletteBodyProps) {
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<"main" | "glossary">("main");
   const hasSecondary = groups.some((g) => g.secondary && g.items.length > 0);
-  const visibleGroups = groups.filter((g) => {
-    if (g.items.length === 0) return false;
-    if (query.trim()) return true;
-    return scope === "glossary" ? Boolean(g.secondary) : !g.secondary;
-  });
+  const visibleGroups = groups.filter((g) => isGroupVisible(g, query, scope));
 
   return (
-    <Command label="快捷检索" className="flex w-full flex-col bg-surface-elevated">
+    <Command
+      label="快捷检索"
+      filter={commandFilter}
+      className="flex w-full flex-col bg-surface-elevated"
+    >
       <CommandSearchBar
         query={query}
         placeholder={placeholder}
@@ -191,9 +183,7 @@ function CommandPaletteBody({
         onScope={setScope}
       />
       <Command.List className="kanon-scroll-thin max-h-[380px] overflow-y-auto p-2">
-        <Command.Empty className="py-10 text-center text-sm text-ink-muted">
-          未找到匹配项
-        </Command.Empty>
+        <CommandEmptyState action={emptyAction} />
         {visibleGroups.map((group) => (
           <Command.Group
             key={group.heading}
@@ -216,6 +206,7 @@ export function CommandMenu({
   onOpenChange,
   groups,
   placeholder = "搜索标的、术语或快捷操作...",
+  emptyAction,
 }: CommandMenuProps) {
   function handleRun(item: CommandActionItem) {
     onOpenChange(false);
@@ -229,7 +220,20 @@ export function CommandMenu({
           aria-label="快捷检索"
           className="kanon-dialog-panel w-[min(92vw,560px)] max-w-[min(92vw,560px)] overflow-clip rounded-card border border-strong bg-surface p-0 shadow-overlay focus:outline-none"
         >
-          <CommandPaletteBody groups={groups} placeholder={placeholder} onRun={handleRun} />
+          <CommandPaletteBody
+            groups={groups}
+            placeholder={placeholder}
+            emptyAction={
+              emptyAction && {
+                label: emptyAction.label,
+                onSelect: () => {
+                  onOpenChange(false);
+                  emptyAction.onSelect();
+                },
+              }
+            }
+            onRun={handleRun}
+          />
         </Modal.Dialog>
       </Modal.Container>
     </Modal.Backdrop>
