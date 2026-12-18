@@ -10,7 +10,7 @@ import { CatalystEditorRow } from "./catalyst-editor-row";
 
 function createBlankCatalyst(thesisId: string): ThesisCatalyst {
   return {
-    id: `${thesisId}-cat-${Date.now().toString(36).slice(-5)}`,
+    id: `${thesisId}-cat-${crypto.randomUUID().slice(0, 8)}`,
     title: "下一季财报毛利率与核心增速指引验证",
     dateLabel: "下一季财报",
     category: "earnings",

@@ -3,6 +3,7 @@
 import {
   calculateImpliedExpectations,
   calculateResearchReadiness,
+  formatPct,
   formatSummaryOdds,
   type ThesisDetail,
 } from "@kanon/core";
@@ -87,11 +88,11 @@ function ValuationMetricCells({ thesis }: { thesis: ThesisDetail }) {
           }
         >
           {valuation.upsidePct > 0 ? "+" : ""}
-          {valuation.upsidePct.toFixed(1)}%
+          {formatPct(valuation.upsidePct)}
         </div>
       </td>
       <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-sm text-ink-primary tabular-nums">
-        {valuation.base.cagrPct.toFixed(1)}%
+        {formatPct(valuation.base.cagrPct)}
       </td>
       <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-sm tabular-nums">
         <ValuationGapText
@@ -103,7 +104,7 @@ function ValuationMetricCells({ thesis }: { thesis: ThesisDetail }) {
       </td>
       <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-sm text-ink-secondary tabular-nums">
         {valuation.bear.returnPct > 0 ? "+" : ""}
-        {valuation.bear.returnPct.toFixed(1)}%
+        {formatPct(valuation.bear.returnPct)}
       </td>
     </>
   );

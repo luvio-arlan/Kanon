@@ -28,6 +28,7 @@ export interface EquityBridgeResult {
   tsmOptionDilutionM: number;
   dilutedSharesM: number;
   fairValuePerShare: number;
+  undisclosedItems: string[];
 }
 
 export function calculateTsmOptionDilution(
@@ -43,6 +44,18 @@ export function calculateTsmOptionDilution(
     }
   }
   return roundTo(netDilution, 3);
+}
+
+function listUndisclosedItems(input: EquityBridgeInput): string[] {
+  const optional: [unknown, string][] = [
+    [input.operatingLeaseLiabilitiesB, "经营租赁负债"],
+    [input.preferredStockB, "优先股"],
+    [input.minorityInterestB, "少数股东权益"],
+    [input.nonOperatingAssetsB, "非经营资产"],
+    [input.rsuSharesM, "RSU"],
+    [input.convertibleSharesM, "可转债转股"],
+  ];
+  return optional.filter(([v]) => v === undefined || v === null).map(([, name]) => name);
 }
 
 export function calculateEquityBridge(input: EquityBridgeInput): EquityBridgeResult {
@@ -76,5 +89,6 @@ export function calculateEquityBridge(input: EquityBridgeInput): EquityBridgeRes
     tsmOptionDilutionM,
     dilutedSharesM: roundTo(dilutedSharesM, 2),
     fairValuePerShare,
+    undisclosedItems: listUndisclosedItems(input),
   };
 }

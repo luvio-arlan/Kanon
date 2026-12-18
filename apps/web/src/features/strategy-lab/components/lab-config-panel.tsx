@@ -25,7 +25,7 @@ function StrategyKindGrid(p: {
             aria-selected={active}
             onClick={() => p.onChange(tab.id)}
             className={cn(
-              "cursor-pointer truncate rounded-item border px-2 py-1.5 text-xs font-medium transition-all duration-150 ease-[var(--ease-kanon)]",
+              "cursor-pointer truncate rounded-item border px-2 py-1.5 text-xs font-medium transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-150 ease-[var(--ease-kanon)]",
               active
                 ? "border-hairline/80 bg-surface text-ink-primary shadow-button"
                 : "border-transparent text-ink-muted hover:bg-surface/45 hover:text-ink-primary",

@@ -2,12 +2,11 @@
 
 import { Badge, Button, Input, Tooltip } from "@kanon/ui";
 import { useState } from "react";
+import { localDayShiftedByYears, localToday } from "@/shared/lib/input-values";
 import type { ForecastRow } from "../lib/forecasts-ic-api";
 
 function defaultResolveByDate(): string {
-  const d = new Date();
-  d.setUTCFullYear(d.getUTCFullYear() + 1);
-  return d.toISOString().slice(0, 10);
+  return localDayShiftedByYears(1);
 }
 
 function ForecastResolveActions({
@@ -64,7 +63,7 @@ export function ForecastRowCard({
 }) {
   const [confirmEarly, setConfirmEarly] = useState(false);
   const yesPct = Math.round((row.probabilitiesJson[0] ?? 0.5) * 100);
-  const isDue = row.resolveBy <= new Date().toISOString().slice(0, 10);
+  const isDue = row.resolveBy <= localToday();
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">

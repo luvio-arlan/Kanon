@@ -4,6 +4,7 @@ import { Badge, Card } from "@kanon/ui";
 import { IconLock } from "@tabler/icons-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { parseNumberField } from "@/shared/lib/input-values";
 import {
   apiCreateForecast,
   apiDecideIcApproval,
@@ -73,7 +74,12 @@ function useForecastsAndIcState(thesisId: string, ticker: string) {
     busy,
     lockForecast: (q: string, pct: string, resolveBy: string) => {
       if (!q.trim()) return Promise.resolve(false);
-      const p = Math.max(1, Math.min(99, Number(pct) || 50)) / 100;
+      const parsedPct = parseNumberField(pct, { min: 1, max: 99 });
+      if (!parsedPct.ok) {
+        toast.error("请填写 1–99 的概率");
+        return Promise.resolve(false);
+      }
+      const p = parsedPct.value / 100;
       return run(
         () =>
           apiCreateForecast(thesisId, { question: q.trim(), probabilities: [p, 1 - p], resolveBy }),

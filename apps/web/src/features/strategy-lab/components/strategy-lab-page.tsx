@@ -52,7 +52,7 @@ function RunHistory(p: {
             type="button"
             onClick={() => p.onOpen(r.id)}
             className={cn(
-              "flex w-full cursor-pointer items-center justify-between gap-3 rounded-control border px-3 py-2 text-left text-sm transition-all duration-150 ease-[var(--ease-kanon)]",
+              "flex w-full cursor-pointer items-center justify-between gap-3 rounded-control border px-3 py-2 text-left text-sm transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-150 ease-[var(--ease-kanon)]",
               active
                 ? "border-hairline bg-muted/85 text-ink-primary shadow-button"
                 : "border-transparent text-ink-secondary hover:bg-muted/55 hover:text-ink-primary",

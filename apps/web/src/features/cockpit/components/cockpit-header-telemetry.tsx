@@ -1,6 +1,7 @@
 "use client";
 
 import type { PortfolioAnalytics } from "@kanon/core";
+import { formatPct } from "@kanon/core";
 import { Tooltip } from "@kanon/ui";
 import { IconChevronRight } from "@tabler/icons-react";
 
@@ -71,7 +72,7 @@ export function SingleLineTelemetry(p: {
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-ink-muted tabular-nums">
       <span>{analytics.activeCount} 跟踪</span>
       <TelemetryLink
-        label={`仓位 ${analytics.totalWeightPct.toFixed(0)}%`}
+        label={`仓位 ${formatPct(analytics.totalWeightPct, 0)}`}
         hint="打开组合压力测试"
         tone="transition-colors hover:text-ink-primary"
         onClick={p.onOpenStressTest}

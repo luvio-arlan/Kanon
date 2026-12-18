@@ -6,10 +6,14 @@ import { IconCheck } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { apiCalibratePriceAnchor } from "../../lib/cockpit-api";
 
+function formatPriceInput(price: number): string {
+  return String(Math.round(price * 100) / 100);
+}
+
 function useQuickCalibrate(thesis: ThesisDetail, onUpdated: (updated: ThesisDetail) => void) {
-  const [priceText, setPriceText] = useState(String(thesis.currentPrice));
+  const [priceText, setPriceText] = useState(formatPriceInput(thesis.currentPrice));
   const [saving, setSaving] = useState(false);
-  useEffect(() => setPriceText(String(thesis.currentPrice)), [thesis.currentPrice]);
+  useEffect(() => setPriceText(formatPriceInput(thesis.currentPrice)), [thesis.currentPrice]);
   const numeric = Number(priceText);
   const canCalibrate =
     !saving && Number.isFinite(numeric) && numeric > 0 && numeric !== thesis.currentPrice;

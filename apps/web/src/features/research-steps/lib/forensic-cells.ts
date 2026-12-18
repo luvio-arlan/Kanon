@@ -1,4 +1,5 @@
 import type { SecForensicReport } from "@kanon/core";
+import { formatPct as corePct } from "@kanon/core";
 
 export type ForensicCellTone = "primary" | "pass" | "warn" | "muted";
 
@@ -95,7 +96,7 @@ function buildGovernanceCells(report: SecForensicReport): ForensicCellSpec[] {
   if (cap.capexPctOfOcf !== null) {
     cells.push({
       label: "资本配置（CapEx / 回购占 OCF）",
-      value: `${cap.capexPctOfOcf.toFixed(0)}% / ${(cap.buybackPctOfOcf ?? 0).toFixed(0)}%`,
+      value: `${corePct(cap.capexPctOfOcf, 0)} / ${corePct(cap.buybackPctOfOcf, 0)}`,
       tone: "muted",
     });
   }
@@ -105,7 +106,7 @@ function buildGovernanceCells(report: SecForensicReport): ForensicCellSpec[] {
 export function buildForensicCells(report: SecForensicReport): ForensicCellSpec[] {
   const shareVal =
     report.shareChangeCagrPct !== null
-      ? `${report.shareChangeCagrPct > 0 ? "+" : ""}${report.shareChangeCagrPct.toFixed(2)}%/yr`
+      ? `${corePct(report.shareChangeCagrPct, 2, { signed: true })}/yr`
       : "—";
   return [
     ...buildProfitabilityCells(report),

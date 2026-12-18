@@ -11,6 +11,7 @@ import {
 } from "@tabler/icons-react";
 import Link from "next/link";
 import { toast } from "sonner";
+import { localToday } from "@/shared/lib/input-values";
 
 export interface InvestmentMemoCardProps {
   thesisId?: string;
@@ -80,7 +81,7 @@ function MemoArticleBody({ memo }: { memo: InvestmentMemo }) {
         {memo.exitDiscipline}
       </div>
       <div className="print-only border-t border-hairline pt-4 font-mono text-xs text-ink-muted">
-        零杠杆风控原则确认 · 决策留痕归档 ({new Date().toISOString().slice(0, 10)})
+        零杠杆风控原则确认 · 决策留痕归档 · 打印于 ({localToday()})
       </div>
     </article>
   );
@@ -144,7 +145,7 @@ export function InvestmentMemoCard({
     <Card className="p-6 sm:p-8">
       <div className="print-only-flex mb-4 items-center justify-between border-b border-hairline pb-2 font-mono text-xs tracking-wider text-ink-muted">
         <span>KANON · IC RESEARCH MEMORANDUM</span>
-        <span>{new Date().toISOString().slice(0, 10)}</span>
+        <span>{localToday()}</span>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-base font-semibold text-ink-primary">投研备忘录</h3>

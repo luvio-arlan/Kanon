@@ -26,7 +26,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://app.kanon.hk"),
+  metadataBase: new URL(process.env.KANON_APP_URL?.trim() || "https://app.kanon.hk"),
   title: "KANON 卡农 — 在噪音里，谱出自己的确定性",
   description:
     "面向严肃基本面投资者的投研操作系统：可证伪核心假设、SEC XBRL 法证核验、三情景估值赔率与零杠杆交易纪律。",

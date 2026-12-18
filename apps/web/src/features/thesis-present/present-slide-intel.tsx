@@ -5,6 +5,7 @@ import type {
   RedlineChangeKind,
   TradeAction,
 } from "@kanon/core";
+import { formatPct } from "@kanon/core";
 import { Badge, cn, formatMoney } from "@kanon/ui";
 import { fmtSignedPct, KpiStrip, type PresentSlideData } from "./present-slide";
 
@@ -39,7 +40,7 @@ const ACTION_LABEL: Record<TradeAction, string> = {
 
 function formatGuidanceVal(value: number | null, unit: GuidanceCommitment["unit"]): string {
   if (value === null) return "—";
-  if (unit === "pct") return `${value.toFixed(1)}%`;
+  if (unit === "pct") return `${formatPct(value)}`;
   if (unit === "usd_per_share") return `$${value.toFixed(2)}`;
   if (Math.abs(value) >= 1e9) return `$${(value / 1e9).toFixed(2)}B`;
   if (Math.abs(value) >= 1e6) return `$${(value / 1e6).toFixed(1)}M`;

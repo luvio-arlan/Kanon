@@ -2,7 +2,7 @@ import { UpdateProfileRequestSchema, UpdateProfileResponseSchema } from "@kanon/
 import { updateUserProfile } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
 import { jsonError, jsonOk, readValidatedBody } from "../../_lib/http";
-import { verifySameOrigin } from "../../_lib/request-guards";
+import { checkWriteRateLimit, verifySameOrigin } from "../../_lib/request-guards";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +12,8 @@ export async function PATCH(request: Request) {
   if (originErr) return originErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const rateErr = await checkWriteRateLimit(auth.user.id, startedAt);
+  if (rateErr) return rateErr;
 
   const parsed = await readValidatedBody(
     request,

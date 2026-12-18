@@ -3,6 +3,7 @@
 import {
   calculateImpliedExpectations,
   describeValuationGap,
+  formatPct,
   isStarterConviction,
   type MarketQuoteSnapshot,
   resolveThesisCurrency,
@@ -48,7 +49,7 @@ function ScenarioRow(p: {
       </span>
       <span className={`text-right text-xs ${tone}`}>
         {sign}
-        {p.data.cagrPct.toFixed(1)}% / 年
+        {formatPct(p.data.cagrPct)} / 年
       </span>
     </div>
   );
@@ -61,7 +62,7 @@ function ExpectationsStrip({ thesis, currency }: { thesis: ThesisDetail; currenc
   const gap = describeValuationGap(exp.marginOfSafetyPct);
   const fmt = (v: number) => formatMoney(v, currency, { maximumFractionDigits: 1 });
   const cells = [
-    { label: gap.label, val: `${gap.magnitudePct.toFixed(1)}%`, cls: GAP_TONE[gap.kind] },
+    { label: gap.label, val: `${formatPct(gap.magnitudePct)}`, cls: GAP_TONE[gap.kind] },
     { label: "15% 买点", val: fmt(exp.hurdleEntry15), cls: "text-status-pass" },
     { label: "20% 买点", val: fmt(exp.hurdleEntry20), cls: "text-ink-primary" },
   ];

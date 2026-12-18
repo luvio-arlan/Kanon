@@ -66,3 +66,13 @@ const GROWTH_OUTLIER_PCT = 60;
 export function isOutlierGrowthPct(pct: number | null | undefined): boolean {
   return typeof pct === "number" && Number.isFinite(pct) && Math.abs(pct) > GROWTH_OUTLIER_PCT;
 }
+
+export function formatPct(
+  value: number | null | undefined,
+  decimals = 1,
+  options?: { signed?: boolean; unit?: "%" | "pct" },
+): string {
+  if (typeof value !== "number" || !Number.isFinite(value)) return MISSING_VALUE;
+  const sign = options?.signed && value > 0 ? "+" : "";
+  return `${sign}${value.toFixed(decimals)}${options?.unit ?? "%"}`;
+}

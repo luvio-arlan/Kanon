@@ -5,6 +5,7 @@ import type {
   EarningsHypothesisDelta,
   EarningsSourceStage,
 } from "@kanon/core";
+import { formatPct } from "@kanon/core";
 import type { ButtonGroupTone } from "@kanon/ui";
 
 export const STAGE_ORDER: readonly EarningsSourceStage[] = [
@@ -115,7 +116,7 @@ export function formatIsoDate(iso: string | null): string {
 
 export function formatSignedPct(pct: number): string {
   const sign = pct > 0 ? "+" : "";
-  return `${sign}${pct.toFixed(1)}%`;
+  return `${sign}${formatPct(pct)}`;
 }
 
 export function formatOptionalNumber(value: number | null, unit?: string): string {

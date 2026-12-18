@@ -174,7 +174,7 @@ interface SotpBuilderProps {
 
 function makeEmptySegment(count: number): SotpSegment {
   return {
-    id: `seg-${Date.now()}-${count + 1}`,
+    id: `seg-${crypto.randomUUID().slice(0, 8)}`,
     name: `业务分部 ${count + 1}`,
     metricLabel: "EBIT",
     metricValueB: null,

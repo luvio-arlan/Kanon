@@ -2,7 +2,7 @@ import { RevokeOtherSessionsResponseSchema, SessionsListResponseSchema } from "@
 import { listUserSessions, revokeOtherUserSessions } from "@kanon/core/db";
 import { getRawSessionToken, requireWorkspaceContext } from "../../_lib/auth-session";
 import { jsonOk } from "../../_lib/http";
-import { verifySameOrigin } from "../../_lib/request-guards";
+import { checkWriteRateLimit, verifySameOrigin } from "../../_lib/request-guards";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +22,8 @@ export async function DELETE(request: Request) {
   if (originErr) return originErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const rateErr = await checkWriteRateLimit(auth.user.id, startedAt);
+  if (rateErr) return rateErr;
 
   const currentRawToken = await getRawSessionToken();
   const revokedCount = await auth.withDb((tx) =>

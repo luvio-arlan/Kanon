@@ -12,6 +12,7 @@ import {
 import { IconPlus } from "@tabler/icons-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { parseNumberField } from "@/shared/lib/input-values";
 import type { LedgerAccountRow } from "../../lib/inbox-ledger-api";
 
 export function LedgerPositionsList({
@@ -98,9 +99,9 @@ export function EmptyLedgerState({
         loading={busy}
         disabled={!confirmed}
         onClick={() => {
-          const parsed = Number(cashText || "0");
-          if (!Number.isFinite(parsed) || parsed < 0) return void toast.error("初始现金不能为负数");
-          onCreate(parsed, confirmed, baseCurrency);
+          const parsed = parseNumberField(cashText, { min: 0 });
+          if (!parsed.ok) return void toast.error("请填写初始现金（不少于 0，没有现金请填 0）");
+          onCreate(parsed.value, confirmed, baseCurrency);
         }}
       >
         <IconPlus size={14} stroke={1.5} />

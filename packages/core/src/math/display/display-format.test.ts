@@ -4,6 +4,7 @@ import {
   describeMissingOdds,
   describeStaleModel,
   formatOdds,
+  formatPct,
   formatPrice2,
   formatSampleRate,
   formatSummaryOdds,
@@ -106,5 +107,19 @@ describe("describeStaleModel", () => {
     const live = repriceValuationSummary(stored, 831);
     expect(live.modelPrice).toBe(108);
     expect(repriceValuationSummary(live, 840).modelPrice).toBe(108);
+  });
+});
+
+describe("formatPct", () => {
+  it("renders missing values as an em dash", () => {
+    expect(formatPct(null)).toBe("—");
+    expect(formatPct(Number.NaN)).toBe("—");
+  });
+
+  it("supports decimals, explicit sign and the pct unit", () => {
+    expect(formatPct(12.345)).toBe("12.3%");
+    expect(formatPct(5, 0, { signed: true })).toBe("+5%");
+    expect(formatPct(-5, 0, { signed: true })).toBe("-5%");
+    expect(formatPct(1.25, 1, { signed: true, unit: "pct" })).toBe("+1.3pct");
   });
 });

@@ -1,7 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server";
 
 const KANON_SESSION_COOKIE = "kanon_session";
-const PUBLIC_PATHS = new Set(["/welcome", "/icon.svg", "/favicon.ico"]);
+const PUBLIC_PATHS = new Set(["/icon.svg", "/favicon.ico"]);
+const STATIC_ASSET_RE =
+  /\.(?:svg|png|jpe?g|webp|avif|gif|ico|css|js|map|txt|xml|webmanifest|woff2?)$/i;
 
 function isPublicRoute(pathname: string): boolean {
   if (PUBLIC_PATHS.has(pathname)) return true;
@@ -13,7 +15,7 @@ function isPublicRoute(pathname: string): boolean {
   ) {
     return true;
   }
-  return /\.[a-z0-9]{2,6}$/i.test(pathname);
+  return STATIC_ASSET_RE.test(pathname);
 }
 
 export function proxy(request: NextRequest) {

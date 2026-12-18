@@ -8,7 +8,7 @@ import {
 } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
 import { jsonError, jsonOk } from "../../_lib/http";
-import { verifySameOrigin } from "../../_lib/request-guards";
+import { checkWriteRateLimit, verifySameOrigin } from "../../_lib/request-guards";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +49,8 @@ export async function POST(request: Request) {
   if (csrfErr) return csrfErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const rateErr = await checkWriteRateLimit(auth.user.id, startedAt);
+  if (rateErr) return rateErr;
   const parsed = parseUpsertCredBody(await request.json().catch(() => null));
   if (!parsed) {
     return jsonError(
@@ -70,6 +72,8 @@ export async function DELETE(request: Request) {
   if (csrfErr) return csrfErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const rateErr = await checkWriteRateLimit(auth.user.id, startedAt);
+  if (rateErr) return rateErr;
   const provider = new URL(request.url).searchParams.get("provider") ?? "";
   const parsed = ByokProviderSchema.safeParse(provider);
   if (!parsed.success) {

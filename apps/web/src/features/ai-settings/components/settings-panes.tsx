@@ -9,6 +9,8 @@ import {
   SidebarThemeSwitch,
 } from "@kanon/ui";
 import { IconCode, IconDownload, IconRefresh, IconTrash, IconUpload } from "@tabler/icons-react";
+import { toast } from "sonner";
+import { kanonDownloadFile } from "@/shared/lib/kanon-fetch";
 
 export interface SettingsThesisContext {
   id: string;
@@ -64,9 +66,17 @@ export function GeneralSettingsPane(p: {
   );
 }
 
+async function downloadWithToast(url: string, fallbackFilename: string) {
+  const res = await kanonDownloadFile(url, fallbackFilename);
+  if (!res.ok) toast.error(res.error);
+}
+
 function ThesisExportSection({ thesis }: { thesis: SettingsThesisContext }) {
   const go = (fmt: string) => () =>
-    window.location.assign(`/api/export/thesis/${thesis.id}?format=${fmt}`);
+    void downloadWithToast(
+      `/api/export/thesis/${thesis.id}?format=${fmt}`,
+      `kanon-${thesis.ticker}.${fmt}`,
+    );
   return (
     <div>
       <SettingsSectionLabel>{`${thesis.companyName} (${thesis.ticker}) 档案导出`}</SettingsSectionLabel>
@@ -106,7 +116,9 @@ function PortfolioTransferSection(p: { onOpenImport?: () => void; onClose: () =>
           <Button
             variant="outline"
             size="sm"
-            onClick={() => window.location.assign("/api/export/portfolio")}
+            onClick={() =>
+              void downloadWithToast("/api/export/portfolio", "kanon-portfolio-odds.csv")
+            }
           >
             <IconDownload size={15} stroke={1.5} />
             <span>导出 CSV</span>

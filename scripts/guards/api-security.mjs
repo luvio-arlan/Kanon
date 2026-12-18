@@ -56,12 +56,22 @@ function collectExportedMutationHandlers(sf) {
   return handlers;
 }
 
+const RATE_LIMIT_EXEMPT_ROUTES = new Set([
+  "apps/web/src/app/api/internal/jobs/tick/route.ts",
+  "apps/web/src/app/api/auth/logout/route.ts",
+]);
+const RATE_LIMIT_GUARD_RE = /^check\w*RateLimit$/;
+
 const CRON_AUTH_ROUTES = new Set(["apps/web/src/app/api/internal/jobs/tick/route.ts"]);
+
+function calleeMatches(callee, targetName) {
+  return targetName instanceof RegExp ? targetName.test(callee) : callee === targetName;
+}
 
 function callSatisfiesTargetGuard(callExpr, targetName, localFns, seen) {
   if (!ts.isIdentifier(callExpr.expression)) return false;
   const callee = callExpr.expression.text;
-  if (callee === targetName) return true;
+  if (calleeMatches(callee, targetName)) return true;
   const helperBody = localFns.get(callee);
   if (!helperBody || seen.has(callee)) return false;
   seen.add(callee);
@@ -82,6 +92,21 @@ function nodeCallsTargetGuard(root, targetName, localFns, seen = new Set()) {
   return found;
 }
 
+function checkHandlerGuards({ rel, sf, handler, localFns, errors }) {
+  const line = sf.getLineAndCharacterOfPosition(handler.pos).line + 1;
+  const requiredGuard = CRON_AUTH_ROUTES.has(rel) ? "verifyCronSecret" : "verifySameOrigin";
+  if (!nodeCallsTargetGuard(handler.body, requiredGuard, localFns)) {
+    errors.push(
+      `${rel}:${line} [api-mutation-csrf-guard] Exported ${handler.name} handler does not call ${requiredGuard}(request, startedAt).`,
+    );
+  }
+  if (RATE_LIMIT_EXEMPT_ROUTES.has(rel)) return;
+  if (nodeCallsTargetGuard(handler.body, RATE_LIMIT_GUARD_RE, localFns)) return;
+  errors.push(
+    `${rel}:${line} [api-mutation-rate-limit] Exported ${handler.name} handler does not call a check*RateLimit helper.`,
+  );
+}
+
 export function checkApiMutationCsrfGuard(rootDir, errors) {
   const apiRoot = path.join(rootDir, "apps/web/src/app/api");
   const routes = [];
@@ -91,17 +116,9 @@ export function checkApiMutationCsrfGuard(rootDir, errors) {
     const rel = path.relative(rootDir, filePath).split(path.sep).join("/");
     const content = fs.readFileSync(filePath, "utf8");
     const sf = ts.createSourceFile(filePath, content, ts.ScriptTarget.Latest, true);
-    const handlers = collectExportedMutationHandlers(sf);
-    if (handlers.length === 0) continue;
-
-    const requiredGuard = CRON_AUTH_ROUTES.has(rel) ? "verifyCronSecret" : "verifySameOrigin";
     const localFns = collectHelperCallMap(sf);
-    for (const handler of handlers) {
-      if (nodeCallsTargetGuard(handler.body, requiredGuard, localFns)) continue;
-      const line = sf.getLineAndCharacterOfPosition(handler.pos).line + 1;
-      errors.push(
-        `${rel}:${line} [api-mutation-csrf-guard] Exported ${handler.name} handler does not call ${requiredGuard}(request, startedAt).`,
-      );
+    for (const handler of collectExportedMutationHandlers(sf)) {
+      checkHandlerGuards({ rel, sf, handler, localFns, errors });
     }
   }
 }

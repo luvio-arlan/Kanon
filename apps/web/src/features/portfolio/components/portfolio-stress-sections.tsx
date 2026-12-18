@@ -2,6 +2,7 @@
 
 import {
   formatOdds,
+  formatPct,
   type PortfolioStressReport,
   type PortfolioStressScenario,
   type PositionSizingRow,
@@ -20,7 +21,7 @@ function formatStressPnl(pnlPct: number | null) {
   if (pnlPct === null) return { text: "—", delta: "未持仓", tone: "neutral" as const };
   const sign = pnlPct > 0 ? "+" : "";
   return {
-    text: `${sign}${pnlPct.toFixed(1)}%`,
+    text: `${sign}${formatPct(pnlPct)}`,
     delta: pnlPct >= 0 ? "浮盈" : "浮亏",
     tone: pnlPct >= 0 ? ("pass" as const) : ("fail" as const),
   };
@@ -81,8 +82,8 @@ export function StressKpiStrip({ report }: { report: PortfolioStressReport }) {
 export function StressScenarioRow({ scenario }: { scenario: PortfolioStressScenario }) {
   const positive = scenario.portfolioImpactPct >= 0;
   const barWidth = Math.min(100, Math.max(4, Math.abs(scenario.portfolioImpactPct) * 2.4));
-  const impactText = `${positive ? "+" : ""}${scenario.portfolioImpactPct.toFixed(1)}%`;
-  const investedText = `${scenario.investedImpactPct >= 0 ? "+" : ""}${scenario.investedImpactPct.toFixed(1)}%`;
+  const impactText = `${positive ? "+" : ""}${formatPct(scenario.portfolioImpactPct)}`;
+  const investedText = `${scenario.investedImpactPct >= 0 ? "+" : ""}${formatPct(scenario.investedImpactPct)}`;
 
   return (
     <div className="space-y-2 rounded-control border border-hairline bg-surface p-3.5">
@@ -146,7 +147,7 @@ export function SizingLadderRow({
 }) {
   const pnlLabel =
     row.unrealizedPnlPct !== null
-      ? `${row.unrealizedPnlPct >= 0 ? "+" : ""}${row.unrealizedPnlPct.toFixed(1)}%`
+      ? `${row.unrealizedPnlPct >= 0 ? "+" : ""}${formatPct(row.unrealizedPnlPct)}`
       : "未录成本";
 
   return (
@@ -170,7 +171,7 @@ export function SizingLadderRow({
             半凯利 {row.kellyMinPct}%–{row.kellyMaxPct}%
           </span>
           <span>·</span>
-          <span>CAGR {row.baseCagrPct.toFixed(1)}%</span>
+          <span>CAGR {formatPct(row.baseCagrPct)}</span>
           <span>·</span>
           <span>浮盈 {pnlLabel}</span>
         </div>

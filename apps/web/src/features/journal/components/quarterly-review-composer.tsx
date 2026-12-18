@@ -12,6 +12,7 @@ import {
 } from "@kanon/ui";
 import { IconCheck } from "@tabler/icons-react";
 import { useState } from "react";
+import { calendarQuarterLabel } from "@/shared/lib/input-values";
 
 type Verdict = HypothesisVerdictItem["verdict"];
 
@@ -25,8 +26,7 @@ export const VERDICT_META: Record<
 };
 
 function defaultQuarterLabel(): string {
-  const now = new Date();
-  return `FY${String(now.getFullYear()).slice(-2)} Q${Math.floor(now.getMonth() / 3) + 1}`;
+  return calendarQuarterLabel();
 }
 
 function buildInitialVerdicts(thesis: ThesisDetail): HypothesisVerdictItem[] {

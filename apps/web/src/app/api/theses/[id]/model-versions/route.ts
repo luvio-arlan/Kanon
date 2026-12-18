@@ -16,7 +16,7 @@ import type { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireWorkspaceContext } from "../../../_lib/auth-session";
 import { formatZodError, jsonError, jsonOk, readJsonBody } from "../../../_lib/http";
-import { verifySameOrigin } from "../../../_lib/request-guards";
+import { checkWriteRateLimit, verifySameOrigin } from "../../../_lib/request-guards";
 import { requireThesisAccess } from "../../../_lib/thesis-guard";
 
 export const dynamic = "force-dynamic";
@@ -211,6 +211,8 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
   if (csrfErr) return csrfErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const rateErr = await checkWriteRateLimit(auth.user.id, startedAt);
+  if (rateErr) return rateErr;
   const payload = await parseSaveRequest(request, startedAt);
   if (!payload.ok) return payload.response;
   const { id } = await ctx.params;

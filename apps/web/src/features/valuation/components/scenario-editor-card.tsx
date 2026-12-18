@@ -64,7 +64,7 @@ function ScenarioMetricHeader({
 export function ScenarioEditorCard(props: ScenarioEditorCardProps) {
   const prefix = currencyPrefix(props.currency);
   return (
-    <Card className="group flex min-w-0 flex-col justify-between overflow-hidden p-6 transition-all duration-150 ease-[var(--ease-kanon)] focus-within:border-strong focus-within:shadow-card-hover">
+    <Card className="group flex min-w-0 flex-col justify-between overflow-hidden p-6 transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-150 ease-[var(--ease-kanon)] focus-within:border-strong focus-within:shadow-card-hover">
       <ScenarioMetricHeader
         label={props.label}
         tone={props.tone}

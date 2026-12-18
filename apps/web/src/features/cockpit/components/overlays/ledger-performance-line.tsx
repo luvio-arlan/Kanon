@@ -1,6 +1,7 @@
 "use client";
 
 import type { NavPoint, PortfolioPerformanceResponse } from "@kanon/core";
+import { formatPct } from "@kanon/core";
 import { Badge, cn, formatMoney } from "@kanon/ui";
 
 function buildPolylinePoints(
@@ -85,7 +86,7 @@ function NavSvgSparkline({ series }: { series: readonly NavPoint[] }) {
 
 function fmtSignedPct(v: number | null): string {
   if (v === null) return "—";
-  return `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`;
+  return `${v >= 0 ? "+" : ""}${formatPct(v, 2)}`;
 }
 
 function resolveTwrTone(twrPct: number | null | undefined): string {
@@ -120,7 +121,7 @@ const BASIS_BADGE_LABELS: Record<string, string> = {
 const COST_ONLY_HINT = "缺少日频行情，持仓按成本估值，收益与回撤暂不计算";
 
 function fmtDrawdownPct(v: number | null): string {
-  return v === null ? "—" : `${v.toFixed(2)}%`;
+  return v === null ? "—" : `${formatPct(v, 2)}`;
 }
 
 function PerformanceMetricsRow({

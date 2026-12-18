@@ -60,6 +60,10 @@ function titleTooltipLines(relPath, source) {
   return lines;
 }
 
+const UTC_DAY_SLICE_RE = /toISOString\(\)\.slice\(0,\s*10\)/;
+const ADHOC_PCT_RE = /\.toFixed\(\d\)\}?%/;
+const TRANSITION_ALL_RE = /\btransition-all\b/;
+
 function isUiSource(relPath) {
   return /^(?:apps\/web\/src|packages\/ui\/src)\/.*\.tsx$/.test(relPath);
 }
@@ -83,28 +87,57 @@ function checkUiSource(relPath, source, errors) {
   }
 }
 
+const LINE_RULES = [
+  {
+    id: "ux-single-odds-format",
+    applies: (p) => p !== ODDS_FORMAT_HOME,
+    test: (text) => ADHOC_ODDS_RE.test(text),
+    message: "Format odds only through formatOdds()/describeMissingOdds() from @kanon/core.",
+  },
+  {
+    id: "ux-local-day",
+    applies: (p) => /^apps\/web\/src\/(?:features|shared)\//.test(p),
+    test: (text) => UTC_DAY_SLICE_RE.test(text),
+    message:
+      "Client dates use localToday()/localDayOf() from @/shared/lib/input-values; toISOString().slice(0, 10) is the UTC day.",
+  },
+  {
+    id: "ux-single-pct-format",
+    applies: (p) => p.startsWith("apps/web/src/"),
+    test: (text) => ADHOC_PCT_RE.test(text),
+    message: "Format percentages through formatPct() from @kanon/core so missing values render —.",
+  },
+  {
+    id: "ux-no-transition-all",
+    applies: isUiSource,
+    test: (text) => TRANSITION_ALL_RE.test(text),
+    message:
+      "List the transitioned properties (transition-colors, transition-[…]) instead of transition-all.",
+  },
+];
+
+function checkLineRules(relPath, source, errors) {
+  const lines = source.split("\n");
+  for (const rule of LINE_RULES) {
+    if (!rule.applies(relPath)) continue;
+    lines.forEach((text, i) => {
+      if (rule.test(text)) errors.push(`${relPath}:${i + 1} [${rule.id}] ${rule.message}`);
+    });
+  }
+  if (!relPath.startsWith("packages/core/src/math/")) return;
+  lines.forEach((text, i) => {
+    if (!EMPTY_AS_FULL_RE.test(text)) return;
+    if (lines.slice(Math.max(0, i - 2), i + 1).some((l) => l.includes(SCORE_PRIOR_MARK))) return;
+    errors.push(
+      `${relPath}:${i + 1} [ux-missing-is-not-full] An empty sample must yield null (rendered as —), never 100.`,
+    );
+  });
+}
+
 export function checkUxInvariants(filesByPath, errors) {
   for (const [relPath, source] of Object.entries(filesByPath)) {
     if (/\.test\.|\.spec\.|\/e2e\//.test(relPath)) continue;
-    if (relPath !== ODDS_FORMAT_HOME) {
-      source.split("\n").forEach((text, i) => {
-        if (!ADHOC_ODDS_RE.test(text)) return;
-        errors.push(
-          `${relPath}:${i + 1} [ux-single-odds-format] Format odds only through formatOdds()/describeMissingOdds() from @kanon/core.`,
-        );
-      });
-    }
-    if (relPath.startsWith("packages/core/src/math/")) {
-      const lines = source.split("\n");
-      lines.forEach((text, i) => {
-        if (!EMPTY_AS_FULL_RE.test(text)) return;
-        if (lines.slice(Math.max(0, i - 2), i + 1).some((l) => l.includes(SCORE_PRIOR_MARK)))
-          return;
-        errors.push(
-          `${relPath}:${i + 1} [ux-missing-is-not-full] An empty sample must yield null (rendered as —), never 100.`,
-        );
-      });
-    }
+    checkLineRules(relPath, source, errors);
     if (isUiSource(relPath)) checkUiSource(relPath, source, errors);
   }
 }

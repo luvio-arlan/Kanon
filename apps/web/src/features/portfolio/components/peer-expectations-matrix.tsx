@@ -3,6 +3,7 @@
 import {
   calculatePeerCompsTable,
   formatOdds,
+  formatPct,
   type MarketQuoteSnapshot,
   type PeerCompRow,
   type PeerCompsMedians,
@@ -15,18 +16,12 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { ValuationGapText } from "@/shared/components/valuation-signals";
 
-function formatPct(val: number | null, signed = false): string {
-  if (val === null) return "—";
-  const prefix = signed && val > 0 ? "+" : "";
-  return `${prefix}${val.toFixed(1)}%`;
-}
-
 function PeerMetricsCells({ row, currency }: { row: PeerCompRow; currency: string }) {
   const gapLabel =
     row.weightGapPct > 1
-      ? `可增 +${row.weightGapPct.toFixed(0)}%`
+      ? `可增 ${formatPct(row.weightGapPct, 0, { signed: true })}`
       : row.weightGapPct < -1
-        ? `超配 ${row.weightGapPct.toFixed(0)}%`
+        ? `超配 ${formatPct(row.weightGapPct, 0)}`
         : "均衡";
   return (
     <>
@@ -40,11 +35,11 @@ function PeerMetricsCells({ row, currency }: { row: PeerCompRow; currency: strin
         <div
           className={row.upsidePct >= 0 ? "text-xs text-status-pass" : "text-xs text-status-fail"}
         >
-          {formatPct(row.upsidePct, true)}
+          {formatPct(row.upsidePct, 1, { signed: true })}
         </div>
       </td>
       <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-sm text-ink-primary tabular-nums">
-        {row.baseCagrPct.toFixed(1)}%
+        {formatPct(row.baseCagrPct)}
       </td>
       <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-sm tabular-nums">
         <ValuationGapText
@@ -125,7 +120,7 @@ function MediansFooterRow({ medians }: { medians: PeerCompsMedians }) {
       <td
         className={`px-3 py-3 text-right ${(medians.upsidePct ?? 0) >= 0 ? "text-status-pass" : "text-status-fail"}`}
       >
-        {formatPct(medians.upsidePct, true)}
+        {formatPct(medians.upsidePct, 1, { signed: true })}
       </td>
       <td className="px-3 py-3 text-right">{formatPct(medians.baseCagrPct)}</td>
       <td className="px-3 py-3 text-right">{formatPct(medians.marginOfSafetyPct)}</td>

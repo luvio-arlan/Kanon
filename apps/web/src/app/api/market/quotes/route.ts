@@ -2,31 +2,42 @@ import { type MarketDataSource, MarketQuotesResponseSchema } from "@kanon/core";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
 import { jsonError, jsonOk } from "../../_lib/http";
 import { parseMarketHeaders } from "../../_lib/market-headers";
-import { checkPersistentRateLimit } from "../../_lib/request-guards";
+import { checkPrincipalRateLimit } from "../../_lib/request-guards";
 import { resolveLiveQuotes } from "../_live-quotes";
 
 export const dynamic = "force-dynamic";
 
 const QUOTES_RATE_POLICY = { bucket: "market_quotes", maxRequests: 60, windowMs: 60 * 1000 };
 
-function parseTickerList(raw: string | null): string[] {
-  if (!raw) return [];
-  const items = raw
-    .split(",")
-    .map((s) => s.trim().toUpperCase())
-    .filter((s) => /^[A-Z0-9.-]{1,10}$/.test(s));
-  return [...new Set(items)].slice(0, 24);
+const MAX_QUOTE_TICKERS = 60;
+
+function parseTickerList(raw: string | null): { tickers: string[]; rejected: string[] } {
+  if (!raw) return { tickers: [], rejected: [] };
+  const all = [
+    ...new Set(
+      raw
+        .split(",")
+        .map((s) => s.trim().toUpperCase())
+        .filter(Boolean),
+    ),
+  ];
+  const valid = all.filter((s) => /^[A-Z0-9.-]{1,10}$/.test(s));
+  const invalid = all.filter((s) => !/^[A-Z0-9.-]{1,10}$/.test(s));
+  return {
+    tickers: valid.slice(0, MAX_QUOTE_TICKERS),
+    rejected: [...invalid, ...valid.slice(MAX_QUOTE_TICKERS)],
+  };
 }
 
 export async function GET(request: Request) {
   const startedAt = performance.now();
-  const rateErr = await checkPersistentRateLimit(request, QUOTES_RATE_POLICY, startedAt);
-  if (rateErr) return rateErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const rateErr = await checkPrincipalRateLimit(auth.user.id, QUOTES_RATE_POLICY, startedAt);
+  if (rateErr) return rateErr;
 
   const url = new URL(request.url);
-  const tickers = parseTickerList(url.searchParams.get("tickers"));
+  const { tickers, rejected } = parseTickerList(url.searchParams.get("tickers"));
   if (tickers.length === 0) {
     return jsonError("请提供有效的美股代码列表（如 tickers=NVDA,MU）。", 400, startedAt, "INVALID");
   }
@@ -42,7 +53,7 @@ export async function GET(request: Request) {
   return jsonOk(
     MarketQuotesResponseSchema.parse({
       quotes,
-      missingTickers,
+      missingTickers: [...missingTickers, ...rejected],
       activeSource,
       fetchedAt: new Date().toISOString(),
     }),

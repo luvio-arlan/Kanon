@@ -6,9 +6,9 @@ import type {
   GuidancePatchRequest,
   GuidancePostRequest,
 } from "@kanon/core";
+import { formatPct } from "@kanon/core";
 import { Badge, Button } from "@kanon/ui";
 import { IconCheck, IconX } from "@tabler/icons-react";
-
 import { useState } from "react";
 import { GuidanceDraftPatchForm, GuidanceManualActualForm } from "./guidance-inline-forms";
 
@@ -25,7 +25,7 @@ const METRIC_LABELS: Record<GuidanceMetric, string> = {
 
 function formatGuidanceVal(value: number | null, unit: GuidanceCommitment["unit"]): string {
   if (value === null) return "—";
-  if (unit === "pct") return `${value.toFixed(1)}%`;
+  if (unit === "pct") return `${formatPct(value)}`;
   if (unit === "usd_per_share") return `$${value.toFixed(2)}`;
   if (Math.abs(value) >= 1e9) return `$${(value / 1e9).toFixed(2)}B`;
   if (Math.abs(value) >= 1e6) return `$${(value / 1e6).toFixed(1)}M`;

@@ -6,6 +6,7 @@ import type {
   IntakeMetric,
   IntakeSourceKind,
 } from "@kanon/core";
+import { formatPct } from "@kanon/core";
 import { formatMoney } from "@kanon/ui";
 
 export const INTAKE_SOURCE_OPTIONS: ReadonlyArray<{ id: IntakeSourceKind; label: string }> = [
@@ -64,7 +65,7 @@ export const INTAKE_TARGET_LABELS: Readonly<Record<IntakeAdoptTarget, string>> =
 
 export function formatIntakeCandidateValue(cand: IntakeCandidate): string {
   if (cand.value === null) return "—";
-  if (cand.unit === "pct") return `${cand.value.toFixed(1)}%`;
+  if (cand.unit === "pct") return `${formatPct(cand.value)}`;
   if (cand.unit === "per_share") {
     return `${formatMoney(cand.value, cand.currency, { maximumFractionDigits: 2 })}/股`;
   }

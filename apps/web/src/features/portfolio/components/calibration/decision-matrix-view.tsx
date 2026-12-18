@@ -3,6 +3,7 @@
 import {
   type DecisionEpisode,
   type DecisionQuadrant,
+  formatPct,
   type PortfolioAttributionResponse,
   PortfolioAttributionResponseSchema,
 } from "@kanon/core";
@@ -65,13 +66,13 @@ function EpisodeRow({ ep }: { ep: DecisionEpisode }) {
         ) : (
           <span className="text-ink-secondary">
             总回报 {ep.totalReturnPct >= 0 ? "+" : ""}
-            {ep.totalReturnPct.toFixed(1)}%
+            {formatPct(ep.totalReturnPct)}
           </span>
         )}
         {ep.idioReturnPct !== null && ep.outcomeBasis !== "unavailable" ? (
           <span className="text-ink-muted">
             {excessLabel} {ep.idioReturnPct >= 0 ? "+" : ""}
-            {ep.idioReturnPct.toFixed(1)}%
+            {formatPct(ep.idioReturnPct)}
           </span>
         ) : null}
         <Badge variant={badge.variant}>{badge.label}</Badge>

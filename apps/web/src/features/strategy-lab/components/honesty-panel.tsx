@@ -1,6 +1,7 @@
 "use client";
 
 import type { BacktestRun } from "@kanon/core";
+import { formatPct } from "@kanon/core";
 import { Card, HeatGrid, type HeatGridCell, type HeatGridCoord } from "@kanon/ui";
 import { useState } from "react";
 import { AXIS_LABELS } from "../lib/lab-defaults";
@@ -80,12 +81,12 @@ export function HonestyPanel({ run }: { run: BacktestRun }) {
       <div className="grid grid-cols-2 divide-y divide-hairline overflow-hidden rounded-panel border border-hairline bg-canvas/45 md:grid-cols-4 md:divide-x md:divide-y-0">
         <HonestyFact
           label="Deflated Sharpe"
-          value={dsr === null ? "—" : `${(dsr * 100).toFixed(0)}%`}
+          value={formatPct(dsr === null ? null : dsr * 100, 0)}
           tone={dsr === null ? undefined : dsr >= 0.95 ? "pass" : "fail"}
         />
         <HonestyFact
           label="PBO"
-          value={pbo === null ? "—" : `${(pbo * 100).toFixed(0)}%`}
+          value={formatPct(pbo === null ? null : pbo * 100, 0)}
           tone={pbo === null ? undefined : pbo <= 0.2 ? "pass" : "fail"}
         />
         <HonestyFact label="试验次数" value={String(h.experimentTrials)} />
@@ -98,10 +99,10 @@ export function HonestyPanel({ run }: { run: BacktestRun }) {
       <p className="rounded-control border border-status-fail/20 bg-status-fail-soft/45 px-3.5 py-2.5 font-mono text-xs tabular-nums text-ink-secondary">
         <span className="font-semibold text-status-fail">{mirror.leverage}× 杠杆镜像</span> ·
         最大回撤{" "}
-        <span className="font-semibold text-status-fail">{mirror.maxDrawdownPct.toFixed(1)}%</span>{" "}
-        · {mirror.horizonDays} 日内强平概率{" "}
+        <span className="font-semibold text-status-fail">{formatPct(mirror.maxDrawdownPct)}</span> ·{" "}
+        {mirror.horizonDays} 日内强平概率{" "}
         <span className="font-semibold text-status-fail">
-          {mirror.marginCallProbabilityPct.toFixed(1)}%
+          {formatPct(mirror.marginCallProbabilityPct)}
         </span>
         {mirror.wipedOut ? <span className="font-semibold text-status-fail"> · 曾归零</span> : ""}
       </p>

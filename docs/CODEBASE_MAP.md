@@ -46,7 +46,7 @@
 | :--- | :--- | :--- |
 | `components` | `apps/web/src/shared/components/` | `alert-bell-toggle`, `editorial-caustic-field`, `recovery-panel`, `theme-orb-button`, `usage-beacon`, `valuation-signals` |
 | `hooks` | `apps/web/src/shared/hooks/` | `use-autosave-scheduler`, `use-dirty-guard`, `use-draft-state`, `use-has-opened`, `use-on-unmount`, `use-thesis-step-draft`, `use-usage-flush` |
-| `lib` | `apps/web/src/shared/lib/` | `autosave-engine`, `client-provider-storage`, `cockpit-return`, `draft-storage`, `fetch-market-quotes`, `format-age`, `kanon-fetch`, `kanon-stream`, `report-client-error`, `reveal-below-fold`, `usage-tracker` |
+| `lib` | `apps/web/src/shared/lib/` | `autosave-engine`, `client-provider-storage`, `cockpit-return`, `draft-storage`, `fetch-market-quotes`, `format-age`, `input-values`, `kanon-fetch`, `kanon-stream`, `report-client-error`, `reveal-below-fold`, `usage-tracker` |
 
 ## 5. API Route Surface (`apps/web/src/app/api/**/route.ts`)
 

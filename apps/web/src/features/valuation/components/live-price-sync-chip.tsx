@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPct } from "@kanon/core";
 import { formatMoney, Tooltip } from "@kanon/ui";
 import { IconRefresh } from "@tabler/icons-react";
 
@@ -35,8 +36,7 @@ export function LivePriceSyncChip({
       >
         <IconRefresh size={12} stroke={1.5} aria-hidden="true" />
         <span>
-          实时 {formatMoney(next, currency)}（{driftPct > 0 ? "+" : ""}
-          {driftPct.toFixed(1)}%）· 采用
+          实时 {formatMoney(next, currency)}（{formatPct(driftPct, 1, { signed: true })}）· 采用
         </span>
       </button>
     </Tooltip>

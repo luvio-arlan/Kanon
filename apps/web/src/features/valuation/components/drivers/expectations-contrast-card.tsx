@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPct } from "@kanon/core";
 import { Card } from "@kanon/ui";
 
 function ContrastRow(p: {
@@ -35,7 +36,7 @@ function ContrastRow(p: {
       <td
         className={`w-20 py-3 text-right font-mono font-semibold tabular-nums ${p.accent ? "text-accent-coral" : "text-ink-primary"}`}
       >
-        {p.value === null ? "—" : `${p.value.toFixed(1)}%`}
+        {p.value === null ? "—" : `${formatPct(p.value)}`}
       </td>
     </tr>
   );

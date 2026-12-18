@@ -3,6 +3,7 @@
 import {
   calculateImpliedExpectations,
   calculateResearchReadiness,
+  formatPct,
   formatSummaryOdds,
   resolveThesisCurrency,
   type ThesisDetail,
@@ -71,7 +72,7 @@ function buildPriceAndReturnRows(theses: readonly ThesisDetail[]): CompareRowSpe
               <div className="font-semibold">
                 {formatMoney(t.valuation.base.targetPrice, cur, { maximumFractionDigits: 1 })}
               </div>
-              <div className="text-ink-secondary">{t.valuation.base.cagrPct.toFixed(1)}% / 年</div>
+              <div className="text-ink-secondary">{formatPct(t.valuation.base.cagrPct)} / 年</div>
             </div>
           ),
         };

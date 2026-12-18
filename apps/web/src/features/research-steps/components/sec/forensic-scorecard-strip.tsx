@@ -1,6 +1,7 @@
 "use client";
 
 import type { calculatePiotroskiFScore, SecAnnualFinancial } from "@kanon/core";
+import { formatPct } from "@kanon/core";
 import { useMemo } from "react";
 import { computeHonestForensics } from "./forensic-scorecard-helpers";
 
@@ -42,7 +43,7 @@ function buildAvailableItems(s: NonNullable<ReturnType<typeof computeHonestForen
   if (s.dupont) {
     items.push({
       label: "DuPont ROE",
-      value: `${s.dupont.roePct.toFixed(1)}%`,
+      value: `${formatPct(s.dupont.roePct)}`,
       tone: "text-ink-primary",
     });
   }

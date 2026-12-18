@@ -1,4 +1,5 @@
 import type { LedgerPrefill } from "@kanon/core";
+import { localToday } from "@/shared/lib/input-values";
 import type { LedgerTxInput } from "../../lib/inbox-ledger-api";
 
 export type LedgerAction = LedgerTxInput["action"];
@@ -30,7 +31,7 @@ export interface LedgerThesisRef {
 }
 
 export function todayDateInput(): string {
-  return new Date().toISOString().slice(0, 10);
+  return localToday();
 }
 
 function parseOptionalPositive(raw: string): number | undefined | null {

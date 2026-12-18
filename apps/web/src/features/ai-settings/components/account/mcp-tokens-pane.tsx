@@ -12,7 +12,7 @@ import {
   SettingsSectionLabel,
 } from "@kanon/ui";
 import { IconKey, IconPlus, IconTrash } from "@tabler/icons-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { apiCreateApiToken, apiListApiTokens, apiRevokeApiToken } from "../../lib/account-api";
 import { buildMcpSnippet, McpConfigCard, NewTokenBanner } from "./mcp-config-parts";
@@ -198,9 +198,16 @@ function TokenListCard({ ctrl }: { ctrl: ReturnType<typeof useMcpTokensControlle
   ));
 }
 
+const FALLBACK_ORIGIN = "https://app.kanon.hk";
+const subscribeNever = () => () => {};
+
 export function McpTokensPane() {
   const ctrl = useMcpTokensController();
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://app.kanon.hk";
+  const origin = useSyncExternalStore(
+    subscribeNever,
+    () => window.location.origin,
+    () => FALLBACK_ORIGIN,
+  );
   const snippet = buildMcpSnippet(origin, ctrl.freshToken ?? "kanon_pat_YOUR_TOKEN");
 
   return (

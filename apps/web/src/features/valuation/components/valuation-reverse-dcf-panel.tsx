@@ -5,6 +5,7 @@ import {
   calculateImpliedExpectations,
   calculateTrueReverseDcf,
   defaultReverseRonic,
+  formatPct,
   isOutlierGrowthPct,
   type ReverseDcfResult,
   type SecAnnualFinancial,
@@ -71,14 +72,14 @@ function ReverseDcfMetrics({ r }: { r: ReverseDcfResult }) {
           <div
             className={`mt-1 text-lg font-semibold ${outlier ? "text-ink-muted" : "text-ink-primary"}`}
           >
-            {r.historicalCagrPct !== null ? `${r.historicalCagrPct.toFixed(1)}%` : "—"}
+            {formatPct(r.historicalCagrPct)}
           </div>
           {outlier ? <div className="font-sans text-ink-muted">基数过小，仅供参考</div> : null}
         </div>
         <div className="px-3">
           <div className="whitespace-nowrap font-sans text-ink-muted">历史 − 隐含</div>
           <div className={`mt-1 text-lg font-semibold ${gapTone}`}>
-            {gap !== null ? `${gap > 0 ? "+" : ""}${gap.toFixed(1)}pct` : "—"}
+            {formatPct(gap, 1, { signed: true, unit: "pct" })}
           </div>
         </div>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import type { CorrelationCluster } from "@kanon/core";
+import { formatPct } from "@kanon/core";
 import { Badge } from "@kanon/ui";
 
 export function CorrelationClusterLines({
@@ -26,7 +27,7 @@ export function CorrelationClusterLines({
             <span className="font-mono font-medium text-ink-primary">{c.tickers.join(" · ")}</span>
             <div className="flex items-center gap-2 font-mono tabular-nums">
               <span className="text-ink-muted">ρ={c.avgIntraCorr.toFixed(2)}</span>
-              <span className="text-ink-primary">{c.combinedWeightPct.toFixed(1)}%</span>
+              <span className="text-ink-primary">{formatPct(c.combinedWeightPct)}</span>
               {c.exceedsCap ? <Badge variant="warn">超限</Badge> : null}
             </div>
           </div>

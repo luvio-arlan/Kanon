@@ -83,7 +83,7 @@ export function CustomProbabilityPopover(props: {
       <button
         type="button"
         onClick={openEditor}
-        className="cursor-pointer rounded-pill border border-hairline bg-surface px-2.5 py-1 text-xs text-ink-secondary shadow-button transition-all duration-150 ease-[var(--ease-kanon)] hover:border-strong hover:text-ink-primary"
+        className="cursor-pointer rounded-pill border border-hairline bg-surface px-2.5 py-1 text-xs text-ink-secondary shadow-button transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-150 ease-[var(--ease-kanon)] hover:border-strong hover:text-ink-primary"
       >
         自定义
       </button>

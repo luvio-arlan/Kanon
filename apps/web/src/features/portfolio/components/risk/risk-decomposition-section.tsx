@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  formatPct,
   type PortfolioRiskResponse,
   PortfolioRiskResponseSchema,
   type RiskBreakdownBlock,
@@ -43,15 +44,15 @@ function RiskContribTable({ rows }: { rows: RiskBreakdownBlock["contributions"] 
               className="transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45"
             >
               <td className="px-3 py-2 font-medium text-ink-primary">{r.ticker}</td>
-              <td className="px-3 py-2 text-right text-ink-secondary">{r.weightPct.toFixed(1)}%</td>
+              <td className="px-3 py-2 text-right text-ink-secondary">{formatPct(r.weightPct)}</td>
               <td className="px-3 py-2 text-right text-ink-secondary">
-                {r.standaloneVolPct !== null ? `${r.standaloneVolPct.toFixed(1)}%` : "—"}
+                {r.standaloneVolPct !== null ? `${formatPct(r.standaloneVolPct)}` : "—"}
               </td>
               <td className="px-3 py-2 text-right text-ink-secondary">
-                {r.mcrPct !== null ? `${r.mcrPct.toFixed(1)}%` : "—"}
+                {r.mcrPct !== null ? `${formatPct(r.mcrPct)}` : "—"}
               </td>
               <td className="px-3 py-2 text-right font-medium text-ink-primary">
-                {r.pcrPct !== null ? `${r.pcrPct.toFixed(1)}%` : "—"}
+                {r.pcrPct !== null ? `${formatPct(r.pcrPct)}` : "—"}
               </td>
             </tr>
           ))}
@@ -69,12 +70,12 @@ function RiskHeaderMeta({ risk, windowDays }: { risk: PortfolioRiskResponse; win
       </h3>
       {risk.navCoveragePct !== null ? (
         <span className="font-mono text-xs text-ink-muted tabular-nums">
-          NAV 覆盖率 {risk.navCoveragePct.toFixed(1)}%
+          NAV 覆盖率 {formatPct(risk.navCoveragePct)}
         </span>
       ) : null}
       {risk.cashWeightPct !== null ? (
         <span className="font-mono text-xs text-ink-muted tabular-nums">
-          现金 {risk.cashWeightPct.toFixed(1)}%
+          现金 {formatPct(risk.cashWeightPct)}
         </span>
       ) : null}
     </div>
@@ -166,7 +167,7 @@ function RiskStatusNotice({ risk }: { risk: PortfolioRiskResponse }) {
       </section>
     );
   }
-  const covPct = risk.navCoveragePct !== null ? `${risk.navCoveragePct.toFixed(1)}%` : null;
+  const covPct = risk.navCoveragePct !== null ? `${formatPct(risk.navCoveragePct)}` : null;
   const missingList =
     risk.fxMissingTickers.length > 0
       ? `缺少汇率：${risk.fxMissingTickers.join("、")}`

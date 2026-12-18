@@ -1,6 +1,6 @@
 "use client";
 
-import { calculateTsrDecomposition, type ValuationScenarioSummary } from "@kanon/core";
+import { calculateTsrDecomposition, formatPct, type ValuationScenarioSummary } from "@kanon/core";
 import { Badge, ButtonGroup, ButtonGroupItem, Card, cn } from "@kanon/ui";
 import { useState } from "react";
 
@@ -15,7 +15,7 @@ function TsrBarRow({ label, value, tone }: { label: string; value: number; tone:
         <span className="text-ink-secondary">{label}</span>
         <span className={`font-mono font-semibold tabular-nums ${valTone}`}>
           {value > 0 ? "+" : ""}
-          {value.toFixed(1)}%
+          {formatPct(value)}
         </span>
       </div>
       <div className="h-1.5 w-full overflow-hidden rounded-pill bg-muted/85 shadow-input">
@@ -70,7 +70,7 @@ export function TsrDecompositionCard(props: {
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-ink-primary">TSR 股东回报三因子归因（中性）</h3>
         <Badge variant="titanium" className="shrink-0 whitespace-nowrap font-mono tabular-nums">
-          合计 {tsr.totalAnnualizedTsrPct.toFixed(1)}%/yr
+          合计 {formatPct(tsr.totalAnnualizedTsrPct)}/yr
         </Badge>
       </div>
       <CapitalReturnPills value={capitalYield} onSelect={setCapitalYield} />

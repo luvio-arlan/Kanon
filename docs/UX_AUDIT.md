@@ -141,6 +141,12 @@ The code base is already clean on several mechanical checks (no `div onClick`, n
 66. Two `outline-none` usages have no `focus`/`focus-visible` companion in the same class string: audit them for keyboard focus visibility.
 67. ~40 `title="…"` attributes provide tooltips that never show on touch and are unreliable for screen readers; prefer the existing `Tooltip` component plus `aria-label`.
 
+## Pass 4 status (2026-12-17)
+
+Fixed in code, with guards: 68–83 and 84 (every mutating route now calls `checkWriteRateLimit`/`check*RateLimit`; `api-mutation-rate-limit` guard; `tokens` DELETE was found by the guard), 85 (`proxy.ts` allow-lists static asset extensions), 86, 88 (CSP `img-src` is `'self' data: blob:`), 90, 91–92 (quotes: 60 tickers, rejected ones are reported in `missingTickers`, auth before rate limit), 93 (MCP origin via `useSyncExternalStore`; `metadataBase` from `KANON_APP_URL`), all date items except fiscal defaults (`input-values.ts` local-day helpers, `ux-local-day` guard; calendar quarters are now labelled `CY`), the `Number(x) || n` coercions in position editor, forecast probability and ledger cash (`parseNumberField`), the raw-float calibrate input, `formatPct` everywhere in `apps/web/src` (`ux-single-pct-format` guard; capital-allocation buyback no longer shows 0% when missing), `transition-all` (`ux-no-transition-all` guard), settings exports via `kanonDownloadFile` with an error toast, collision-free catalyst and SOTP ids, forensics `unavailableChecks`, equity bridge `undisclosedItems`.
+
+Deferred, with reason: production CSP nonces (needs a Next nonce pipeline and an e2e pass), proxy-level changes beyond the allow-list, streaming `Suspense` boundaries (needs a production trace first), chart text alternatives, arbitrary type-size tokens, `covariance.ts` zero-fill and `computeShareCagr` span fallback (need numeric test data), fiscal-year defaults in earnings delta, client-side quote cache.
+
 ## Not done (explicitly)
 
 Drawer-level automation, ⌘S round trip, real file imports, 2FA/password flows, 768px and 1280px matrices, Safari/Firefox, reduced-motion, high-contrast mode, RTL/long-text/pseudo-locale stress, 200% zoom, screen-reader walkthrough. Each of these is a likely source of further findings.

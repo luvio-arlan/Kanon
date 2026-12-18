@@ -109,7 +109,7 @@ export function SecForensicsView({ report }: { report: SecForensicReport }) {
         </div>
         {report.rdIntensityPct !== null ? (
           <span className="font-mono text-xs text-ink-secondary tabular-nums">
-            研发强度 {report.rdIntensityPct.toFixed(1)}%
+            研发强度 {formatPct(report.rdIntensityPct)}
           </span>
         ) : null}
       </div>

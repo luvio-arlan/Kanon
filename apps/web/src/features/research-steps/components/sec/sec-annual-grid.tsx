@@ -1,6 +1,7 @@
 "use client";
 
 import type { SecAnnualFinancial } from "@kanon/core";
+import { formatPct } from "@kanon/core";
 import { Tooltip } from "@kanon/ui";
 import type { ReactNode } from "react";
 import { formatCompact } from "../../lib/forensic-cells";
@@ -78,7 +79,7 @@ function SecAnnualRow({
         <RestatedValue marker={revMark}>{formatCompact(row.revenue)}</RestatedValue>
       </td>
       <td className="px-3.5 py-2.5 text-right text-ink-primary">
-        {row.grossMarginPct !== null ? `${row.grossMarginPct.toFixed(1)}%` : "—"}
+        {row.grossMarginPct !== null ? `${formatPct(row.grossMarginPct)}` : "—"}
       </td>
       <td className={`px-3.5 py-2.5 text-right ${netClass}`}>
         <RestatedValue marker={niMark}>{formatCompact(row.netIncome)}</RestatedValue>

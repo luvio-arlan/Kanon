@@ -3,6 +3,7 @@
 import type { ResearchNote, ResearchNoteKind } from "@kanon/core";
 import { ActionMenu, Badge, Button, Input, Textarea, Tooltip } from "@kanon/ui";
 import { IconChevronDown, IconTrash } from "@tabler/icons-react";
+import { calendarQuarterLabel } from "@/shared/lib/input-values";
 
 export const NOTE_KIND_LABELS: Record<ResearchNoteKind, string> = {
   earnings_call: "法说会",
@@ -20,7 +21,7 @@ export interface NoteDraft {
 
 export const EMPTY_NOTE_DRAFT: NoteDraft = {
   kind: "earnings_call",
-  periodLabel: `FY${String(new Date().getFullYear()).slice(-2)} Q${Math.ceil((new Date().getMonth() + 1) / 3)}`,
+  periodLabel: calendarQuarterLabel(),
   title: "",
   content: "",
 };

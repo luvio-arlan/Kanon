@@ -17,7 +17,7 @@ import {
   jsonOk,
   readJsonBody,
 } from "../../_lib/http";
-import { verifySameOrigin } from "../../_lib/request-guards";
+import { checkWriteRateLimit, verifySameOrigin } from "../../_lib/request-guards";
 import { requireThesisAccess } from "../../_lib/thesis-guard";
 
 export const dynamic = "force-dynamic";
@@ -82,6 +82,8 @@ export async function PATCH(request: Request, context: RouteContext) {
   if (originErr) return originErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const rateErr = await checkWriteRateLimit(auth.user.id, startedAt);
+  if (rateErr) return rateErr;
 
   const { id } = await context.params;
   const body = await readJsonBody(request, startedAt);
@@ -128,6 +130,8 @@ export async function DELETE(request: Request, context: RouteContext) {
   if (originErr) return originErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const rateErr = await checkWriteRateLimit(auth.user.id, startedAt);
+  if (rateErr) return rateErr;
 
   const { id } = await context.params;
   return auth.withDb(async (tx) => {

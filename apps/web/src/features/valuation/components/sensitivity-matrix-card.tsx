@@ -1,6 +1,7 @@
 "use client";
 
 import type { SensitivityCell, SensitivityMatrix } from "@kanon/core";
+import { formatPct } from "@kanon/core";
 import { Card, HeatGrid, type HeatGridCell, type HeatGridCoord, SegmentedTabs } from "@kanon/ui";
 import { useEffect, useState } from "react";
 
@@ -10,14 +11,13 @@ const ZONE_TONE = { margin: "pass", balanced: "neutral", risk: "fail" } as const
 const cellKey = (cell: SensitivityCell) => `${cell.eps}-${cell.pe}`;
 
 function toGridCell(cell: SensitivityCell, metric: MatrixMetric): HeatGridCell {
-  const sign = cell.returnPct > 0 ? "+" : "";
   return {
     key: cellKey(cell),
     tone: ZONE_TONE[cell.zone],
-    primary: metric === "price" ? `$${cell.targetPrice.toFixed(0)}` : `${cell.cagrPct.toFixed(1)}%`,
+    primary: metric === "price" ? `$${cell.targetPrice.toFixed(0)}` : formatPct(cell.cagrPct),
     secondary:
       metric === "price"
-        ? `${sign}${cell.returnPct.toFixed(0)}%`
+        ? formatPct(cell.returnPct, 0, { signed: true })
         : `$${cell.targetPrice.toFixed(0)}`,
   };
 }
@@ -98,7 +98,7 @@ export function SensitivityMatrixCard({
   const [flashKey, setFlashKey] = useTimedFlash();
   const activeCell = hovered ? matrix.rows[hovered.r]?.[hovered.c] : null;
   const caption = activeCell
-    ? `EPS $${activeCell.eps.toFixed(2)} × ${activeCell.pe}x → $${activeCell.targetPrice.toFixed(1)} · CAGR ${activeCell.cagrPct.toFixed(1)}%`
+    ? `EPS $${activeCell.eps.toFixed(2)} × ${activeCell.pe}x → $${activeCell.targetPrice.toFixed(1)} · CAGR ${formatPct(activeCell.cagrPct)}`
     : null;
   const handleSelect = onSelectBaseCell
     ? ({ r, c }: HeatGridCoord) => {

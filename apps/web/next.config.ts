@@ -47,7 +47,7 @@ const nextConfig: NextConfig = {
             ? "script-src 'self' 'unsafe-inline'"
             : "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
           "style-src 'self' 'unsafe-inline'",
-          "img-src 'self' data: blob: https:",
+          "img-src 'self' data: blob:",
           "font-src 'self' data: https://fonts.gstatic.com",
           "connect-src 'self'",
           "object-src 'none'",

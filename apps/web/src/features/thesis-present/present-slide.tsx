@@ -1,5 +1,6 @@
 import {
   formatOdds,
+  formatPct,
   formatSummaryOdds,
   type GuidanceCommitment,
   type GuidanceCredibility,
@@ -37,7 +38,7 @@ const HYP_META: Record<
   invalidated: { label: "证伪", variant: "fail" },
 };
 
-export const fmtSignedPct = (v: number) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}%`;
+export const fmtSignedPct = (v: number) => `${v >= 0 ? "+" : ""}${formatPct(v)}`;
 
 export interface KpiStripItem {
   label: string;
@@ -136,7 +137,7 @@ function ValuationCaseRow(p: {
     >
       <td className="px-2 py-3 font-sans font-medium text-ink-primary">{p.label}</td>
       <td className="px-2 py-3 text-right text-ink-secondary">
-        {(p.row.probability * 100).toFixed(0)}%
+        {formatPct(p.row.probability * 100, 0)}
       </td>
       <td className="px-2 py-3 text-right font-semibold text-ink-primary">
         {formatMoney(p.row.targetPrice, p.currency)}

@@ -29,6 +29,7 @@ export type {
 };
 
 export interface SecForensicReport {
+  unavailableChecks: string[];
   latestFiscalYear: string;
   roicPct: number | null;
   roicExGoodwillPct: number | null;
@@ -156,6 +157,18 @@ function detectCashAndDilutionFlags(p: {
   return flags;
 }
 
+function listUnavailableChecks(values: Partial<Record<string, number | null>>): string[] {
+  const labels: Record<string, string> = {
+    sbcPctOfOcf: "SBC 占经营现金流",
+    shareChangeCagrPct: "股本年化变动",
+    sloanAccrualPct: "Sloan 应计项",
+    ownerFcf: "Owner FCF",
+  };
+  return Object.entries(values)
+    .filter(([k, v]) => k in labels && v === null)
+    .map(([k]) => labels[k] ?? k);
+}
+
 function detectForensicFlags(p: {
   annuals: readonly SecAnnualFinancial[];
   latest: SecAnnualFinancial;
@@ -206,6 +219,7 @@ export function analyzeSecForensics(
     failFlagCount: redFlags.filter((f) => f.severity === "fail").length,
   });
   return {
+    unavailableChecks: listUnavailableChecks({ ...sbc, sloanAccrualPct }),
     latestFiscalYear: latest.fiscalYear,
     ...ret,
     ...sbc,

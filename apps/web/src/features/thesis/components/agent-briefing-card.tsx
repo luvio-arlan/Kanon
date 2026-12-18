@@ -1,6 +1,7 @@
 "use client";
 
 import type { AgentBriefing, AgentPartialSynthesis } from "@kanon/core";
+import { formatPct } from "@kanon/core";
 import {
   AgentThinking,
   cn,
@@ -86,7 +87,7 @@ function PriceBasisLine({
     >
       审计时价格 {formatMoney(basis, currency)}
       {stale && livePrice
-        ? ` · 现价 ${formatMoney(livePrice, currency)}（${drift > 0 ? "+" : ""}${(drift * 100).toFixed(1)}%），结论中的赔率与买点可能已过时，建议重新审计。`
+        ? ` · 现价 ${formatMoney(livePrice, currency)}（${formatPct(drift * 100, 1, { signed: true })}），结论中的赔率与买点可能已过时，建议重新审计。`
         : null}
     </div>
   );

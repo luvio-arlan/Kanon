@@ -3,6 +3,7 @@
 import {
   analyzeSecForensics,
   analyzeSecQuality,
+  formatPct,
   type SecAnnualFinancial,
   type SecQualitySummary,
   type SecQuarterlyFinancial,
@@ -58,7 +59,7 @@ function fcfConversionTone(pct: number | null): string {
 }
 
 function formatPctOrDash(value: number | null): string {
-  return value !== null ? `${value.toFixed(1)}%` : "—";
+  return value !== null ? `${formatPct(value)}` : "—";
 }
 
 function SecQualityStrip({

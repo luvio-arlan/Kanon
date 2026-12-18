@@ -19,6 +19,8 @@ import {
 import { IconAdjustmentsHorizontal, IconCheck } from "@tabler/icons-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { parseNumberField } from "@/shared/lib/input-values";
 import { apiUpdatePortfolioPosition } from "../lib/portfolio-api";
 
 export interface PositionEditorPanelProps {
@@ -186,17 +188,18 @@ function usePositionEditor(thesis: ThesisDetail, onUpdated: (updated: ThesisDeta
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState<PositionDraft>(() => toDraft(thesis));
 
-  useEffect(() => {
-    setDraft(toDraft(thesis));
-  }, [thesis]);
+  useEffect(() => setDraft(toDraft(thesis)), [thesis]);
 
   async function handleSave() {
     const parsedCost = Number(draft.cost);
+    const weight = parseNumberField(draft.weight, { min: 0, max: 100 });
+    const cap = parseNumberField(draft.cap, { min: 1, max: 100 });
+    if (!weight.ok || !cap.ok) return void toast.error("请填写 0–100 的权重与 1–100 的权重上限");
     setSaving(true);
     const updated = await apiUpdatePortfolioPosition(thesis.id, {
       portfolioRole: draft.role,
-      currentWeightPct: Math.max(0, Math.min(100, Number(draft.weight) || 0)),
-      targetMaxWeightPct: Math.max(1, Math.min(100, Number(draft.cap) || 15)),
+      currentWeightPct: weight.value,
+      targetMaxWeightPct: cap.value,
       avgCostBasis: draft.cost.trim() && parsedCost > 0 ? parsedCost : null,
     }).finally(() => setSaving(false));
     if (updated) {

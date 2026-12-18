@@ -1,11 +1,12 @@
 "use client";
 
 import type { BacktestRun } from "@kanon/core";
+import { formatPct } from "@kanon/core";
 import { Card, EquityCurveChart, StatCard } from "@kanon/ui";
 
 type Metrics = BacktestRun["result"]["metrics"];
 
-const pct = (v: number | null) => (v === null ? "—" : `${v.toFixed(1)}%`);
+const pct = (v: number | null) => (v === null ? "—" : `${formatPct(v)}`);
 const ratio = (v: number | null) => (v === null ? "—" : v.toFixed(2));
 const usd = (v: number) => `$${v.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
 

@@ -4,6 +4,7 @@ import {
   type ConvictionZone,
   calculateImpliedExpectations,
   calculatePriceMarkerPosition,
+  formatPct,
   formatSummaryOdds,
   type MarketQuoteSnapshot,
   repriceValuationSummary,
@@ -167,7 +168,7 @@ function TargetHeadline(p: {
         </Badge>
       </div>
       <div className="mt-2 font-mono text-xs text-ink-secondary tabular-nums">
-        {valuation.horizonYears} 年复合年化 {valuation.base.cagrPct.toFixed(1)}%
+        {valuation.horizonYears} 年复合年化 {formatPct(valuation.base.cagrPct)}
       </div>
     </div>
   );
@@ -184,7 +185,7 @@ function resolveExtendedPct(quote: MarketQuoteSnapshot): number | null {
 function LiveExtendedMeta({ quote, currency }: { quote?: MarketQuoteSnapshot; currency: string }) {
   if (!quote) return null;
   const pct = resolveExtendedPct(quote);
-  const pctText = pct !== null ? `${pct > 0 ? "+" : ""}${pct.toFixed(1)}%` : null;
+  const pctText = pct !== null ? `${pct > 0 ? "+" : ""}${formatPct(pct)}` : null;
   const pctTone = pct && pct > 0 ? "text-status-pass" : "text-accent-coral";
   return (
     <div className="mt-2.5 flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">
@@ -194,7 +195,7 @@ function LiveExtendedMeta({ quote, currency }: { quote?: MarketQuoteSnapshot; cu
       </span>
       {pctText ? <span className={pctTone}>{pctText}</span> : null}
       {quote.fiftyTwoWeekPositionPct !== null ? (
-        <span className="text-ink-muted">· 52W {quote.fiftyTwoWeekPositionPct.toFixed(0)}%</span>
+        <span className="text-ink-muted">· 52W {formatPct(quote.fiftyTwoWeekPositionPct, 0)}</span>
       ) : null}
     </div>
   );

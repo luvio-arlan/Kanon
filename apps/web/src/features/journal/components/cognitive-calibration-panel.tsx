@@ -3,6 +3,7 @@
 import {
   calculateCognitiveCalibration,
   type DisciplineAlphaRow,
+  formatPct,
   type QuarterlyReview,
   type ThesisDetail,
 } from "@kanon/core";
@@ -55,7 +56,7 @@ function AlphaAuditTable({ rows }: { rows: readonly DisciplineAlphaRow[] }) {
             <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
               <span className={row.deltaPct >= 0 ? "text-status-pass" : "text-accent-coral"}>
                 {row.deltaPct > 0 ? "+" : ""}
-                {row.deltaPct.toFixed(1)}%
+                {formatPct(row.deltaPct)}
               </span>
               <Badge variant={row.favorable ? "pass" : "warn"}>
                 {row.favorable ? "方向一致" : "待复盘"}

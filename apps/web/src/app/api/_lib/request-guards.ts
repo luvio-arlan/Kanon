@@ -228,3 +228,16 @@ export async function acquireSecGlobalSlot(
     await waitMsWithSignal(waitMs, signal);
   }
 }
+
+const WRITE_RATE_POLICY: RateLimitPolicy = {
+  bucket: "api_write",
+  maxRequests: 240,
+  windowMs: 60_000,
+};
+
+export async function checkWriteRateLimit(
+  principalId: string,
+  startedAt: number,
+): Promise<NextResponse | null> {
+  return checkPrincipalRateLimit(principalId, WRITE_RATE_POLICY, startedAt);
+}

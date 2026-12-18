@@ -2,6 +2,7 @@
 
 import {
   formatOdds,
+  formatPct,
   type RevisionSnapshot,
   type RevisionStep,
   type ThesisRevision,
@@ -33,7 +34,7 @@ const HYP_STATUS_LABEL = {
 function formatDeltaPct(before: number, after: number): string {
   if (before === 0) return "—";
   const pct = ((after - before) / before) * 100;
-  return `${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%`;
+  return `${pct >= 0 ? "+" : ""}${formatPct(pct)}`;
 }
 
 function DiffMetricCell(p: { label: string; before: string; after: string; delta?: string }) {

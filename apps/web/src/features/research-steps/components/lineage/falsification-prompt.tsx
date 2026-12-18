@@ -3,6 +3,7 @@
 import type { Hypothesis, HypothesisStatus } from "@kanon/core";
 import { Button, Textarea } from "@kanon/ui";
 import { useState } from "react";
+import { localToday } from "@/shared/lib/input-values";
 import { appendFalsificationEvidence } from "../../lib/hypothesis-helpers";
 
 export function useFalsificationGate(item: Hypothesis, onChange: (next: Hypothesis) => void) {
@@ -14,7 +15,7 @@ export function useFalsificationGate(item: Hypothesis, onChange: (next: Hypothes
   };
   const confirm = (evidence: string) => {
     setAsking(false);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localToday();
     onChange({
       ...item,
       status: "warning",

@@ -9,7 +9,7 @@ import {
 } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../../_lib/auth-session";
 import { formatZodError, jsonError, jsonOk, readJsonBody } from "../../../_lib/http";
-import { verifySameOrigin } from "../../../_lib/request-guards";
+import { checkWriteRateLimit, verifySameOrigin } from "../../../_lib/request-guards";
 import { requireThesisAccess } from "../../../_lib/thesis-guard";
 
 export const dynamic = "force-dynamic";
@@ -34,26 +34,36 @@ async function checkOrgComplianceRestricted(
   return null;
 }
 
+async function parseDisciplineBody(request: Request, startedAt: number) {
+  const body = await readJsonBody(request, startedAt);
+  if (!body.ok) return { ok: false as const, response: body.response };
+  const parsed = CreateDisciplineEntrySchema.safeParse(body.data);
+  if (!parsed.success) {
+    return {
+      ok: false as const,
+      response: jsonError(
+        formatZodError(parsed.error, "纪律检查未通过。"),
+        400,
+        startedAt,
+        "DISCIPLINE_BLOCKED",
+      ),
+    };
+  }
+  return { ok: true as const, data: parsed.data };
+}
+
 export async function POST(request: Request, context: RouteContext) {
   const startedAt = performance.now();
   const originErr = verifySameOrigin(request, startedAt);
   if (originErr) return originErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const rateErr = await checkWriteRateLimit(auth.user.id, startedAt);
+  if (rateErr) return rateErr;
 
   const { id } = await context.params;
-  const body = await readJsonBody(request, startedAt);
-  if (!body.ok) return body.response;
-
-  const parsed = CreateDisciplineEntrySchema.safeParse(body.data);
-  if (!parsed.success) {
-    return jsonError(
-      formatZodError(parsed.error, "纪律检查未通过。"),
-      400,
-      startedAt,
-      "DISCIPLINE_BLOCKED",
-    );
-  }
+  const parsed = await parseDisciplineBody(request, startedAt);
+  if (!parsed.ok) return parsed.response;
 
   return auth.withDb(async (tx) => {
     const guard = await requireThesisAccess(tx, id, auth.user.id, "write", startedAt);

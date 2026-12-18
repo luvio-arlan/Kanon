@@ -48,6 +48,21 @@ for (const [file, bad, rule] of [
     `export const B = () => <button type="button" title="删除">x</button>;`,
     "ux-no-title-tooltip",
   ],
+  [
+    "apps/web/src/features/x/c.tsx",
+    "const d = new Date().toISOString().slice(0, 10);",
+    "ux-local-day",
+  ],
+  [
+    "apps/web/src/features/x/d.tsx",
+    "export const D = () => <span>{r.cagrPct.toFixed(1)}%</span>;",
+    "ux-single-pct-format",
+  ],
+  [
+    "apps/web/src/b.tsx",
+    `export const B = () => <div className="transition-all duration-150" />;`,
+    "ux-no-transition-all",
+  ],
 ]) {
   const errors = run({ [file]: bad });
   assert.ok(

@@ -1,4 +1,5 @@
 import type { BacktestConfig, BacktestStrategy, BacktestStrategyKind } from "@kanon/core";
+import { localDayShiftedByYears } from "@/shared/lib/input-values";
 
 export const STRATEGY_TABS: ReadonlyArray<{ id: BacktestStrategyKind; label: string }> = [
   { id: "dca", label: "定投" },
@@ -43,9 +44,7 @@ export function defaultStrategy(kind: BacktestStrategyKind): BacktestStrategy {
 }
 
 function isoYearsAgo(years: number): string {
-  const d = new Date();
-  d.setUTCFullYear(d.getUTCFullYear() - years);
-  return d.toISOString().slice(0, 10);
+  return localDayShiftedByYears(-years);
 }
 
 export function defaultConfig(ticker = ""): BacktestConfig {

@@ -1,6 +1,11 @@
 "use client";
 
-import { formatSampleRate, MISSING_VALUE, type PortfolioCalibrationReport } from "@kanon/core";
+import {
+  formatPct,
+  formatSampleRate,
+  MISSING_VALUE,
+  type PortfolioCalibrationReport,
+} from "@kanon/core";
 import { Badge, Card, cn } from "@kanon/ui";
 import { DecisionMatrixView } from "./decision-matrix-view";
 
@@ -45,18 +50,16 @@ function PositionRowCells({ row }: { row: PortfolioCalibrationReport["positionRo
         : "text-status-warn";
   const returnText =
     row.unrealisedReturnPct !== null
-      ? `${row.unrealisedReturnPct >= 0 ? "+" : ""}${row.unrealisedReturnPct.toFixed(1)}%`
+      ? `${row.unrealisedReturnPct >= 0 ? "+" : ""}${formatPct(row.unrealisedReturnPct)}`
       : "—";
   return (
     <tr className="transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45">
       <td className="px-4 py-2.5 font-sans font-medium text-ink-primary">
         {row.ticker} <span className="text-ink-muted">{row.companyName}</span>
       </td>
-      <td className="px-4 py-2.5 text-right text-ink-primary">
-        {row.currentWeightPct.toFixed(1)}%
-      </td>
+      <td className="px-4 py-2.5 text-right text-ink-primary">{formatPct(row.currentWeightPct)}</td>
       <td className="px-4 py-2.5 text-right text-ink-secondary">
-        {row.kellyCappedWeightPct.toFixed(1)}%
+        {formatPct(row.kellyCappedWeightPct)}
       </td>
       <td className={cn("px-4 py-2.5 text-right", returnTone)}>{returnText}</td>
       <td className="px-4 py-2.5 text-right text-ink-primary">{row.calibrationScore}</td>

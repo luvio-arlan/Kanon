@@ -1,11 +1,12 @@
 "use client";
 
+import { formatPct } from "@kanon/core";
 import { Badge, formatMoney } from "@kanon/ui";
 import type { RebalancePreviewData } from "../../lib/portfolio-w2-api";
 
 function fmtSignedPct(value: number): string {
   const sign = value > 0 ? "+" : "";
-  return `${sign}${value.toFixed(1)}%`;
+  return `${sign}${formatPct(value)}`;
 }
 
 function HairlineCell(p: { label: string; primary: string; secondary?: string }) {
@@ -31,23 +32,23 @@ function RebalanceSummaryStrip({ data }: { data: RebalancePreviewData }) {
       ? `${formatMoney(cashBuffer.beforeAmount, data.baseCurrency)} → ${formatMoney(cashBuffer.afterAmount, data.baseCurrency)}`
       : `变化 ${fmtSignedPct(cashBuffer.deltaPct)}`;
   const topBefore = singleName.beforeMaxTicker
-    ? `${singleName.beforeMaxTicker} ${singleName.beforeMaxWeightPct.toFixed(1)}%`
+    ? `${singleName.beforeMaxTicker} ${formatPct(singleName.beforeMaxWeightPct)}`
     : "—";
   const topAfter = singleName.afterMaxTicker
-    ? `${singleName.afterMaxTicker} ${singleName.afterMaxWeightPct.toFixed(1)}%`
+    ? `${singleName.afterMaxTicker} ${formatPct(singleName.afterMaxWeightPct)}`
     : "—";
   const secBefore = sectorConcentration.topSectorBefore
-    ? `${sectorConcentration.topSectorBefore} ${sectorConcentration.topWeightBeforePct.toFixed(1)}%`
+    ? `${sectorConcentration.topSectorBefore} ${formatPct(sectorConcentration.topWeightBeforePct)}`
     : "—";
   const secAfter = sectorConcentration.topSectorAfter
-    ? `${sectorConcentration.topSectorAfter} ${sectorConcentration.topWeightAfterPct.toFixed(1)}%`
+    ? `${sectorConcentration.topSectorAfter} ${formatPct(sectorConcentration.topWeightAfterPct)}`
     : "—";
 
   return (
     <div className="grid grid-cols-1 divide-y divide-hairline border-y border-hairline sm:grid-cols-2 sm:divide-x">
       <HairlineCell
         label="现金缓冲（调仓前 → 调仓后）"
-        primary={`${cashBuffer.beforePct.toFixed(1)}% → ${cashBuffer.afterPct.toFixed(1)}%`}
+        primary={`${formatPct(cashBuffer.beforePct)} → ${formatPct(cashBuffer.afterPct)}`}
         secondary={cashMoney}
       />
       <HairlineCell
@@ -62,7 +63,7 @@ function RebalanceSummaryStrip({ data }: { data: RebalancePreviewData }) {
       />
       <HairlineCell
         label={`非 ${data.baseCurrency} 汇率敞口`}
-        primary={`${fxExposure.nonBaseBeforePct.toFixed(1)}% → ${fxExposure.nonBaseAfterPct.toFixed(1)}%`}
+        primary={`${formatPct(fxExposure.nonBaseBeforePct)} → ${formatPct(fxExposure.nonBaseAfterPct)}`}
         secondary={`变化 ${fmtSignedPct(fxExposure.deltaNonBasePct)}`}
       />
     </div>
@@ -97,10 +98,10 @@ function FxExposureTable({ data }: { data: RebalancePreviewData }) {
                   ) : null}
                 </td>
                 <td className="px-3 py-2 text-right text-ink-secondary">
-                  {r.beforeWeightPct.toFixed(1)}%
+                  {formatPct(r.beforeWeightPct)}
                 </td>
                 <td className="px-3 py-2 text-right text-ink-primary">
-                  {r.afterWeightPct.toFixed(1)}%
+                  {formatPct(r.afterWeightPct)}
                 </td>
                 <td className="px-3 py-2 text-right text-ink-secondary">
                   {fmtSignedPct(r.deltaWeightPct)}
@@ -135,13 +136,13 @@ function RiskDeltaRows({ rows }: { rows: RebalancePreviewData["riskDelta"]["rows
             >
               <td className="px-3 py-2 font-medium text-ink-primary">{r.ticker}</td>
               <td className="px-3 py-2 text-right text-ink-secondary">
-                {r.beforeWeightPct.toFixed(1)}% → {r.afterWeightPct.toFixed(1)}%
+                {formatPct(r.beforeWeightPct)} → {formatPct(r.afterWeightPct)}
               </td>
               <td className="px-3 py-2 text-right text-ink-secondary">
-                {r.beforeMcrPct.toFixed(1)}% → {r.afterMcrPct.toFixed(1)}%
+                {formatPct(r.beforeMcrPct)} → {formatPct(r.afterMcrPct)}
               </td>
               <td className="px-3 py-2 text-right text-ink-primary">
-                {r.beforePcrPct.toFixed(1)}% → {r.afterPcrPct.toFixed(1)}%
+                {formatPct(r.beforePcrPct)} → {formatPct(r.afterPcrPct)}
               </td>
               <td className="px-3 py-2 text-right text-ink-secondary">
                 {fmtSignedPct(r.deltaPcrPct)}
@@ -158,14 +159,14 @@ function RiskDeltaTable({ data }: { data: RebalancePreviewData["riskDelta"] }) {
   if (data.status === "omitted") {
     return (
       <div className="border-y border-hairline py-2.5 text-xs text-ink-muted">
-        覆盖率 {data.navCoveragePct.toFixed(1)}%，已省略 MCR/PCR 变化
+        覆盖率 {formatPct(data.navCoveragePct)}，已省略 MCR/PCR 变化
         {data.reason ? `（${data.reason}）` : ""}。
       </div>
     );
   }
   const volLine =
     data.beforeVolPct !== null && data.afterVolPct !== null && data.deltaVolPct !== null
-      ? `组合波动 ${data.beforeVolPct.toFixed(1)}% → ${data.afterVolPct.toFixed(1)}%（${fmtSignedPct(data.deltaVolPct)}）`
+      ? `组合波动 ${formatPct(data.beforeVolPct)} → ${formatPct(data.afterVolPct)}（${fmtSignedPct(data.deltaVolPct)}）`
       : null;
   return (
     <div className="space-y-2">

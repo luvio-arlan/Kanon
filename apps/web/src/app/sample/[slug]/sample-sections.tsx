@@ -1,4 +1,9 @@
-import { formatSummaryOdds, SAMPLE_DOSSIER_SLUGS, type StaticSampleDossier } from "@kanon/core";
+import {
+  formatPct,
+  formatSummaryOdds,
+  SAMPLE_DOSSIER_SLUGS,
+  type StaticSampleDossier,
+} from "@kanon/core";
 import { Badge, buttonVariants, Card, cn, formatMoney, KanonMark } from "@kanon/ui";
 import { IconArrowUpRight } from "@tabler/icons-react";
 import Link from "next/link";
@@ -83,7 +88,7 @@ export function SampleKpiStrip({
     },
     {
       label: "中性年化",
-      val: `${cagr >= 0 ? "+" : ""}${cagr.toFixed(1)}%`,
+      val: formatPct(cagr, 1, { signed: true }),
       tone: cagr >= 15 ? "text-status-pass" : cagr < 0 ? "text-status-fail" : "text-ink-primary",
     },
     { label: "赔率比", val: ratio, tone: "text-accent-coral" },

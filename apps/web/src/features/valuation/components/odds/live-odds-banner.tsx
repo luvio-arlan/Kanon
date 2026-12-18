@@ -4,6 +4,8 @@ import {
   calculateImpliedExpectations,
   calculatePriceMarkerPosition,
   describeValuationGap,
+  formatPct,
+  formatPrice2,
   type ImpliedExpectations,
   type ValuationScenarioSummary,
 } from "@kanon/core";
@@ -107,7 +109,7 @@ function ImpliedEpsCell({ exp, prefix }: { exp: ImpliedExpectations; prefix: str
             <RollingNumber value={exp.impliedEpsCagrPct} suffix="%" decimals={1} />
             {exp.baseEpsCagrPct !== null ? (
               <span className="ml-1.5 text-xs font-normal text-ink-muted">
-                vs {exp.baseEpsCagrPct.toFixed(1)}%
+                vs {formatPct(exp.baseEpsCagrPct)}
               </span>
             ) : null}
           </>
@@ -204,7 +206,7 @@ function BannerHeadline(p: { summary: ValuationScenarioSummary; prefix: string }
         <OddsBadge summary={summary} />
         <span className="font-mono text-xs text-ink-muted tabular-nums">
           按参考价 {prefix}
-          {summary.currentPrice.toFixed(2)} 计算
+          {formatPrice2(summary.currentPrice)} 计算
         </span>
       </div>
     </div>

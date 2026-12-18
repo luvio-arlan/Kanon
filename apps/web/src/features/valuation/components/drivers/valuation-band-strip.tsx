@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPct } from "@kanon/core";
 import { formatMoney, Input } from "@kanon/ui";
 import { IconChevronRight } from "@tabler/icons-react";
 import { useState } from "react";
@@ -117,8 +118,8 @@ export function ImplicitAssumptionsBar({
         onClick={() => setOpen((v) => !v)}
       >
         <span className="font-mono tabular-nums">
-          隐含假设 · g {vals.terminalGrowthPct.toFixed(1)}% · t{" "}
-          {vals.effectiveTaxRatePct.toFixed(0)}% · RONIC {vals.terminalRonicPct.toFixed(0)}% ·
+          隐含假设 · g {formatPct(vals.terminalGrowthPct)} · t{" "}
+          {formatPct(vals.effectiveTaxRatePct, 0)} · RONIC {formatPct(vals.terminalRonicPct, 0)} ·
           EV/NOPAT {vals.exitMultiple.toFixed(0)}×
         </span>
         <IconChevronRight
@@ -213,7 +214,7 @@ export function UnifiedValuationBand(p: UnifiedValuationBandProps) {
           </span>
         </div>
         <span className="font-mono text-ink-secondary tabular-nums">
-          高于现价 {p.probAboveCurrent.toFixed(0)}% · 隐含 CAP {p.impliedCapYears.toFixed(1)} 年
+          高于现价 {formatPct(p.probAboveCurrent, 0)} · 隐含 CAP {p.impliedCapYears.toFixed(1)} 年
         </span>
       </div>
       <BandAxisTrack

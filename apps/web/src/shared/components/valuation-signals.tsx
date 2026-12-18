@@ -4,6 +4,7 @@ import {
   describeStaleModel,
   describeValuationGap,
   detectScenarioBreach,
+  formatPct,
   scenarioBreachMessage,
   type ValuationScenarioSummary,
 } from "@kanon/core";
@@ -42,7 +43,7 @@ export function ValuationGapText({
         {label === "always" || (label === "premium" && gap.kind === "premium")
           ? `${gap.label} `
           : ""}
-        {gap.magnitudePct.toFixed(decimals)}%
+        {formatPct(gap.magnitudePct, decimals)}
       </span>
     </Tooltip>
   );

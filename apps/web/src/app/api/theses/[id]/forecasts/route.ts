@@ -13,7 +13,7 @@ import {
   readJsonBody,
   readValidatedBody,
 } from "../../../_lib/http";
-import { verifySameOrigin } from "../../../_lib/request-guards";
+import { checkWriteRateLimit, verifySameOrigin } from "../../../_lib/request-guards";
 import { requireThesisAccess } from "../../../_lib/thesis-guard";
 
 export const dynamic = "force-dynamic";
@@ -51,6 +51,8 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
   if (csrfErr) return csrfErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const rateErr = await checkWriteRateLimit(auth.user.id, startedAt);
+  if (rateErr) return rateErr;
   const { id } = await ctx.params;
   const body = await readJsonBody(request, startedAt);
   if (!body.ok) return body.response;
@@ -90,6 +92,8 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
   if (csrfErr) return csrfErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const rateErr = await checkWriteRateLimit(auth.user.id, startedAt);
+  if (rateErr) return rateErr;
   const { id } = await ctx.params;
   const parsed = await readValidatedBody(
     request,

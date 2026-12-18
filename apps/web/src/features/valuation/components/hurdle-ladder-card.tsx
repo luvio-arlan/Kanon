@@ -1,11 +1,15 @@
 "use client";
 
-import { calculateHurdleLadder, type HurdleRung, type ValuationScenarioSummary } from "@kanon/core";
+import {
+  calculateHurdleLadder,
+  formatPct,
+  type HurdleRung,
+  type ValuationScenarioSummary,
+} from "@kanon/core";
 import { Badge, Card, cn, currencyPrefix, RollingNumber } from "@kanon/ui";
 import { IconCheck, IconClockHour4 } from "@tabler/icons-react";
 
 function HurdleRungCell({ rung, prefix }: { rung: HurdleRung; prefix: string }) {
-  const gapSign = rung.gapFromCurrentPct > 0 ? "+" : "";
   return (
     <div
       className={cn(
@@ -33,8 +37,8 @@ function HurdleRungCell({ rung, prefix }: { rung: HurdleRung; prefix: string }) 
         )}
       >
         {rung.met
-          ? `已达买点 · 垫 ${gapSign}${rung.gapFromCurrentPct.toFixed(1)}%`
-          : `需回调 ${rung.gapFromCurrentPct.toFixed(1)}%`}
+          ? `已达买点 · 垫 ${formatPct(rung.gapFromCurrentPct, 1, { signed: true })}`
+          : `需回调 ${formatPct(rung.gapFromCurrentPct)}`}
       </div>
     </div>
   );
@@ -49,10 +53,7 @@ export function HurdleLadderCard({
 }) {
   const prefix = currencyPrefix(currency);
   const ladder = calculateHurdleLadder(summary);
-  const breakevenLabel =
-    ladder.kellyBreakevenWinRatePct !== null
-      ? `${ladder.kellyBreakevenWinRatePct.toFixed(1)}%`
-      : "—";
+  const breakevenLabel = formatPct(ladder.kellyBreakevenWinRatePct);
 
   return (
     <Card className="space-y-4 p-5">
@@ -63,7 +64,7 @@ export function HurdleLadderCard({
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="titanium" className="font-mono tabular-nums">
             期望回报 {ladder.expectedValueReturnPct >= 0 ? "+" : ""}
-            {ladder.expectedValueReturnPct.toFixed(1)}%
+            {formatPct(ladder.expectedValueReturnPct)}
           </Badge>
           <Badge variant="default" className="font-mono tabular-nums">
             p* = {breakevenLabel}

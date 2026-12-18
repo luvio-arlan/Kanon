@@ -1,6 +1,7 @@
 "use client";
 
 import type { DisciplineEntry, EmotionState, TradeAction } from "@kanon/core";
+import { formatPct } from "@kanon/core";
 import { Badge, Card } from "@kanon/ui";
 import { IconCheck } from "@tabler/icons-react";
 
@@ -39,7 +40,7 @@ function TimelineRow({ entry, currentPrice }: { entry: DisciplineEntry; currentP
               className={`font-mono tabular-nums ${deltaPct >= 0 ? "text-status-pass" : "text-status-fail"}`}
             >
               ({deltaSign}
-              {deltaPct.toFixed(1)}%)
+              {formatPct(deltaPct)})
             </span>
           ) : null}
           <span aria-hidden="true" className="text-ink-muted">
