@@ -74,7 +74,7 @@ export function ButtonGroupItem({
         "transition-[background-color,border-color,color,box-shadow] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral/70",
         "disabled:cursor-not-allowed disabled:opacity-45",
-        size === "sm" ? "h-7 px-2.5 text-xs" : "h-8 px-3.5 text-xs sm:text-[13px]",
+        size === "sm" ? "h-7 px-2.5 text-xs" : "h-8 px-3.5 text-xs sm:text-control",
         selected
           ? TONE_SELECTED[tone]
           : "border-transparent bg-transparent text-ink-secondary hover:bg-surface/60 hover:text-ink-primary active:bg-surface/80",

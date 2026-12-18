@@ -120,6 +120,11 @@ export function SecForensicsView({ report }: { report: SecForensicReport }) {
       </div>
       <div className="px-5 py-4">
         <ForensicFlagList flags={report.redFlags} />
+        {report.unavailableChecks.length > 0 ? (
+          <p className="mt-3 text-xs text-ink-muted">
+            数据不足未能核验：{report.unavailableChecks.join("、")}。未亮红旗不代表已通过。
+          </p>
+        ) : null}
       </div>
     </div>
   );

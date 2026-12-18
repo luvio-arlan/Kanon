@@ -5,6 +5,7 @@ import {
   type ThesisSummary,
 } from "@kanon/core";
 import type { CommandActionGroup, CommandActionItem } from "@kanon/ui";
+import { formatMoney } from "@kanon/ui";
 import {
   IconArrowLeft,
   IconFileText,
@@ -152,7 +153,7 @@ export function buildCanvasCommandGroups(p: CanvasCommandParams): CommandActionG
       items: siblings.map((item) => ({
         id: `switch-${item.id}`,
         label: item.companyName,
-        description: `$${item.baseTargetPrice.toFixed(1)}`,
+        description: `中性目标 ${formatMoney(item.baseTargetPrice, "USD", { maximumFractionDigits: 1 })}`,
         shortcut: item.ticker,
         keywords: [item.ticker, item.companyName, item.sectorTag],
         icon: <IconTrendingUp size={16} stroke={1.5} />,

@@ -193,6 +193,7 @@ export interface UnifiedValuationBandProps {
   impliedCapYears: number;
   terminalSharePct: number;
   valueDestroyingGrowth: boolean;
+  undisclosedItems?: readonly string[];
 }
 
 export function UnifiedValuationBand(p: UnifiedValuationBandProps) {
@@ -228,12 +229,17 @@ export function UnifiedValuationBand(p: UnifiedValuationBandProps) {
       <div className="flex flex-wrap items-center justify-between gap-2 text-ink-muted">
         <span className="font-mono tabular-nums">
           现价 {formatMoney(p.currentPrice, currency, { maximumFractionDigits: 1 })}（珊瑚标线） ·
-          终值占比 {p.terminalSharePct}%
+          终值占比 {formatPct(p.terminalSharePct)}
         </span>
         {p.valueDestroyingGrowth ? (
           <span className="text-status-warn">注意：终值 RONIC 低于 WACC，增长将稀释价值</span>
         ) : null}
       </div>
+      {p.undisclosedItems?.length ? (
+        <p className="text-ink-muted">
+          权益桥未录入：{p.undisclosedItems.join("、")}（按 0 计入，现值可能偏高）
+        </p>
+      ) : null}
     </div>
   );
 }

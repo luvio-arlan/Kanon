@@ -14,6 +14,7 @@ export interface SecQualitySummary {
   latestGrossMarginPct: number | null;
   grossMarginDeltaBps: number | null;
   fcfConversionPct: number | null;
+  fcfConversionPeriod: string | null;
   capexIntensityPct: number | null;
   qualityGrade: SecQualityGrade;
   qualityLabel: string;
@@ -66,15 +67,22 @@ function computeCashMetrics(annuals: readonly SecAnnualFinancial[]) {
   const totalFcf = validPairs.reduce((sum, row) => sum + (row.freeCashFlow ?? 0), 0);
 
   if (totalNi > 0) {
-    return { fcfConversionPct: roundTo((totalFcf / totalNi) * 100, 1), capexIntensityPct };
+    const first = validPairs[0]?.fiscalYear;
+    const last = validPairs.at(-1)?.fiscalYear;
+    return {
+      fcfConversionPct: roundTo((totalFcf / totalNi) * 100, 1),
+      fcfConversionPeriod: first === last ? (last ?? null) : `${first}–${last} 累计`,
+      capexIntensityPct,
+    };
   }
   if (latest?.netIncome && latest.netIncome > 0 && latest.freeCashFlow !== null) {
     return {
       fcfConversionPct: roundTo((latest.freeCashFlow / latest.netIncome) * 100, 1),
+      fcfConversionPeriod: latest.fiscalYear,
       capexIntensityPct,
     };
   }
-  return { fcfConversionPct: null, capexIntensityPct };
+  return { fcfConversionPct: null, fcfConversionPeriod: null, capexIntensityPct };
 }
 
 function classifyQuality(params: {
@@ -82,10 +90,12 @@ function classifyQuality(params: {
   fcfConversion: number | null;
   capexIntensity: number | null;
   hasNegativeNetIncome: boolean;
+  hasUnknownNetIncome: boolean;
 }): { grade: SecQualityGrade; label: string } {
   const { avgMargin, fcfConversion, capexIntensity, hasNegativeNetIncome } = params;
   if (
     !hasNegativeNetIncome &&
+    !params.hasUnknownNetIncome &&
     (avgMargin ?? 0) >= 45 &&
     (fcfConversion ?? 0) >= 70 &&
     (capexIntensity ?? 100) <= 20
@@ -117,6 +127,7 @@ export function analyzeSecQuality(
     fcfConversion: cash.fcfConversionPct,
     capexIntensity: cash.capexIntensityPct,
     hasNegativeNetIncome,
+    hasUnknownNetIncome: annuals.some((row) => row.netIncome === null),
   });
 
   return {
@@ -130,6 +141,7 @@ export function analyzeSecQuality(
     latestGrossMarginPct: margins.latest,
     grossMarginDeltaBps: margins.deltaBps,
     fcfConversionPct: cash.fcfConversionPct,
+    fcfConversionPeriod: cash.fcfConversionPeriod,
     capexIntensityPct: cash.capexIntensityPct,
     qualityGrade: grade,
     qualityLabel: label,

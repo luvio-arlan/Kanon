@@ -19,7 +19,7 @@ import {
   resolveInitialStage,
   toComparisonDraftRows,
 } from "./earnings-delta-form-helpers";
-import { defaultFiscalPeriod } from "./earnings-delta-meta";
+import { nextFiscalQuarter } from "./earnings-delta-meta";
 import { QuarterAndStageFields, SourceAndSummaryFields } from "./earnings-delta-open-fields";
 
 interface OpenFormDraft {
@@ -34,10 +34,14 @@ interface OpenFormDraft {
   idempotencyKey: string;
 }
 
-function createInitialDraft(target?: EarningsDeltaRecord): OpenFormDraft {
+function createInitialDraft(
+  target?: EarningsDeltaRecord,
+  previous?: EarningsDeltaRecord | null,
+): OpenFormDraft {
+  const next = nextFiscalQuarter(previous);
   return {
-    fiscalYear: String(target?.fiscalYear ?? new Date().getFullYear()),
-    fiscalPeriod: target?.fiscalPeriod ?? defaultFiscalPeriod(),
+    fiscalYear: target ? String(target.fiscalYear) : next.fiscalYear,
+    fiscalPeriod: target?.fiscalPeriod ?? next.fiscalPeriod,
     stage: resolveInitialStage(target),
     sourceLabel: "",
     summary: "",
@@ -89,10 +93,13 @@ function OpenFormActions(p: {
 
 function useOpenFormController(
   appendTarget: EarningsDeltaRecord | undefined,
+  previous: EarningsDeltaRecord | null | undefined,
   busy: boolean,
   onSubmit: (input: EarningsDeltaOpenOrUpdateInput) => Promise<boolean>,
 ) {
-  const [draft, setDraft] = useState<OpenFormDraft>(() => createInitialDraft(appendTarget));
+  const [draft, setDraft] = useState<OpenFormDraft>(() =>
+    createInitialDraft(appendTarget, previous),
+  );
   const patch = (next: Partial<OpenFormDraft>) =>
     setDraft((prev) => ({
       ...prev,
@@ -123,6 +130,7 @@ function useOpenFormController(
 
 export interface EarningsDeltaOpenFormProps {
   appendTarget?: EarningsDeltaRecord;
+  previous?: EarningsDeltaRecord | null;
   busy: boolean;
   onCancel?: () => void;
   onSubmit: (input: EarningsDeltaOpenOrUpdateInput) => Promise<boolean>;
@@ -131,6 +139,7 @@ export interface EarningsDeltaOpenFormProps {
 export function EarningsDeltaOpenForm(props: EarningsDeltaOpenFormProps) {
   const { draft, patch, canSubmit, submit } = useOpenFormController(
     props.appendTarget,
+    props.previous,
     props.busy,
     props.onSubmit,
   );

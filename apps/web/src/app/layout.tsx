@@ -1,6 +1,7 @@
 import { THEME_INIT_SCRIPT, ThemeProvider, Toaster } from "@kanon/ui/theme";
 import type { Metadata, Viewport } from "next";
 import { Geist, Instrument_Serif, JetBrains_Mono } from "next/font/google";
+import { headers } from "next/headers";
 import { type ReactNode, Suspense } from "react";
 import { UsageBeacon } from "@/shared/components/usage-beacon";
 import "./globals.css";
@@ -37,7 +38,8 @@ export const viewport: Viewport = {
   colorScheme: "light dark",
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html
       lang="zh-CN"
@@ -46,6 +48,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     >
       <head>
         <script
+          nonce={nonce}
           // biome-ignore lint/security/noDangerouslySetInnerHtml: Static zero-flash theme bootstrap
           dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }}
         />

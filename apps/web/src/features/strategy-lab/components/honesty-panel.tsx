@@ -77,7 +77,7 @@ export function HonestyPanel({ run }: { run: BacktestRun }) {
   const [hovered, setHovered] = useState<HeatGridCoord | null>(null);
   return (
     <Card className="space-y-6 p-5" onMouseLeave={() => setHovered(null)}>
-      <h3 className="text-[15px] font-semibold text-ink-primary">诚实面板</h3>
+      <h3 className="text-reading font-semibold text-ink-primary">诚实面板</h3>
       <div className="grid grid-cols-2 divide-y divide-hairline overflow-hidden rounded-panel border border-hairline bg-canvas/45 md:grid-cols-4 md:divide-x md:divide-y-0">
         <HonestyFact
           label="Deflated Sharpe"

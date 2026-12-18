@@ -58,7 +58,7 @@ export function HurdleLadderCard({
   return (
     <Card className="space-y-4 p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-ink-primary">
+        <h3 className="text-reading font-semibold tracking-[-0.015em] text-ink-primary">
           复利门槛买点阶梯
         </h3>
         <div className="flex flex-wrap items-center gap-2">

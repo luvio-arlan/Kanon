@@ -64,6 +64,7 @@ function ScenariosCoreSection({
       />
       <SensitivityMatrixCard
         matrix={d.matrix}
+        currency={currency}
         onSelectBaseCell={(eps, peMultiple) => {
           onExpandCeiling(eps);
           d.patchCase("base", { eps, peMultiple });

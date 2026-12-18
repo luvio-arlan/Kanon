@@ -46,7 +46,7 @@ function DimensionRow(props: {
           {props.code}
         </span>
         <div className="min-w-0">
-          <div className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
+          <div className="text-reading font-semibold tracking-[-0.01em] text-ink-primary">
             <GlossaryText text={props.title} terms={props.glossary} />
           </div>
           <div className="mt-1 text-sm leading-relaxed text-ink-secondary">

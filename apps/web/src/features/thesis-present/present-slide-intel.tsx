@@ -41,10 +41,11 @@ const ACTION_LABEL: Record<TradeAction, string> = {
 function formatGuidanceVal(value: number | null, unit: GuidanceCommitment["unit"]): string {
   if (value === null) return "—";
   if (unit === "pct") return `${formatPct(value)}`;
-  if (unit === "usd_per_share") return `$${value.toFixed(2)}`;
-  if (Math.abs(value) >= 1e9) return `$${(value / 1e9).toFixed(2)}B`;
-  if (Math.abs(value) >= 1e6) return `$${(value / 1e6).toFixed(1)}M`;
-  return `$${value.toFixed(2)}`;
+  if (unit === "usd_per_share") return formatMoney(value, "USD");
+  if (Math.abs(value) >= 1e9) return formatMoney(value, "USD", { scale: "B" });
+  if (Math.abs(value) >= 1e6)
+    return formatMoney(value, "USD", { scale: "M", maximumFractionDigits: 1 });
+  return formatMoney(value, "USD");
 }
 
 function formatGuidanceRange(item: GuidanceCommitment): string {

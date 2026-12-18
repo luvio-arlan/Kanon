@@ -50,7 +50,7 @@ function StepOneMasthead({
   return (
     <header className="flex flex-wrap items-center justify-between gap-4 border-b border-hairline pb-4">
       <div className="flex items-center gap-3">
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.025em] text-ink-primary">
+        <h1 className="text-step-title font-semibold leading-tight tracking-[-0.025em] text-ink-primary">
           商业质量评估
         </h1>
         <Badge variant={statusTone} className="px-2.5 py-1 text-xs">

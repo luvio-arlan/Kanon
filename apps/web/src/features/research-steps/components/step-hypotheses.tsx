@@ -54,7 +54,7 @@ function isValidHypotheses(items: readonly Hypothesis[]): boolean {
 function StepTwoHeader({ loading, onRun }: { loading: boolean; onRun: () => Promise<void> }) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-4 border-b border-hairline pb-4">
-      <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.025em] text-ink-primary">
+      <h1 className="text-step-title font-semibold leading-tight tracking-[-0.025em] text-ink-primary">
         核心假设与催化剂
       </h1>
       <Button variant="coral" size="sm" loading={loading} onClick={onRun}>

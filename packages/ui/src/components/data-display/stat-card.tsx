@@ -84,7 +84,7 @@ function StatCardBody(
       <span
         className={cn(
           "block font-mono font-light leading-none tracking-[-0.04em] text-ink-primary tabular-nums",
-          p.compact ? "px-4 pb-3.5 pt-2.5 text-2xl" : "px-5 pb-4 pt-3 text-[32px]",
+          p.compact ? "px-4 pb-3.5 pt-2.5 text-2xl" : "px-5 pb-4 pt-3 text-display",
         )}
       >
         {p.value}

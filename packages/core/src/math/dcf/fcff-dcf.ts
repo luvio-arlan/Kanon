@@ -54,6 +54,7 @@ export interface MultiStageFcffResult {
   dilutedSharesM: number;
   fairValuePerShare: number;
   valueDestroyingGrowth: boolean;
+  undisclosedItems: string[];
 }
 
 function projectExplicitFcffSchedule(
@@ -161,5 +162,6 @@ export function calculateMultiStageFcffDcf(input: MultiStageFcffInput): MultiSta
     dilutedSharesM: bridge.dilutedSharesM,
     fairValuePerShare: bridge.fairValuePerShare,
     valueDestroyingGrowth,
+    undisclosedItems: bridge.undisclosedItems,
   };
 }

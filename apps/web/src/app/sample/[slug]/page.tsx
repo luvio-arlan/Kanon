@@ -9,6 +9,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SampleKpiStrip, SampleTopBar } from "./sample-sections";
 
+export const dynamic = "force-static";
+
 export function generateStaticParams() {
   return SAMPLE_DOSSIER_SLUGS.map((slug) => ({ slug }));
 }

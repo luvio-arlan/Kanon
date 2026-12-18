@@ -62,7 +62,7 @@ function ValuationHeaderBar({
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-hairline pb-4">
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.025em] text-ink-primary">
+        <h1 className="text-step-title font-semibold leading-tight tracking-[-0.025em] text-ink-primary">
           三情景估值与赔率
         </h1>
         <div className="flex flex-wrap items-center gap-2.5">

@@ -2,13 +2,13 @@
 
 import type { BacktestRun } from "@kanon/core";
 import { formatPct } from "@kanon/core";
-import { Card, EquityCurveChart, StatCard } from "@kanon/ui";
+import { Card, EquityCurveChart, formatMoney, StatCard } from "@kanon/ui";
 
 type Metrics = BacktestRun["result"]["metrics"];
 
 const pct = (v: number | null) => (v === null ? "—" : `${formatPct(v)}`);
 const ratio = (v: number | null) => (v === null ? "—" : v.toFixed(2));
-const usd = (v: number) => `$${v.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+const usd = (v: number) => formatMoney(v, "USD", { maximumFractionDigits: 0 });
 
 function MetricsStrip({ metrics, benchmark }: { metrics: Metrics; benchmark: Metrics }) {
   const items = [
@@ -59,7 +59,7 @@ function CostBreakdown({ run }: { run: BacktestRun }) {
   const t = run.result.totals;
   return (
     <Card className="p-5">
-      <h3 className="pb-2 text-[15px] font-semibold text-ink-primary">成本拆解</h3>
+      <h3 className="pb-2 text-reading font-semibold text-ink-primary">成本拆解</h3>
       <div className="divide-y divide-hairline">
         <CostRow label="佣金" value={usd(t.commission)} />
         <CostRow label="滑点" value={usd(t.slippage)} />
@@ -82,7 +82,7 @@ export function LabResults({ run }: { run: BacktestRun }) {
       <MetricsStrip metrics={run.result.metrics} benchmark={run.result.benchmark} />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
         <Card className="p-5">
-          <h3 className="pb-3 text-[15px] font-semibold text-ink-primary">净值曲线</h3>
+          <h3 className="pb-3 text-reading font-semibold text-ink-primary">净值曲线</h3>
           <EquityCurveChart
             data={run.result.curve}
             seriesLabel={run.config.ticker}

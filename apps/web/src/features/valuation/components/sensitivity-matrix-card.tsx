@@ -2,7 +2,14 @@
 
 import type { SensitivityCell, SensitivityMatrix } from "@kanon/core";
 import { formatPct } from "@kanon/core";
-import { Card, HeatGrid, type HeatGridCell, type HeatGridCoord, SegmentedTabs } from "@kanon/ui";
+import {
+  Card,
+  formatMoney,
+  HeatGrid,
+  type HeatGridCell,
+  type HeatGridCoord,
+  SegmentedTabs,
+} from "@kanon/ui";
 import { useEffect, useState } from "react";
 
 type MatrixMetric = "price" | "cagr";
@@ -10,15 +17,13 @@ type MatrixMetric = "price" | "cagr";
 const ZONE_TONE = { margin: "pass", balanced: "neutral", risk: "fail" } as const;
 const cellKey = (cell: SensitivityCell) => `${cell.eps}-${cell.pe}`;
 
-function toGridCell(cell: SensitivityCell, metric: MatrixMetric): HeatGridCell {
+function toGridCell(cell: SensitivityCell, metric: MatrixMetric, currency: string): HeatGridCell {
+  const price = formatMoney(cell.targetPrice, currency, { maximumFractionDigits: 0 });
   return {
     key: cellKey(cell),
     tone: ZONE_TONE[cell.zone],
-    primary: metric === "price" ? `$${cell.targetPrice.toFixed(0)}` : formatPct(cell.cagrPct),
-    secondary:
-      metric === "price"
-        ? formatPct(cell.returnPct, 0, { signed: true })
-        : `$${cell.targetPrice.toFixed(0)}`,
+    primary: metric === "price" ? price : formatPct(cell.cagrPct),
+    secondary: metric === "price" ? formatPct(cell.returnPct, 0, { signed: true }) : price,
   };
 }
 
@@ -36,7 +41,7 @@ function MatrixHeader({
   return (
     <div className="flex flex-wrap items-start justify-between gap-3 pb-4">
       <div className="min-w-0 space-y-1">
-        <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-ink-primary">
+        <h3 className="text-reading font-semibold tracking-[-0.015em] text-ink-primary">
           5×5 估值敏感度矩阵
         </h3>
         <div className="min-h-[18px] font-mono text-xs tabular-nums text-ink-muted">
@@ -88,9 +93,11 @@ function useTimedFlash() {
 
 export function SensitivityMatrixCard({
   matrix,
+  currency = "USD",
   onSelectBaseCell,
 }: {
   matrix: SensitivityMatrix;
+  currency?: string;
   onSelectBaseCell?: (eps: number, pe: number) => void;
 }) {
   const [hovered, setHovered] = useState<HeatGridCoord | null>(null);
@@ -98,7 +105,7 @@ export function SensitivityMatrixCard({
   const [flashKey, setFlashKey] = useTimedFlash();
   const activeCell = hovered ? matrix.rows[hovered.r]?.[hovered.c] : null;
   const caption = activeCell
-    ? `EPS $${activeCell.eps.toFixed(2)} × ${activeCell.pe}x → $${activeCell.targetPrice.toFixed(1)} · CAGR ${formatPct(activeCell.cagrPct)}`
+    ? `EPS ${formatMoney(activeCell.eps, currency)} × ${activeCell.pe}x → ${formatMoney(activeCell.targetPrice, currency, { maximumFractionDigits: 1 })} · CAGR ${formatPct(activeCell.cagrPct)}`
     : null;
   const handleSelect = onSelectBaseCell
     ? ({ r, c }: HeatGridCoord) => {
@@ -119,9 +126,9 @@ export function SensitivityMatrixCard({
       />
       <HeatGrid
         corner="EPS / PE"
-        rowLabels={matrix.epsSteps.map((eps) => `$${eps.toFixed(2)}`)}
+        rowLabels={matrix.epsSteps.map((eps) => formatMoney(eps, currency))}
         colLabels={matrix.peSteps.map((pe) => `${pe}x`)}
-        cells={matrix.rows.map((row) => row.map((cell) => toGridCell(cell, metric)))}
+        cells={matrix.rows.map((row) => row.map((cell) => toGridCell(cell, metric, currency)))}
         center={{ r: 2, c: 2 }}
         hovered={hovered}
         onHover={setHovered}

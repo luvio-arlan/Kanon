@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useId, useMemo, useState } from "react";
+import { summarizeSparkline } from "./chart-summaries";
 
 export interface ValuationSparklinePoint {
   label: string;
@@ -143,8 +144,7 @@ function SparklineSvgCanvas(p: {
     <svg
       viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
       className="h-full w-full overflow-visible"
-      role="img"
-      aria-label="价格趋势曲线"
+      aria-hidden="true"
     >
       <defs>
         <linearGradient id={p.gradientId} x1="0" y1="0" x2="0" y2="1">
@@ -223,6 +223,8 @@ export const ValuationSparkline = memo(function ValuationSparkline({
       onPointerMove={handleMove}
       onPointerLeave={() => setHoverIndex(null)}
       className="relative h-16 w-full touch-none select-none"
+      role="img"
+      aria-label={summarizeSparkline(data, currencyPrefix, targetPrice)}
     >
       <div className="kanon-sparkline-reveal h-full w-full">
         <SparklineSvgCanvas

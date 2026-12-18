@@ -2,7 +2,6 @@
 
 import {
   formatOdds,
-  formatPct,
   type RevisionSnapshot,
   type RevisionStep,
   type ThesisRevision,
@@ -10,6 +9,7 @@ import {
 import { ActionMenu, Badge, Button, Card } from "@kanon/ui";
 import { IconArrowRight, IconChevronDown, IconGitCompare, IconHistory } from "@tabler/icons-react";
 import { useState } from "react";
+import { formatDeltaPct, formatRevisionUsd } from "../lib/revision-format";
 
 const STEP_LABELS: Record<RevisionStep, string> = {
   create: "建档立项",
@@ -30,12 +30,6 @@ const HYP_STATUS_LABEL = {
   warning: "预警",
   invalidated: "已证伪",
 } as const;
-
-function formatDeltaPct(before: number, after: number): string {
-  if (before === 0) return "—";
-  const pct = ((after - before) / before) * 100;
-  return `${pct >= 0 ? "+" : ""}${formatPct(pct)}`;
-}
 
 function DiffMetricCell(p: { label: string; before: string; after: string; delta?: string }) {
   const deltaTone = p.delta?.startsWith("+")
@@ -106,14 +100,14 @@ function DiffMetricGrid({ older, latest }: { older: RevisionSnapshot; latest: Re
     <div className="grid grid-cols-1 divide-y divide-hairline overflow-hidden rounded-control border border-hairline bg-surface sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
       <DiffMetricCell
         label="参考现价"
-        before={`$${older.currentPrice.toFixed(1)}`}
-        after={`$${latest.currentPrice.toFixed(1)}`}
+        before={formatRevisionUsd(older.currentPrice)}
+        after={formatRevisionUsd(latest.currentPrice)}
         delta={formatDeltaPct(older.currentPrice, latest.currentPrice)}
       />
       <DiffMetricCell
         label="中性目标价"
-        before={`$${older.baseTarget.toFixed(1)}`}
-        after={`$${latest.baseTarget.toFixed(1)}`}
+        before={formatRevisionUsd(older.baseTarget)}
+        after={formatRevisionUsd(latest.baseTarget)}
         delta={formatDeltaPct(older.baseTarget, latest.baseTarget)}
       />
       <DiffMetricCell

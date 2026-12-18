@@ -12,6 +12,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { formatSignedBillions, summarizeSecChart } from "./chart-summaries";
 
 export interface SecChartDatum {
   fiscalYear: string;
@@ -30,12 +31,6 @@ interface ChartTooltipProps {
   payload?: ReadonlyArray<{ payload?: SecChartDatum }>;
 }
 
-function formatBillions(val: number | null): string {
-  if (val === null) return "—";
-  const sign = val < 0 ? "-" : "";
-  return `${sign}$${Math.abs(val).toFixed(1)}B`;
-}
-
 function SecTooltipCard({ active, payload }: ChartTooltipProps) {
   const item = payload?.[0]?.payload;
   if (!active || !item) return null;
@@ -49,12 +44,14 @@ function SecTooltipCard({ active, payload }: ChartTooltipProps) {
         <div className="flex items-center justify-between gap-4">
           <span className="font-sans text-ink-muted">营业收入</span>
           <span className="font-medium text-ink-primary">
-            {formatBillions(item.revenueBillions)}
+            {formatSignedBillions(item.revenueBillions)}
           </span>
         </div>
         <div className="flex items-center justify-between gap-4">
           <span className="font-sans text-ink-muted">自由现金流</span>
-          <span className="font-medium text-status-pass">{formatBillions(item.fcfBillions)}</span>
+          <span className="font-medium text-status-pass">
+            {formatSignedBillions(item.fcfBillions)}
+          </span>
         </div>
         <div className="flex items-center justify-between gap-4">
           <span className="font-sans text-ink-muted">毛利率</span>
@@ -172,7 +169,7 @@ export function SecFinancialChart({ data }: SecFinancialChartProps) {
   return (
     <div className="px-5 py-4">
       <ChartLegendRow />
-      <div className="h-52 w-full">
+      <div className="h-52 w-full" role="img" aria-label={summarizeSecChart(data)}>
         <ChartBody data={[...data]} />
       </div>
     </div>

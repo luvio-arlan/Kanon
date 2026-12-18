@@ -54,6 +54,16 @@ for (const [file, bad, rule] of [
     "ux-local-day",
   ],
   [
+    "apps/web/src/features/x/e.tsx",
+    "const label = `$${price.toFixed(1)}`;",
+    "ux-single-money-format",
+  ],
+  [
+    "apps/web/src/features/x/f.tsx",
+    `export const F = () => <p className="text-[15px]">x</p>;`,
+    "ux-type-scale",
+  ],
+  [
     "apps/web/src/features/x/d.tsx",
     "export const D = () => <span>{r.cagrPct.toFixed(1)}%</span>;",
     "ux-single-pct-format",

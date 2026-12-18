@@ -129,6 +129,13 @@ function computeLedoitWolfDelta(
   return Math.max(0, Math.min(1, (piSum - rhoSum) / (gammaSum * t)));
 }
 
+const MIN_VOLATILITY = 1e-6;
+
+function boundedCorrelation(cov: number, volI: number, volJ: number): number {
+  if (volI <= MIN_VOLATILITY || volJ <= MIN_VOLATILITY) return 0;
+  return Math.max(-1, Math.min(1, cov / (volI * volJ)));
+}
+
 export function estimateShrunkCovariance(
   assetReturnSeries: readonly (readonly number[])[],
 ): ShrunkCovarianceResult | null {
@@ -136,10 +143,12 @@ export function estimateShrunkCovariance(
   if (n === 0) return null;
   const t = Math.min(...assetReturnSeries.map((s) => s.length));
   if (t < 2) return null;
-  const means = computeMeans(assetReturnSeries, t);
-  const sample = computeSampleCovariance(assetReturnSeries, means, t);
+  const aligned = assetReturnSeries.map((s) => s.slice(s.length - t));
+  if (aligned.some((s) => s.some((v) => !Number.isFinite(v)))) return null;
+  const means = computeMeans(aligned, t);
+  const sample = computeSampleCovariance(aligned, means, t);
   const { target, rBar } = buildConstantCorrelationTarget(sample);
-  const delta = computeLedoitWolfDelta(assetReturnSeries, means, sample, target, rBar, t);
+  const delta = computeLedoitWolfDelta(aligned, means, sample, target, rBar, t);
   const covariance = Array.from({ length: n }, (_, i) =>
     Array.from(
       { length: n },
@@ -149,9 +158,7 @@ export function estimateShrunkCovariance(
   const volatilities = covariance.map((row, i) => Math.sqrt(Math.max(1e-12, row[i] ?? 0)));
   const correlation = covariance.map((row, i) =>
     row.map((val, j) =>
-      i === j
-        ? 1
-        : Math.max(-1, Math.min(1, val / ((volatilities[i] ?? 1) * (volatilities[j] ?? 1)))),
+      i === j ? 1 : boundedCorrelation(val, volatilities[i] ?? 0, volatilities[j] ?? 0),
     ),
   );
   return {

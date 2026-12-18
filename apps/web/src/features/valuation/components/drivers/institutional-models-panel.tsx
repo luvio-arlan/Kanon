@@ -122,6 +122,7 @@ function ModelResults({
         impliedCapYears={band.cap.impliedCapYears}
         terminalSharePct={live.baseDcf.terminalValueSharePct}
         valueDestroyingGrowth={live.baseDcf.valueDestroyingGrowth}
+        undisclosedItems={live.baseDcf.undisclosedItems}
       />
     </>
   );

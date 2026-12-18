@@ -140,7 +140,7 @@ function IntakeSectionHeader(p: {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-6 py-4 sm:px-7">
       <div className="flex items-center gap-2.5">
-        <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-ink-primary">文档核验</h3>
+        <h3 className="text-reading font-semibold tracking-tight text-ink-primary">文档核验</h3>
         <span className="font-mono text-xs text-ink-muted tabular-nums">
           {p.docCount} 份 · {p.candCount} 候选
         </span>

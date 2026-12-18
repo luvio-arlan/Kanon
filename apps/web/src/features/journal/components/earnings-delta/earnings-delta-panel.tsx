@@ -8,7 +8,12 @@ import type {
 } from "@kanon/core";
 import { Badge, Button, Card, cn, Spinner } from "@kanon/ui";
 import { IconFileDiff, IconPlus, IconX } from "@tabler/icons-react";
-import { formatQuarterCode, STAGE_LABEL, VERDICT_META } from "./earnings-delta-meta";
+import {
+  FISCAL_PERIODS,
+  formatQuarterCode,
+  STAGE_LABEL,
+  VERDICT_META,
+} from "./earnings-delta-meta";
 import { EarningsDeltaOpenForm } from "./earnings-delta-open-form";
 import { EarningsDeltaSignSection } from "./earnings-delta-sign-section";
 import { EarningsDeltaSummary } from "./earnings-delta-summary";
@@ -148,6 +153,7 @@ function PanelBody(p: {
   loadError: string | null;
   mode: PanelMode;
   active: EarningsDeltaRecord | null;
+  latest: EarningsDeltaRecord | null;
   hasDeltas: boolean;
   busy: boolean;
   onReload: () => void;
@@ -163,6 +169,7 @@ function PanelBody(p: {
     return (
       <EarningsDeltaOpenForm
         key="create"
+        previous={p.latest}
         busy={p.busy}
         onCancel={p.hasDeltas ? p.onCancelForm : undefined}
         onSubmit={p.onOpenOrUpdate}
@@ -187,6 +194,15 @@ function PanelBody(p: {
       onStartAppend={p.onStartAppend}
       onSign={p.onSign}
     />
+  );
+}
+
+function latestDelta(deltas: readonly EarningsDeltaRecord[]): EarningsDeltaRecord | null {
+  const rank = (d: EarningsDeltaRecord) =>
+    d.fiscalYear * 10 + FISCAL_PERIODS.indexOf(d.fiscalPeriod);
+  return deltas.reduce<EarningsDeltaRecord | null>(
+    (best, d) => (best === null || rank(d) > rank(best) ? d : best),
+    null,
   );
 }
 
@@ -217,6 +233,7 @@ export function EarningsDeltaPanel({ thesis, livePrice, onClose }: EarningsDelta
         loadError={s.loadError}
         mode={s.mode}
         active={active}
+        latest={latestDelta(s.deltas)}
         hasDeltas={s.deltas.length > 0}
         busy={s.busy}
         onReload={() => void s.reload()}

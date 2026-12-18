@@ -118,7 +118,7 @@ function VerdictMonolith({
           <ReadinessRing scorePct={briefing.convictionScore} size={28} strokeWidth={2.2} />
         </div>
       </div>
-      <p className="mt-3 text-[16px] font-semibold leading-[1.6] tracking-[-0.015em] text-ink-primary">
+      <p className="mt-3 text-base font-semibold leading-[1.6] tracking-[-0.015em] text-ink-primary">
         {briefing.verdict}
       </p>
       {briefing.priceBasis ? (
@@ -179,7 +179,7 @@ export function AgentStreamingCard({ partial }: { partial: AgentPartialSynthesis
         <AgentThinking variant="wave" label="投委会辩论推演中" />
       </div>
       {partial.verdict ? (
-        <div className="px-5 py-4 text-[15px] font-semibold leading-snug text-ink-primary sm:px-6">
+        <div className="px-5 py-4 text-reading font-semibold leading-snug text-ink-primary sm:px-6">
           {partial.verdict}
         </div>
       ) : null}

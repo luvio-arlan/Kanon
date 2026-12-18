@@ -7,7 +7,7 @@ import type {
   GuidancePostRequest,
 } from "@kanon/core";
 import { formatPct } from "@kanon/core";
-import { Badge, Button } from "@kanon/ui";
+import { Badge, Button, formatMoney } from "@kanon/ui";
 import { IconCheck, IconX } from "@tabler/icons-react";
 import { useState } from "react";
 import { GuidanceDraftPatchForm, GuidanceManualActualForm } from "./guidance-inline-forms";
@@ -26,10 +26,11 @@ const METRIC_LABELS: Record<GuidanceMetric, string> = {
 function formatGuidanceVal(value: number | null, unit: GuidanceCommitment["unit"]): string {
   if (value === null) return "—";
   if (unit === "pct") return `${formatPct(value)}`;
-  if (unit === "usd_per_share") return `$${value.toFixed(2)}`;
-  if (Math.abs(value) >= 1e9) return `$${(value / 1e9).toFixed(2)}B`;
-  if (Math.abs(value) >= 1e6) return `$${(value / 1e6).toFixed(1)}M`;
-  return `$${value.toFixed(2)}`;
+  if (unit === "usd_per_share") return formatMoney(value, "USD");
+  if (Math.abs(value) >= 1e9) return formatMoney(value, "USD", { scale: "B" });
+  if (Math.abs(value) >= 1e6)
+    return formatMoney(value, "USD", { scale: "M", maximumFractionDigits: 1 });
+  return formatMoney(value, "USD");
 }
 
 function formatRange(item: GuidanceCommitment): string {

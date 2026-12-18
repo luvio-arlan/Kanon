@@ -151,7 +151,7 @@ function TargetHeadline(p: {
           value={valuation.base.targetPrice}
           prefix={currencyPrefix(p.currency)}
           decimals={1}
-          className="text-[38px] font-light leading-none tracking-[-0.04em] text-ink-primary"
+          className="text-display-lg font-light leading-none tracking-[-0.04em] text-ink-primary"
         />
         <Badge
           variant={p.badgeVariant}

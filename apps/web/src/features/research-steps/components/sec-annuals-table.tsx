@@ -75,7 +75,7 @@ function SecQualityStrip({
     { label: `营收复合增速 · ${span}`, value: quality.revenueCagrPct, tone: "text-ink-primary" },
     { label: `均值毛利率 · ${span}`, value: quality.avgGrossMarginPct, tone: "text-ink-primary" },
     {
-      label: `FCF 转化率 · ${span}`,
+      label: `FCF 转化率 · ${quality.fcfConversionPeriod ?? span}`,
       value: quality.fcfConversionPct,
       tone: fcfConversionTone(quality.fcfConversionPct),
       title: "累计自由现金流 ÷ 累计净利润；≥80% 视为利润含金量充足，<50% 需核查资本开支与营运资本",
@@ -151,7 +151,7 @@ function SecTableHeader(props: {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-6 py-4">
       <div className="flex flex-wrap items-center gap-2.5">
-        <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-ink-primary">
+        <h3 className="text-reading font-semibold tracking-[-0.015em] text-ink-primary">
           {props.title}
         </h3>
         {props.quality ? (

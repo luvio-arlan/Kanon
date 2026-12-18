@@ -114,7 +114,8 @@ function computeShareCagr(annuals: readonly SecAnnualFinancial[]): number | null
   if (!firstRow || !lastRow || !firstS || !lastS) return null;
   const fyStart = parseFiscalYearNum(firstRow.fiscalYear);
   const fyEnd = parseFiscalYearNum(lastRow.fiscalYear);
-  const span = fyStart && fyEnd && fyEnd > fyStart ? fyEnd - fyStart : rows.length - 1;
+  if (!fyStart || !fyEnd || fyEnd <= fyStart) return null;
+  const span = fyEnd - fyStart;
   return roundTo(((lastS / firstS) ** (1 / span) - 1) * 100, 2);
 }
 

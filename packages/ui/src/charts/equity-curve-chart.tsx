@@ -12,6 +12,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { summarizeEquityCurve } from "./chart-summaries";
 
 export interface EquityCurvePoint {
   date: string;
@@ -160,7 +161,11 @@ export function EquityCurveChart({ data, seriesLabel, benchmarkLabel }: EquityCu
   return (
     <div>
       <Legend seriesLabel={seriesLabel} benchmarkLabel={benchmarkLabel} />
-      <div className="h-64 w-full">
+      <div
+        className="h-64 w-full"
+        role="img"
+        aria-label={summarizeEquityCurve(data, { series: seriesLabel, benchmark: benchmarkLabel })}
+      >
         <CurveBody
           data={[...data]}
           gradientId={gradientId}

@@ -161,7 +161,7 @@ export function CockpitHeader(props: CockpitHeaderProps) {
             variants={KANON_TITLE_SWAP}
             initial="hidden"
             animate="visible"
-            className="text-[26px] font-semibold leading-tight tracking-[-0.025em] text-ink-primary sm:text-[28px]"
+            className="text-step-title font-semibold leading-tight tracking-[-0.025em] text-ink-primary sm:text-display-sm"
           >
             {title}
           </motion.h1>

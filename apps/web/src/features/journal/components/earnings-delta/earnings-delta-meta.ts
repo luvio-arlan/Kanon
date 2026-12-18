@@ -100,9 +100,17 @@ export const HYPOTHESIS_VERDICT_META: Record<
 
 export const FISCAL_PERIODS: readonly EarningsFiscalPeriod[] = ["Q1", "Q2", "Q3", "Q4", "FY"];
 
-export function defaultFiscalPeriod(): EarningsFiscalPeriod {
-  const quarter = Math.floor(new Date().getMonth() / 3);
-  return FISCAL_PERIODS[quarter] ?? "Q1";
+const QUARTER_ORDER: readonly EarningsFiscalPeriod[] = ["Q1", "Q2", "Q3", "Q4"];
+
+export function nextFiscalQuarter(
+  latest: { fiscalYear: number; fiscalPeriod: EarningsFiscalPeriod } | null | undefined,
+): { fiscalYear: string; fiscalPeriod: EarningsFiscalPeriod } {
+  if (!latest) return { fiscalYear: "", fiscalPeriod: "Q1" };
+  const idx = QUARTER_ORDER.indexOf(latest.fiscalPeriod);
+  if (idx < 0 || idx === QUARTER_ORDER.length - 1) {
+    return { fiscalYear: String(latest.fiscalYear + 1), fiscalPeriod: "Q1" };
+  }
+  return { fiscalYear: String(latest.fiscalYear), fiscalPeriod: QUARTER_ORDER[idx + 1] ?? "Q1" };
 }
 
 export function formatQuarterCode(fiscalYear: number, fiscalPeriod: EarningsFiscalPeriod): string {

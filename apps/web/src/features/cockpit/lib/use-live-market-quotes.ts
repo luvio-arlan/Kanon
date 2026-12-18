@@ -2,7 +2,7 @@
 
 import type { MarketDataSource, MarketQuoteSnapshot } from "@kanon/core";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fetchMarketQuotes } from "@/shared/lib/fetch-market-quotes";
+import { fetchMarketQuotes, readFreshQuotes } from "@/shared/lib/fetch-market-quotes";
 
 export interface LiveMarketQuotesState {
   quotes: Record<string, MarketQuoteSnapshot>;
@@ -14,20 +14,32 @@ export interface LiveMarketQuotesState {
   mergeQuotes: (next: Record<string, MarketQuoteSnapshot>) => void;
 }
 
+interface QuoteSnapshot {
+  quotes: Record<string, MarketQuoteSnapshot>;
+  activeSource: MarketDataSource | "none";
+  fetchedAt: string | null;
+}
+
+const EMPTY_SNAPSHOT: QuoteSnapshot = { quotes: {}, activeSource: "none", fetchedAt: null };
+
+function toTickerKey(tickers: readonly string[]): string {
+  return [...new Set(tickers.map((t) => t.trim().toUpperCase()).filter(Boolean))].sort().join(",");
+}
+
 export function useLiveMarketQuotes(tickers: readonly string[]): LiveMarketQuotesState {
-  const tickerKey = [...new Set(tickers.map((t) => t.trim().toUpperCase()).filter(Boolean))]
-    .sort()
-    .join(",");
-  const [quotes, setQuotes] = useState<Record<string, MarketQuoteSnapshot>>({});
-  const [activeSource, setActiveSource] = useState<MarketDataSource | "none">("none");
-  const [fetchedAt, setFetchedAt] = useState<string | null>(null);
+  const tickerKey = toTickerKey(tickers);
+  const [snapshot, setSnapshot] = useState<QuoteSnapshot>(
+    () => readFreshQuotes(tickerKey) ?? EMPTY_SNAPSHOT,
+  );
   const [loading, setLoading] = useState(false);
-  const [settled, setSettled] = useState(false);
+  const [settled, setSettled] = useState(() => readFreshQuotes(tickerKey) !== null);
   const abortRef = useRef<AbortController | null>(null);
 
   const fetchBatch = useCallback(
     async (force = false) => {
-      if (!tickerKey) {
+      const fresh = force ? null : readFreshQuotes(tickerKey);
+      if (!tickerKey || fresh) {
+        if (fresh) setSnapshot(fresh);
         setSettled(true);
         return;
       }
@@ -41,9 +53,7 @@ export function useLiveMarketQuotes(tickers: readonly string[]): LiveMarketQuote
         setSettled(true);
       });
       if (ctrl.signal.aborted || !res.ok) return;
-      setQuotes(res.data.quotes);
-      setActiveSource(res.data.activeSource);
-      setFetchedAt(res.data.fetchedAt);
+      setSnapshot(res.data);
     },
     [tickerKey],
   );
@@ -54,9 +64,12 @@ export function useLiveMarketQuotes(tickers: readonly string[]): LiveMarketQuote
   }, [fetchBatch]);
 
   const mergeQuotes = useCallback((next: Record<string, MarketQuoteSnapshot>) => {
-    setQuotes((prev) => ({ ...prev, ...next }));
-    setFetchedAt(new Date().toISOString());
+    setSnapshot((prev) => ({
+      ...prev,
+      quotes: { ...prev.quotes, ...next },
+      fetchedAt: new Date().toISOString(),
+    }));
   }, []);
 
-  return { quotes, activeSource, fetchedAt, loading, settled, refresh: fetchBatch, mergeQuotes };
+  return { ...snapshot, loading, settled, refresh: fetchBatch, mergeQuotes };
 }

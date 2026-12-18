@@ -83,6 +83,18 @@
 }
 
 @theme inline {
+  --text-control: 0.8125rem;
+  --text-control--line-height: inherit;
+  --text-reading: 0.9375rem;
+  --text-reading--line-height: inherit;
+  --text-step-title: 1.625rem;
+  --text-step-title--line-height: inherit;
+  --text-display-sm: 1.75rem;
+  --text-display-sm--line-height: inherit;
+  --text-display: 2rem;
+  --text-display--line-height: inherit;
+  --text-display-lg: 2.375rem;
+  --text-display-lg--line-height: inherit;
   --color-canvas: var(--bg-canvas);
   --color-surface: var(--bg-surface);
   --color-surface-elevated: var(--bg-surface-elevated);

@@ -148,7 +148,7 @@ export function VariantPerceptionCard({
   return (
     <Card className="overflow-hidden">
       <div className="flex items-center justify-between gap-3 border-b border-hairline px-6 py-4 sm:px-7">
-        <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-ink-primary">
+        <h2 className="text-reading font-semibold tracking-[-0.015em] text-ink-primary">
           预期差与逆向推演
         </h2>
         <CompletionDots filter={filter} />

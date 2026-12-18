@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import type { NextConfig } from "next";
+import { buildContentSecurityPolicy } from "./src/app/csp-policy";
 
 const buildSha = process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.KANON_BUILD_SHA ?? "";
 
@@ -39,23 +40,6 @@ const nextConfig: NextConfig = {
       { key: "X-Frame-Options", value: "DENY" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
       { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
-      {
-        key: "Content-Security-Policy",
-        value: [
-          "default-src 'self'",
-          isProd
-            ? "script-src 'self' 'unsafe-inline'"
-            : "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
-          "style-src 'self' 'unsafe-inline'",
-          "img-src 'self' data: blob:",
-          "font-src 'self' data: https://fonts.gstatic.com",
-          "connect-src 'self'",
-          "object-src 'none'",
-          "frame-ancestors 'none'",
-          "base-uri 'self'",
-          "form-action 'self'",
-        ].join("; "),
-      },
       ...(isProd
         ? [
             {
@@ -65,7 +49,15 @@ const nextConfig: NextConfig = {
           ]
         : []),
     ];
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    return [
+      { source: "/(.*)", headers: securityHeaders },
+      {
+        source: "/api/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: buildContentSecurityPolicy({ isProd }) },
+        ],
+      },
+    ];
   },
   async redirects() {
     return [

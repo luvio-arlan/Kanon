@@ -147,7 +147,7 @@ function Step5Toolbar(p: {
   return (
     <>
       <header className="border-b border-hairline pb-4">
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.025em] text-ink-primary">
+        <h1 className="text-step-title font-semibold leading-tight tracking-[-0.025em] text-ink-primary">
           纪律与备忘录
         </h1>
       </header>

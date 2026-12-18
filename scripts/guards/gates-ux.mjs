@@ -62,6 +62,8 @@ function titleTooltipLines(relPath, source) {
 
 const UTC_DAY_SLICE_RE = /toISOString\(\)\.slice\(0,\s*10\)/;
 const ADHOC_PCT_RE = /\.toFixed\(\d\)\}?%/;
+const ADHOC_USD_RE = /`\$\$\{/;
+const ARBITRARY_FONT_SIZE_RE = /\btext-\[\d+px\]/;
 const TRANSITION_ALL_RE = /\btransition-all\b/;
 
 function isUiSource(relPath) {
@@ -106,6 +108,20 @@ const LINE_RULES = [
     applies: (p) => p.startsWith("apps/web/src/"),
     test: (text) => ADHOC_PCT_RE.test(text),
     message: "Format percentages through formatPct() from @kanon/core so missing values render —.",
+  },
+  {
+    id: "ux-single-money-format",
+    applies: (p) => p.startsWith("apps/web/src/"),
+    test: (text) => ADHOC_USD_RE.test(text),
+    message:
+      "Format money through formatMoney(value, currency) from @kanon/ui; do not hard-code $.",
+  },
+  {
+    id: "ux-type-scale",
+    applies: isUiSource,
+    test: (text) => ARBITRARY_FONT_SIZE_RE.test(text),
+    message:
+      "Use a type-scale token (text-control, text-reading, text-step-title, text-display*) instead of text-[Npx].",
   },
   {
     id: "ux-no-transition-all",

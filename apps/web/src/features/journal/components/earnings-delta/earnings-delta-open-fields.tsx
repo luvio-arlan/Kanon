@@ -28,6 +28,7 @@ function QuarterPickerRow(p: {
           min={1990}
           max={2100}
           value={p.fiscalYear}
+          placeholder="按公司财年"
           onChange={(e) => p.onFiscalYear(e.target.value)}
         />
       </div>

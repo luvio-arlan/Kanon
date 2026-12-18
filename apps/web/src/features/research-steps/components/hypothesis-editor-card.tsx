@@ -158,7 +158,7 @@ function HypothesisHeaderRow(p: {
             onChange={(e) => p.onChange({ ...p.item, title: e.target.value })}
             placeholder="核心前提陈述…"
             aria-label={`假设 ${p.index + 1} 核心前提`}
-            className="min-h-0 text-[15px] font-semibold leading-snug tracking-[-0.01em] [field-sizing:content]"
+            className="min-h-0 text-reading font-semibold leading-snug tracking-[-0.01em] [field-sizing:content]"
           />
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">

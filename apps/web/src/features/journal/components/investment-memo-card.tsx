@@ -63,8 +63,8 @@ function MemoArticleBody({ memo }: { memo: InvestmentMemo }) {
     <article className="mt-6 space-y-6 border-t border-hairline pt-6">
       <div>
         <h4 className="text-xl font-semibold tracking-tight text-ink-primary">{memo.headline}</h4>
-        <p className="mt-3 text-[15px] leading-relaxed text-ink-primary">{memo.verdictSummary}</p>
-        <p className="mt-2.5 text-[15px] leading-relaxed text-ink-secondary">
+        <p className="mt-3 text-reading leading-relaxed text-ink-primary">{memo.verdictSummary}</p>
+        <p className="mt-2.5 text-reading leading-relaxed text-ink-secondary">
           {memo.moatAndQuality}
         </p>
       </div>
@@ -76,7 +76,7 @@ function MemoArticleBody({ memo }: { memo: InvestmentMemo }) {
           items={memo.nextQuarterChecklist}
         />
       </div>
-      <div className="border-t border-hairline pt-5 text-[15px] leading-relaxed text-ink-primary">
+      <div className="border-t border-hairline pt-5 text-reading leading-relaxed text-ink-primary">
         <span className="font-medium text-ink-muted">离场执行纪律：</span>
         {memo.exitDiscipline}
       </div>
