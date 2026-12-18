@@ -246,3 +246,154 @@ Method: no browser this time. Ripgrep scans over `apps/web/src`, `packages/{core
 140. [UX] Arbitrary type sizes bypass the scale: `text-[15px]` ×19, `text-[26px]` ×6, plus one each of 13/16/28/32/38px. Add `text-body-lg` / `text-display-sm` tokens.
 141. [UX] Charts in `packages/ui/src/charts` carry only a handful of `aria-*` attributes for five SVG components; give each a `role="img"` with a one-sentence summary and a data-table fallback (verify per chart).
 142. [UX] Quote freshness: the 910 ms `/api/market/quotes` call (item 64) has no stale-while-revalidate on the client, so every route change re-fetches. Cache the last response in memory for ~15 s and show its age.
+
+---
+
+# Pass 5 — browser + code walkthrough (2026-12-18)
+
+Method: the dev server (`kanon-web`, port 3200) was driven for the public surface (`/login`, `/register`, `/sample/nvda`, 375 px and 1024 px, header/route probes via `fetch`). The authenticated app could not be entered because registration is invite-only and the PGlite dev database cannot be opened by a second process, so everything behind login was read from code (auth, shortcuts, fetch/autosave, quotes, `packages/core/src/math`, `packages/ui` overlays, selected API routes). Numbers 1–142 above are not repeated.
+
+Tags: **[V]** reproduced in the browser or with node this session, **[C]** confirmed by reading the code but not reproduced at runtime, **[?]** plausible, needs a repro before fixing. Priorities as before; the P0/P1 shortlist is at the end.
+
+## Auth and entry
+
+143. [V][P1] Login/register submit buttons are `disabled` with no stated reason. The explanatory message in `onSubmit` (`login-form.tsx:91`, `use-register-state.ts:39`) is unreachable because a disabled default button blocks implicit submit. Keep the button enabled and validate on submit, or show the missing requirement under the button.
+144. [V][P1] Register is a dead end without an invite: the field only carries a faint `仅限邀请` hint, with no "how do I get one" link, waitlist or contact.
+145. [C][P2] Server errors render in a bare `<p role="alert">` that is not tied to a field (`aria-describedby`, `aria-invalid`) and is not cleared when the user edits.
+146. [C][P1] After `TOTP_REQUIRED` the two-step field slides in but is not focused (`login-form.tsx:104`), and the explanation sits below the button.
+147. [C][P2] The two-step field uses `inputMode="text"`; the common case is a 6-digit code, so phones show the alphabetic keyboard. Switch to numeric until a non-digit is typed.
+148. [V][P1] No "forgot password" path on the login page.
+149. [V][P2] 375 px login footer: `创建新账号` and `免登录看示例档案` sit on different baselines.
+150. [C][P2] Login and register finish with `window.location.assign` right after `toast.success`, so the welcome toast is destroyed by the reload and never seen (`login-form.tsx:108`, `use-register-state.ts:58`).
+151. [C][P2] The Caps Lock hint appears only after a key event, not when the field gets focus (`password-field.tsx`).
+152. [C][P2] Phone and password inline errors have no `aria-describedby`; screen readers announce the field as invalid without the reason (`phone-field.tsx`, `password-field.tsx`).
+153. [C][P1] The clear-phone and show-password buttons are `tabIndex={-1}`, so keyboard users cannot reveal a password or clear the phone field (`phone-field.tsx:34`, `password-field.tsx:80`).
+154. [C][P0] Logout never clears `localStorage`: the BYOK AI key (`kanon-byok-config`), the market-provider key and every autosave draft survive sign-out, so the next person on that browser inherits them and `useByokPresence` reports "has key" for a different account. Clear on `handleSignOut` and on login of a different user id.
+155. [C][P1] Provider API keys are stored in plaintext in `localStorage`; any script injection reads them. Offer a "this session only" option (`sessionStorage`) and say where the key lives next to the field.
+156. [C][P1] `writeStoredDraft` returns `false` on quota or private-mode failures and the autosave engine ignores it, while the UI promises the draft is kept (`draft-storage.ts`, `autosave-engine.ts`). Surface "本地草稿无法保存".
+157. [C][P1] A signed-in user opening `/login?next=/thesis/x` is sent to `/` (`use-auth-entry.ts`, `window.location.replace("/")`), not to `next`.
+158. [C][P2] Switching to `/register` drops `next` (`syncBrowserAuthUrl`), and the `?invite=` code stays in the address bar and history after it is read. Strip it with `replaceState` once consumed.
+159. [C][P2] `inviteRequired` is replaced after `/api/auth/me` returns, so the invite field can appear or disappear after first paint (layout shift). Decide it on the server.
+160. [C][P2] `needsTotp` is never reset when the phone number changes, so the previous account's two-step prompt stays on screen.
+161. [?][P2] The invite code is not trimmed, upper-cased or hyphen-normalised before submit; pasted codes with spaces or lower case may be rejected.
+
+## Keyboard, IME and interaction
+
+162. [C][P1] Present mode: Space (and arrows) call `preventDefault` even when focus is on a button or link, so `打印`, `退出` and the slide pills cannot be activated with Space (`present-keyboard.ts`).
+163. [C][P2] `/thesis/:id/present?slide=3` first paints slide 1 and then jumps, because the query is read in a `useEffect` after hydration (`present-deck.tsx`).
+164. [C][P2] No touch swipe in present mode; tablets are the usual presenting device.
+165. [C][P2] The slide pills are plain buttons with `aria-current="page"`, no `tablist`, and the slide change is not announced (`aria-live`) or focused.
+166. [C][P2] Cockpit shortcuts have no `event.repeat` guard: holding `t` flickers the theme, holding `v` flips the view (`use-cockpit-shortcuts.ts`).
+167. [C][P2] Canvas shortcuts `1`–`5`, `f`, `[`, `]` are not suspended while a menu, popover or sheet is open (only the `disabled` flag), and `[`/`]` never `preventDefault` (`use-canvas-shortcuts.ts`).
+168. [C][P2] ⌘S is swallowed by `useDirtyGuard` even when nothing is dirty or `canSave` is false, with no feedback ("已是最新" / reason it cannot save).
+169. [C][P2] `useDirtyGuard` only covers tab close and reload, not in-app navigation (Next links, step switches).
+170. [?][P2] Every mounted `useDirtyGuard` adds a window listener, so ⌘S fires all of them; verify that only one editor is mounted per step.
+171. [C][P1] Enter handlers ignore IME composition: the Enter that confirms a Pinyin candidate submits the half-typed dismissal reason (`inbox-decision-actions.tsx:42`) and triggers identify (`new-thesis-modal.tsx:63`). Check `event.nativeEvent.isComposing`; add a guard.
+172. [?][P2] Escape inside the dismiss-reason field cancels the field but is not stopped, so the whole inbox sheet may close with it.
+173. [C][P1] Inbox `已执行` is one click with no confirmation, no undo, and the stamp shows no timestamp (`DecisionStamp`).
+174. [C][P2] The dismissed stamp prints the full reason (up to 500 chars) on one line; truncate with a tooltip.
+175. [C][P2] The account avatar uses `displayName.slice(0, 1)`: emoji split into a broken glyph, empty names render a blank chip (`account-menu.tsx:51`).
+176. [C][P2] Sign out has no confirmation and does not wait for a pending autosave.
+177. [C][P2] "选中文字提问" (`use-selection-ask.ts`) listens to `mouseup`/`keyup` only, so it never appears on touch devices.
+178. [C][P2] The same hook dismisses on any capture-phase scroll, including nested containers and programmatic scrolls, so the chip disappears while the pointer is still over it.
+179. [?][P2] The agent sheet binds `f` for fullscreen while the canvas binds `f` for focus mode; both listeners run if both are mounted.
+180. [?][P2] Usage telemetry (`trackUsage`, includes thesis ids in scopes) has no visible disclosure or opt-out in settings.
+181. [C][P2] `flushUsage` deletes events from the queue before the request; any failed flush (non-401) loses them silently, and one 401/403 disables telemetry until a full reload.
+
+## Network, errors and offline
+
+182. [C][P1] `kanonFetch`/`kanonDownloadFile` show the raw `err.message` ("Failed to fetch", "Load failed") in a Chinese UI (`kanon-fetch.ts:94,142`). Map to "网络连接失败，请检查网络后重试".
+183. [C][P1] `triggerBlobDownload` revokes the object URL synchronously after `click()`; Safari and Firefox can cancel the download (`kanon-fetch.ts:115`). Revoke after a delay.
+184. [C][P1] The filename parser reads only `filename="…"`, not RFC 5987 `filename*=UTF-8''…`, so Chinese export names fall back or mangle (`kanon-fetch.ts:101`).
+185. [C][P0] `AbortSignal.any` is called without a feature check (`kanon-fetch.ts:55,159`); on Safari < 17.4 and Chrome < 116 every request with both a timeout and a signal, and every stream, throws.
+186. [C][P1] No client-wide 401 handling: an expired session shows "请先登录账号" per call, autosave stays in `error`, and the user must reload by hand. Redirect to `/login?next=` after flushing drafts to storage.
+187. [C][P1] Nothing listens to `online`/`offline`, and plain GETs have no default timeout, so a hung request spins forever and a failed autosave is only retried on the next keystroke.
+188. [C][P1] `executeSave` swallows the exception (`void err`), so the autosave "error" state cannot say whether it was offline, a 409 conflict or a 429 (`autosave-engine.ts:70`).
+189. [C][P2] The error contract has no `retryAfter`, so a 429 cannot tell the user how long to wait.
+
+## Quotes and the overview
+
+190. [C][P0] Quotes are fetched once per mount (plus a 15 s cache); there is no polling, no refetch on `visibilitychange`/`online`, so an overview left open all day shows "盘中" with the morning prices and odds (`use-live-market-quotes.ts`).
+191. [C][P1] A failed quote request is swallowed (`if (…|| !res.ok) return;`) and the hook has no `error` field, so "行情失败" looks the same as "尚未加载" or "无此标的".
+192. [C][P1] `mergeQuotes` stamps `fetchedAt = now` on quotes that were fetched earlier, so the "fetched at" label can be newer than the data it describes (breaks the AGENTS.md rule to show when a price was fetched).
+193. [C][P2] The 15 s response cache is keyed by tickers only; changing the market provider key in settings shows the old source until a forced refresh.
+194. [C][P1] `?? 99` stands in for "no downside, odds unbounded" in four places (`cockpit-state.ts:57`, `comparison-sort.ts:19`, `portfolio-stress.ts:80`, `peer-expectations-matrix.tsx:53`): a real 120× ranks below an unbounded one and the `≥2.5` badge treats null as 99. Use an explicit `Infinity`-aware comparator.
+195. [C][P1] j/k selection is stored as an index, so a live reprice under the odds or margin sort moves the highlight to another thesis and `Enter` opens the wrong one (`useCardSelection`). Track the id.
+196. [C][P2] The search text is not in the URL (filter, sort and view are), so reload drops it.
+197. [C][P2] The margin sort recomputes `calculateImpliedExpectations` twice per comparison; precompute once per thesis.
+198. [C][P2] Search covers ticker, name and sector only; no hypotheses, notes, Pinyin initials or `BRK.B`/`BRK-B` variants.
+
+## Financial logic (missing is not zero)
+
+199. [C][P1] `calculateImpliedExpectations` returns `0` for a non-positive base target, expected target or PE (`implied-expectations.ts:62-68`), so invalid inputs read as "安全边际 0%". Return `null`.
+200. [C][P1] `calculateHurdleLadder` clamps price and target to `0.01` (`hurdle-ladder.ts:31-32`), so a missing price displays as "$0.01" with fabricated rungs.
+201. [C][P2] `kellyBreakevenWinRatePct` is `1/(1+rr)`, i.e. a break-even win rate, not a Kelly quantity; `rr === null` returns 0 while `rr === 0` returns null, which reads backwards.
+202. [C][P1] Sensitivity zones use fixed 35 % and 0 % total-return thresholds (`sensitivity-matrix.ts:42`), so a 1-year and a 5-year model colour identically although 35 % is 35 % a year versus 6 %.
+203. [C][P2] `calculatePriceMarkerPosition` returns 50 when bull ≤ bear (`valuation-scenarios.ts:93`): an invalid ordering draws a mid-range marker instead of a warning.
+204. [C][P1] HHI uses shares of invested weight only, so one 2 % position with 98 % cash reads "极高集中" (`portfolio-stress.ts`, `computeHhi`).
+205. [C][P1] The −20 % shock note always says cash "显著吸收组合净值波动", even at 0 % cash (`portfolio-stress.ts:166`); same static-reassurance class as item 28.
+206. [C][P2] `overCap` compares raw weights while the table shows rounded values and floors `targetMaxWeightPct` at 1, so a 0.5 % cap displays as 1 % and flags as over.
+207. [C][P1] Two sector taxonomies: `portfolio-analytics.ts` splits `sectorTag` on `·` and `/` for the 35 % concentration flag, `portfolio-stress.ts` uses `classifyEconomicFactor` for "top sector" and the sector shock, so one book shows different top sectors and warnings.
+208. [C][P2] One analytics panel mixes denominators: `inBuyZoneCount` and readiness use all active theses, margin, CAGR and odds use only valid-valuation ones.
+209. [C][P1] `cashBufferPct` clamps at 0, so total weight over 100 % shows 0 % cash with no over-allocation warning in a "零杠杆" product; `averageReadinessPct` turns an empty set into `0`.
+210. [C][P2] The Kelly rationale hard-codes "半凯利" although `options.fraction` can differ, and `targetMaxWeightPct` is silently capped at 25 (`portfolio-analytics.ts`).
+211. [C][P2] `computeMaxDrawdown` returns `0 %` for max and current drawdown when every point is `null`; it should be `null`.
+212. [C][P2] In `computeDailyTwr` a non-computable day is skipped but `cumSeries` still pushes the previous factor, so the chart shows a flat day instead of a gap.
+213. [?][P2] `calculateMurphyDecomposition` runs on any non-empty set; confirm the UI hides the 10-bucket decomposition below a sample threshold.
+
+## API
+
+214. [C][P1] `import-ibkr` and `rebalance` return English validation errors, "Invalid import request" and "Invalid rebalance legs", with no field detail (`import-ibkr/route.ts:89`, `rebalance/route.ts:211`).
+215. [C][P2] A parser failure surfaces the raw exception text or the English "Invalid report" (`import-ibkr/route.ts`, `prepare`).
+216. [C][P2] Preview and commit each re-parse up to 2.5 MB and each await `ensureFxCoverage` (an external ECB fetch) inside the request; cache the parsed report or the FX coverage between the two calls.
+217. [C][P2] `checkPersistentRateLimit` (per IP) runs before `requireWorkspaceContext` on 20+ routes (same class as item 91): shared NAT users throttle each other and unauthenticated traffic spends writes.
+
+## Public pages and metadata
+
+218. [?][P2] `/sample/zzz` answers HTTP 200 with the noindex shell (streamed `notFound()`), so crawlers and uptime checks see a soft 404; verify the same for `/thesis/<unknown>`.
+219. [V][P2] `/robots.txt`, `/sitemap.xml`, `/manifest.webmanifest` and `/favicon.ico` all return 404 (only `icon.svg` exists).
+220. [V][P2] `/sample/NVDA` and `/sample/nvda` both return 200 with the same content and no canonical or redirect.
+221. [V][P2] `/sample/*` is served `Cache-Control: no-store` although it is a static snapshot.
+222. [V][P2] The sample page has no Open Graph or Twitter card tags, so shared links preview badly.
+223. [V][P1] On the sample page the scenario rows show `(-8.5%)`, `(+12.9%)`, `(+25.1%)` next to target prices. These are 3-year CAGRs (checked: $198.4/$138 is +43.8 % total), but they are not labelled, and readers will take them as total return.
+224. [V][P2] Sample hypothesis chips (`> $1800 亿`, `> 72%`, `> 35%`) carry no metric name or period; the third one is ambiguous.
+225. [V][P2] 375 px sample: the stat label `参考价 · 2026-11-20 快照` wraps to two lines and pushes its value below its neighbour's.
+226. [V][P2] 375 px sample: scenario rows are right-aligned prose, so `EPS × PE → target (%)` starts at a different x on each row. Use a table or grid with fixed columns.
+227. [V][P2] Sample nav links render the lowercase slug (`nvda`, `mu`) and rely on CSS upper-casing; copy and screen readers get lowercase.
+228. [C][P2] The viewport export has no `themeColor`, so the mobile browser chrome ignores the app theme (`layout.tsx`).
+229. [C][P2] The thesis `<title>` is the same on all five steps, so tab and history entries cannot be told apart (`thesis/[id]/page.tsx:56`).
+230. [?][P2] Fonts load only the `latin` subset; Chinese text falls back to the OS font with different metrics, so check baseline and weight alignment of mixed runs and add an explicit CJK stack.
+231. [C][P2] `not-found.tsx` always says "未找到对应的研究档案", also for random URLs, and its CTA sends signed-out visitors to the login page.
+232. [C][P2] `RecoveryPanel` gives a title and a digest only: no cause, no copy-ref button, and "返回驾驶舱" is a hard-reload `<a>`; each retry re-reports the same error.
+233. [C][P1] `global-error.tsx` inlines the theme script without the CSP nonce that `layout.tsx` passes, so under the nonce policy it is blocked: the error page flashes the default theme and logs a CSP violation.
+
+## Shared UI package
+
+234. [C][P1] The toaster uses `duration={3200}` for every toast, errors included, with no close button (`toaster.tsx:14`); an error can vanish before it is read (WCAG 2.2.1).
+235. [?][P2] Toasts open at `bottom-left` offset 24, which on desktop is on top of the 276 px sidebar's account and agent buttons; item 32 describes a top-centre overlap, so re-check where they actually land.
+236. [C][P1] `Tooltip` wrapped around a disabled button never opens (disabled elements swallow pointer events), so the "why is this disabled" tooltips on `识别` (`new-thesis-modal.tsx:19`) and on `导出活公式 Excel` (item 22) cannot show. Use `aria-disabled` or a wrapper span.
+237. [C][P2] `SegmentedTabs` sets `role="tab"` with no `id`, `aria-controls` or matching `tabpanel`.
+238. [?][P2] `DialogModal` and `Sheet` dismiss on backdrop click and Esc with no dirty check, so typed content in ledger, friction-note or new-thesis dialogs can be lost.
+239. [C][P2] `DialogModal` renders `subtitle` as a plain `<p>`, not wired to `aria-describedby`.
+240. [C][P2] `MarketSessionBadge` says "美股盘中" with no exchange, time zone or holiday awareness; `休市参考` for a holiday looks like a data error.
+
+## Inputs
+
+241. [C][P1] 22 files use `type="number"`: a mouse wheel over a focused field silently changes EPS, probability or weight, and the value cannot take pasted `1,200`. Move to `type="text" inputMode="decimal"` with the shared `parseNumberField` of item 137.
+242. [V][P1] Full-width digits and punctuation typed under a Chinese IME (`１２．５`, `12,5`) become `NaN` (checked in node), and the `Number(x) || 0` pattern then stores 0. Normalise full-width input before parsing.
+
+## Lock it (guards and tests to add)
+
+243. [P2] Guard: `<Tooltip>` whose only child is a `disabled` button (item 236).
+244. [P2] Guard: `key === "Enter"` in `onKeyDown` without an `isComposing` check (item 171).
+245. [P2] Guard: `?? 99` and other magic infinity sentinels in `packages/core` and `features` (item 194).
+246. [P1] Regression test: sign-out removes `kanon-byok-config`, `kanon-market-provider-config` and drafts from `localStorage` (item 154).
+247. [P2] Guard: user-visible `err.message` and English strings in `jsonError(...)` (items 182, 214); the first is easy to grep.
+
+## Pass 5 shortlist (fix first)
+
+Data and security: 154, 155, 185, 233, 190, 191, 192, 199, 200, 204, 207, 209. Flow: 143, 148, 153, 171, 186, 187, 195, 234, 236, 223. Everything else is polish or needs a repro first (items tagged [?]).
+
+## Not covered in pass 5 (explicitly)
+
+Anything behind login at runtime (overview, steps 1–5, ledger, inbox, settings, lab, IBKR import), the agent stream, 768/1280 px, Safari/Firefox, 2FA enrolment and screen-reader runs. Run `pnpm build && pnpm ux:sweep` against a seeded account to cover them; the [?] items above are the first things to reproduce.
