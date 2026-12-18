@@ -144,3 +144,99 @@ The code base is already clean on several mechanical checks (no `div onClick`, n
 ## Not done (explicitly)
 
 Drawer-level automation, ⌘S round trip, real file imports, 2FA/password flows, 768px and 1280px matrices, Safari/Firefox, reduced-motion, high-contrast mode, RTL/long-text/pseudo-locale stress, 200% zoom, screen-reader walkthrough. Each of these is a likely source of further findings.
+
+---
+
+# Pass 4 — static code walkthrough (2026-12-17)
+
+Method: no browser this time. Ripgrep scans over `apps/web/src`, `packages/{core,ai,ui}/src` for classes the guards do not cover (route guards, UTC dates, `?? 0`, `Number(x) || 0`, hand-rolled formatters, `transition-all`, timers), then each hit was opened and read. Everything below is a verified code location, not a guess; `(verify)` marks items whose user-visible effect still needs a browser check. The code is already clean on many mechanical checks (no `console.*`, no `as any`, no `key={index}` except one skeleton, no file over 250 lines, every `localStorage` use is guarded), so the yield is concentrated in a few classes. Tags: **[API]** route hygiene, **[DATE]** timezone, **[DATA]** missing-is-not-zero, **[FMT]** one-formatter rule, **[UX]**, **[PERF]**.
+
+## Route hygiene (AGENTS.md requires `checkPrincipalRateLimit` on every route)
+
+68. [API] `api/auth/ai-credentials` writes/deletes stored provider keys with no rate limit.
+69. [API] `api/auth/sessions` (DELETE revokes sessions) has no rate limit.
+70. [API] `api/auth/profile` PATCH has no rate limit.
+71. [API] `api/auth/logout` has no rate limit (low risk, but a class member).
+72. [API] `api/theses/[id]` PATCH/DELETE has no rate limit.
+73. [API] `api/theses/[id]/forecasts` has no rate limit.
+74. [API] `api/theses/[id]/reviews` has no rate limit.
+75. [API] `api/theses/[id]/notes` has no rate limit.
+76. [API] `api/theses/[id]/model-versions` has no rate limit.
+77. [API] `api/theses/[id]/guidance` has no rate limit.
+78. [API] `api/theses/[id]/ic` has no rate limit.
+79. [API] `api/theses/[id]/discipline` has no rate limit.
+80. [API] `api/theses/[id]/peers` has no rate limit.
+81. [API] `api/theses/[id]/earnings-delta` has no rate limit.
+82. [API] `api/inbox` has no rate limit.
+83. [API] `api/inbox/decisions` has no rate limit.
+84. [API] No guard enforces the route checklist: add a `scripts/guards` rule that every mutating handler under `app/api` calls a `*RateLimit` helper and `verifySameOrigin`, with a fixture (the 16 gaps above prove prose is not enough).
+85. [API] `proxy.ts` treats any path ending in `.xxx` (2–6 chars) as public, so `/thesis/abc.json` skips the login redirect. Pages still authenticate server-side (verify), but the shortcut should be an allow-list of static assets.
+86. [API] `proxy.ts` keeps `/welcome` public although `next.config.ts` redirects it to `/login`; dead entry.
+87. [API] CSP ships `script-src 'unsafe-inline'` in production; use nonces/hashes so XSS in a rendered note cannot execute.
+88. [API] CSP `img-src … https:` allows any remote image: a pasted note with an image URL beacons the reader's IP. Restrict to known hosts or proxy.
+89. [API] CSP has no `report-to`, so violations never reach `telemetry/client-errors`.
+90. [API] `/api/market/quotes` silently drops invalid tickers and truncates to 24 (`parseTickerList`). `missingTickers` does not include them, so the 25th+ tracked thesis never gets a live quote and the UI cannot say why.
+91. [API] The quotes rate limit runs before auth and is keyed per IP (60/min): offices/NAT share it, and unauthenticated traffic spends DB writes. Authenticate first, key by principal.
+92. [API] `mcp-tokens-pane.tsx:203` falls back to a hard-coded `https://app.kanon.hk` origin during SSR and uses `window.location.origin` on the client, so the rendered MCP config can differ between server and client (verify hydration warning); also `metadataBase` in `layout.tsx` hard-codes the domain: read it from env.
+
+## Dates and time zones (36 sites use `toISOString().slice(0, 10)`, which is the UTC day)
+
+93. [DATE] Ledger trade date default and `max` (`ledger-tx-draft.ts:33`, `ledger-tx-form.tsx:97`): before 08:00 in UTC+8 "today" is yesterday, so today's trade is rejected by `max`.
+94. [DATE] Forecast due check (`forecast-ic-parts.tsx:67`) flips at UTC midnight, not the user's.
+95. [DATE] Forecast default resolve date uses `setUTCFullYear(+1)`: from Feb 29 it lands on Mar 1.
+96. [DATE] Falsification evidence date (`falsification-prompt.tsx:17`) stamps the UTC day on the evidence the gate is built around.
+97. [DATE] Investment memo prints `new Date()` (`investment-memo-card.tsx:83,147`), i.e. the print date, not the memo's generation date; reprinting next week re-dates a signed record.
+98. [DATE] Lab default start/end dates (`lab-defaults.ts:48`) use the UTC day.
+99. [DATE] `isHistoricalBackfillTrade` compares the UTC day of `enteredAt` with a local `tradeDate` string, so a same-day entry near midnight can be classed as a backfill.
+100. [DATE] `api/theses/route.ts:104` stamps new theses with the UTC day.
+101. [DATE] `earnings-delta-open-form.tsx:39` defaults `fiscalYear` to the calendar year; NVDA's fiscal year ends in January, so the default is wrong for many tickers.
+102. [DATE] `note-composer.tsx:23` derives `FY25 Q2` from the calendar date; same fiscal-calendar error, and the label is stored.
+103. [DATE] `quarterly-review-composer.tsx:28` builds the review period from `now`, same assumption.
+104. [DATE] Pick one `localDay()` helper in `shared/lib` (and one `utcDay()` for server jobs), then add a guard against the raw slice in `apps/web/src/features`.
+
+## Missing is not zero
+
+105. [DATA] `sec-forensics.ts:144,148,173`: missing SBC%, share CAGR or Sloan accrual read as 0, so "no red flag" and "not computable" look identical. Return an `unknown` state.
+106. [DATA] `sec-forensics.ts:152` treats missing net income as 0 when testing owner-FCF contradictions.
+107. [DATA] `computeShareCagr` returns `null` whenever any year-over-year change is ≥1.8× (splits), with no reason; the panel shows `—` and the user cannot tell split-distortion from missing data.
+108. [DATA] `computeShareCagr` falls back to `rows.length - 1` as the span when a fiscal year cannot be parsed or years have gaps, silently mis-annualising.
+109. [DATA] `equity-bridge.ts:49-52,66`: undisclosed leases, preferred, minority interest, non-operating assets and RSUs become 0, so the equity bridge looks complete when inputs were absent. Carry a `disclosed` flag per line.
+110. [DATA] `classifyQuality` defaults capex intensity to 100 for the compounder test but 0 for the capital-intensive test; the same missing value pushes in opposite directions.
+111. [DATA] `hasNegativeNetIncome` ignores `null` years, so a company with undisclosed losses can still grade as `compounder`.
+112. [DATA] `computeCashMetrics` sums FCF/NI over every year that has both and labels the ratio without a period; AGENTS.md requires period attached ("FY19–FY24 累计").
+113. [DATA] `betaPit` returns `null` under 60 common days with no reason surfaced; the card should say "样本不足 (N/60 天)".
+114. [DATA] `covariance.ts` fills missing return observations with 0 (`s[k] ?? 0`), which shrinks variance and correlation for thin series (verify upstream guarantees equal lengths).
+115. [DATA] `discipline-fields.tsx:107`: clearing the price field stores `0`, not "unset".
+116. [DATA] `custom-probability-strip.tsx:19`: clearing a probability stores 0%, which silently re-weights the other scenarios.
+117. [DATA] `position-editor-panel.tsx:198-199`: blank weight becomes 0%, an invalid cap becomes 15% without telling the user.
+118. [DATA] `forecast-and-ic-panel.tsx:76`: an invalid or blank probability becomes 50%, i.e. a made-up forecast enters the calibration record.
+119. [DATA] `ledger-sheet-parts.tsx:101`: blank cash text becomes `"0"`.
+120. [DATA] `live-quote-panel.tsx:9` initialises with `String(thesis.currentPrice)` (raw float again, see item 6) and `useEffect(() => setPriceText(...))` overwrites what the user is typing whenever the quote refreshes.
+121. [DATA] `apiCalibratePriceAnchor(...).finally(...)` has no `catch`: a rejected call leaves no toast and an unhandled rejection.
+
+## One value, one formatter (the guard only catches odds)
+
+122. [FMT] `valuation-signals.tsx:45` formats a gap with raw `toFixed`.
+123. [FMT] `valuation-reverse-dcf-panel.tsx:74,81` format CAGR and `pct` gaps by hand.
+124. [FMT] `sec-financial-chart.tsx:36,62,69` hand-roll `$…B`, gross margin and EPS formatting (negative sign handled three different ways).
+125. [FMT] `live-odds-banner.tsx:110,207` show the base EPS CAGR and the reference price with raw `toFixed`, and the price has no fetched-at time next to it.
+126. [FMT] `live-price-sync-chip.tsx:39` formats the drift percentage by hand.
+127. [FMT] `sensitivity-matrix-card.tsx:17-21,101,122` format price, CAGR and return in five different ways inside one component.
+128. [FMT] `scenario-editor-card.tsx:82,91` format EPS and P/E by hand.
+129. [FMT] `hurdle-ladder-card.tsx:36,54` format the gap and Kelly break-even rate by hand.
+130. [FMT] `canvas-commands.tsx:155` shows `$…toFixed(1)` in the command palette, a third precision for the same base target.
+131. [FMT] `sample-sections.tsx:86` formats sample CAGR by hand.
+132. [FMT] `valuation-sparkline.tsx:189` and `equity-curve-chart.tsx:43-44` format tooltips locally inside `@kanon/ui`; expose a formatter prop so `apps/web` passes the shared one.
+133. [FMT] `$` is hard-coded in 10+ components; currency is not attached to the value (AGENTS.md: keep currency attached). Breaks as soon as an ADR or HK listing is tracked.
+134. [FMT] Extend `gates-ux.mjs` to flag `.toFixed(` inside `features/**/*.tsx` outside `lib/format*`.
+
+## Interaction, motion and performance
+
+135. [UX] `settings-panes.tsx:69,109` start exports with `window.location.assign("/api/export/…")`: a 401/429/500 navigates the whole app to a JSON error page and loses unsaved drafts. Use `fetch` → blob → download with a toast on failure.
+136. [UX] `sotp-sec-import.tsx` uses `setTimeout` with no `clearTimeout`; state is set after unmount when the drawer closes.
+137. [UX] `Number(x) || fallback` appears in 8 inputs, none showing an inline error (see the DATA block); one `parseNumberField` helper returning `{ok, value}` would fix them together.
+138. [PERF] `transition-all` in 5 places (`scenario-editor-card:67`, `strategy-lab-page:55`, `lab-config-panel:28`, `custom-probability-strip:86`, `earnings-delta-panel:78`) animates layout properties; list the properties and add a guard.
+139. [PERF] 255 `"use client"` files and only 2 `<Suspense>` boundaries: server data on `/thesis/[id]` blocks the whole page instead of streaming step panels (verify with a production build trace).
+140. [UX] Arbitrary type sizes bypass the scale: `text-[15px]` ×19, `text-[26px]` ×6, plus one each of 13/16/28/32/38px. Add `text-body-lg` / `text-display-sm` tokens.
+141. [UX] Charts in `packages/ui/src/charts` carry only a handful of `aria-*` attributes for five SVG components; give each a `role="img"` with a one-sentence summary and a data-table fallback (verify per chart).
+142. [UX] Quote freshness: the 910 ms `/api/market/quotes` call (item 64) has no stale-while-revalidate on the client, so every route change re-fetches. Cache the last response in memory for ~15 s and show its age.
