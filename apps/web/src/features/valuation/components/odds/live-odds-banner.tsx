@@ -77,17 +77,17 @@ function OddsRangeTrack(p: {
         <div
           className={`absolute top-1/2 h-3.5 w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-pill bg-status-pass/80 ${TRACK_TRANSITION}`}
           style={{ left: `${pct(hurdle15)}%` }}
-          title={`15% 买点 ${prefix}${hurdle15.toFixed(1)}`}
+          aria-hidden="true"
         />
         <div
           className={`absolute top-1/2 h-4 w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-pill bg-ink-primary/50 ${TRACK_TRANSITION}`}
           style={{ left: `${basePos}%` }}
-          title={`中性目标 ${prefix}${base.targetPrice.toFixed(1)}`}
+          aria-hidden="true"
         />
         <div
           className={`absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-pill bg-accent-coral shadow-button ring-4 ring-surface ${TRACK_TRANSITION}`}
           style={{ left: `${clampedCur}%` }}
-          title={`参考价 ${prefix}${currentPrice.toFixed(2)}`}
+          aria-hidden="true"
         />
       </div>
       <OddsRangeLegend summary={summary} hurdle15={hurdle15} prefix={prefix} />
@@ -146,7 +146,7 @@ function ExpectationsRow(p: { exp: ImpliedExpectations; thesisId?: string; prefi
                 targetPrice: Number(exp.hurdleEntry15.toFixed(2)),
                 direction: "below",
               }}
-              title={`≤ ${prefix}${exp.hurdleEntry15.toFixed(2)}`}
+              aria-hidden="true"
             />
           ) : null}
         </div>

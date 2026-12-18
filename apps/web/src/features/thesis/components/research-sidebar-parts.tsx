@@ -1,7 +1,7 @@
 "use client";
 
 import { formatOdds, type ThesisDetail, type ThesisSummary } from "@kanon/core";
-import { ActionMenu, type ActionMenuItem, cn } from "@kanon/ui";
+import { ActionMenu, type ActionMenuItem, cn, Tooltip } from "@kanon/ui";
 import {
   IconChevronDown,
   IconFocus2,
@@ -97,18 +97,24 @@ export function ResearchUtilityBar(p: {
 
   return (
     <div className="flex items-center gap-1.5">
-      <button type="button" onClick={p.onOpenCommand} title="快捷检索 (⌘K)" className={btnCls}>
-        <IconSearch size={15} stroke={1.5} />
-        <span>检索</span>
-      </button>
-      <button type="button" onClick={p.onToggleFocus} title="专注阅读 (F)" className={btnCls}>
-        <IconFocus2 size={15} stroke={1.5} />
-        <span>专注</span>
-      </button>
-      <button type="button" onClick={p.onOpenSettings} title="工作台设置与归档" className={btnCls}>
-        <IconSettings size={15} stroke={1.5} />
-        <span>设置</span>
-      </button>
+      <Tooltip content="快捷检索 (⌘K)">
+        <button type="button" onClick={p.onOpenCommand} className={btnCls}>
+          <IconSearch size={15} stroke={1.5} />
+          <span>检索</span>
+        </button>
+      </Tooltip>
+      <Tooltip content="专注阅读 (F)">
+        <button type="button" onClick={p.onToggleFocus} className={btnCls}>
+          <IconFocus2 size={15} stroke={1.5} />
+          <span>专注</span>
+        </button>
+      </Tooltip>
+      <Tooltip content="工作台设置与归档">
+        <button type="button" onClick={p.onOpenSettings} className={btnCls}>
+          <IconSettings size={15} stroke={1.5} />
+          <span>设置</span>
+        </button>
+      </Tooltip>
     </div>
   );
 }

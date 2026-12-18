@@ -15,6 +15,7 @@ import {
   Card,
   Input,
   Textarea,
+  Tooltip,
 } from "@kanon/ui";
 import { IconArrowDown, IconArrowUp, IconTrash } from "@tabler/icons-react";
 import { GlossaryChips } from "@/features/glossary";
@@ -61,36 +62,39 @@ function ReorderActions(props: {
 }) {
   return (
     <div className="flex items-center gap-0.5 opacity-0 transition-opacity duration-150 ease-[var(--ease-kanon)] focus-within:opacity-100 group-focus-within/hyp:opacity-100 group-hover/hyp:opacity-100 [@media(hover:none)]:opacity-100">
-      <button
-        type="button"
-        disabled={props.index === 0}
-        onClick={() => props.onMove(-1)}
-        title="上移"
-        aria-label="上移核心假设"
-        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-item text-ink-muted transition-colors hover:bg-muted hover:text-ink-primary disabled:opacity-30"
-      >
-        <IconArrowUp size={14} stroke={1.5} />
-      </button>
-      <button
-        type="button"
-        disabled={props.index === props.total - 1}
-        onClick={() => props.onMove(1)}
-        title="下移"
-        aria-label="下移核心假设"
-        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-item text-ink-muted transition-colors hover:bg-muted hover:text-ink-primary disabled:opacity-30"
-      >
-        <IconArrowDown size={14} stroke={1.5} />
-      </button>
-      {props.onRemove ? (
+      <Tooltip content="上移">
         <button
           type="button"
-          onClick={props.onRemove}
-          title="移除"
-          aria-label="移除核心假设"
-          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-item text-ink-muted transition-colors hover:bg-status-fail-soft hover:text-status-fail"
+          disabled={props.index === 0}
+          onClick={() => props.onMove(-1)}
+          aria-label="上移核心假设"
+          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-item text-ink-muted transition-colors hover:bg-muted hover:text-ink-primary disabled:opacity-30"
         >
-          <IconTrash size={14} stroke={1.5} />
+          <IconArrowUp size={14} stroke={1.5} />
         </button>
+      </Tooltip>
+      <Tooltip content="下移">
+        <button
+          type="button"
+          disabled={props.index === props.total - 1}
+          onClick={() => props.onMove(1)}
+          aria-label="下移核心假设"
+          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-item text-ink-muted transition-colors hover:bg-muted hover:text-ink-primary disabled:opacity-30"
+        >
+          <IconArrowDown size={14} stroke={1.5} />
+        </button>
+      </Tooltip>
+      {props.onRemove ? (
+        <Tooltip content="移除">
+          <button
+            type="button"
+            onClick={props.onRemove}
+            aria-label="移除核心假设"
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-item text-ink-muted transition-colors hover:bg-status-fail-soft hover:text-status-fail"
+          >
+            <IconTrash size={14} stroke={1.5} />
+          </button>
+        </Tooltip>
       ) : null}
     </div>
   );

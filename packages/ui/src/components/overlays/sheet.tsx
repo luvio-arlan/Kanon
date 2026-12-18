@@ -5,6 +5,7 @@ import { IconArrowsMaximize, IconArrowsMinimize, IconX } from "@tabler/icons-rea
 import { type ReactNode, useState } from "react";
 import { cn } from "../../lib/cn";
 import { ScrollFade, useScrollFade } from "./scroll-fade";
+import { Tooltip } from "./tooltip";
 
 export interface SheetProps {
   open: boolean;
@@ -32,20 +33,21 @@ function SheetHeaderActions(p: {
   return (
     <div className="flex shrink-0 items-center gap-2">
       {p.expandable ? (
-        <button
-          type="button"
-          onClick={p.onToggleExpand}
-          aria-label={p.isExpanded ? "还原视图" : "全屏展开"}
-          aria-pressed={p.isExpanded}
-          title={p.isExpanded ? "还原抽屉视图" : "全屏阅读模式"}
-          className={ICON_BTN_CLS}
-        >
-          {p.isExpanded ? (
-            <IconArrowsMinimize size={15} stroke={1.5} />
-          ) : (
-            <IconArrowsMaximize size={15} stroke={1.5} />
-          )}
-        </button>
+        <Tooltip content={p.isExpanded ? "还原抽屉视图" : "全屏阅读模式"}>
+          <button
+            type="button"
+            onClick={p.onToggleExpand}
+            aria-label={p.isExpanded ? "还原视图" : "全屏展开"}
+            aria-pressed={p.isExpanded}
+            className={ICON_BTN_CLS}
+          >
+            {p.isExpanded ? (
+              <IconArrowsMinimize size={15} stroke={1.5} />
+            ) : (
+              <IconArrowsMaximize size={15} stroke={1.5} />
+            )}
+          </button>
+        </Tooltip>
       ) : null}
       <button type="button" onClick={p.onClose} aria-label="关闭抽屉" className={ICON_BTN_CLS}>
         <IconX size={15} stroke={1.5} />

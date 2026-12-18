@@ -86,17 +86,17 @@ function ScenarioRangeRail(p: {
         <div
           className="absolute top-1/2 h-3 w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-pill bg-status-pass/75 transition-[left] duration-500 ease-[var(--ease-kanon)] motion-reduce:transition-none"
           style={{ left: `${pct(hurdle15)}%` }}
-          title={`15% 安全买点 ${formatCompactPrice(hurdle15, currency)}`}
+          aria-hidden="true"
         />
         <div
           className="absolute top-1/2 h-3.5 w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-pill bg-ink-primary/45 transition-[left] duration-500 ease-[var(--ease-kanon)] motion-reduce:transition-none"
           style={{ left: `${basePos}%` }}
-          title={`中性目标 ${formatCompactPrice(valuation.base.targetPrice, currency)}`}
+          aria-hidden="true"
         />
         <div
           className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-pill bg-accent-coral shadow-button ring-4 ring-surface transition-[left] duration-500 ease-[var(--ease-kanon)] motion-reduce:transition-none"
           style={{ left: `${curPos}%` }}
-          title={`现价 ${formatCompactPrice(valuation.currentPrice, currency)}`}
+          aria-hidden="true"
         />
       </div>
       <ScenarioRangeLegend valuation={valuation} currency={currency} />

@@ -1,7 +1,7 @@
 "use client";
 
 import type { CrossCheck, GlossaryTerm, Hypothesis } from "@kanon/core";
-import { Badge } from "@kanon/ui";
+import { Badge, Tooltip } from "@kanon/ui";
 import { IconArrowUpRight, IconLink, IconTrash } from "@tabler/icons-react";
 import Link from "next/link";
 import { GlossaryText } from "@/features/glossary";
@@ -20,14 +20,15 @@ function CheckMetaBadges({
     <div className="flex flex-wrap items-center gap-2">
       <span className="text-sm font-semibold text-ink-primary">{cc.peerCompany}</span>
       <Badge variant="titanium">{ROLE_LABELS[cc.peerRole]}</Badge>
-      <button
-        type="button"
-        onClick={onCycleAlignment}
-        title="点击切换口径一致状态"
-        className="cursor-pointer rounded-badge transition-shadow duration-150 ease-[var(--ease-kanon)] hover:ring-2 hover:ring-strong/40"
-      >
-        <Badge variant={align.variant}>{align.label}</Badge>
-      </button>
+      <Tooltip content="点击切换口径一致状态">
+        <button
+          type="button"
+          onClick={onCycleAlignment}
+          className="cursor-pointer rounded-badge transition-shadow duration-150 ease-[var(--ease-kanon)] hover:ring-2 hover:ring-strong/40"
+        >
+          <Badge variant={align.variant}>{align.label}</Badge>
+        </button>
+      </Tooltip>
       {cc.linkedThesisId ? (
         <Link
           href={`/thesis/${cc.linkedThesisId}`}

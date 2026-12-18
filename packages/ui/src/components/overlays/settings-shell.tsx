@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { cn } from "../../lib/cn";
 import { KANON_LENS_VARIANTS, KANON_TAB_TRANSITION } from "../../lib/motion";
 import { ScrollFade, useScrollFade } from "./scroll-fade";
+import { Tooltip } from "./tooltip";
 
 export interface SettingsNavTab<T extends string> {
   id: T;
@@ -79,41 +80,42 @@ function SettingsNavButton<T extends string>({
   onSelect: () => void;
 }) {
   return (
-    <button
-      type="button"
-      aria-current={active ? "page" : undefined}
-      aria-label={tab.label}
-      title={tab.label}
-      onClick={onSelect}
-      className={cn(
-        "relative flex h-10 w-full cursor-pointer items-center gap-2.5 rounded-control px-2.5 text-left text-sm transition-colors",
-        "focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral",
-        active
-          ? "font-semibold text-ink-primary"
-          : "font-medium text-ink-secondary hover:bg-muted/75 hover:text-ink-primary",
-      )}
-    >
-      {active ? (
-        <>
-          <motion.span
-            layoutId="settings-nav-bg"
-            transition={KANON_TAB_TRANSITION}
-            className="pointer-events-none absolute inset-0 rounded-control border border-hairline bg-surface shadow-pill-active"
-          />
-          <motion.span
-            layoutId="settings-nav-bar"
-            transition={KANON_TAB_TRANSITION}
-            className="pointer-events-none absolute bottom-2 left-0.5 top-2 w-[2.5px] rounded-pill bg-accent-coral"
-          />
-        </>
-      ) : null}
-      <span
-        className={cn("relative z-10 shrink-0", active ? "text-ink-primary" : "text-ink-muted")}
+    <Tooltip content={tab.label}>
+      <button
+        type="button"
+        aria-current={active ? "page" : undefined}
+        aria-label={tab.label}
+        onClick={onSelect}
+        className={cn(
+          "relative flex h-10 w-full cursor-pointer items-center gap-2.5 rounded-control px-2.5 text-left text-sm transition-colors",
+          "focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral",
+          active
+            ? "font-semibold text-ink-primary"
+            : "font-medium text-ink-secondary hover:bg-muted/75 hover:text-ink-primary",
+        )}
       >
-        {tab.icon}
-      </span>
-      <span className="relative z-10 hidden truncate sm:inline">{tab.label}</span>
-    </button>
+        {active ? (
+          <>
+            <motion.span
+              layoutId="settings-nav-bg"
+              transition={KANON_TAB_TRANSITION}
+              className="pointer-events-none absolute inset-0 rounded-control border border-hairline bg-surface shadow-pill-active"
+            />
+            <motion.span
+              layoutId="settings-nav-bar"
+              transition={KANON_TAB_TRANSITION}
+              className="pointer-events-none absolute bottom-2 left-0.5 top-2 w-[2.5px] rounded-pill bg-accent-coral"
+            />
+          </>
+        ) : null}
+        <span
+          className={cn("relative z-10 shrink-0", active ? "text-ink-primary" : "text-ink-muted")}
+        >
+          {tab.icon}
+        </span>
+        <span className="relative z-10 hidden truncate sm:inline">{tab.label}</span>
+      </button>
+    </Tooltip>
   );
 }
 

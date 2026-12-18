@@ -1,7 +1,7 @@
 "use client";
 
 import type { CrossCheck, Hypothesis, ThesisSummary } from "@kanon/core";
-import { ActionMenu, cn } from "@kanon/ui";
+import { ActionMenu, cn, Tooltip } from "@kanon/ui";
 import { IconChevronDown, IconGitBranch, IconLink } from "@tabler/icons-react";
 
 const ALIGN_DOT: Record<CrossCheck["alignment"], string> = {
@@ -86,14 +86,12 @@ export function HypothesisLinkedEvidence({ checks }: { checks: readonly CrossChe
       {checks
         .filter((c) => c.alignment !== "divergent")
         .map((cc) => (
-          <span
-            key={cc.id}
-            title={`${cc.peerCompany} · ${cc.topic} · ${cc.sourceAnchor}`}
-            className="inline-flex items-center gap-1.5 rounded-pill border border-hairline bg-surface px-2.5 py-0.5 text-xs text-ink-secondary"
-          >
-            <span className={cn("h-1.5 w-1.5 rounded-pill", ALIGN_DOT[cc.alignment])} />
-            <span className="max-w-[160px] truncate">{cc.peerCompany}</span>
-          </span>
+          <Tooltip key={cc.id} content={`${cc.peerCompany} · ${cc.topic} · ${cc.sourceAnchor}`}>
+            <span className="inline-flex items-center gap-1.5 rounded-pill border border-hairline bg-surface px-2.5 py-0.5 text-xs text-ink-secondary">
+              <span className={cn("h-1.5 w-1.5 rounded-pill", ALIGN_DOT[cc.alignment])} />
+              <span className="max-w-[160px] truncate">{cc.peerCompany}</span>
+            </span>
+          </Tooltip>
         ))}
       {conflicts.map((c) => (
         <details

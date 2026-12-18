@@ -1,7 +1,7 @@
 "use client";
 
 import type { ThesisDetail } from "@kanon/core";
-import { Button, DialogModal, Input, Textarea, useOpenFocus } from "@kanon/ui";
+import { Button, DialogModal, Input, Textarea, Tooltip, useOpenFocus } from "@kanon/ui";
 import { IconLoader2, IconSparkles, IconWand } from "@tabler/icons-react";
 import Link from "next/link";
 import type { NewThesisDraft } from "../../lib/cockpit-api";
@@ -17,21 +17,22 @@ export interface NewThesisModalProps {
 
 function IdentifyButton(p: { busy: boolean; disabled: boolean; onClick: () => void }) {
   return (
-    <Button
-      variant="titanium"
-      size="md"
-      disabled={p.busy || p.disabled}
-      onClick={p.onClick}
-      title="自动匹配 SEC CIK、近 5 年 XBRL 与收盘价"
-      className="shrink-0"
-    >
-      {p.busy ? (
-        <IconLoader2 size={14} stroke={1.5} className="animate-spin" />
-      ) : (
-        <IconWand size={14} stroke={1.5} />
-      )}
-      <span>识别</span>
-    </Button>
+    <Tooltip content="自动匹配 SEC CIK、近 5 年 XBRL 与收盘价">
+      <Button
+        variant="titanium"
+        size="md"
+        disabled={p.busy || p.disabled}
+        onClick={p.onClick}
+        className="shrink-0"
+      >
+        {p.busy ? (
+          <IconLoader2 size={14} stroke={1.5} className="animate-spin" />
+        ) : (
+          <IconWand size={14} stroke={1.5} />
+        )}
+        <span>识别</span>
+      </Button>
+    </Tooltip>
   );
 }
 

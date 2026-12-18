@@ -1,6 +1,7 @@
 "use client";
 
 import type { PortfolioAnalytics } from "@kanon/core";
+import { Tooltip } from "@kanon/ui";
 import { IconChevronRight } from "@tabler/icons-react";
 
 export interface QuoteFreshness {
@@ -13,21 +14,22 @@ function TelemetryLink(p: { label: string; hint: string; tone: string; onClick: 
   return (
     <>
       <span aria-hidden="true">·</span>
-      <button
-        type="button"
-        onClick={p.onClick}
-        title={p.hint}
-        aria-label={`${p.label}，${p.hint}`}
-        className={`kanon-hit-area group -mx-1 inline-flex min-h-6 cursor-pointer items-center gap-0.5 rounded-badge px-1 underline decoration-dotted decoration-from-font underline-offset-4 transition-[color,background-color] duration-150 ease-[var(--ease-kanon)] hover:bg-muted/70 ${p.tone}`}
-      >
-        {p.label}
-        <IconChevronRight
-          size={11}
-          stroke={1.5}
-          aria-hidden="true"
-          className="opacity-0 transition-opacity duration-150 group-hover:opacity-70 group-focus-visible:opacity-70"
-        />
-      </button>
+      <Tooltip content={p.hint}>
+        <button
+          type="button"
+          onClick={p.onClick}
+          aria-label={`${p.label}，${p.hint}`}
+          className={`kanon-hit-area group -mx-1 inline-flex min-h-6 cursor-pointer items-center gap-0.5 rounded-badge px-1 underline decoration-dotted decoration-from-font underline-offset-4 transition-[color,background-color] duration-150 ease-[var(--ease-kanon)] hover:bg-muted/70 ${p.tone}`}
+        >
+          {p.label}
+          <IconChevronRight
+            size={11}
+            stroke={1.5}
+            aria-hidden="true"
+            className="opacity-0 transition-opacity duration-150 group-hover:opacity-70 group-focus-visible:opacity-70"
+          />
+        </button>
+      </Tooltip>
     </>
   );
 }

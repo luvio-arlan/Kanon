@@ -1,6 +1,6 @@
 "use client";
 
-import { KANON_TAB_TRANSITION, KanonMark } from "@kanon/ui";
+import { KANON_TAB_TRANSITION, KanonMark, Tooltip } from "@kanon/ui";
 import { motion } from "framer-motion";
 import type { ReactNode } from "react";
 import { ThemeOrbButton } from "@/shared/components/theme-orb-button";
@@ -19,15 +19,16 @@ export interface AuthShellProps {
 function AuthTopBar() {
   return (
     <header className="flex h-16 items-center justify-between px-6 sm:px-12 lg:justify-end">
-      <a
-        href={OFFICIAL_SITE_URL}
-        aria-label="返回 KANON 官网"
-        title="返回 KANON 官网"
-        className="inline-flex items-center gap-3 text-ink-primary transition-opacity duration-150 ease-[var(--ease-kanon)] hover:opacity-75 lg:hidden"
-      >
-        <KanonMark size={22} accent />
-        <span className="text-sm font-medium tracking-[0.24em]">KANON</span>
-      </a>
+      <Tooltip content="返回 KANON 官网">
+        <a
+          href={OFFICIAL_SITE_URL}
+          aria-label="返回 KANON 官网"
+          className="inline-flex items-center gap-3 text-ink-primary transition-opacity duration-150 ease-[var(--ease-kanon)] hover:opacity-75 lg:hidden"
+        >
+          <KanonMark size={22} accent />
+          <span className="text-sm font-medium tracking-[0.24em]">KANON</span>
+        </a>
+      </Tooltip>
       <div className="flex items-center gap-3">
         <ThemeOrbButton />
       </div>

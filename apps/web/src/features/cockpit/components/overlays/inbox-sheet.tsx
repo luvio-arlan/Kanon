@@ -1,7 +1,7 @@
 "use client";
 
 import type { LedgerPrefill } from "@kanon/core";
-import { Button, Sheet } from "@kanon/ui";
+import { Button, Sheet, Tooltip } from "@kanon/ui";
 import { IconCalendar, IconCheck, IconChecks } from "@tabler/icons-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -125,15 +125,12 @@ function InboxHeaderBar({
             <span>全部已读</span>
           </Button>
         ) : null}
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onRotateCal}
-          title="生成新的日历订阅链接并复制，可在日历应用中订阅提醒"
-        >
-          <IconCalendar size={14} stroke={1.5} />
-          <span>复制日历订阅</span>
-        </Button>
+        <Tooltip content="生成新的日历订阅链接并复制，可在日历应用中订阅提醒">
+          <Button variant="ghost" size="sm" onClick={onRotateCal}>
+            <IconCalendar size={14} stroke={1.5} />
+            <span>复制日历订阅</span>
+          </Button>
+        </Tooltip>
       </div>
     </div>
   );

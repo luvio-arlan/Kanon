@@ -68,6 +68,10 @@ function renderPlainTrigger(triggerProps: Record<string, unknown>) {
   return <span {...spanProps} />;
 }
 
+function isEmptyContent(content: ReactNode) {
+  return content === null || content === undefined || content === "";
+}
+
 export function Tooltip({
   content,
   children,
@@ -80,6 +84,7 @@ export function Tooltip({
   className,
   triggerClassName,
 }: TooltipProps) {
+  if (isEmptyContent(content)) return children;
   const isGlass = variant === "glass";
   const interactiveChild = isNativeInteractive(children) ? children : null;
   return (

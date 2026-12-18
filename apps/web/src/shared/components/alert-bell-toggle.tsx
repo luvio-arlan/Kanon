@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertRuleUpsertResponseSchema } from "@kanon/core";
-import { Spinner } from "@kanon/ui";
+import { Spinner, Tooltip } from "@kanon/ui";
 import { IconBell, IconBellFilled } from "@tabler/icons-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -58,22 +58,23 @@ export function AlertBellToggle({
   }
 
   return (
-    <button
-      type="button"
-      disabled={disabled || busy}
-      onClick={() => void toggle()}
-      title={title}
-      aria-label={title ?? "切换自动提醒"}
-      aria-pressed={enabled}
-      className={resolveBellClass(disabled, enabled)}
-    >
-      {busy ? (
-        <Spinner size="xs" decorative />
-      ) : enabled ? (
-        <IconBellFilled size={14} stroke={1.5} />
-      ) : (
-        <IconBell size={14} stroke={1.5} />
-      )}
-    </button>
+    <Tooltip content={title}>
+      <button
+        type="button"
+        disabled={disabled || busy}
+        onClick={() => void toggle()}
+        aria-label={title ?? "切换自动提醒"}
+        aria-pressed={enabled}
+        className={resolveBellClass(disabled, enabled)}
+      >
+        {busy ? (
+          <Spinner size="xs" decorative />
+        ) : enabled ? (
+          <IconBellFilled size={14} stroke={1.5} />
+        ) : (
+          <IconBell size={14} stroke={1.5} />
+        )}
+      </button>
+    </Tooltip>
   );
 }

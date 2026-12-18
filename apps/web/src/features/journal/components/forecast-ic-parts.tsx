@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge, Button, Input } from "@kanon/ui";
+import { Badge, Button, Input, Tooltip } from "@kanon/ui";
 import { useState } from "react";
 import type { ForecastRow } from "../lib/forecasts-ic-api";
 
@@ -70,13 +70,12 @@ export function ForecastRowCard({
     <div className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
       <div className="min-w-0 space-y-1">
         <div className="font-medium text-ink-primary">{row.question}</div>
-        <div
-          className="flex flex-wrap items-center gap-2 font-mono text-ink-muted tabular-nums"
-          title={`锁定指纹 ${row.lockedHash}`}
-        >
-          <span>概率 {yesPct}%</span>
-          <span>· 到期 {row.resolveBy}</span>
-        </div>
+        <Tooltip content={`锁定指纹 ${row.lockedHash}`} triggerClassName="flex">
+          <div className="flex flex-wrap items-center gap-2 font-mono text-ink-muted tabular-nums">
+            <span>概率 {yesPct}%</span>
+            <span>· 到期 {row.resolveBy}</span>
+          </div>
+        </Tooltip>
       </div>
       <ForecastResolveActions
         row={row}

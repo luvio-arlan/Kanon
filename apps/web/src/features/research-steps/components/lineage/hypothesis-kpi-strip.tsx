@@ -10,7 +10,7 @@ import {
   type SecAnnualFinancial,
   type SecQuarterlyFinancial,
 } from "@kanon/core";
-import { ActionMenu, Badge, Input } from "@kanon/ui";
+import { ActionMenu, Badge, Input, Tooltip } from "@kanon/ui";
 import { IconCheck, IconChevronDown, IconLink, IconX } from "@tabler/icons-react";
 
 const METRIC_ITEMS: ReadonlyArray<{ id: HypothesisKpiMetric; label: string; unit: string }> = [
@@ -101,15 +101,16 @@ function KpiRuleEditor({
         className="h-7 w-20 font-mono text-xs tabular-nums"
       />
       <span className="font-mono text-xs text-ink-muted">{unit}</span>
-      <button
-        type="button"
-        onClick={onClear}
-        title="解除自动核验"
-        aria-label="解除自动核验"
-        className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-item text-ink-muted hover:bg-muted hover:text-ink-primary"
-      >
-        <IconX size={12} stroke={1.5} />
-      </button>
+      <Tooltip content="解除自动核验">
+        <button
+          type="button"
+          onClick={onClear}
+          aria-label="解除自动核验"
+          className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-item text-ink-muted hover:bg-muted hover:text-ink-primary"
+        >
+          <IconX size={12} stroke={1.5} />
+        </button>
+      </Tooltip>
     </div>
   );
 }

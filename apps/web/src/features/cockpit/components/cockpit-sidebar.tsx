@@ -8,6 +8,7 @@ import {
   SidebarSearchTrigger,
   SidebarSection,
   SidebarThemeSwitch,
+  Tooltip,
 } from "@kanon/ui";
 import {
   IconAlertTriangle,
@@ -57,19 +58,20 @@ function SidebarBrandRow(p: { collapsed: boolean; onToggleCollapse: () => void }
         p.collapsed ? "flex-col gap-2.5 px-2" : "justify-between",
       )}
     >
-      <a
-        href={OFFICIAL_SITE_URL}
-        target="_blank"
-        rel="noreferrer"
-        title="KANON 官网"
-        aria-label="KANON 官网"
-        className="kanon-hit-area inline-flex items-center gap-2.5 text-ink-primary transition-opacity hover:opacity-75"
-      >
-        <KanonMark size={20} accent />
-        {!p.collapsed ? (
-          <span className="text-sm font-semibold tracking-[0.24em]">KANON</span>
-        ) : null}
-      </a>
+      <Tooltip content="KANON 官网">
+        <a
+          href={OFFICIAL_SITE_URL}
+          target="_blank"
+          rel="noreferrer"
+          aria-label="KANON 官网"
+          className="kanon-hit-area inline-flex items-center gap-2.5 text-ink-primary transition-opacity hover:opacity-75"
+        >
+          <KanonMark size={20} accent />
+          {!p.collapsed ? (
+            <span className="text-sm font-semibold tracking-[0.24em]">KANON</span>
+          ) : null}
+        </a>
+      </Tooltip>
       <button
         type="button"
         onClick={p.onToggleCollapse}

@@ -7,7 +7,7 @@ import type {
   CatalystStatus,
   ThesisCatalyst,
 } from "@kanon/core";
-import { ActionMenu, Badge, Card, Input } from "@kanon/ui";
+import { ActionMenu, Badge, Card, Input, Tooltip } from "@kanon/ui";
 import { IconChevronDown, IconTrash } from "@tabler/icons-react";
 
 const STATUS_CYCLE: Record<CatalystStatus, CatalystStatus> = {
@@ -134,14 +134,15 @@ function CatalystMetaHeader({
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-5 py-3 sm:px-6">
       <div className="flex min-w-0 flex-1 items-center gap-3">
-        <button
-          type="button"
-          onClick={() => onChange({ ...item, status: STATUS_CYCLE[item.status] })}
-          className="shrink-0 cursor-pointer rounded-badge transition-shadow duration-150 ease-[var(--ease-kanon)] hover:ring-2 hover:ring-strong/40"
-          title="点击切换状态"
-        >
-          <Badge variant={st.variant}>{st.label}</Badge>
-        </button>
+        <Tooltip content="点击切换状态">
+          <button
+            type="button"
+            onClick={() => onChange({ ...item, status: STATUS_CYCLE[item.status] })}
+            className="shrink-0 cursor-pointer rounded-badge transition-shadow duration-150 ease-[var(--ease-kanon)] hover:ring-2 hover:ring-strong/40"
+          >
+            <Badge variant={st.variant}>{st.label}</Badge>
+          </button>
+        </Tooltip>
         <Input
           variant="editorial"
           value={item.dateLabel}

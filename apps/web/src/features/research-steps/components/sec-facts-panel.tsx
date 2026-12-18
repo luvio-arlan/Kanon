@@ -7,7 +7,7 @@ import type {
   SecInsiderSummary,
   SecSnapshot,
 } from "@kanon/core";
-import { Badge, Button, Card } from "@kanon/ui";
+import { Badge, Button, Card, Tooltip } from "@kanon/ui";
 import { IconEdit, IconExternalLink, IconRefresh } from "@tabler/icons-react";
 import { AlertBellToggle } from "@/shared/components/alert-bell-toggle";
 
@@ -84,16 +84,15 @@ function InsiderSignalStrip({ summary }: { summary: SecInsiderSummary }) {
   const meta = INSIDER_META[summary.signal];
   return (
     <div className="flex flex-wrap items-center gap-2 border-t border-hairline bg-canvas/35 px-6 py-2.5 text-xs">
-      <Badge
-        variant={meta.tone}
-        title={
+      <Tooltip
+        content={
           summary.signal === "routine_10b51"
             ? "10b5-1：内部人按事先备案的交易计划定期卖出，通常不代表看空。"
             : undefined
         }
       >
-        {meta.label}
-      </Badge>
+        <Badge variant={meta.tone}>{meta.label}</Badge>
+      </Tooltip>
       <span className="font-mono text-ink-secondary tabular-nums">
         买入 {summary.openMarketBuysCount} 笔 (${Math.round(summary.openMarketBuysUsd / 1e3)}K) ·
         卖出 {summary.openMarketSalesCount} 笔 (10b5-1: {summary.routine10b51SalesCount})

@@ -5,7 +5,7 @@ import {
   isDecisionEligibleKind,
   type LedgerPrefill,
 } from "@kanon/core";
-import { Button, Input } from "@kanon/ui";
+import { Button, Input, Tooltip } from "@kanon/ui";
 import { useState } from "react";
 import { toast } from "sonner";
 import { apiRecordDisciplineDecision, type InboxItemRow } from "../../lib/inbox-ledger-api";
@@ -85,15 +85,16 @@ export function InboxDecisionActions({
   }
   return (
     <div className="flex gap-1.5">
-      <Button
-        variant="outline"
-        size="xs"
-        loading={busy}
-        onClick={() => void submit({ inboxItemId: item.id, decision: "executed" })}
-        title="已在券商自行完成该操作（KANON 不下单）"
-      >
-        <span>已执行</span>
-      </Button>
+      <Tooltip content="已在券商自行完成该操作（KANON 不下单）">
+        <Button
+          variant="outline"
+          size="xs"
+          loading={busy}
+          onClick={() => void submit({ inboxItemId: item.id, decision: "executed" })}
+        >
+          <span>已执行</span>
+        </Button>
+      </Tooltip>
       <Button variant="ghost" size="xs" onClick={() => setDismissing(true)}>
         <span>忽略</span>
       </Button>

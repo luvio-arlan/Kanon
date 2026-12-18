@@ -31,7 +31,7 @@ export function OddsBadge({ summary }: { summary: ValuationScenarioSummary }) {
       {missingReason === null && ratio !== null && ratio > 0 ? (
         <RollingNumber value={ratio} suffix="×" decimals={2} />
       ) : (
-        <span title={missingReason ?? undefined}>{MISSING_VALUE}</span>
+        <span>{MISSING_VALUE}</span>
       )}
       <span>· {missingReason ?? zone.label}</span>
     </Badge>

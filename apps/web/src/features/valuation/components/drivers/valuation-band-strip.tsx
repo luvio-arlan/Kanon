@@ -160,17 +160,20 @@ function BandAxisTrack({
         style={{ left: `${pct(mcP10)}%`, width: `${Math.max(2, pct(mcP90) - pct(mcP10))}%` }}
       />
       <div
-        title={`蒙特卡洛 P50 现值 ${formatMoney(mcP50, currency, { maximumFractionDigits: 1 })}`}
+        role="img"
+        aria-label={`蒙特卡洛 P50 现值 ${formatMoney(mcP50, currency, { maximumFractionDigits: 1 })}`}
         className="absolute top-1.5 h-3.5 w-0.5 -translate-x-1/2 rounded-pill bg-ink-secondary transition-[left] duration-200 ease-[var(--ease-kanon)] motion-reduce:transition-none"
         style={{ left: `${pct(mcP50)}%` }}
       />
       <div
-        title={`FCFF DCF 现值 ${formatMoney(dcfFairValue, currency, { maximumFractionDigits: 1 })}`}
+        role="img"
+        aria-label={`FCFF DCF 现值 ${formatMoney(dcfFairValue, currency, { maximumFractionDigits: 1 })}`}
         className="absolute top-1 h-4 w-1 -translate-x-1/2 rounded-pill bg-ink-primary transition-[left] duration-200 ease-[var(--ease-kanon)] motion-reduce:transition-none"
         style={{ left: `${pct(dcfFairValue)}%` }}
       />
       <div
-        title={`当前价格 ${formatMoney(currentPrice, currency, { maximumFractionDigits: 1 })}`}
+        role="img"
+        aria-label={`当前价格 ${formatMoney(currentPrice, currency, { maximumFractionDigits: 1 })}`}
         className="absolute top-0.5 h-5 w-1.5 -translate-x-1/2 rounded-pill bg-accent-coral shadow-button transition-[left] duration-200 ease-[var(--ease-kanon)] motion-reduce:transition-none"
         style={{ left: `${pct(currentPrice)}%` }}
       />

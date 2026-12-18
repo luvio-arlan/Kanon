@@ -1,7 +1,7 @@
 "use client";
 
 import { DISCIPLINE_RULE_KINDS, resolveThesisCurrency } from "@kanon/core";
-import { Badge, Button, DisciplineSwitch, formatMoney } from "@kanon/ui";
+import { Badge, Button, DisciplineSwitch, formatMoney, Tooltip } from "@kanon/ui";
 import { IconBell } from "@tabler/icons-react";
 import type { AlertRuleRow } from "../../lib/inbox-ledger-api";
 
@@ -46,24 +46,18 @@ function RuleEnableButtons({
   return (
     <div className="flex gap-1">
       {missingDiscipline.length > 0 ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          title="IRR 买点、KPI 证伪、单票仓位上限与季度复盘逾期时提醒"
-          onClick={() => missingDiscipline.forEach(enable)}
-        >
-          <span>开启纪律提醒</span>
-        </Button>
+        <Tooltip content="IRR 买点、KPI 证伪、单票仓位上限与季度复盘逾期时提醒">
+          <Button variant="ghost" size="sm" onClick={() => missingDiscipline.forEach(enable)}>
+            <span>开启纪律提醒</span>
+          </Button>
+        </Tooltip>
       ) : null}
       {!rules.some((r) => r.kind === "forecast_due") ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          title="预测到期时提醒你回来结算对错"
-          onClick={() => enable("forecast_due")}
-        >
-          <span>开启预测到期</span>
-        </Button>
+        <Tooltip content="预测到期时提醒你回来结算对错">
+          <Button variant="ghost" size="sm" onClick={() => enable("forecast_due")}>
+            <span>开启预测到期</span>
+          </Button>
+        </Tooltip>
       ) : null}
     </div>
   );

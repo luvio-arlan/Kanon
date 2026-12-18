@@ -1,7 +1,7 @@
 "use client";
 
 import type { SavedAgentRun } from "@kanon/core";
-import { cn, KANON_TRANSITION_FAST } from "@kanon/ui";
+import { cn, KANON_TRANSITION_FAST, Tooltip } from "@kanon/ui";
 import { IconChevronDown, IconHistory, IconTrash } from "@tabler/icons-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
@@ -85,15 +85,16 @@ function HistoryHeaderActions(p: {
           onCancel={p.onCancelDelete}
         />
       ) : (
-        <button
-          type="button"
-          aria-label="删除当前审计记录"
-          title="删除当前审计记录"
-          onClick={p.onAskDelete}
-          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-control text-ink-muted transition-colors duration-150 hover:bg-status-fail-soft/75 hover:text-status-fail"
-        >
-          <IconTrash size={14} stroke={1.5} />
-        </button>
+        <Tooltip content="删除当前审计记录">
+          <button
+            type="button"
+            aria-label="删除当前审计记录"
+            onClick={p.onAskDelete}
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-control text-ink-muted transition-colors duration-150 hover:bg-status-fail-soft/75 hover:text-status-fail"
+          >
+            <IconTrash size={14} stroke={1.5} />
+          </button>
+        </Tooltip>
       )}
     </div>
   );

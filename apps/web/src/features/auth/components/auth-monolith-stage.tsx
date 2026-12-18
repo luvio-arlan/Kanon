@@ -5,6 +5,7 @@ import {
   KANON_MASK_RISE,
   KANON_STAGGER_CONTAINER,
   KanonMark,
+  Tooltip,
 } from "@kanon/ui";
 import { motion } from "framer-motion";
 import Image from "next/image";
@@ -15,15 +16,16 @@ const OFFICIAL_SITE_URL = "https://kanon.hk";
 function MonolithHeader() {
   return (
     <div className="flex items-center">
-      <a
-        href={OFFICIAL_SITE_URL}
-        aria-label="返回 KANON 官网"
-        title="返回 KANON 官网"
-        className="inline-flex items-center gap-3.5 text-ink-primary transition-opacity hover:opacity-75"
-      >
-        <KanonMark size={24} accent />
-        <span className="text-sm font-medium tracking-[0.26em]">KANON</span>
-      </a>
+      <Tooltip content="返回 KANON 官网">
+        <a
+          href={OFFICIAL_SITE_URL}
+          aria-label="返回 KANON 官网"
+          className="inline-flex items-center gap-3.5 text-ink-primary transition-opacity hover:opacity-75"
+        >
+          <KanonMark size={24} accent />
+          <span className="text-sm font-medium tracking-[0.26em]">KANON</span>
+        </a>
+      </Tooltip>
     </div>
   );
 }

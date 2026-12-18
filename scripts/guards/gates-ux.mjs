@@ -42,8 +42,45 @@ function unnamedInputLines(relPath, source) {
   return lines;
 }
 
+const TITLE_DOM_TAG = /^(?:[a-z][a-z0-9]*|Button|Link|Badge)$/;
+const TITLE_ALLOWED_TAGS = new Set(["iframe", "abbr"]);
+
+function titleTooltipLines(relPath, source) {
+  const sf = ts.createSourceFile(relPath, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const lines = [];
+  const visit = (node) => {
+    if (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) {
+      const tag = node.tagName.getText(sf);
+      if (TITLE_DOM_TAG.test(tag) && !TITLE_ALLOWED_TAGS.has(tag) && hasAttr(node, "title"))
+        lines.push(lineOf(sf, node));
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return lines;
+}
+
 function isUiSource(relPath) {
   return /^(?:apps\/web\/src|packages\/ui\/src)\/.*\.tsx$/.test(relPath);
+}
+
+function checkUiSource(relPath, source, errors) {
+  source.split("\n").forEach((text, i) => {
+    if (!SCROLL_TABLE_RE.test(text) || /<pre\b/.test(text)) return;
+    errors.push(
+      `${relPath}:${i + 1} [ux-scroll-x-affordance] Horizontally scrolling content needs kanon-scroll-x so clipped columns show an edge fade.`,
+    );
+  });
+  for (const line of titleTooltipLines(relPath, source)) {
+    errors.push(
+      `${relPath}:${line} [ux-no-title-tooltip] title= never shows on touch and is unreliable for screen readers; use <Tooltip> plus aria-label or visible text.`,
+    );
+  }
+  for (const line of unnamedInputLines(relPath, source)) {
+    errors.push(
+      `${relPath}:${line} [ux-input-accessible-name] Inputs need aria-label, aria-labelledby or an id bound to a <label>; a placeholder is not a name.`,
+    );
+  }
 }
 
 export function checkUxInvariants(filesByPath, errors) {
@@ -68,18 +105,6 @@ export function checkUxInvariants(filesByPath, errors) {
         );
       });
     }
-    if (isUiSource(relPath)) {
-      source.split("\n").forEach((text, i) => {
-        if (!SCROLL_TABLE_RE.test(text) || /<pre\b/.test(text)) return;
-        errors.push(
-          `${relPath}:${i + 1} [ux-scroll-x-affordance] Horizontally scrolling content needs kanon-scroll-x so clipped columns show an edge fade.`,
-        );
-      });
-      for (const line of unnamedInputLines(relPath, source)) {
-        errors.push(
-          `${relPath}:${line} [ux-input-accessible-name] Inputs need aria-label, aria-labelledby or an id bound to a <label>; a placeholder is not a name.`,
-        );
-      }
-    }
+    if (isUiSource(relPath)) checkUiSource(relPath, source, errors);
   }
 }

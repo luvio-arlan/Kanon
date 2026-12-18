@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "../../lib/cn";
+import { Tooltip } from "../overlays/tooltip";
 
 export type HeatTone = "pass" | "neutral" | "fail";
 
@@ -58,19 +59,22 @@ function GridCell(p: { cell: HeatGridCell | null; coord: HeatGridCoord; grid: He
   );
   return (
     <td className="p-0">
-      <button
-        type="button"
-        onMouseEnter={() => grid.onHover(coord)}
-        onMouseLeave={() => grid.onHover(null)}
-        onFocus={() => grid.onHover(coord)}
-        onBlur={() => grid.onHover(null)}
-        onClick={onSelect ? () => onSelect(coord) : undefined}
-        title={onSelect ? grid.selectTitle : undefined}
-        className={cellCls}
-      >
-        <div className="text-base font-medium">{cell.primary}</div>
-        {cell.secondary ? <div className="mt-0.5 text-xs opacity-80">{cell.secondary}</div> : null}
-      </button>
+      <Tooltip content={onSelect ? grid.selectTitle : undefined}>
+        <button
+          type="button"
+          onMouseEnter={() => grid.onHover(coord)}
+          onMouseLeave={() => grid.onHover(null)}
+          onFocus={() => grid.onHover(coord)}
+          onBlur={() => grid.onHover(null)}
+          onClick={onSelect ? () => onSelect(coord) : undefined}
+          className={cellCls}
+        >
+          <div className="text-base font-medium">{cell.primary}</div>
+          {cell.secondary ? (
+            <div className="mt-0.5 text-xs opacity-80">{cell.secondary}</div>
+          ) : null}
+        </button>
+      </Tooltip>
     </td>
   );
 }

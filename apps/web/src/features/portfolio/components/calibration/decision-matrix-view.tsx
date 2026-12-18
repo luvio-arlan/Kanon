@@ -57,9 +57,11 @@ function EpisodeRow({ ep }: { ep: DecisionEpisode }) {
       </div>
       <div className="flex items-center gap-2.5 font-mono tabular-nums">
         {ep.markIsFallback ? (
-          <span className="text-ink-muted" title="缺少最新收盘价，无法计算持仓回报">
-            总回报 —
-          </span>
+          <Tooltip content="缺少最新收盘价，无法计算持仓回报">
+            <span className="text-ink-muted">
+              总回报 —<span className="sr-only">：缺少最新收盘价，无法计算持仓回报</span>
+            </span>
+          </Tooltip>
         ) : (
           <span className="text-ink-secondary">
             总回报 {ep.totalReturnPct >= 0 ? "+" : ""}

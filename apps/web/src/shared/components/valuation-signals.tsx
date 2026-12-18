@@ -7,7 +7,7 @@ import {
   scenarioBreachMessage,
   type ValuationScenarioSummary,
 } from "@kanon/core";
-import { cn } from "@kanon/ui";
+import { cn, Tooltip } from "@kanon/ui";
 import { IconAlertTriangle, IconArrowRight } from "@tabler/icons-react";
 import Link from "next/link";
 
@@ -37,10 +37,14 @@ export function ValuationGapText({
         ? "text-status-pass"
         : undefined;
   return (
-    <span title={GAP_TITLE[gap.kind]} className={cn("font-mono tabular-nums", tone, className)}>
-      {label === "always" || (label === "premium" && gap.kind === "premium") ? `${gap.label} ` : ""}
-      {gap.magnitudePct.toFixed(decimals)}%
-    </span>
+    <Tooltip content={GAP_TITLE[gap.kind]}>
+      <span className={cn("font-mono tabular-nums", tone, className)}>
+        {label === "always" || (label === "premium" && gap.kind === "premium")
+          ? `${gap.label} `
+          : ""}
+        {gap.magnitudePct.toFixed(decimals)}%
+      </span>
+    </Tooltip>
   );
 }
 
@@ -99,16 +103,16 @@ function CompactBreachNotice({
   );
   const compactCls = cn(NOTICE_SHELL, "group/breach items-center px-3 py-2");
   return reviewHref ? (
-    <Link
-      href={reviewHref}
-      title={message.hint}
-      className={cn(compactCls, "hover:border-status-warn/60")}
-    >
-      {body}
-    </Link>
+    <Tooltip content={message.hint} triggerClassName="flex">
+      <Link href={reviewHref} className={cn(compactCls, "hover:border-status-warn/60")}>
+        {body}
+      </Link>
+    </Tooltip>
   ) : (
-    <div role="status" title={message.hint} className={compactCls}>
-      {body}
-    </div>
+    <Tooltip content={message.hint} triggerClassName="flex">
+      <div role="status" className={compactCls}>
+        {body}
+      </div>
+    </Tooltip>
   );
 }

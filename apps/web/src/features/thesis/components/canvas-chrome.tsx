@@ -1,7 +1,7 @@
 "use client";
 
 import type { ThesisDetail, ThesisSummary } from "@kanon/core";
-import { Button, cn, KanonMark, Kbd, SidebarThemeSwitch } from "@kanon/ui";
+import { Button, cn, KanonMark, Kbd, SidebarThemeSwitch, Tooltip } from "@kanon/ui";
 import {
   IconArrowLeft,
   IconLayoutSidebarLeftCollapse,
@@ -94,25 +94,26 @@ function SidebarTopHeader(p: {
         p.collapsed ? "flex-col gap-2.5 px-2" : "justify-between",
       )}
     >
-      <Link
-        href="/"
-        onClick={handleHomeClick}
-        title="返回研究工作台"
-        aria-label="返回研究工作台"
-        className="kanon-hit-area group inline-flex items-center gap-2 text-sm font-medium text-ink-secondary transition-colors duration-150 ease-[var(--ease-kanon)] hover:text-ink-primary"
-      >
-        <IconArrowLeft
-          size={16}
-          stroke={1.5}
-          className="transition-transform duration-150 ease-[var(--ease-kanon)] group-hover:-translate-x-0.5"
-        />
-        {!p.collapsed ? (
-          <>
-            <KanonMark size={16} accent />
-            <span>工作台</span>
-          </>
-        ) : null}
-      </Link>
+      <Tooltip content="返回研究工作台">
+        <Link
+          href="/"
+          onClick={handleHomeClick}
+          aria-label="返回研究工作台"
+          className="kanon-hit-area group inline-flex items-center gap-2 text-sm font-medium text-ink-secondary transition-colors duration-150 ease-[var(--ease-kanon)] hover:text-ink-primary"
+        >
+          <IconArrowLeft
+            size={16}
+            stroke={1.5}
+            className="transition-transform duration-150 ease-[var(--ease-kanon)] group-hover:-translate-x-0.5"
+          />
+          {!p.collapsed ? (
+            <>
+              <KanonMark size={16} accent />
+              <span>工作台</span>
+            </>
+          ) : null}
+        </Link>
+      </Tooltip>
       <SidebarCollapseButton collapsed={p.collapsed} onToggle={p.onToggleCollapse} />
     </div>
   );

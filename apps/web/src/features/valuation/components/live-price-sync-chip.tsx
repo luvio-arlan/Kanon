@@ -1,6 +1,6 @@
 "use client";
 
-import { formatMoney } from "@kanon/ui";
+import { formatMoney, Tooltip } from "@kanon/ui";
 import { IconRefresh } from "@tabler/icons-react";
 
 const LIVE_DRIFT_THRESHOLD = 0.0025;
@@ -27,17 +27,18 @@ export function LivePriceSyncChip({
   const driftPct = ((livePrice - currentPrice) / currentPrice) * 100;
   const next = Math.round(livePrice * 100) / 100;
   return (
-    <button
-      type="button"
-      onClick={() => onPrice(next)}
-      title="把参考价对齐到实时行情，估值、赔率和买点会随之重算"
-      className="inline-flex items-center gap-1.5 rounded-pill border border-accent-coral/35 bg-accent-coral/8 px-2.5 py-1 font-mono text-xs tabular-nums text-accent-coral transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-accent-coral/14 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral/40"
-    >
-      <IconRefresh size={12} stroke={1.5} aria-hidden="true" />
-      <span>
-        实时 {formatMoney(next, currency)}（{driftPct > 0 ? "+" : ""}
-        {driftPct.toFixed(1)}%）· 采用
-      </span>
-    </button>
+    <Tooltip content="把参考价对齐到实时行情，估值、赔率和买点会随之重算">
+      <button
+        type="button"
+        onClick={() => onPrice(next)}
+        className="inline-flex items-center gap-1.5 rounded-pill border border-accent-coral/35 bg-accent-coral/8 px-2.5 py-1 font-mono text-xs tabular-nums text-accent-coral transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-accent-coral/14 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral/40"
+      >
+        <IconRefresh size={12} stroke={1.5} aria-hidden="true" />
+        <span>
+          实时 {formatMoney(next, currency)}（{driftPct > 0 ? "+" : ""}
+          {driftPct.toFixed(1)}%）· 采用
+        </span>
+      </button>
+    </Tooltip>
   );
 }

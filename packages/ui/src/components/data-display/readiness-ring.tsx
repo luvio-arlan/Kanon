@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import { cn } from "../../lib/cn";
 import { KANON_SPRING } from "../../lib/motion";
+import { Tooltip } from "../overlays/tooltip";
 
 export interface ReadinessRingProps {
   scorePct: number;
@@ -68,22 +69,23 @@ export function ReadinessRing({
 
   const accessibleLabel = label ?? `研究成熟度 ${clamped}%`;
   return (
-    <span
-      role="img"
-      aria-label={accessibleLabel}
-      className={cn("inline-flex items-center gap-1.5", className)}
-      title={accessibleLabel}
-    >
-      <RingGraphic
-        size={size}
-        strokeWidth={strokeWidth}
-        radius={radius}
-        scorePct={clamped}
-        complete={clamped >= 85}
-      />
-      {label ? (
-        <span className="font-mono text-xs text-ink-secondary tabular-nums">{label}</span>
-      ) : null}
-    </span>
+    <Tooltip content={accessibleLabel}>
+      <span
+        role="img"
+        aria-label={accessibleLabel}
+        className={cn("inline-flex items-center gap-1.5", className)}
+      >
+        <RingGraphic
+          size={size}
+          strokeWidth={strokeWidth}
+          radius={radius}
+          scorePct={clamped}
+          complete={clamped >= 85}
+        />
+        {label ? (
+          <span className="font-mono text-xs text-ink-secondary tabular-nums">{label}</span>
+        ) : null}
+      </span>
+    </Tooltip>
   );
 }

@@ -134,10 +134,7 @@ function PerformanceMetricsRow({
 }) {
   const twr = costOnly ? null : (perf?.twrPct ?? null);
   return (
-    <div
-      className="flex flex-wrap items-center gap-3 font-mono text-xs tabular-nums"
-      title={costOnly ? COST_ONLY_HINT : undefined}
-    >
+    <div className="flex flex-wrap items-center gap-3 font-mono text-xs tabular-nums">
       <span className={cn("font-medium", resolveTwrTone(twr))}>TWR {fmtSignedPct(twr)}</span>
       <span className="text-ink-secondary">SPY 含息 {fmtSignedPct(perf?.spyTrPct ?? null)}</span>
       <span className="text-ink-muted">

@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import type { ReactNode } from "react";
 import { cn } from "../../lib/cn";
 import { KANON_TAB_TRANSITION } from "../../lib/motion";
+import { Tooltip } from "../overlays/tooltip";
 import { Kbd } from "../primitives/kbd";
 
 export interface SidebarSectionProps {
@@ -136,31 +137,34 @@ export function SidebarNavItem({
   className,
 }: SidebarNavItemProps) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-current={active ? "page" : undefined}
-      aria-label={collapsed ? label : undefined}
-      title={collapsed ? label : undefined}
-      className={cn(
-        "group relative flex w-full cursor-pointer items-center justify-between gap-2 rounded-control text-left transition-[background-color,color] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none",
-        "focus:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70",
-        collapsed ? "h-10 justify-center px-0" : "h-10 px-3",
-        active ? "text-ink-primary" : "text-ink-secondary hover:bg-muted/75 hover:text-ink-primary",
-        className,
-      )}
-    >
-      {active ? <ActiveBackdrop layoutId={layoutId} /> : null}
-      <NavLeadingContent
-        icon={icon}
-        code={code}
-        label={label}
-        active={active}
-        collapsed={collapsed}
-      />
-      {!collapsed && trailing ? <span className="relative z-10 shrink-0">{trailing}</span> : null}
-      {!collapsed && badge !== undefined ? <NavBadgeSlot badge={badge} active={active} /> : null}
-    </button>
+    <Tooltip content={collapsed ? label : undefined}>
+      <button
+        type="button"
+        onClick={onClick}
+        aria-current={active ? "page" : undefined}
+        aria-label={collapsed ? label : undefined}
+        className={cn(
+          "group relative flex w-full cursor-pointer items-center justify-between gap-2 rounded-control text-left transition-[background-color,color] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none",
+          "focus:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70",
+          collapsed ? "h-10 justify-center px-0" : "h-10 px-3",
+          active
+            ? "text-ink-primary"
+            : "text-ink-secondary hover:bg-muted/75 hover:text-ink-primary",
+          className,
+        )}
+      >
+        {active ? <ActiveBackdrop layoutId={layoutId} /> : null}
+        <NavLeadingContent
+          icon={icon}
+          code={code}
+          label={label}
+          active={active}
+          collapsed={collapsed}
+        />
+        {!collapsed && trailing ? <span className="relative z-10 shrink-0">{trailing}</span> : null}
+        {!collapsed && badge !== undefined ? <NavBadgeSlot badge={badge} active={active} /> : null}
+      </button>
+    </Tooltip>
   );
 }
 
@@ -176,21 +180,22 @@ export function SidebarSearchTrigger({
   onClick: () => void;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={placeholder}
-      title={collapsed ? `${placeholder} (${shortcut})` : undefined}
-      className={cn(
-        "flex h-10 w-full cursor-pointer items-center rounded-control border border-hairline bg-muted/65 text-sm text-ink-secondary shadow-input transition-[background-color,border-color,color,box-shadow] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none hover:border-strong hover:bg-muted hover:text-ink-primary focus:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70",
-        collapsed ? "justify-center px-0" : "justify-between px-3",
-      )}
-    >
-      <span className="flex min-w-0 items-center gap-2">
-        <IconSearch size={16} stroke={1.5} className="shrink-0 text-ink-muted" />
-        {!collapsed ? <span className="truncate">{placeholder}</span> : null}
-      </span>
-      {!collapsed ? <Kbd>{shortcut}</Kbd> : null}
-    </button>
+    <Tooltip content={collapsed ? `${placeholder} (${shortcut})` : undefined}>
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={placeholder}
+        className={cn(
+          "flex h-10 w-full cursor-pointer items-center rounded-control border border-hairline bg-muted/65 text-sm text-ink-secondary shadow-input transition-[background-color,border-color,color,box-shadow] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none hover:border-strong hover:bg-muted hover:text-ink-primary focus:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70",
+          collapsed ? "justify-center px-0" : "justify-between px-3",
+        )}
+      >
+        <span className="flex min-w-0 items-center gap-2">
+          <IconSearch size={16} stroke={1.5} className="shrink-0 text-ink-muted" />
+          {!collapsed ? <span className="truncate">{placeholder}</span> : null}
+        </span>
+        {!collapsed ? <Kbd>{shortcut}</Kbd> : null}
+      </button>
+    </Tooltip>
   );
 }

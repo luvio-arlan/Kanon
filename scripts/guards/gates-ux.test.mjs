@@ -9,7 +9,7 @@ const run = (files) => {
 
 assert.equal(
   run({
-    "apps/web/src/a.tsx": `const t = formatOdds(v.riskRewardRatio);\nexport const A = () => <Input aria-label="代码" placeholder="代码" />;\nconst W = () => <div className="kanon-scroll-thin kanon-scroll-x overflow-x-auto" />;`,
+    "apps/web/src/a.tsx": `const t = formatOdds(v.riskRewardRatio);\nexport const A = () => <Input aria-label="代码" placeholder="代码" />;\nconst W = () => <div className="kanon-scroll-thin kanon-scroll-x overflow-x-auto" />;\nconst S = () => <Sheet title="账本" />;`,
     "packages/core/src/math/x.ts": `const p = n === 0 ? null : 1;\nconst q = (capex ?? 100) <= 20;`,
   }).length,
   0,
@@ -42,6 +42,11 @@ for (const [file, bad, rule] of [
     "apps/web/src/b.tsx",
     `export const B = () => <div className="kanon-scroll-thin overflow-x-auto"><table /></div>;`,
     "ux-scroll-x-affordance",
+  ],
+  [
+    "apps/web/src/b.tsx",
+    `export const B = () => <button type="button" title="删除">x</button>;`,
+    "ux-no-title-tooltip",
   ],
 ]) {
   const errors = run({ [file]: bad });
