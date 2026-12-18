@@ -173,9 +173,7 @@ export async function verifyLiveModelAndXlsx(ctx, createdId, nvdaId, cookieA, co
       cookieA,
     );
   }
-  const missing = await postModel(ctx.fetchJson, createdId, cookieA);
-  assert.equal(missing.status, 422);
-  assert.equal(missing.data.code, "MISSING_SEC_BASE");
+  await verifyBlockedTemplate(ctx.fetchJson, cookieA, "ZZQX", "半导体", "MISSING_SEC_BASE");
   await verifyBlockedTemplate(ctx.fetchJson, cookieA, "JPM", "商业银行", "TEMPLATE_INAPPLICABLE");
   const putNoBs = await ctx.fetchJson(
     "/api/sec/NOBS",

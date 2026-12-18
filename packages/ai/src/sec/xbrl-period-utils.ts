@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+const tolerant = <T extends z.ZodType>(schema: T) => schema.optional().catch(undefined);
+const tolerantStrings = () => tolerant(z.array(z.string().catch("")));
+
 export const SecTickerTableSchema = z.record(
   z.string(),
   z.object({
@@ -8,35 +11,35 @@ export const SecTickerTableSchema = z.record(
   }),
 );
 export const SecSubmissionsSchema = z.object({
-  name: z.string().optional(),
-  filings: z
-    .object({
-      recent: z
-        .object({
-          form: z.array(z.string()).optional(),
-          filingDate: z.array(z.string()).optional(),
-          reportDate: z.array(z.string()).optional(),
-          accessionNumber: z.array(z.string()).optional(),
-          primaryDocument: z.array(z.string()).optional(),
-          primaryDocDescription: z.array(z.string()).optional(),
-          items: z.array(z.array(z.string())).optional(),
-        })
-        .optional(),
-    })
-    .optional(),
+  name: tolerant(z.string()),
+  filings: tolerant(
+    z.object({
+      recent: tolerant(
+        z.object({
+          form: tolerantStrings(),
+          filingDate: tolerantStrings(),
+          reportDate: tolerantStrings(),
+          accessionNumber: tolerantStrings(),
+          primaryDocument: tolerantStrings(),
+          primaryDocDescription: tolerantStrings(),
+          items: tolerant(z.array(z.union([z.string(), z.array(z.string())]).catch(""))),
+        }),
+      ),
+    }),
+  ),
 });
 export type SecSubmissionsResponse = z.infer<typeof SecSubmissionsSchema>;
 
 const SecFactUnitSchema = z.object({
-  accn: z.string().optional(),
-  val: z.number().optional(),
-  form: z.string().optional(),
-  fy: z.number().optional(),
-  fp: z.string().optional(),
-  start: z.string().optional(),
-  end: z.string().optional(),
-  filed: z.string().optional(),
-  frame: z.string().optional(),
+  accn: tolerant(z.string()),
+  val: tolerant(z.number()),
+  form: tolerant(z.string()),
+  fy: tolerant(z.number()),
+  fp: tolerant(z.string()),
+  start: tolerant(z.string()),
+  end: tolerant(z.string()),
+  filed: tolerant(z.string()),
+  frame: tolerant(z.string()),
 });
 const SecNamespaceSchema = z.record(
   z.string(),

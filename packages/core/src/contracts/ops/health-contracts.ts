@@ -58,6 +58,7 @@ export const HealthResponseSchema = z.object({
   db: HealthDbPostureSchema,
   dbSizePct: z.number().nullable(),
   errors24h: z.number().int().nonnegative().default(0),
+  recurringJobErrors: z.number().int().nonnegative().default(0),
   freshness: HealthFreshnessSchema.default({ staleTickers: 0, superseded48h: 0 }),
 });
 export type HealthResponse = z.infer<typeof HealthResponseSchema>;

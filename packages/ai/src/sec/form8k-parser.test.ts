@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { fetchDailyPriceBars } from "../market/daily-bars";
 import { extractRecentFilings } from "./edgar-annuals";
 import { classifyForm8kItems, parseForm8kItemCodes } from "./form8k-parser";
-import { SecSubmissionsSchema } from "./xbrl-period-utils";
+import { SecCompanyFactsSchema, SecSubmissionsSchema } from "./xbrl-period-utils";
 
 describe("Form 8-K red-flag parser & daily bars fetcher (W1.3 & W1.6)", () => {
   it("parses and prioritizes Item 4.02/4.01/5.02/2.02 alerts", () => {
@@ -60,5 +60,50 @@ describe("Form 8-K red-flag parser & daily bars fetcher (W1.3 & W1.6)", () => {
     const filings = extractRecentFilings("0001045810", parsed);
     expect(filings[0]?.items).toEqual(["2.02", "4.02"]);
     expect(classifyForm8kItems(filings[0]?.items ?? [])[0]?.severity).toBe("critical");
+  });
+
+  it("accepts the live SEC shape where recent.items is a comma-separated string per filing", () => {
+    const parsed = SecSubmissionsSchema.parse({
+      name: "NVIDIA CORP",
+      filings: {
+        recent: {
+          form: ["4", "8-K"],
+          filingDate: ["2026-12-16", "2026-11-19"],
+          reportDate: ["2026-12-14", "2026-11-19"],
+          accessionNumber: ["0001696841-26-000022", "0001045810-26-000123"],
+          primaryDocument: ["wk-form4.xml", "nvda-8k.htm"],
+          primaryDocDescription: ["FORM 4", "FORM 8-K"],
+          items: ["", "2.02,9.01"],
+          size: [10574, 33012],
+          isXBRLNumeric: [0, null],
+        },
+      },
+    });
+    const eightK = extractRecentFilings("0001045810", parsed).find((f) => f.form === "8-K");
+    expect(eightK?.items).toEqual(["2.02", "9.01"]);
+  });
+
+  it("treats null XBRL period fields as missing instead of rejecting the company", () => {
+    const parsed = SecCompanyFactsSchema.parse({
+      facts: {
+        "us-gaap": {
+          NetIncomeLoss: {
+            units: {
+              USD: [{ accn: "a", val: 1, fy: null, fp: null, form: "10-K", end: "2025-01-26" }],
+            },
+          },
+        },
+      },
+    });
+    const unit = parsed.facts["us-gaap"]?.NetIncomeLoss?.units?.USD?.[0];
+    expect(unit?.fy).toBeUndefined();
+    expect(unit?.val).toBe(1);
+  });
+
+  it("keeps the filing index when an optional field changes shape", () => {
+    const parsed = SecSubmissionsSchema.safeParse({
+      filings: { recent: { form: ["10-K"], filingDate: ["2026-02-25"], items: { odd: true } } },
+    });
+    expect(parsed.success).toBe(true);
   });
 });

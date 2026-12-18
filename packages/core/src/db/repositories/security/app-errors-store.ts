@@ -96,3 +96,20 @@ export async function pruneOldAppErrorEvents(db: KanonDb, retentionDays = 30): P
   const rows = Array.isArray(res) ? res : res.rows;
   return rows.length;
 }
+
+export async function countRecurringJobErrors(
+  db: KanonDb,
+  latestTickAt: string | null,
+): Promise<number> {
+  if (!latestTickAt) return 0;
+  const res = await db.execute(sql`
+    SELECT COUNT(*)::int AS n FROM (
+      SELECT fingerprint FROM app_error_events
+      WHERE source = 'job' AND last_seen_at >= NOW() - INTERVAL '3 days'
+      GROUP BY fingerprint
+      HAVING COUNT(DISTINCT day) >= 2 AND MAX(last_seen_at) >= ${latestTickAt}::timestamptz
+    ) recurring
+  `);
+  const rows = (Array.isArray(res) ? res : res.rows) as Array<Record<string, unknown>>;
+  return Number(rows[0]?.n ?? 0);
+}

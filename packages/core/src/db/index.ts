@@ -135,6 +135,7 @@ export {
 export * from "./repositories/security/ai-credentials-and-usage-store";
 export {
   countAppErrorsLast24h,
+  countRecurringJobErrors,
   pruneOldAppErrorEvents,
   recordAppErrorEvent,
 } from "./repositories/security/app-errors-store";

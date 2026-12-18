@@ -6,6 +6,7 @@ import {
 } from "@kanon/core";
 import {
   countAppErrorsLast24h,
+  countRecurringJobErrors,
   getCronHealth,
   getDbSecurityPosture,
   getDbSizePct,
@@ -29,6 +30,7 @@ function deriveHealthStatus(input: {
   bypassRls: boolean;
   rlsFailClosed: boolean;
   staleTickers: number;
+  recurringJobErrors: number;
 }): "healthy" | "degraded" {
   const pendingStale =
     input.oldestPendingAgeSec != null && input.oldestPendingAgeSec > MAX_QUEUE_AGE_SEC;
@@ -38,7 +40,8 @@ function deriveHealthStatus(input: {
   const isProd = isProductionDeployment();
   const rlsDegraded = isProd && (input.bypassRls || !input.rlsFailClosed);
   const dataStale = isProd && input.staleTickers > 0;
-  return pendingStale || cronDegraded || storageDegraded || rlsDegraded || dataStale
+  const jobsFailing = isProd && input.recurringJobErrors > 0;
+  return pendingStale || cronDegraded || storageDegraded || rlsDegraded || dataStale || jobsFailing
     ? "degraded"
     : "healthy";
 }
@@ -77,7 +80,8 @@ export async function GET(request: Request) {
           countAppErrorsLast24h(tx),
           getQueueFreshness(tx),
         ]);
-        return { jobQueue, cron, db, dbSizePct, errors24h, freshness };
+        const recurringJobErrors = await countRecurringJobErrors(tx, cron.lastStartedAt);
+        return { jobQueue, cron, db, dbSizePct, errors24h, recurringJobErrors, freshness };
       },
       requestId,
     );
@@ -89,6 +93,7 @@ export async function GET(request: Request) {
       bypassRls: snapshot.db.bypassRls,
       rlsFailClosed: snapshot.db.rlsFailClosed,
       staleTickers: snapshot.freshness.staleTickers,
+      recurringJobErrors: snapshot.recurringJobErrors,
     });
     const body = HealthResponseSchema.parse({
       status,
