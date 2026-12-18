@@ -1,8 +1,8 @@
 "use client";
 
 import type { LedgerPrefill } from "@kanon/core";
-import { ActionMenu, Button, Sheet } from "@kanon/ui";
-import { IconCalendar, IconCheck, IconChecks, IconDots } from "@tabler/icons-react";
+import { Button, Sheet } from "@kanon/ui";
+import { IconCalendar, IconCheck, IconChecks } from "@tabler/icons-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { formatAge, isOlderThan, STALE_ALERT_MS } from "@/shared/lib/format-age";
@@ -125,19 +125,15 @@ function InboxHeaderBar({
             <span>全部已读</span>
           </Button>
         ) : null}
-        <ActionMenu
-          ariaLabel="更多操作"
-          triggerClassName="h-9 w-9 px-0"
-          trigger={<IconDots size={15} stroke={1.5} />}
-          items={[
-            {
-              id: "rotate-ics",
-              label: "生成并复制 .ics 订阅",
-              icon: <IconCalendar size={14} stroke={1.5} />,
-              onSelect: onRotateCal,
-            },
-          ]}
-        />
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onRotateCal}
+          title="生成新的日历订阅链接并复制，可在日历应用中订阅提醒"
+        >
+          <IconCalendar size={14} stroke={1.5} />
+          <span>复制日历订阅</span>
+        </Button>
       </div>
     </div>
   );

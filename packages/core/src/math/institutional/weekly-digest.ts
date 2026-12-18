@@ -1,8 +1,10 @@
 import type { ThesisDetail } from "../../schemas/research";
+import { isUntouchedScenarioSet } from "../display/display-format";
 import { evaluatePortfolioReviewRadar, parseCatalystSortKey } from "./catalyst-radar";
 import type { PortfolioCalibrationReport } from "./portfolio-calibration";
 
 export interface DigestCatalystItem {
+  thesisId: string;
   ticker: string;
   companyName: string;
   title: string;
@@ -11,6 +13,7 @@ export interface DigestCatalystItem {
 }
 
 export interface DigestWarningItem {
+  thesisId: string;
   ticker: string;
   companyName: string;
   title: string;
@@ -18,6 +21,7 @@ export interface DigestWarningItem {
 }
 
 export interface DigestStaleItem {
+  thesisId: string;
   ticker: string;
   companyName: string;
   level: "urgent" | "attention" | "healthy";
@@ -41,6 +45,7 @@ function collectUpcomingCatalysts(active: readonly ThesisDetail[]): DigestCataly
       t.catalysts
         .filter((c) => c.status === "upcoming")
         .map((c) => ({
+          thesisId: t.id,
           ticker: t.ticker,
           companyName: t.companyName,
           title: c.title,
@@ -60,6 +65,7 @@ function collectDigestSignals(active: readonly ThesisDetail[], now: Date) {
       t.hypotheses
         .filter((h) => h.status === "warning")
         .map((h) => ({
+          thesisId: t.id,
           ticker: t.ticker,
           companyName: t.companyName,
           title: h.title,
@@ -72,6 +78,7 @@ function collectDigestSignals(active: readonly ThesisDetail[], now: Date) {
       t.crossChecks
         .filter((cc) => cc.alignment === "divergent")
         .map((cc) => ({
+          thesisId: t.id,
           ticker: t.ticker,
           companyName: t.companyName,
           title: `${cc.peerCompany} · ${cc.topic}`,
@@ -83,6 +90,7 @@ function collectDigestSignals(active: readonly ThesisDetail[], now: Date) {
     .filter((i) => i.level !== "healthy")
     .slice(0, 5)
     .map((i) => ({
+      thesisId: i.thesisId,
       ticker: i.ticker,
       companyName: i.companyName,
       level: i.level === "urgent_review" ? "urgent" : "attention",
@@ -91,12 +99,16 @@ function collectDigestSignals(active: readonly ThesisDetail[], now: Date) {
   return { upcomingCatalysts, warningHypotheses, divergentCrossChecks, attentionTheses };
 }
 
+function hasResearchContent(thesis: ThesisDetail): boolean {
+  return thesis.hypotheses.length > 0 || !isUntouchedScenarioSet(thesis.valuation);
+}
+
 export function buildWeeklyIcDigest(
   theses: readonly ThesisDetail[],
   calibration: PortfolioCalibrationReport,
   now = new Date(),
 ): WeeklyIcDigest {
-  const active = theses.filter((t) => t.status !== "archived_veto");
+  const active = theses.filter((t) => t.status !== "archived_veto" && hasResearchContent(t));
   const signals = collectDigestSignals(active, now);
   const summaryLine = `在研 ${active.length} 标的 · 加权认知校准分 ${calibration.weightedCalibrationScore} · 待验证催化剂 ${signals.upcomingCatalysts.length} 项 · 预警假设 ${signals.warningHypotheses.length} 条`;
 

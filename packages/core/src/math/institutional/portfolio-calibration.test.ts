@@ -153,9 +153,23 @@ describe("Portfolio calibration & Weekly IC Digest", () => {
     expect(fomoRow?.winRatePct).toBe(0);
     expect(report.positionRows[0]?.unrealisedReturnPct).toBe(17.6);
 
-    const digest = buildWeeklyIcDigest([sample], report, new Date("2026-09-01T00:00:00Z"));
+    const empty: ThesisDetail = {
+      ...sample,
+      id: "t-empty",
+      ticker: "AAPL",
+      hypotheses: [],
+      valuation: calculateValuationScenarios({
+        currentPrice: 100,
+        horizonYears: 3,
+        bear: { eps: 10, peMultiple: 10, probability: 0.25 },
+        base: { eps: 10, peMultiple: 10, probability: 0.5 },
+        bull: { eps: 10, peMultiple: 10, probability: 0.25 },
+      }),
+    };
+    const digest = buildWeeklyIcDigest([sample, empty], report, new Date("2026-09-01T00:00:00Z"));
     expect(digest.activeCount).toBe(1);
     expect(digest.warningHypotheses).toHaveLength(1);
+    expect(digest.warningHypotheses[0]?.thesisId).toBe("t-mu");
     const md = formatWeeklyDigestMarkdown(digest);
     expect(md).toContain("KANON IC 投研周报");
     expect(md).toContain("MU");

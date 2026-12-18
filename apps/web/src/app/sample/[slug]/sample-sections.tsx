@@ -52,6 +52,14 @@ export function SampleTopBar({ activeSlug }: { activeSlug: string }) {
   );
 }
 
+function SnapshotNote({ asOfDate }: { asOfDate: string }) {
+  return (
+    <p className="border-t border-hairline px-5 py-2 text-xs text-ink-muted">
+      {`以上数字为 ${asOfDate} 的研究快照，不随行情更新；实时价格请在你自己的档案中查看。`}
+    </p>
+  );
+}
+
 export function SampleKpiStrip({
   sample,
   currency,
@@ -63,7 +71,11 @@ export function SampleKpiStrip({
   const ratio = formatSummaryOdds(thesis.valuation);
   const cagr = thesis.valuation.base.cagrPct;
   const cells = [
-    { label: "参考价", val: formatMoney(thesis.currentPrice, currency), tone: "text-ink-primary" },
+    {
+      label: `参考价 · ${sample.asOfDate} 快照`,
+      val: formatMoney(thesis.currentPrice, currency),
+      tone: "text-ink-primary",
+    },
     {
       label: `${thesis.horizonYears}Y 中性目标`,
       val: formatMoney(thesis.valuation.base.targetPrice, currency, { maximumFractionDigits: 1 }),
@@ -93,6 +105,7 @@ export function SampleKpiStrip({
           </div>
         ))}
       </div>
+      <SnapshotNote asOfDate={sample.asOfDate} />
     </Card>
   );
 }

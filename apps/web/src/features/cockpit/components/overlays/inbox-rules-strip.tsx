@@ -46,12 +46,22 @@ function RuleEnableButtons({
   return (
     <div className="flex gap-1">
       {missingDiscipline.length > 0 ? (
-        <Button variant="ghost" size="sm" onClick={() => missingDiscipline.forEach(enable)}>
+        <Button
+          variant="ghost"
+          size="sm"
+          title="IRR 买点、KPI 证伪、单票仓位上限与季度复盘逾期时提醒"
+          onClick={() => missingDiscipline.forEach(enable)}
+        >
           <span>开启纪律提醒</span>
         </Button>
       ) : null}
       {!rules.some((r) => r.kind === "forecast_due") ? (
-        <Button variant="ghost" size="sm" onClick={() => enable("forecast_due")}>
+        <Button
+          variant="ghost"
+          size="sm"
+          title="预测到期时提醒你回来结算对错"
+          onClick={() => enable("forecast_due")}
+        >
           <span>开启预测到期</span>
         </Button>
       ) : null}
@@ -82,16 +92,13 @@ export function AlertRulesStrip({
       {rules.length > 0 ? (
         <div className="divide-y divide-hairline border-t border-hairline pt-1.5">
           {rules.map((r) => (
-            <div key={r.id} className="flex items-center justify-between gap-2 py-2">
+            <div key={r.id} className="py-2">
               <DisciplineSwitch
                 compact
                 label={formatRuleLabel(r, tickerByThesisId)}
                 isSelected={r.enabled}
                 onChange={() => onToggleRule(r)}
               />
-              <span className="font-mono text-xs text-ink-muted">
-                {r.enabled ? "已开启" : "已暂停"}
-              </span>
             </div>
           ))}
         </div>

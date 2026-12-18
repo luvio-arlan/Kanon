@@ -53,6 +53,7 @@ export const WeeklyIcDigestSchema = z.object({
   weightedCalibrationScore: z.number(),
   upcomingCatalysts: z.array(
     z.object({
+      thesisId: z.string(),
       ticker: z.string(),
       companyName: z.string(),
       title: z.string(),
@@ -62,6 +63,7 @@ export const WeeklyIcDigestSchema = z.object({
   ),
   warningHypotheses: z.array(
     z.object({
+      thesisId: z.string(),
       ticker: z.string(),
       companyName: z.string(),
       title: z.string(),
@@ -70,6 +72,7 @@ export const WeeklyIcDigestSchema = z.object({
   ),
   divergentCrossChecks: z.array(
     z.object({
+      thesisId: z.string(),
       ticker: z.string(),
       companyName: z.string(),
       title: z.string(),
@@ -78,6 +81,7 @@ export const WeeklyIcDigestSchema = z.object({
   ),
   attentionTheses: z.array(
     z.object({
+      thesisId: z.string(),
       ticker: z.string(),
       companyName: z.string(),
       level: z.enum(["urgent", "attention", "healthy"]),

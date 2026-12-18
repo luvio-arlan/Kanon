@@ -2,7 +2,8 @@
 
 import { formatWeeklyDigestMarkdown, type WeeklyIcDigest } from "@kanon/core";
 import { Badge, Button, Card } from "@kanon/ui";
-import { IconCopy } from "@tabler/icons-react";
+import { IconChevronRight, IconCopy } from "@tabler/icons-react";
+import Link from "next/link";
 import { toast } from "sonner";
 
 const IMPACT_CN: Record<string, string> = {
@@ -11,16 +12,40 @@ const IMPACT_CN: Record<string, string> = {
   low: "低影响",
 };
 
+interface DigestRowItem {
+  key: string;
+  code: string;
+  title: string;
+  detail: string;
+  urgent?: boolean;
+  thesisId?: string;
+}
+
+const DIGEST_ROW = "flex items-start justify-between gap-3 px-4 py-2.5 text-xs";
+
+function DigestRow({ item }: { item: DigestRowItem }) {
+  const body = (
+    <div className="min-w-0 space-y-0.5">
+      <div className="flex items-center gap-1.5 font-medium text-ink-primary">
+        <Badge variant={item.urgent ? "warn" : "titanium"}>{item.code}</Badge>
+        <span className="truncate">{item.title}</span>
+      </div>
+      <p className="text-ink-secondary">{item.detail}</p>
+    </div>
+  );
+  if (!item.thesisId) return <div className={DIGEST_ROW}>{body}</div>;
+  return (
+    <Link href={`/thesis/${item.thesisId}`} className={`${DIGEST_ROW} hover:bg-muted/50`}>
+      {body}
+      <IconChevronRight size={14} stroke={1.5} className="mt-0.5 shrink-0 text-ink-muted" />
+    </Link>
+  );
+}
+
 function DigestListCard(props: {
   title: string;
   emptyText: string;
-  items: ReadonlyArray<{
-    key: string;
-    code: string;
-    title: string;
-    detail: string;
-    urgent?: boolean;
-  }>;
+  items: ReadonlyArray<DigestRowItem>;
 }) {
   return (
     <Card className="divide-y divide-hairline overflow-hidden">
@@ -31,20 +56,7 @@ function DigestListCard(props: {
       {props.items.length === 0 ? (
         <p className="px-4 py-3 text-xs text-ink-muted">{props.emptyText}</p>
       ) : (
-        props.items.map((item) => (
-          <div
-            key={item.key}
-            className="flex items-start justify-between gap-3 px-4 py-2.5 text-xs"
-          >
-            <div className="min-w-0 space-y-0.5">
-              <div className="flex items-center gap-1.5 font-medium text-ink-primary">
-                <Badge variant={item.urgent ? "warn" : "titanium"}>{item.code}</Badge>
-                <span className="truncate">{item.title}</span>
-              </div>
-              <p className="text-ink-secondary">{item.detail}</p>
-            </div>
-          </div>
-        ))
+        props.items.map((item) => <DigestRow key={item.key} item={item} />)
       )}
     </Card>
   );
@@ -54,6 +66,7 @@ function buildDigestAlertItems(digest: WeeklyIcDigest) {
   return [
     ...digest.warningHypotheses.map((w, idx) => ({
       key: `w-${w.ticker}-${idx}`,
+      thesisId: w.thesisId,
       code: w.ticker,
       title: w.title,
       detail: `证伪阈值：${w.threshold}`,
@@ -61,6 +74,7 @@ function buildDigestAlertItems(digest: WeeklyIcDigest) {
     })),
     ...digest.divergentCrossChecks.map((d, idx) => ({
       key: `d-${d.ticker}-${idx}`,
+      thesisId: d.thesisId,
       code: d.ticker,
       title: d.title,
       detail: d.threshold,
@@ -102,6 +116,7 @@ export function WeeklyDigestView({ digest }: { digest: WeeklyIcDigest }) {
         emptyText="全部在研标的复核节奏正常。"
         items={digest.attentionTheses.map((item) => ({
           key: item.ticker,
+          thesisId: item.thesisId,
           code: item.ticker,
           title: item.companyName,
           detail: item.reason,
@@ -113,6 +128,7 @@ export function WeeklyDigestView({ digest }: { digest: WeeklyIcDigest }) {
         emptyText="近期无待验证催化剂。"
         items={digest.upcomingCatalysts.map((c, idx) => ({
           key: `${c.ticker}-${idx}`,
+          thesisId: c.thesisId,
           code: c.ticker,
           title: c.title,
           detail: `${c.dateLabel} · ${IMPACT_CN[c.impact] ?? c.impact}`,

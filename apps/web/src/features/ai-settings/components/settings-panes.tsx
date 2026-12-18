@@ -48,7 +48,7 @@ export function GeneralSettingsPane(p: {
         </SettingsCard>
       </div>
       <div>
-        <SettingsSectionLabel>内置投研纪律参数</SettingsSectionLabel>
+        <SettingsSectionLabel>内置投研纪律参数（固定，不可调整）</SettingsSectionLabel>
         <SettingsCard>
           <SettingsRow label="安全买点年化门槛" description="自动反推 15% 与 20% 年化对应入场价">
             <Badge variant="titanium" className="font-mono">
@@ -113,7 +113,10 @@ function PortfolioTransferSection(p: { onOpenImport?: () => void; onClose: () =>
           </Button>
         </SettingsRow>
         {p.onOpenImport ? (
-          <SettingsRow label="导入 JSON 研究备份" description="从本地 archive.json 恢复单标的档案">
+          <SettingsRow
+            label="导入 JSON 研究备份"
+            description="从 archive.json 恢复单标的档案；备份文件在任一档案的设置 → 数据中「导出 JSON」生成"
+          >
             <Button
               variant="outline"
               size="sm"
