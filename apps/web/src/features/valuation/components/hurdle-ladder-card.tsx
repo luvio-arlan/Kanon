@@ -2,6 +2,7 @@
 
 import {
   calculateHurdleLadder,
+  describeHurdleLadderGap,
   formatPct,
   type HurdleRung,
   type ValuationScenarioSummary,
@@ -44,6 +45,19 @@ function HurdleRungCell({ rung, prefix }: { rung: HurdleRung; prefix: string }) 
   );
 }
 
+function HurdleLadderUnavailable({ summary }: { summary: ValuationScenarioSummary }) {
+  return (
+    <Card className="space-y-2 p-5">
+      <h3 className="text-reading font-semibold tracking-[-0.015em] text-ink-primary">
+        复利门槛买点阶梯
+      </h3>
+      <p className="text-xs text-ink-muted">
+        — 无法计算：{describeHurdleLadderGap(summary) ?? "估值输入不完整"}
+      </p>
+    </Card>
+  );
+}
+
 export function HurdleLadderCard({
   summary,
   currency,
@@ -53,7 +67,11 @@ export function HurdleLadderCard({
 }) {
   const prefix = currencyPrefix(currency);
   const ladder = calculateHurdleLadder(summary);
-  const breakevenLabel = formatPct(ladder.kellyBreakevenWinRatePct);
+  if (!ladder) return <HurdleLadderUnavailable summary={summary} />;
+  const breakevenLabel =
+    ladder.breakevenWinRatePct === null
+      ? "—（中性目标不高于现价）"
+      : formatPct(ladder.breakevenWinRatePct);
 
   return (
     <Card className="space-y-4 p-5">
@@ -67,7 +85,7 @@ export function HurdleLadderCard({
             {formatPct(ladder.expectedValueReturnPct)}
           </Badge>
           <Badge variant="default" className="font-mono tabular-nums">
-            p* = {breakevenLabel}
+            盈亏平衡胜率 {breakevenLabel}
           </Badge>
         </div>
       </div>

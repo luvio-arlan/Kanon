@@ -5,7 +5,7 @@ import { requireWorkspaceContext } from "../../_lib/auth-session";
 import { jsonError, jsonOk, resolveRequestId } from "../../_lib/http";
 import { logStructuredApiEvent } from "../../_lib/logger";
 import { parseMarketHeaders } from "../../_lib/market-headers";
-import { checkPersistentRateLimit } from "../../_lib/request-guards";
+import { checkPrincipalRateLimit } from "../../_lib/request-guards";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -101,7 +101,7 @@ export async function GET(request: Request) {
   const startedAt = performance.now();
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
-  const rateErr = await checkPersistentRateLimit(request, BOOTSTRAP_RATE_POLICY, startedAt);
+  const rateErr = await checkPrincipalRateLimit(auth.user.id, BOOTSTRAP_RATE_POLICY, startedAt);
   if (rateErr) return rateErr;
   const rawTicker = new URL(request.url).searchParams.get("ticker")?.trim().toUpperCase() ?? "";
   if (!/^[A-Z0-9.-]{1,10}$/.test(rawTicker)) {

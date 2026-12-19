@@ -4,12 +4,9 @@ import type { PortfolioAnalytics } from "@kanon/core";
 import { formatPct } from "@kanon/core";
 import { Tooltip } from "@kanon/ui";
 import { IconChevronRight } from "@tabler/icons-react";
+import { describeQuoteFreshness, type QuoteFreshnessInput } from "@/shared/lib/fetch-market-quotes";
 
-export interface QuoteFreshness {
-  fetchedAt: string | null;
-  settled: boolean;
-  unavailable: boolean;
-}
+export type QuoteFreshness = QuoteFreshnessInput;
 
 function TelemetryLink(p: { label: string; hint: string; tone: string; onClick: () => void }) {
   return (
@@ -35,19 +32,8 @@ function TelemetryLink(p: { label: string; hint: string; tone: string; onClick: 
   );
 }
 
-function formatQuoteStamp(q: QuoteFreshness): { text: string; tone: string } | null {
-  if (!q.settled) return { text: "行情更新中", tone: "text-ink-muted" };
-  if (q.unavailable || !q.fetchedAt)
-    return { text: "行情不可用 · 显示上次保存价", tone: "text-status-warn" };
-  const at = new Date(q.fetchedAt);
-  if (Number.isNaN(at.getTime())) return null;
-  const hh = String(at.getHours()).padStart(2, "0");
-  const mm = String(at.getMinutes()).padStart(2, "0");
-  return { text: `行情 ${hh}:${mm}`, tone: "text-ink-muted" };
-}
-
 function QuoteStamp({ quotes }: { quotes: QuoteFreshness }) {
-  const stamp = formatQuoteStamp(quotes);
+  const stamp = describeQuoteFreshness(quotes);
   if (!stamp) return null;
   return (
     <>
@@ -88,7 +74,7 @@ export function SingleLineTelemetry(p: {
       {analytics.inBuyZoneCount > 0 ? (
         <TelemetryLink
           label={`${analytics.inBuyZoneCount} 买点`}
-          hint="只看买点内标的"
+          hint={`只看买点内标的（在 ${analytics.valuedCount}/${analytics.activeCount} 个估值有效的档案中统计）`}
           tone="text-status-pass"
           onClick={p.onFocusBuyZone}
         />

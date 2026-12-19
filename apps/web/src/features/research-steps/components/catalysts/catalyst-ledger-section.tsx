@@ -6,6 +6,8 @@ import { IconPlus } from "@tabler/icons-react";
 import { useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import { type AutoSaveStatus, useThesisStepDraft } from "@/shared/hooks/use-thesis-step-draft";
+import { draftStorageKey } from "@/shared/lib/draft-storage";
+import type { SaveOutcome } from "@/shared/lib/network/save-failure";
 import { CatalystEditorRow } from "./catalyst-editor-row";
 
 function createBlankCatalyst(thesisId: string): ThesisCatalyst {
@@ -78,14 +80,14 @@ type CatalystLedgerProps = {
   serverCatalysts: readonly ThesisCatalyst[];
   serverVersion: string;
   onSyncChange?: (status: AutoSaveStatus, flush: (() => Promise<void>) | null) => void;
-  onSave: (items: ThesisCatalyst[]) => Promise<boolean>;
+  onSave: (items: ThesisCatalyst[]) => Promise<SaveOutcome>;
   onCountChange?: (count: number) => void;
 };
 
 function useCatalystLedger(p: CatalystLedgerProps) {
   const serverValue = useMemo(() => [...p.serverCatalysts], [p.serverCatalysts]);
   const d = useThesisStepDraft<ThesisCatalyst[]>({
-    storageKey: `kanon-draft:${p.thesisId}:step2-catalysts`,
+    storageKey: draftStorageKey(p.thesisId, "step2-catalysts"),
     serverValue,
     serverVersion: p.serverVersion,
     canSaveDraft: areValidCatalysts,

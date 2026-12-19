@@ -140,7 +140,7 @@ it("rejects XML NUL entities, huge numeric overflows, and excessive row counts",
     parseIbkrFlexReport(
       '<FlexStatements><Trade symbol="NVDA" tradeDate="2025-01-02" buySell="BUY" quantity="1" price="10" currency="USD" ibExecID="a&#0;b"/></FlexStatements>',
     ),
-  ).toThrow(/Invalid XML entity/);
+  ).toThrow(/Flex XML 含无效实体/);
   expect(() =>
     parseIbkrFlexReport(
       '<FlexStatements><CashTransaction type="Deposits/Withdrawals" amount="1e200" dateTime="20250102" currency="USD" transactionID="1"/></FlexStatements>',
@@ -150,5 +150,5 @@ it("rejects XML NUL entities, huge numeric overflows, and excessive row counts",
     '<Trade symbol="NVDA" tradeDate="2025-01-02" buySell="BUY" quantity="1" price="10" currency="USD"/>';
   expect(() =>
     parseIbkrFlexReport(`<FlexStatements>${row.repeat(10_005)}</FlexStatements>`),
-  ).toThrow(/exceeds maximum/);
+  ).toThrow(/行上限/);
 });

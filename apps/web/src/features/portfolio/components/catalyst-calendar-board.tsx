@@ -4,8 +4,8 @@ import {
   type CatalystCategory,
   type CatalystDirection,
   type CatalystStatus,
+  compareCatalystsForCalendar,
   evaluatePortfolioReviewRadar,
-  parseCatalystSortKey,
   type ThesisCatalyst,
   type ThesisDetail,
 } from "@kanon/core";
@@ -108,15 +108,7 @@ function flattenCatalysts(theses: readonly ThesisDetail[]): FlatCatalystItem[] {
     if (thesis.status !== "active") continue;
     for (const catalyst of thesis.catalysts) items.push({ thesis, catalyst });
   }
-  return items.sort((a, b) => {
-    const rankDiff =
-      (a.catalyst.status === "upcoming" ? 0 : 1) - (b.catalyst.status === "upcoming" ? 0 : 1);
-    if (rankDiff !== 0) return rankDiff;
-    const dateDiff =
-      parseCatalystSortKey(a.catalyst.dateLabel) - parseCatalystSortKey(b.catalyst.dateLabel);
-    if (dateDiff !== 0) return dateDiff;
-    return a.catalyst.impact === "high" && b.catalyst.impact !== "high" ? -1 : 1;
-  });
+  return items.sort((a, b) => compareCatalystsForCalendar(a.catalyst, b.catalyst));
 }
 
 function filterCatalysts(items: readonly FlatCatalystItem[], filter: CatalystFilter) {

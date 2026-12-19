@@ -1,8 +1,8 @@
 import { isIP } from "node:net";
-import { consumePersistentRateLimit, type KanonDb } from "@kanon/core/db";
+import { consumePersistentRateLimit } from "@kanon/core/db";
 import type { NextResponse } from "next/server";
 import { withSystemDb } from "./db-context";
-import { jsonError } from "./http";
+import { jsonError, jsonRateLimited } from "./http";
 
 interface RateBucketState {
   count: number;
@@ -83,14 +83,7 @@ function checkRateLimitByKey(
   }
   if (existing.count >= policy.maxRequests) {
     const retrySec = Math.max(1, Math.ceil((existing.resetAt - now) / 1000));
-    const res = jsonError(
-      `请求过于频繁，请 ${retrySec} 秒后再试。`,
-      429,
-      startedAt,
-      "RATE_LIMITED",
-    );
-    res.headers.set("Retry-After", String(retrySec));
-    return res;
+    return jsonRateLimited(`请求过于频繁，请 ${retrySec} 秒后再试。`, retrySec, startedAt);
   }
   existing.count += 1;
   return null;
@@ -110,14 +103,11 @@ async function consumeRateBucket(
       }),
     );
     if (res.allowed) return null;
-    const response = jsonError(
+    return jsonRateLimited(
       `请求过于频繁，请 ${res.retryAfterSec} 秒后再试。`,
-      429,
+      res.retryAfterSec,
       startedAt,
-      "RATE_LIMITED",
     );
-    response.headers.set("Retry-After", String(res.retryAfterSec));
-    return response;
   } catch (err) {
     void err;
     return checkRateLimitByKey(bucketKey, policy, startedAt);
@@ -181,52 +171,17 @@ export function verifySameOrigin(
   return jsonError("跨站请求来源校验未通过，请刷新页面后重试。", 403, startedAt, "ORIGIN_MISMATCH");
 }
 
-function waitMsWithSignal(ms: number, signal?: AbortSignal): Promise<void> {
-  if (!signal) return new Promise((resolve) => setTimeout(resolve, ms));
-  if (signal.aborted) return Promise.reject(signal.reason ?? new Error("Aborted"));
-  return new Promise((resolve, reject) => {
-    const onAbort = () => {
-      clearTimeout(timer);
-      reject(signal.reason ?? new Error("Aborted"));
-    };
-    const timer = setTimeout(() => {
-      signal.removeEventListener("abort", onAbort);
-      resolve();
-    }, ms);
-    signal.addEventListener("abort", onAbort, { once: true });
-  });
+export function readRatePolicy(bucket: string, maxRequests = 30): RateLimitPolicy {
+  return { bucket: `read:${bucket}`, maxRequests, windowMs: 60_000 };
 }
 
-export async function acquireSecGlobalSlot(
-  signal?: AbortSignal,
-  dbOverride?: KanonDb,
-  maxPerSec = 8,
-): Promise<void> {
-  for (let attempt = 0; attempt < 6; attempt += 1) {
-    if (signal?.aborted) throw signal.reason ?? new Error("Aborted");
-    try {
-      const res = dbOverride
-        ? await consumePersistentRateLimit(dbOverride, {
-            bucketKey: "sec:global",
-            maxRequests: maxPerSec,
-            windowMs: 1000,
-          })
-        : await withSystemDb("rate_limit", (tx) =>
-            consumePersistentRateLimit(tx, {
-              bucketKey: "sec:global",
-              maxRequests: maxPerSec,
-              windowMs: 1000,
-            }),
-          );
-      if (res.allowed) return;
-    } catch (err) {
-      void err;
-      return;
-    }
-    const jitterMs = Math.floor(Math.random() * 120);
-    const waitMs = Math.max(25, 1000 - (Date.now() % 1000) + 15 + jitterMs);
-    await waitMsWithSignal(waitMs, signal);
-  }
+export async function checkReadRateLimit(
+  principalId: string,
+  bucket: string,
+  startedAt: number,
+  maxRequests?: number,
+): Promise<NextResponse | null> {
+  return checkPrincipalRateLimit(principalId, readRatePolicy(bucket, maxRequests), startedAt);
 }
 
 const WRITE_RATE_POLICY: RateLimitPolicy = {

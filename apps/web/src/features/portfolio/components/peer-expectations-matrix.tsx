@@ -4,6 +4,7 @@ import {
   calculatePeerCompsTable,
   formatOdds,
   formatPct,
+  isOddsAtLeast,
   type MarketQuoteSnapshot,
   type PeerCompRow,
   type PeerCompsMedians,
@@ -50,7 +51,7 @@ function PeerMetricsCells({ row, currency }: { row: PeerCompRow; currency: strin
         />
       </td>
       <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-sm tabular-nums">
-        <Badge variant={(row.riskRewardRatio ?? 99) >= 2.5 ? "pass" : "titanium"}>
+        <Badge variant={isOddsAtLeast(row.riskRewardRatio, 2.5) ? "pass" : "titanium"}>
           {formatOdds(row.riskRewardRatio)}
         </Badge>
       </td>

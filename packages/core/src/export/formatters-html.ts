@@ -1,6 +1,6 @@
 import { resolveThesisCurrency } from "../contracts/intel/primitives";
-import { formatSummaryOdds } from "../math/display/display-format";
-import { calculateImpliedExpectations } from "../math/implied-expectations";
+import { formatFixedOrMissing, formatPct, formatSummaryOdds } from "../math/display/display-format";
+import { calculateImpliedExpectations, MISSING_MARGIN_REASON } from "../math/implied-expectations";
 import { analyzeSecQuality } from "../math/sec-analytics";
 import { analyzeSecForensics } from "../math/sec-forensics";
 import { hasInvalidValuationInput } from "../math/valuation-scenarios";
@@ -18,9 +18,9 @@ const CURRENCY_PREFIX: Record<string, string> = {
   GBP: "£",
 };
 
-function fmtPrice(value: number, currency: string): string {
+function fmtPrice(value: number | null, currency: string): string {
   const sym = CURRENCY_PREFIX[currency] ?? `${currency} `;
-  return `${sym}${value.toFixed(2)}`;
+  return formatFixedOrMissing(value, 2, sym);
 }
 
 function escapeHtml(text: string): string {
@@ -88,7 +88,7 @@ function buildExpectationsHtml(
     exp.impliedEpsCagrPct !== null
       ? ` ｜ <strong>市场隐含 EPS 增速：</strong>${exp.impliedEpsCagrPct}%`
       : "";
-  return `<p><strong>安全边际：</strong>${exp.marginOfSafetyPct}% ｜ <strong>15% CAGR 买点：</strong>${fmtPrice(exp.hurdleEntry15, currency)} ｜ <strong>20% CAGR 买点：</strong>${fmtPrice(exp.hurdleEntry20, currency)}${impliedLine}</p>`;
+  return `<p><strong>安全边际：</strong>${formatPct(exp.marginOfSafetyPct)}${exp.marginOfSafetyPct === null ? `（${MISSING_MARGIN_REASON}）` : ""} ｜ <strong>15% CAGR 买点：</strong>${fmtPrice(exp.hurdleEntry15, currency)} ｜ <strong>20% CAGR 买点：</strong>${fmtPrice(exp.hurdleEntry20, currency)}${impliedLine}</p>`;
 }
 
 function buildForensicsSectionHtml(extras?: ThesisExportExtras): string | null {

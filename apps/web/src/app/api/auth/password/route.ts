@@ -6,7 +6,7 @@ import {
   setSessionCookie,
 } from "../../_lib/auth-session";
 import { jsonError, jsonOk, readValidatedBody } from "../../_lib/http";
-import { checkPersistentRateLimit, verifySameOrigin } from "../../_lib/request-guards";
+import { checkPrincipalRateLimit, verifySameOrigin } from "../../_lib/request-guards";
 
 export const dynamic = "force-dynamic";
 
@@ -16,10 +16,10 @@ export async function POST(request: Request) {
   const startedAt = performance.now();
   const originErr = verifySameOrigin(request, startedAt);
   if (originErr) return originErr;
-  const rateErr = await checkPersistentRateLimit(request, PASSWORD_RATE_POLICY, startedAt);
-  if (rateErr) return rateErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const rateErr = await checkPrincipalRateLimit(auth.user.id, PASSWORD_RATE_POLICY, startedAt);
+  if (rateErr) return rateErr;
 
   const parsed = await readValidatedBody(
     request,

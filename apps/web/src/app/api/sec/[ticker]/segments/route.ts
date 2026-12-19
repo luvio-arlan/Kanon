@@ -14,11 +14,7 @@ import {
 } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../../_lib/auth-session";
 import { jsonError, jsonOk, readValidatedBody } from "../../../_lib/http";
-import {
-  checkPersistentRateLimit,
-  checkPrincipalRateLimit,
-  verifySameOrigin,
-} from "../../../_lib/request-guards";
+import { checkPrincipalRateLimit, verifySameOrigin } from "../../../_lib/request-guards";
 import { runSyncSegmentsJob } from "../../../_lib/sec-intel-jobs";
 import { scheduleJobOnce } from "../../../internal/jobs/tick/job-once";
 
@@ -126,12 +122,10 @@ async function respondMissingSegments(
 
 export async function GET(request: Request, context: { params: Promise<{ ticker: string }> }) {
   const startedAt = performance.now();
-  const rateErr = await checkPersistentRateLimit(request, SEGMENTS_RATE_POLICY, startedAt);
-  if (rateErr) return rateErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
-  const principalErr = await checkPrincipalRateLimit(auth.user.id, SEGMENTS_RATE_POLICY, startedAt);
-  if (principalErr) return principalErr;
+  const rateErr = await checkPrincipalRateLimit(auth.user.id, SEGMENTS_RATE_POLICY, startedAt);
+  if (rateErr) return rateErr;
   const q = parseSegmentQuery(request, (await context.params).ticker, startedAt);
   if (!q.ok) return q.response;
   const loaded = await auth.withDb((tx) => loadSegmentsState(tx, q));
@@ -152,12 +146,10 @@ export async function POST(request: Request, context: { params: Promise<{ ticker
   const startedAt = performance.now();
   const originErr = verifySameOrigin(request, startedAt);
   if (originErr) return originErr;
-  const rateErr = await checkPersistentRateLimit(request, SEGMENTS_RATE_POLICY, startedAt);
-  if (rateErr) return rateErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
-  const principalErr = await checkPrincipalRateLimit(auth.user.id, SEGMENTS_RATE_POLICY, startedAt);
-  if (principalErr) return principalErr;
+  const rateErr = await checkPrincipalRateLimit(auth.user.id, SEGMENTS_RATE_POLICY, startedAt);
+  if (rateErr) return rateErr;
 
   const parsedTicker = TickerSymbolSchema.safeParse((await context.params).ticker);
   if (!parsedTicker.success) return jsonError("股票代码格式不合法。", 400, startedAt, "INVALID");

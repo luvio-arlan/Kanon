@@ -42,6 +42,7 @@ function buildHeaderProps(
     quotes: {
       fetchedAt: market.fetchedAt,
       settled: market.settled,
+      error: market.error,
       unavailable: market.activeSource === "none",
     },
     theses: ui.theses,

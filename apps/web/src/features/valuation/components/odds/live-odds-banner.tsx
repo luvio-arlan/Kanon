@@ -3,20 +3,22 @@
 import {
   calculateImpliedExpectations,
   calculatePriceMarkerPosition,
-  describeValuationGap,
-  formatPct,
   formatPrice2,
-  type ImpliedExpectations,
+  MISSING_MARGIN_REASON,
   type ValuationScenarioSummary,
 } from "@kanon/core";
 import { Card, currencyPrefix, RollingNumber } from "@kanon/ui";
-import { AlertBellToggle } from "@/shared/components/alert-bell-toggle";
-import { ScenarioBreachNotice } from "@/shared/components/valuation-signals";
+import {
+  NullableRollingNumber,
+  ScenarioBreachNotice,
+  ScenarioOrderWarning,
+} from "@/shared/components/valuation-signals";
 import { OddsBadge } from "./odds-badge";
+import { ExpectationsRow } from "./odds-expectations-row";
 
 function OddsRangeLegend(p: {
   summary: ValuationScenarioSummary;
-  hurdle15: number;
+  hurdle15: number | null;
   prefix: string;
 }) {
   const { summary, hurdle15, prefix } = p;
@@ -35,7 +37,13 @@ function OddsRangeLegend(p: {
       <span className="inline-flex flex-wrap items-center gap-3">
         <span className="inline-flex items-center gap-1.5 text-status-pass">
           <span aria-hidden="true" className="h-2.5 w-[2px] rounded-pill bg-status-pass" />
-          15% 买点 <RollingNumber value={hurdle15} prefix={prefix} decimals={1} />
+          15% 买点{" "}
+          <NullableRollingNumber
+            value={hurdle15}
+            reason={MISSING_MARGIN_REASON}
+            prefix={prefix}
+            decimals={1}
+          />
         </span>
         <span className="inline-flex items-center gap-1.5 font-medium text-accent-coral">
           <span aria-hidden="true" className="h-2 w-2 rounded-pill bg-accent-coral" />
@@ -54,7 +62,7 @@ const TRACK_TRANSITION =
 
 function OddsRangeTrack(p: {
   summary: ValuationScenarioSummary;
-  hurdle15: number;
+  hurdle15: number | null;
   belowHurdle: boolean;
   prefix: string;
 }) {
@@ -63,8 +71,10 @@ function OddsRangeTrack(p: {
   const pct = (val: number) =>
     calculatePriceMarkerPosition(val, bear.targetPrice, bull.targetPrice);
   const curPos = pct(currentPrice);
-  const clampedCur = Math.max(1.5, Math.min(98.5, curPos));
   const basePos = pct(base.targetPrice);
+  const hurdlePos = hurdle15 === null ? null : pct(hurdle15);
+  if (curPos === null || basePos === null) return <ScenarioOrderWarning />;
+  const clampedCur = Math.max(1.5, Math.min(98.5, curPos));
   return (
     <div className="mt-5">
       <div
@@ -76,11 +86,13 @@ function OddsRangeTrack(p: {
           className={`absolute inset-y-0 rounded-pill transition-[left,width] duration-200 ease-[var(--ease-kanon)] motion-reduce:transition-none ${belowHurdle ? "bg-status-pass/35" : "bg-ink-primary/18"}`}
           style={{ left: `${Math.min(curPos, basePos)}%`, width: `${Math.abs(basePos - curPos)}%` }}
         />
-        <div
-          className={`absolute top-1/2 h-3.5 w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-pill bg-status-pass/80 ${TRACK_TRANSITION}`}
-          style={{ left: `${pct(hurdle15)}%` }}
-          aria-hidden="true"
-        />
+        {hurdlePos !== null ? (
+          <div
+            className={`absolute top-1/2 h-3.5 w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-pill bg-status-pass/80 ${TRACK_TRANSITION}`}
+            style={{ left: `${hurdlePos}%` }}
+            aria-hidden="true"
+          />
+        ) : null}
         <div
           className={`absolute top-1/2 h-4 w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-pill bg-ink-primary/50 ${TRACK_TRANSITION}`}
           style={{ left: `${basePos}%` }}
@@ -93,78 +105,6 @@ function OddsRangeTrack(p: {
         />
       </div>
       <OddsRangeLegend summary={summary} hurdle15={hurdle15} prefix={prefix} />
-    </div>
-  );
-}
-
-function ImpliedEpsCell({ exp, prefix }: { exp: ImpliedExpectations; prefix: string }) {
-  return (
-    <div className="min-w-0 sm:pl-4">
-      <div className="font-sans text-xs text-ink-muted">
-        {exp.impliedEpsCagrPct !== null ? "市场隐含 EPS 增速" : "参考价隐含远期 EPS"}
-      </div>
-      <div className="mt-1 truncate text-lg font-medium text-ink-primary">
-        {exp.impliedEpsCagrPct !== null ? (
-          <>
-            <RollingNumber value={exp.impliedEpsCagrPct} suffix="%" decimals={1} />
-            {exp.baseEpsCagrPct !== null ? (
-              <span className="ml-1.5 text-xs font-normal text-ink-muted">
-                vs {formatPct(exp.baseEpsCagrPct)}
-              </span>
-            ) : null}
-          </>
-        ) : (
-          <RollingNumber value={exp.impliedEpsAtBasePe} prefix={prefix} decimals={2} />
-        )}
-      </div>
-    </div>
-  );
-}
-
-function ExpectationsRow(p: { exp: ImpliedExpectations; thesisId?: string; prefix: string }) {
-  const { exp, thesisId, prefix } = p;
-  const gap = describeValuationGap(exp.marginOfSafetyPct);
-  const mosTone = exp.marginOfSafetyPct >= 15 ? "text-status-pass" : "text-ink-primary";
-  return (
-    <div className="mt-6 grid grid-cols-2 gap-4 border-t border-hairline pt-5 font-mono tabular-nums sm:grid-cols-4 sm:gap-0 sm:divide-x sm:divide-hairline">
-      <div className="min-w-0 sm:pr-4">
-        <div className="font-sans text-xs text-ink-muted">
-          {gap.kind === "premium" ? "溢价 · 参考价高于中性目标" : "安全边际 · 参考价较目标的折让"}
-        </div>
-        <div
-          className={`mt-1 truncate text-lg font-medium ${gap.kind === "premium" ? "text-status-warn" : mosTone}`}
-        >
-          <RollingNumber value={gap.magnitudePct} suffix="%" decimals={1} />
-        </div>
-      </div>
-      <div className="min-w-0 sm:px-4">
-        <div className="flex items-center gap-1 font-sans text-xs text-ink-muted">
-          <span>15% 年化安全买点</span>
-          {thesisId && exp.hurdleEntry15 > 0 ? (
-            <AlertBellToggle
-              rule={{
-                kind: "price_hurdle",
-                thesisId,
-                targetPrice: Number(exp.hurdleEntry15.toFixed(2)),
-                direction: "below",
-              }}
-              aria-hidden="true"
-            />
-          ) : null}
-        </div>
-        <div
-          className={`mt-1 truncate text-lg font-medium ${exp.isBelowHurdle15 ? "text-status-pass" : "text-ink-primary"}`}
-        >
-          <RollingNumber value={exp.hurdleEntry15} prefix={prefix} decimals={1} />
-        </div>
-      </div>
-      <div className="min-w-0 sm:px-4">
-        <div className="font-sans text-xs text-ink-muted">20% 年化安全买点</div>
-        <div className="mt-1 truncate text-lg font-medium text-ink-secondary">
-          <RollingNumber value={exp.hurdleEntry20} prefix={prefix} decimals={1} />
-        </div>
-      </div>
-      <ImpliedEpsCell exp={exp} prefix={prefix} />
     </div>
   );
 }

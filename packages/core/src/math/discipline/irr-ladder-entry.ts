@@ -16,6 +16,7 @@ export function evaluateIrrLadderEntry(input: IrrLadderEntryInput): DisciplineSi
     { ...input.summary, currentPrice: input.price },
     input.hurdles,
   );
+  if (!ladder) return quietSignal(null);
   const met = ladder.rungs.filter((r) => r.met);
   const top = met.reduce<(typeof met)[number] | null>(
     (best, r) => (best === null || r.hurdlePct > best.hurdlePct ? r : best),

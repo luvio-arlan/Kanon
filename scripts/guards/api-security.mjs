@@ -43,6 +43,19 @@ function collectHelperCallMap(sf) {
   return localFns;
 }
 
+function collectExportedHandlers(sf) {
+  const handlers = [];
+  for (const stmt of sf.statements) {
+    if (!isExported(stmt)) continue;
+    collectDeclFunctions(stmt, (name, nameNode, body) => {
+      if (name === "GET" || MUTATION_METHODS.has(name)) {
+        handlers.push({ name, pos: nameNode.getStart(sf), body });
+      }
+    });
+  }
+  return handlers;
+}
+
 function collectExportedMutationHandlers(sf) {
   const handlers = [];
   for (const stmt of sf.statements) {
@@ -107,6 +120,40 @@ function checkHandlerGuards({ rel, sf, handler, localFns, errors }) {
   );
 }
 
+export const READ_RATE_LIMITED_ROUTES = new Set([
+  "apps/web/src/app/api/portfolio/risk/route.ts",
+  "apps/web/src/app/api/portfolio/performance/route.ts",
+  "apps/web/src/app/api/portfolio/attribution/route.ts",
+  "apps/web/src/app/api/portfolio/calibration/route.ts",
+  "apps/web/src/app/api/theses/[id]/revisions/route.ts",
+  "apps/web/src/app/api/lab/backtests/[id]/route.ts",
+  "apps/web/src/app/api/auth/me/route.ts",
+]);
+
+export function checkRouteRateLimitPlacement(rel, content) {
+  const sf = ts.createSourceFile(rel, content, ts.ScriptTarget.Latest, true);
+  const localFns = collectHelperCallMap(sf);
+  const found = [];
+  for (const handler of collectExportedHandlers(sf)) {
+    const line = sf.getLineAndCharacterOfPosition(handler.pos).line + 1;
+    const text = handler.body.getText(sf);
+    const ipAt = text.indexOf("checkPersistentRateLimit(");
+    const authAt = text.indexOf("requireWorkspaceContext(");
+    if (ipAt >= 0 && authAt >= 0 && ipAt < authAt) {
+      found.push(
+        `${rel}:${line} [api-rate-limit-after-auth] ${handler.name} rate-limits by IP before requireWorkspaceContext; authenticate first, then checkPrincipalRateLimit(auth.user.id, …).`,
+      );
+    }
+    const needsReadLimit = handler.name === "GET" && READ_RATE_LIMITED_ROUTES.has(rel);
+    if (needsReadLimit && !nodeCallsTargetGuard(handler.body, RATE_LIMIT_GUARD_RE, localFns)) {
+      found.push(
+        `${rel}:${line} [api-read-rate-limit] Heavy read GET handler does not call a check*RateLimit helper.`,
+      );
+    }
+  }
+  return found;
+}
+
 export function checkApiMutationCsrfGuard(rootDir, errors) {
   const apiRoot = path.join(rootDir, "apps/web/src/app/api");
   const routes = [];
@@ -120,5 +167,6 @@ export function checkApiMutationCsrfGuard(rootDir, errors) {
     for (const handler of collectExportedMutationHandlers(sf)) {
       checkHandlerGuards({ rel, sf, handler, localFns, errors });
     }
+    errors.push(...checkRouteRateLimitPlacement(rel, content));
   }
 }

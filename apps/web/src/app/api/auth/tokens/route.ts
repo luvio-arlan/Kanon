@@ -8,7 +8,7 @@ import { createApiToken, listApiTokens, revokeApiToken } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
 import { jsonError, jsonOk, readValidatedBody } from "../../_lib/http";
 import {
-  checkPersistentRateLimit,
+  checkPrincipalRateLimit,
   checkWriteRateLimit,
   verifySameOrigin,
 } from "../../_lib/request-guards";
@@ -30,10 +30,10 @@ export async function POST(request: Request) {
   const startedAt = performance.now();
   const originErr = verifySameOrigin(request, startedAt);
   if (originErr) return originErr;
-  const rateErr = await checkPersistentRateLimit(request, TOKEN_CREATE_POLICY, startedAt);
-  if (rateErr) return rateErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const rateErr = await checkPrincipalRateLimit(auth.user.id, TOKEN_CREATE_POLICY, startedAt);
+  if (rateErr) return rateErr;
 
   const parsed = await readValidatedBody(
     request,

@@ -9,6 +9,7 @@ import {
   solveMauboussinImpliedCap,
 } from "@kanon/core";
 import { z } from "zod";
+import { draftStorageKey, writeLocalDraftJson } from "@/shared/lib/draft-storage";
 import type { SavedModelVersion } from "./model-versions-api";
 
 const LiveModelLocalDraftSchema = z.strictObject({
@@ -21,7 +22,7 @@ const LiveModelLocalDraftSchema = z.strictObject({
 
 export type LiveModelLocalDraft = z.infer<typeof LiveModelLocalDraftSchema>;
 
-const key = (thesisId: string) => `kanon-draft:${thesisId}:live-model`;
+const key = (thesisId: string) => draftStorageKey(thesisId, "live-model");
 
 export function clearLiveModelDraft(thesisId: string) {
   if (typeof window === "undefined") return;
@@ -48,14 +49,7 @@ export function readLiveModelDraft(thesisId: string): LiveModelLocalDraft | null
 }
 
 export function writeLiveModelDraft(thesisId: string, draft: LiveModelLocalDraft): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    window.localStorage.setItem(key(thesisId), JSON.stringify(draft));
-    return true;
-  } catch (err) {
-    void err;
-    return false;
-  }
+  return writeLocalDraftJson(key(thesisId), draft);
 }
 
 export function resolveDefaultWacc(

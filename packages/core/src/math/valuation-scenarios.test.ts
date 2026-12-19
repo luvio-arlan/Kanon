@@ -217,7 +217,7 @@ describe("calculatePriceMarkerPosition", () => {
     expect(calculatePriceMarkerPosition(108, 90, 256)).toBe(10.8);
     expect(calculatePriceMarkerPosition(70, 90, 256)).toBe(0);
     expect(calculatePriceMarkerPosition(300, 90, 256)).toBe(100);
-    expect(calculatePriceMarkerPosition(100, 100, 100)).toBe(50);
+    expect(calculatePriceMarkerPosition(100, 100, 100)).toBeNull();
   });
 });
 

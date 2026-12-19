@@ -1,4 +1,10 @@
-import { type AgentAskResponse, AgentAskResponseSchema, analyzeSecForensics } from "@kanon/core";
+import {
+  type AgentAskResponse,
+  AgentAskResponseSchema,
+  analyzeSecForensics,
+  formatFixedOrMissing,
+  formatPct,
+} from "@kanon/core";
 import { generateText, type LanguageModelUsage, NoObjectGeneratedError, Output } from "ai";
 import { z } from "zod";
 import { resolveByokModel } from "../copilot/run-copilot";
@@ -40,7 +46,7 @@ function buildAskContext(p: AskInput) {
   const { bear, base, bull } = thesis.valuation;
   facts.set(
     `${thesis.ticker} 三情景估值与 Reverse-DCF`,
-    `${thesis.companyName} (${thesis.ticker}) 当前价 $${thesis.currentPrice.toFixed(2)}，悲观目标 $${bear.targetPrice.toFixed(1)}，中性目标 $${base.targetPrice.toFixed(1)}，乐观目标 $${bull.targetPrice.toFixed(1)}（15% 年化安全买点 $${exp.hurdleEntry15.toFixed(1)}，安全边际 ${exp.marginOfSafetyPct}%，${growth}）。`,
+    `${thesis.companyName} (${thesis.ticker}) 当前价 $${thesis.currentPrice.toFixed(2)}，悲观目标 $${bear.targetPrice.toFixed(1)}，中性目标 $${base.targetPrice.toFixed(1)}，乐观目标 $${bull.targetPrice.toFixed(1)}（15% 年化安全买点 ${formatFixedOrMissing(exp.hurdleEntry15, 1, "$")}，安全边际 ${formatPct(exp.marginOfSafetyPct)}，${growth}）。`,
   );
   if (forensics)
     facts.set(

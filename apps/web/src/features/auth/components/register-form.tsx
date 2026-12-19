@@ -12,6 +12,7 @@ export interface RegisterFormProps {
   onPhoneChange: (next: string) => void;
   inviteRequired: boolean;
   inviteCode: string;
+  nextPath?: string;
   onInviteCodeChange: (next: string) => void;
   onSwitchToLogin: () => void;
 }
@@ -151,6 +152,7 @@ export function RegisterForm(props: RegisterFormProps) {
   const { draft, updateField, submitting, serverError, canSubmit, onSubmit } = useRegisterState(
     phoneDigits,
     inviteRequired ? inviteCode : null,
+    props.nextPath,
   );
   return (
     <>

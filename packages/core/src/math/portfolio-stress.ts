@@ -1,6 +1,8 @@
 import type { PortfolioRole, ThesisDetail } from "../schemas/research";
-import { classifyEconomicFactor } from "./models/factor-clusters";
-import { suggestKellyCappedWeight } from "./portfolio-analytics";
+import { compareOddsDesc } from "./display/display-format";
+import { isOverCap, portfolioSectorOf } from "./portfolio-analytics";
+import { computeHhi, describeCashCushion } from "./risk/concentration";
+import { suggestKellyCappedWeight } from "./sizing/kelly-capped-weight";
 import { roundTo } from "./valuation-scenarios";
 
 export interface PortfolioStressScenario {
@@ -31,6 +33,7 @@ export interface PositionSizingRow {
 export interface PortfolioStressReport {
   allocatedWeightPct: number;
   cashBufferPct: number;
+  overAllocatedPct: number;
   hhiConcentration: number;
   diversificationLabel: string;
   weightedBearImpactPct: number;
@@ -42,10 +45,6 @@ export interface PortfolioStressReport {
   topSectorWeightPct: number;
   scenarios: PortfolioStressScenario[];
   sizingRows: PositionSizingRow[];
-}
-
-function primarySector(sectorTag: string, ticker?: string): string {
-  return classifyEconomicFactor(sectorTag, ticker);
 }
 
 function buildSizingRows(active: readonly ThesisDetail[]): PositionSizingRow[] {
@@ -61,23 +60,23 @@ function buildSizingRows(active: readonly ThesisDetail[]): PositionSizingRow[] {
         id: t.id,
         ticker: t.ticker,
         companyName: t.companyName,
-        sector: primarySector(t.sectorTag, t.ticker),
+        sector: portfolioSectorOf(t),
         portfolioRole: t.portfolioRole,
         currentWeightPct: roundTo(Math.max(0, t.currentWeightPct), 1),
-        targetMaxWeightPct: roundTo(Math.max(1, t.targetMaxWeightPct), 1),
+        targetMaxWeightPct: roundTo(Math.max(0, t.targetMaxWeightPct), 1),
         kellyMinPct: kelly.minPct,
         kellyMaxPct: kelly.maxPct,
         unrealizedPnlPct,
         baseCagrPct: t.valuation.base.cagrPct,
         riskRewardRatio: t.valuation.riskRewardRatio,
-        overCap: t.currentWeightPct > t.targetMaxWeightPct,
+        overCap: isOverCap(t.currentWeightPct, t.targetMaxWeightPct),
       };
     })
     .sort((a, b) => {
       if (b.currentWeightPct !== a.currentWeightPct) {
         return b.currentWeightPct - a.currentWeightPct;
       }
-      return (b.riskRewardRatio ?? 99) - (a.riskRewardRatio ?? 99);
+      return compareOddsDesc(a.riskRewardRatio, b.riskRewardRatio);
     });
 }
 
@@ -96,18 +95,6 @@ function computeTopSector(rows: readonly PositionSizingRow[]) {
     }
   }
   return { topSectorName: topName, topSectorWeightPct: topWeight };
-}
-
-function computeHhi(weighted: readonly ThesisDetail[], totalWeight: number) {
-  if (totalWeight <= 0) return { hhi: 0, label: "空仓观察" };
-  let sumSq = 0;
-  for (const t of weighted) {
-    const share = (t.currentWeightPct / totalWeight) * 100;
-    sumSq += share * share;
-  }
-  const hhi = Math.round(sumSq);
-  const label = hhi >= 5000 ? "极高集中" : hhi >= 2800 ? "集中持仓" : "均衡分散";
-  return { hhi, label };
 }
 
 function computeWeightedPnl(weighted: readonly ThesisDetail[]): number | null {
@@ -130,7 +117,7 @@ function computeSectorShockImpact(
 ): number {
   let acc = 0;
   for (const t of weighted) {
-    if (primarySector(t.sectorTag, t.ticker) === topSectorName) {
+    if (portfolioSectorOf(t) === topSectorName) {
       acc += (t.currentWeightPct / 100) * t.valuation.bear.returnPct;
     }
   }
@@ -163,7 +150,7 @@ function buildStressScenarios(params: {
       assumption: "宏观无风险利率上行，全组合估值倍数同步下压 20%",
       portfolioImpactPct: roundTo((totalWeight / 100) * -20, 1),
       investedImpactPct: totalWeight > 0 ? -20 : 0,
-      driverNote: `现金缓冲 ${cashBuf}% 显著吸收组合净值波动`,
+      driverNote: describeCashCushion(cashBuf),
     },
     {
       id: "synchronized_bear",
@@ -231,6 +218,7 @@ export function calculatePortfolioStress(theses: readonly ThesisDetail[]): Portf
   return {
     allocatedWeightPct,
     cashBufferPct: roundTo(Math.max(0, 100 - allocatedWeightPct), 1),
+    overAllocatedPct: roundTo(Math.max(0, allocatedWeightPct - 100), 1),
     hhiConcentration: hhi,
     diversificationLabel: label,
     ...payoffs,

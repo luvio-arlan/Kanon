@@ -1,3 +1,4 @@
+import { FlexReportError } from "./flex-report-error";
 export type Fields = Record<string, string>;
 const sections: Record<string, string> = {
   Trade: "TRNT",
@@ -18,7 +19,7 @@ function fromSafeCodePoint(codePoint: number): string {
     disallowedControl ||
     surrogate
   ) {
-    throw new Error("Invalid XML entity");
+    throw new FlexReportError("Flex XML 含无效实体。");
   }
   return String.fromCodePoint(codePoint);
 }
@@ -28,7 +29,7 @@ function decode(value: string) {
     if (Object.hasOwn(entities, name) && entity !== undefined) return entity;
     if (/^#x[\da-f]+$/i.test(name)) return fromSafeCodePoint(Number.parseInt(name.slice(2), 16));
     if (/^#\d+$/.test(name)) return fromSafeCodePoint(Number(name.slice(1)));
-    throw new Error("Invalid XML entity");
+    throw new FlexReportError("Flex XML 含无效实体。");
   });
 }
 function attributes(raw: string) {
@@ -37,7 +38,7 @@ function attributes(raw: string) {
   let pos = 0;
   while (pos < raw.trimEnd().length) {
     const m = attr.exec(raw);
-    if (!m?.[1]) throw new Error("Invalid XML attribute");
+    if (!m?.[1]) throw new FlexReportError("Flex XML 属性格式无效。");
     fields[key(m[1])] = decode(m[2] ?? m[3] ?? "");
     pos = attr.lastIndex;
   }
@@ -50,7 +51,7 @@ function* tokensOf(raw: string) {
   while (pos < raw.length) {
     tokens.lastIndex = pos;
     const m = tokens.exec(raw);
-    if (!m) throw new Error("Invalid Flex XML");
+    if (!m) throw new FlexReportError("Flex XML 格式无效。");
     pos = tokens.lastIndex;
     while (pos < raw.length && /\s/.test(raw.charAt(pos))) pos++;
     yield m;
@@ -60,10 +61,11 @@ function readTag(m: RegExpExecArray, state: { stack: string[]; roots: number }) 
   const name = m[2];
   if (!name) return null;
   if (m[1]) {
-    if (state.stack.pop() !== name) throw new Error("Unbalanced Flex XML");
+    if (state.stack.pop() !== name) throw new FlexReportError("Flex XML 标签不配对。");
     return null;
   }
-  if (!state.stack.length && ++state.roots > 1) throw new Error("Multiple XML roots");
+  if (!state.stack.length && ++state.roots > 1)
+    throw new FlexReportError("Flex XML 有多个根节点。");
   if (!m[4]) state.stack.push(name);
   const section = sections[name];
   return section ? { section, fields: attributes(m[3] ?? "") } : null;
@@ -74,7 +76,7 @@ export function* xmlRows(raw: string) {
     const row = readTag(m, state);
     if (row) yield row;
   }
-  if (state.stack.length) throw new Error("Incomplete Flex XML");
+  if (state.stack.length) throw new FlexReportError("Flex XML 不完整。");
 }
 function* csvRecords(raw: string) {
   const separator = /^(?:"(?:[^"]|"")*"|[^",;\t\r\n]*)([,;\t])/.exec(raw)?.[1] ?? ",";
@@ -85,7 +87,7 @@ function* csvRecords(raw: string) {
   let row: string[] = [];
   while (cell.lastIndex < raw.length) {
     const m = cell.exec(raw);
-    if (!m) throw new Error("Invalid CSV quoting");
+    if (!m) throw new FlexReportError("Flex CSV 引号格式无效。");
     row.push((m[1]?.replaceAll('""', '"') ?? m[2] ?? "").trim());
     if (m[3] !== separator) {
       yield row;
@@ -96,7 +98,7 @@ function* csvRecords(raw: string) {
 }
 function csvFields(header: string[], values: string[]) {
   if (values.slice(header.length).some(Boolean)) {
-    throw new Error("Unexpected Flex CSV columns; quote dates or values containing the separator");
+    throw new FlexReportError("Flex CSV 列数不一致；含分隔符的日期或数值需加引号。");
   }
   return Object.fromEntries(header.map((h, i) => [h, values[i] ?? ""]));
 }

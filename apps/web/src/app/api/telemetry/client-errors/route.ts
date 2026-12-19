@@ -2,6 +2,7 @@ import { ClientErrorReportSchema } from "@kanon/core";
 import { recordAppErrorEvent } from "@kanon/core/db";
 import { withSystemDb } from "../../_lib/db-context";
 import { formatZodError, jsonError, jsonOk, readJsonBody, resolveRequestId } from "../../_lib/http";
+import { logStructuredApiEvent } from "../../_lib/logger";
 import { checkPersistentRateLimit, verifySameOrigin } from "../../_lib/request-guards";
 
 export const dynamic = "force-dynamic";
@@ -31,14 +32,24 @@ export async function POST(request: Request) {
       requestId,
     );
   }
-  const { route, digest, kind, buildId } = parsed.data;
+  const { route, digest, kind, buildId, component, summary } = parsed.data;
+  const scope = component ? `${kind}:${component}` : kind;
+  logStructuredApiEvent({
+    level: "warn",
+    requestId,
+    route,
+    status: 202,
+    durationMs: Math.max(0, Math.round(performance.now() - startedAt)),
+    code: `CLIENT_${kind.toUpperCase()}`,
+    message: `${digest} ${scope} ${summary ?? ""}`.trim(),
+  });
   await withSystemDb(
     "telemetry",
     (tx) =>
       recordAppErrorEvent(tx, {
         source: "client",
         route,
-        code: `${kind}:${buildId || "unknown"}`,
+        code: `${scope}:${buildId || "unknown"}`,
         message: digest,
         requestId,
       }),

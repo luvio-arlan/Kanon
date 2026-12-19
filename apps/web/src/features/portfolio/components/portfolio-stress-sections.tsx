@@ -48,8 +48,13 @@ export function StressKpiStrip({ report }: { report: PortfolioStressReport }) {
       <StatCard
         label="已配仓位"
         value={<RollingNumber value={report.allocatedWeightPct} suffix="%" decimals={1} />}
-        caption="现金缓冲"
-        delta={`${report.cashBufferPct}%`}
+        caption={report.overAllocatedPct > 0 ? "超配" : "现金缓冲"}
+        delta={
+          report.overAllocatedPct > 0
+            ? `${report.overAllocatedPct}%（总仓位超 100%）`
+            : `${report.cashBufferPct}%`
+        }
+        deltaTone={report.overAllocatedPct > 0 ? "warn" : "neutral"}
       />
       <StatCard
         label="加权赔率"

@@ -104,6 +104,16 @@ export async function markAllInboxItemsRead(db: KanonDb, userId: string): Promis
   return updated.length;
 }
 
+export class ForecastPolicyError extends Error {
+  readonly code: string;
+
+  constructor(code: string, message: string) {
+    super(message);
+    this.name = "ForecastPolicyError";
+    this.code = code;
+  }
+}
+
 type CreateForecastInput = {
   userId: string;
   thesisId: string;
@@ -118,10 +128,13 @@ export async function createImmutableForecast(db: KanonDb, input: CreateForecast
   const allBounded = input.probabilities.every((p) => Number.isFinite(p) && p >= 0 && p <= 1);
   const sum = input.probabilities.reduce((a, b) => a + b, 0);
   if (input.probabilities.length < 2 || !allBounded || Math.abs(sum - 1) > 0.02) {
-    throw new Error("预测单项概率须在 0–1 之间且之和等于 1.0（误差 ≤ 2%）。");
+    throw new ForecastPolicyError(
+      "INVALID_FORECAST",
+      "预测单项概率须在 0–1 之间且之和等于 1.0（误差 ≤ 2%）。",
+    );
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.resolveBy) || input.resolveBy <= todayIsoUtc()) {
-    throw new Error("到期日期必须晚于今天，禁止事后补录预测。");
+    throw new ForecastPolicyError("INVALID_FORECAST", "到期日期必须晚于今天，禁止事后补录预测。");
   }
   const id = `fc_${crypto.randomUUID()}`;
   const lockedAt = new Date();
@@ -175,7 +188,7 @@ export async function resolveForecast(
     input.outcomeIndex < 0 ||
     input.outcomeIndex >= row.probabilitiesJson.length
   ) {
-    throw new Error("outcomeIndex 超出预测选项范围。");
+    throw new ForecastPolicyError("INVALID_OUTCOME", "outcomeIndex 超出预测选项范围。");
   }
   const updated = await db
     .update(forecastsTable)

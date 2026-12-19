@@ -1,5 +1,6 @@
 import { IbkrParsedTxSchema } from "../../../contracts/analytics/ibkr-contracts";
 import { normalizeCanonicalTicker } from "../../../schemas/research";
+import { FlexReportError } from "./flex-report-error";
 import { csvRows, type Fields, xmlRows } from "./rows";
 
 type Trade = ReturnType<typeof IbkrParsedTxSchema.parse>;
@@ -8,22 +9,22 @@ function number(value: string | undefined) {
   const accounting = text.startsWith("(") && text.endsWith(")");
   const decimal = accounting ? `-${text.slice(1, -1)}` : text;
   if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(decimal))
-    throw new Error("Missing or invalid Flex number");
+    throw new FlexReportError("Flex 报告中有缺失或无效的数字。");
   const parsed = Number(decimal);
-  if (!Number.isFinite(parsed)) throw new Error("Missing or invalid Flex number");
+  if (!Number.isFinite(parsed)) throw new FlexReportError("Flex 报告中有缺失或无效的数字。");
   return parsed;
 }
 function date(value: string) {
   const match = /^(\d{4})([-/]?)(\d{2})\2(\d{2})(?:(?:[;, ]+|T)\d{2}:?\d{2}:?\d{2})?$/.exec(
     value.trim(),
   );
-  if (!match) throw new Error("Invalid Flex trade date");
+  if (!match) throw new FlexReportError("Flex 报告中的交易日期格式无效。");
   return `${match[1]}-${match[3]}-${match[4]}`;
 }
 function execution(f: Fields) {
   const side = f.buysell?.toUpperCase();
   const action = ({ BUY: "buy", BOT: "buy", SELL: "sell", SLD: "sell" } as const)[side as "BUY"];
-  if (!action) throw new Error("Unsupported Flex trade action");
+  if (!action) throw new FlexReportError("Flex 报告中有不支持的买卖方向。");
   return {
     action,
     ticker: f.symbol,
@@ -54,7 +55,7 @@ function cash(f: Fields) {
       ? { action: "dividend" as const, ticker: f.symbol || "CASH", quantity: amount, price: 1 }
       : cashFlow(amount);
   }
-  throw new Error(`不支持的 IBKR 现金流水类型：${f.type}`);
+  throw new FlexReportError(`不支持的 IBKR 现金流水类型：${f.type}`);
 }
 function reference(f: Fields, tuple: string, ordinals: Map<string, number>) {
   if (f.ibexecid) return `ibkr:exec:${f.ibexecid}`;
@@ -134,12 +135,12 @@ function collectRows(rows: Iterable<{ section: string; fields: Fields }>) {
   for (const { section, fields } of rows) {
     rowCount += 1;
     if (rowCount > MAX_FLEX_ROWS) {
-      throw new Error(`Flex report exceeds maximum ${MAX_FLEX_ROWS} rows`);
+      throw new FlexReportError(`Flex 报告超过 ${MAX_FLEX_ROWS} 行上限。`);
     }
     appendParsedRow(acc, section, fields);
   }
   if (!acc.trades.length && !acc.positions.length && !acc.reports.length)
-    throw new Error("No supported Flex rows");
+    throw new FlexReportError("Flex 报告中没有可导入的交易、持仓或现金行。");
   return {
     trades: acc.trades,
     reportedPositions: acc.positions.length ? acc.positions : null,

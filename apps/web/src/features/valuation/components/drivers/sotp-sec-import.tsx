@@ -4,14 +4,14 @@ import {
   mapSegmentsToSotp,
   type SegmentImportBlocker,
   type SegmentReport,
-  SegmentsResponseSchema,
   type SotpSegment,
 } from "@kanon/core";
 import { Badge, Button, ButtonGroup, ButtonGroupItem, formatMoney } from "@kanon/ui";
 import { IconCloudDownload, IconRefresh } from "@tabler/icons-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { kanonFetch } from "@/shared/lib/kanon-fetch";
+import { describePendingTimeout } from "@/shared/lib/network/poll-until-settled";
+import { requestSegments } from "../../lib/sec-segments-api";
 
 const BLOCKER_LABELS: Record<SegmentImportBlocker, string> = {
   single_segment: "该公司按单一经营分部披露，暂不支持分部拆解",
@@ -121,35 +121,15 @@ function useSecSegmentLoader(ticker: string) {
   const [report, setReport] = useState<SegmentReport | null>(null);
   const [metric, setMetric] = useState<"revenue" | "operatingIncome">("revenue");
 
-  async function fetchCurrent() {
-    const base = `/api/sec/${encodeURIComponent(ticker)}/segments`;
-    return kanonFetch(`${base}?axis=business`, SegmentsResponseSchema, {
-      fallbackError: "加载 SEC 分部失败",
-    });
-  }
-
-  async function requestSegments(refresh: boolean) {
-    const base = `/api/sec/${encodeURIComponent(ticker)}/segments`;
-    if (!refresh) return fetchCurrent();
-    const first = await kanonFetch(base, SegmentsResponseSchema, {
-      method: "POST",
-      body: { op: "refresh" },
-      fallbackError: "刷新 SEC 分部失败",
-    });
-    if (!first.ok || first.data.status !== "pending") return first;
-    await new Promise((r) => setTimeout(r, 1500));
-    return fetchCurrent();
-  }
-
   async function loadSegments(refresh = false) {
     setOpen(true);
     setLoading(true);
     setStatusMsg(null);
-    const res = await requestSegments(refresh);
+    const res = await requestSegments(ticker, refresh);
     setLoading(false);
     if (!res.ok) return void setStatusMsg(res.error);
     if (res.data.status === "pending") {
-      return void setStatusMsg("正在解析 SEC XBRL 分部报表，请稍后刷新。");
+      return void setStatusMsg(describePendingTimeout("SEC XBRL 分部解析", "从 SEC 分部带入"));
     }
     const first = res.data.reports[0] ?? null;
     if (!first) return void setStatusMsg("暂无可核对的 SEC XBRL 业务分部数据。");

@@ -126,6 +126,7 @@ function StageTopBanner({ b }: { b: ReturnType<typeof useCanvasBindings> }) {
         thesis={ctrl.thesis}
         liveQuote={live.quote}
         syncStatus={ctrl.canWrite ? ui.syncStatus : "idle"}
+        syncFailure={ctrl.canWrite ? ui.syncFailure : null}
         readOnly={!ctrl.canWrite}
         onRetrySave={() => void ui.flushPending()}
         onOpenAgent={() => ui.setModal("agent", true)}

@@ -2,7 +2,23 @@
 
 import type { MarketQuoteSnapshot } from "@kanon/core";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fetchMarketQuotes, readFreshQuotes } from "@/shared/lib/fetch-market-quotes";
+import { useQuoteRefetchTriggers } from "@/shared/hooks/use-quote-refetch-triggers";
+import {
+  fetchMarketQuotes,
+  readCachedQuotesForCurrentProvider as readFreshQuotes,
+} from "@/shared/lib/fetch-market-quotes";
+
+type QuoteFetchResult = Awaited<ReturnType<typeof fetchMarketQuotes>>;
+
+function quoteOutcome(res: QuoteFetchResult, clean: string) {
+  if (!res.ok) return { quote: null, error: res.error };
+  const quote = res.data.quotes[clean] ?? null;
+  return { quote, error: quote ? null : `${clean} 暂无行情报价` };
+}
+
+function cachedQuote(clean: string, force: boolean) {
+  return force ? null : (readFreshQuotes(clean)?.quotes[clean] ?? null);
+}
 
 export function useThesisLiveQuote(ticker: string) {
   const clean = ticker.trim().toUpperCase();
@@ -10,6 +26,7 @@ export function useThesisLiveQuote(ticker: string) {
     () => readFreshQuotes(clean)?.quotes[clean] ?? null,
   );
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [settled, setSettled] = useState(() => readFreshQuotes(clean) !== null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -19,7 +36,7 @@ export function useThesisLiveQuote(ticker: string) {
         setSettled(true);
         return;
       }
-      const fresh = force ? null : readFreshQuotes(clean)?.quotes[clean];
+      const fresh = cachedQuote(clean, force);
       if (fresh) {
         setQuote(fresh);
         setSettled(true);
@@ -34,9 +51,10 @@ export function useThesisLiveQuote(ticker: string) {
         setLoading(false);
         setSettled(true);
       });
-      if (!ctrl.signal.aborted && res.ok && res.data.quotes[clean]) {
-        setQuote(res.data.quotes[clean]);
-      }
+      if (ctrl.signal.aborted) return;
+      const outcome = quoteOutcome(res, clean);
+      setError(outcome.error);
+      if (outcome.quote) setQuote(outcome.quote);
     },
     [clean],
   );
@@ -46,5 +64,8 @@ export function useThesisLiveQuote(ticker: string) {
     return () => abortRef.current?.abort();
   }, [refresh]);
 
-  return { quote, loading, settled, refresh };
+  const refetchIfStale = useCallback(() => void refresh(false), [refresh]);
+  useQuoteRefetchTriggers(refetchIfStale);
+
+  return { quote, loading, settled, error, refresh };
 }

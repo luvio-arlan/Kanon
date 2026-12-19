@@ -58,12 +58,14 @@ function readFileAsBase64(file: File): Promise<string> {
   });
 }
 
+class IntakeFileError extends Error {}
+
 async function parseSelectedFile(file: File, currentTitle: string): Promise<Partial<UploadDraft>> {
   const nextTitle = currentTitle.trim()
     ? currentTitle
     : file.name.replace(/\.(pdf|txt)$/i, "").slice(0, 120);
   if (file.name.toLowerCase().endsWith(".pdf")) {
-    if (file.size > 2_800_000) throw new Error("PDF 文件需小于 2.8MB");
+    if (file.size > 2_800_000) throw new IntakeFileError("PDF 文件需小于 2.8MB");
     const pdfBase64 = await readFileAsBase64(file);
     return { title: nextTitle, pdfBase64, fileName: file.name, sourceKind: "hkex_pdf" };
   }
@@ -180,7 +182,7 @@ function useIntakeFileHandler(title: string, patch: (next: Partial<UploadDraft>)
     try {
       patch(await parseSelectedFile(file, title));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "读取文件失败");
+      toast.error(err instanceof IntakeFileError ? err.message : "读取文件失败，请重新选择文件");
     }
   };
 }

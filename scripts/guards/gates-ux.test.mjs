@@ -73,6 +73,33 @@ for (const [file, bad, rule] of [
     `export const B = () => <div className="transition-all duration-150" />;`,
     "ux-no-transition-all",
   ],
+  ["packages/core/src/math/s.ts", "const r = a.riskRewardRatio ?? 99;", "ux-explicit-infinity"],
+  [
+    "packages/core/src/db/repositories/x.ts",
+    "if (Math.random() < 0.05) await pruneCache(db);",
+    "reliability-no-request-cleanup",
+  ],
+  ["apps/web/src/features/x/s.ts", "const v = rr === null ? 99 : rr;", "ux-explicit-infinity"],
+  [
+    "apps/web/src/shared/lib/f.ts",
+    "const s = AbortSignal.any([a, b]);",
+    "ux-feature-detect-abort-any",
+  ],
+  [
+    "apps/web/src/features/x/g.ts",
+    "toast.error(err instanceof Error ? err.message : '失败');",
+    "ux-no-raw-error-message",
+  ],
+  [
+    "apps/web/src/app/api/x/route.ts",
+    "return jsonError(\n  err instanceof Error ? err.message : '失败',\n  400,\n  startedAt,\n);",
+    "ux-no-raw-error-message",
+  ],
+  [
+    "apps/web/src/app/api/x/route.ts",
+    'return jsonError("Invalid import request", 400, startedAt);',
+    "ux-chinese-api-error",
+  ],
 ]) {
   const errors = run({ [file]: bad });
   assert.ok(
@@ -80,6 +107,15 @@ for (const [file, bad, rule] of [
     `expected ${rule} for: ${bad}`,
   );
 }
+
+assert.equal(
+  run({
+    "apps/web/src/shared/lib/network/abort-signals.ts": "return AbortSignal.any(live);",
+    "apps/web/src/app/api/y/route.ts":
+      'return jsonError("请求参数无效。", 400, startedAt, "INVALID_INPUT");\nlog({ message: err instanceof Error ? err.message : String(err) });\nif (err instanceof DomainError) return jsonError(err.message, err.status, startedAt);',
+  }).length,
+  0,
+);
 
 assert.equal(
   run({ "packages/core/src/math/z.ts": "// @kanon-score-prior\nconst prior = ratio(a, b) ?? 100;" })

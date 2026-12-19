@@ -8,24 +8,26 @@ export interface DrawdownSummary {
   perDayDrawdownPct: Array<number | null>;
 }
 
+function unpricedDrawdown(perDayDrawdownPct: Array<number | null>): DrawdownSummary {
+  return {
+    maxDrawdownPct: null,
+    peakDate: null,
+    troughDate: null,
+    currentDrawdownPct: null,
+    perDayDrawdownPct,
+  };
+}
+
 export function computeMaxDrawdown(
   points: readonly { date: string; twrCumPct: number | null }[],
 ): DrawdownSummary {
-  if (points.length === 0) {
-    return {
-      maxDrawdownPct: null,
-      peakDate: null,
-      troughDate: null,
-      currentDrawdownPct: null,
-      perDayDrawdownPct: [],
-    };
-  }
   let peakVal = 1;
   let peakDate = points[0]?.date ?? null;
   let maxDd = 0;
   let bestPeakDate: string | null = null;
   let bestTroughDate: string | null = null;
   let currentDd = 0;
+  let pricedDays = 0;
   const perDayDrawdownPct: Array<number | null> = [];
 
   for (const pt of points) {
@@ -33,6 +35,7 @@ export function computeMaxDrawdown(
       perDayDrawdownPct.push(null);
       continue;
     }
+    pricedDays += 1;
     const wealth = 1 + pt.twrCumPct / 100;
     if (wealth >= peakVal) {
       peakVal = wealth;
@@ -47,6 +50,7 @@ export function computeMaxDrawdown(
       bestTroughDate = pt.date;
     }
   }
+  if (pricedDays === 0) return unpricedDrawdown(perDayDrawdownPct);
   return {
     maxDrawdownPct: roundTo(maxDd, 2),
     peakDate: bestPeakDate,

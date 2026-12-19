@@ -205,12 +205,12 @@ describe("KANON v4 Advanced Financial Math & Forensics Golden Suite", () => {
       bull: { eps: 10, peMultiple: 24 },
     });
     const ladder = calculateHurdleLadder(summary);
-    expect(ladder.rungs).toHaveLength(4);
-    expect(ladder.rungs[0]?.met).toBe(true);
-    expect(ladder.rungs[1]?.met).toBe(true);
-    expect(ladder.rungs[2]?.met).toBe(false);
-    expect(ladder.kellyBreakevenWinRatePct).toBeCloseTo(33.3, 1);
-    expect(ladder.expectedValueReturnPct).toBe(57.5);
+    expect(ladder?.rungs).toHaveLength(4);
+    expect(ladder?.rungs[0]?.met).toBe(true);
+    expect(ladder?.rungs[1]?.met).toBe(true);
+    expect(ladder?.rungs[2]?.met).toBe(false);
+    expect(ladder?.breakevenWinRatePct).toBeCloseTo(33.3, 1);
+    expect(ladder?.expectedValueReturnPct).toBe(57.5);
   });
 
   it("computes 4-regime portfolio stress scenarios and HHI concentration", () => {

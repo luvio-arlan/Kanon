@@ -195,6 +195,7 @@ const SYSTEM_DB_ALLOWLIST = new Map([
   ["apps/web/src/app/api/_lib/auth-session.ts", new Set(["auth_bootstrap"])],
   ["apps/web/src/app/api/_lib/on-demand-sync.ts", new Set(["on_demand_sync"])],
   ["apps/web/src/app/api/_lib/request-guards.ts", new Set(["rate_limit"])],
+  ["apps/web/src/app/api/_lib/reliability/sec-global-slot.ts", new Set(["rate_limit"])],
   ["apps/web/src/app/api/_lib/sec-intel-jobs.ts", new Set(["cron_tick", "user_triggered_sync"])],
   ["apps/web/src/app/api/_lib/sec-warehouse-sync.ts", new Set(["alert_fanout"])],
   ["apps/web/src/app/api/auth/login/route.ts", new Set(["auth_bootstrap"])],

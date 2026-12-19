@@ -1,5 +1,6 @@
 import type { ThesisDetail, ThesisRevision, UpdateThesisStepInput } from "@kanon/core";
 import { toast } from "sonner";
+import type { SaveOutcome } from "@/shared/lib/network/save-failure";
 import { apiGetThesis, apiPatchStep, type ThesisMutationResult } from "./canvas-api";
 
 export interface SerializedPatchDeps {
@@ -63,7 +64,7 @@ export function createSerializedPatchStep(deps: SerializedPatchDeps) {
     payload: UpdateThesisStepInput,
     okMessage?: string,
     options?: { silent?: boolean },
-  ): Promise<boolean> => {
+  ): Promise<SaveOutcome> => {
     const href = location.href;
     const run = () =>
       apiPatchStep(deps.thesisId, payload, okMessage, {
@@ -75,9 +76,9 @@ export function createSerializedPatchStep(deps: SerializedPatchDeps) {
       await offerConflictRetry(deps, out.error, href, () => {
         void enqueue(payload, okMessage ?? "已用本地草稿覆盖", { silent: false });
       });
-      return false;
+      return { ok: false, reason: "conflict", message: out.error };
     }
-    if (out.kind !== "ok") return false;
+    if (out.kind === "error") return out.failure;
     deps.applyMutation({ thesis: out.thesis, revisions: out.revisions });
     return true;
   };

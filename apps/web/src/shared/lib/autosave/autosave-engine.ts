@@ -4,44 +4,20 @@ import {
   readStoredDraft,
   stableDraftHash,
   writeStoredDraft,
-} from "./draft-storage";
+} from "../draft-storage";
+import { classifyThrownSave, isSaveFailure, type SaveFailure } from "../network/save-failure";
+import type { AutoSaveStatus, SchedulerRefs } from "./autosave-refs";
 
-export type AutoSaveStatus = "idle" | "saving" | "saved" | "error";
+export type {
+  AutoSaveSchedulerOptions,
+  AutoSaveStatus,
+  AutoSaveSyncListener,
+  SchedulerRefs,
+} from "./autosave-refs";
+export { createSchedulerRefs, syncSchedulerRefs } from "./autosave-refs";
 
 const SPINNER_DELAY_MS = 160;
 const SAVED_VISIBLE_MS = 1600;
-
-export interface AutoSaveSchedulerOptions<T> {
-  storageKey: string;
-  draft: T;
-  serverValue: T;
-  serverVersion: string;
-  isDirty: boolean;
-  canSave: boolean;
-  debounceMs: number;
-  onSave: (draft: T) => Promise<boolean | undefined>;
-  onSyncChange?: (status: AutoSaveStatus, flush: (() => Promise<void>) | null) => void;
-}
-
-export interface SchedulerRefs<T> {
-  draft: T;
-  serverValue: T;
-  serverVersion: string;
-  canSave: boolean;
-  storageKey: string;
-  onSave: (draft: T) => Promise<boolean | undefined>;
-  onSyncChange?: (status: AutoSaveStatus, flush: (() => Promise<void>) | null) => void;
-  unmounted: boolean;
-  inFlight: Promise<void> | null;
-  queued: boolean;
-  lastStatus: AutoSaveStatus;
-  lastSubmittedHash: string | null;
-  lastSavedHash: string | null;
-  debounceTimer: ReturnType<typeof setTimeout> | null;
-  storageTimer: ReturnType<typeof setTimeout> | null;
-  spinnerDelayTimer: ReturnType<typeof setTimeout> | null;
-  savedResetTimer: ReturnType<typeof setTimeout> | null;
-}
 
 export function clearTimer(timer: ReturnType<typeof setTimeout> | null): null {
   if (timer) clearTimeout(timer);
@@ -56,15 +32,24 @@ function notifyStatus<T>(
   if (r.unmounted && status !== "error") return;
   if (r.lastStatus === status && status !== "error") return;
   r.lastStatus = status;
-  r.onSyncChange?.(status, flush);
+  if (status !== "error") r.lastFailure = null;
+  r.onSyncChange?.(status, flush, status === "error" ? r.lastFailure : null);
 }
 
-async function executeSave<T>(r: SchedulerRefs<T>, snapshot: T): Promise<boolean> {
+export async function executeSave<T>(
+  r: Pick<SchedulerRefs<T>, "onSave">,
+  snapshot: T,
+): Promise<SaveFailure | null> {
   try {
-    return (await r.onSave(snapshot)) !== false;
+    const outcome = await r.onSave(snapshot);
+    if (isSaveFailure(outcome)) return outcome;
+    if (outcome !== false) return null;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      return classifyThrownSave(null);
+    }
+    return { ok: false, reason: "rejected", message: "保存未完成，请重试" };
   } catch (err) {
-    void err;
-    return false;
+    return classifyThrownSave(err);
   }
 }
 
@@ -136,11 +121,12 @@ async function drainSaves<T>(
   r.lastSubmittedHash = serialized;
   scheduleSpinner(r, flushSelf, immediateSpinner);
 
-  const ok = await executeSave(r, snapshot).finally(() => {
+  const failure = await executeSave(r, snapshot).finally(() => {
     r.spinnerDelayTimer = clearTimer(r.spinnerDelayTimer);
   });
-  if (!ok) {
+  if (failure) {
     r.lastSubmittedHash = null;
+    r.lastFailure = failure;
     notifyStatus(r, "error", flushSelf);
     return;
   }
@@ -155,38 +141,6 @@ async function drainSaves<T>(
     return;
   }
   await drainSaves(r, flushSelf, immediateSpinner);
-}
-
-export function createSchedulerRefs<T>(opts: AutoSaveSchedulerOptions<T>): SchedulerRefs<T> {
-  return {
-    draft: opts.draft,
-    serverValue: opts.serverValue,
-    serverVersion: opts.serverVersion,
-    canSave: opts.canSave,
-    storageKey: opts.storageKey,
-    onSave: opts.onSave,
-    onSyncChange: opts.onSyncChange,
-    unmounted: false,
-    inFlight: null,
-    queued: false,
-    lastStatus: "idle",
-    lastSubmittedHash: null,
-    lastSavedHash: null,
-    debounceTimer: null,
-    storageTimer: null,
-    spinnerDelayTimer: null,
-    savedResetTimer: null,
-  };
-}
-
-export function syncSchedulerRefs<T>(r: SchedulerRefs<T>, opts: AutoSaveSchedulerOptions<T>) {
-  r.draft = opts.draft;
-  r.serverValue = opts.serverValue;
-  r.serverVersion = opts.serverVersion;
-  r.canSave = opts.canSave;
-  r.storageKey = opts.storageKey;
-  r.onSave = opts.onSave;
-  r.onSyncChange = opts.onSyncChange;
 }
 
 export function syncDraftTimer<T>(
@@ -219,7 +173,8 @@ export function syncDraftTimer<T>(
   r.savedResetTimer = clearTimer(r.savedResetTimer);
   const nextStatus: AutoSaveStatus = r.inFlight && r.lastStatus === "saving" ? "saving" : "idle";
   r.lastStatus = nextStatus;
-  if (!r.unmounted) r.onSyncChange?.(nextStatus, flush);
+  r.lastFailure = null;
+  if (!r.unmounted) r.onSyncChange?.(nextStatus, flush, null);
   r.debounceTimer = setTimeout(() => {
     r.debounceTimer = null;
     void runPersistPass(r, flush);
@@ -232,6 +187,11 @@ export function cancelScheduler<T>(r: SchedulerRefs<T>) {
   r.savedResetTimer = clearTimer(r.savedResetTimer);
   r.queued = false;
   r.lastSubmittedHash = null;
+}
+
+export function persistPendingDraft<T>(r: SchedulerRefs<T>) {
+  if (isDraftEqual(r.draft, r.serverValue) || stableDraftHash(r.draft) === r.lastSavedHash) return;
+  writeStoredDraft(r.storageKey, r.serverVersion, r.draft);
 }
 
 export function cleanupScheduler<T>(r: SchedulerRefs<T>) {

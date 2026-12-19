@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { calculateValuationScenarios, repriceValuationSummary } from "../valuation-scenarios";
 import {
+  compareOddsDesc,
   describeMissingOdds,
   describeStaleModel,
   formatOdds,
@@ -8,6 +9,7 @@ import {
   formatPrice2,
   formatSampleRate,
   formatSummaryOdds,
+  isOddsAtLeast,
   isOutlierGrowthPct,
   isUntouchedScenarioSet,
 } from "./display-format";
@@ -121,5 +123,18 @@ describe("formatPct", () => {
     expect(formatPct(5, 0, { signed: true })).toBe("+5%");
     expect(formatPct(-5, 0, { signed: true })).toBe("-5%");
     expect(formatPct(1.25, 1, { signed: true, unit: "pct" })).toBe("+1.3pct");
+  });
+});
+
+describe("odds ordering without magic numbers", () => {
+  it("ranks unbounded odds (no downside) first and a real 120x above 99", () => {
+    const sorted = [2, null, 120, 0, undefined].sort(compareOddsDesc);
+    expect(sorted).toEqual([null, 120, 2, 0, undefined]);
+    expect(compareOddsDesc(null, null)).toBe(0);
+  });
+  it("never treats unknown odds as passing a threshold", () => {
+    expect(isOddsAtLeast(null, 2.5)).toBe(false);
+    expect(isOddsAtLeast(2.5, 2.5)).toBe(true);
+    expect(isOddsAtLeast(Number.NaN, 0)).toBe(false);
   });
 });

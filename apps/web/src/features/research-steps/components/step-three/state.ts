@@ -18,7 +18,13 @@ import {
   DraftOwner,
   useThesisStepDraft,
 } from "@/shared/hooks/use-thesis-step-draft";
-import { clearStoredDraft, readStoredDraft, writeStoredDraft } from "@/shared/lib/draft-storage";
+import {
+  clearStoredDraft,
+  draftStorageKey,
+  readStoredDraft,
+  writeStoredDraft,
+} from "@/shared/lib/draft-storage";
+import type { SaveOutcome } from "@/shared/lib/network/save-failure";
 import { buildClippedCrossCheck } from "../../lib/cross-check-helpers";
 import { refreshStepThreeAfterIntakeAdopt } from "../../lib/intake-api";
 import { nextAlignment } from "../cross-check-editor";
@@ -45,7 +51,7 @@ export interface StepFirstPrinciplesProps {
   onSecSnapshotSaved?: (next: SecSnapshot) => void;
   onResearchNotesChange?: (next: ResearchNote[]) => void;
   onRunDigest: (sourceText?: string) => Promise<void>;
-  onSaveCrossChecks: (items: CrossCheck[]) => Promise<boolean>;
+  onSaveCrossChecks: (items: CrossCheck[]) => Promise<SaveOutcome>;
   onPromoteExitRule?: (rule: string) => void;
 }
 
@@ -70,7 +76,7 @@ function useTranscriptDraft(thesisId: string, fallbackNote: string) {
 export function useStepThreeState(props: StepFirstPrinciplesProps) {
   const notes = props.researchNotes ?? [];
   const d = useThesisStepDraft({
-    storageKey: `kanon-draft:${props.thesis.id}:step3`,
+    storageKey: draftStorageKey(props.thesis.id, "step3"),
     serverValue: props.thesis.crossChecks,
     serverVersion: props.thesis.updatedAt,
     onSyncChange: props.onSyncChange,

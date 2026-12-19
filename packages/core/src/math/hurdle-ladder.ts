@@ -14,7 +14,7 @@ export interface HurdleLadderReport {
   horizonYears: number;
   impliedBaseIrrPct: number;
   expectedValueReturnPct: number;
-  kellyBreakevenWinRatePct: number | null;
+  breakevenWinRatePct: number | null;
   rungs: HurdleRung[];
 }
 
@@ -24,12 +24,31 @@ export function hurdleEntryPrice(target: number, hurdlePct: number, years: numbe
   return target / (1 + hurdlePct / 100) ** years;
 }
 
+export function breakevenWinRatePct(riskRewardRatio: number | null): number | null {
+  const noDownside = riskRewardRatio === null;
+  if (noDownside) return 0;
+  const noUpside = !Number.isFinite(riskRewardRatio) || riskRewardRatio <= 0;
+  if (noUpside) return null;
+  return roundTo((1 / (1 + riskRewardRatio)) * 100, 1);
+}
+
+export function describeHurdleLadderGap(
+  summary: Pick<ValuationScenarioSummary, "currentPrice" | "base">,
+): string | null {
+  if (!Number.isFinite(summary.currentPrice) || summary.currentPrice <= 0) return "现价缺失";
+  if (!Number.isFinite(summary.base.targetPrice) || summary.base.targetPrice <= 0) {
+    return "中性目标价未设定";
+  }
+  return null;
+}
+
 export function calculateHurdleLadder(
   summary: ValuationScenarioSummary,
   hurdles: readonly number[] = DEFAULT_HURDLES,
-): HurdleLadderReport {
-  const price = Math.max(0.01, summary.currentPrice);
-  const target = Math.max(0.01, summary.base.targetPrice);
+): HurdleLadderReport | null {
+  if (describeHurdleLadderGap(summary) !== null) return null;
+  const price = summary.currentPrice;
+  const target = summary.base.targetPrice;
   const years = Math.max(1, summary.horizonYears);
 
   const rungs: HurdleRung[] = hurdles.map((hurdlePct) => {
@@ -43,9 +62,6 @@ export function calculateHurdleLadder(
     };
   });
 
-  const rr = summary.riskRewardRatio;
-  const kellyBreakevenWinRatePct =
-    rr === null ? 0 : rr > 0 ? roundTo((1 / (1 + rr)) * 100, 1) : null;
   const expectedValueReturnPct = roundTo(((summary.expectedTargetPrice - price) / price) * 100, 1);
 
   return {
@@ -54,7 +70,7 @@ export function calculateHurdleLadder(
     horizonYears: years,
     impliedBaseIrrPct: summary.base.cagrPct,
     expectedValueReturnPct,
-    kellyBreakevenWinRatePct,
+    breakevenWinRatePct: breakevenWinRatePct(summary.riskRewardRatio),
     rungs,
   };
 }

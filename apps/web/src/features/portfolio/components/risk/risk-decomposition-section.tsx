@@ -8,6 +8,7 @@ import {
 } from "@kanon/core";
 import { ButtonGroup, ButtonGroupItem } from "@kanon/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { localToday } from "@/shared/lib/input-values";
 import { kanonFetch } from "@/shared/lib/kanon-fetch";
 import { CorrelationClusterLines } from "./correlation-cluster-lines";
 
@@ -200,9 +201,8 @@ function usePortfolioRisk(open: boolean) {
     const ctrl = new AbortController();
     ctrlRef.current = ctrl;
     setState((prev) => ({ ...prev, loading: true, errorMsg: null }));
-    const res = await kanonFetch("/api/portfolio/risk", PortfolioRiskResponseSchema, {
-      signal: ctrl.signal,
-    });
+    const url = `/api/portfolio/risk?asOf=${localToday()}`;
+    const res = await kanonFetch(url, PortfolioRiskResponseSchema, { signal: ctrl.signal });
     if (ctrl.signal.aborted) return;
     setState((prev) =>
       res.ok

@@ -6,6 +6,7 @@ import {
   describeValuationGap,
   formatSummaryOdds,
   type ImpliedExpectations,
+  MISSING_MARGIN_REASON,
   RESEARCH_STEP_META,
   type ResearchStepId,
   repriceValuationSummary,
@@ -24,7 +25,7 @@ import {
 import { IconCheck } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
-import { ValuationGapText } from "@/shared/components/valuation-signals";
+import { NullableRollingNumber, ValuationGapText } from "@/shared/components/valuation-signals";
 
 export type StepId = ResearchStepId;
 
@@ -103,9 +104,6 @@ function AnchorMetrics({
   currency: string;
   prefix: string;
 }) {
-  const hurdleCls = exp.isBelowHurdle15
-    ? "font-mono font-semibold text-status-pass tabular-nums"
-    : "font-mono text-ink-secondary tabular-nums";
   return (
     <div className="mt-2.5 space-y-1.5 border-t border-hairline pt-2 text-xs">
       <AnchorMetricRow
@@ -117,7 +115,7 @@ function AnchorMetrics({
         }
       />
       <AnchorMetricRow
-        label={describeValuationGap(exp.marginOfSafetyPct).label}
+        label={describeValuationGap(exp.marginOfSafetyPct)?.label ?? "安全边际"}
         value={
           <ValuationGapText
             marginPct={exp.marginOfSafetyPct}
@@ -127,15 +125,29 @@ function AnchorMetrics({
           />
         }
       />
-      <AnchorMetricRow
-        label="15% 安全买点"
-        value={
-          <span className={hurdleCls}>
-            <RollingNumber value={exp.hurdleEntry15} prefix={prefix} decimals={1} />
-          </span>
-        }
-      />
+      <HurdleEntryRow exp={exp} prefix={prefix} />
     </div>
+  );
+}
+
+function HurdleEntryRow({ exp, prefix }: { exp: ImpliedExpectations; prefix: string }) {
+  const hurdleCls = exp.isBelowHurdle15
+    ? "font-mono font-semibold text-status-pass tabular-nums"
+    : "font-mono text-ink-secondary tabular-nums";
+  return (
+    <AnchorMetricRow
+      label="15% 安全买点"
+      value={
+        <span className={hurdleCls}>
+          <NullableRollingNumber
+            value={exp.hurdleEntry15}
+            reason={MISSING_MARGIN_REASON}
+            prefix={prefix}
+            decimals={1}
+          />
+        </span>
+      }
+    />
   );
 }
 

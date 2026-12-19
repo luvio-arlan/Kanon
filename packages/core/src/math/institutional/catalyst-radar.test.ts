@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { ThesisDetail } from "../../schemas/research";
 import { calculateValuationScenarios } from "../valuation-scenarios";
-import { evaluatePortfolioReviewRadar, parseCatalystSortKey } from "./catalyst-radar";
+import {
+  compareCatalystsForCalendar,
+  evaluatePortfolioReviewRadar,
+  parseCatalystSortKey,
+} from "./catalyst-radar";
 
 function makeThesis(overrides: Partial<ThesisDetail>): ThesisDetail {
   const valInput = {
@@ -124,5 +128,19 @@ describe("Portfolio Catalyst Chronology & Review Drift Radar", () => {
     expect(report.items[1]?.level).toBe("urgent_review");
     expect(report.items[2]?.level).toBe("catalyst_imminent");
     expect(report.items[3]?.level).toBe("healthy");
+  });
+});
+
+describe("compareCatalystsForCalendar", () => {
+  const base = { status: "upcoming" as const, dateLabel: "2026-05-01", impact: "medium" as const };
+
+  it("returns 0 for equivalent catalysts so ties stay stable", () => {
+    expect(compareCatalystsForCalendar(base, { ...base })).toBe(0);
+  });
+
+  it("is antisymmetric on the high-impact tie-breaker", () => {
+    const high = { ...base, impact: "high" as const };
+    expect(compareCatalystsForCalendar(high, base)).toBeLessThan(0);
+    expect(compareCatalystsForCalendar(base, high)).toBeGreaterThan(0);
   });
 });

@@ -21,12 +21,8 @@ import {
   type PortfolioAnalyticsContext,
 } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
-import { jsonError, jsonOk, readJsonBody } from "../../_lib/http";
-import {
-  checkPersistentRateLimit,
-  checkPrincipalRateLimit,
-  verifySameOrigin,
-} from "../../_lib/request-guards";
+import { jsonError, jsonOk, jsonValidationError, readJsonBody } from "../../_lib/http";
+import { checkPrincipalRateLimit, verifySameOrigin } from "../../_lib/request-guards";
 
 export const dynamic = "force-dynamic";
 
@@ -191,12 +187,6 @@ export async function POST(request: Request) {
   const startedAt = performance.now();
   const csrf = verifySameOrigin(request, startedAt);
   if (csrf) return csrf;
-  const rate = await checkPersistentRateLimit(
-    request,
-    { bucket: "portfolio_rebalance", maxRequests: 60, windowMs: 60000 },
-    startedAt,
-  );
-  if (rate) return rate;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
   const principalErr = await checkPrincipalRateLimit(
@@ -208,7 +198,7 @@ export async function POST(request: Request) {
   const body = await readJsonBody(request, startedAt);
   if (!body.ok) return body.response;
   const parsed = RebalancePreviewRequestSchema.safeParse(body.data);
-  if (!parsed.success) return jsonError("Invalid rebalance legs", 400, startedAt, "INVALID_INPUT");
+  if (!parsed.success) return jsonValidationError(parsed.error, "调仓腿参数无效", startedAt);
   try {
     const result = await auth.withDb((tx) => preview(tx, auth.user.id, parsed.data));
     return jsonOk(RebalancePreviewResponseSchema.parse(result), startedAt);

@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
+import { toast } from "sonner";
 import {
   type AutoSaveSchedulerOptions,
   type AutoSaveStatus,
+  type AutoSaveSyncListener,
   cancelScheduler,
   cleanupScheduler,
   clearTimer,
@@ -12,11 +14,20 @@ import {
   type SchedulerRefs,
   syncDraftTimer,
   syncSchedulerRefs,
-} from "../lib/autosave-engine";
-import { stableDraftHash } from "../lib/draft-storage";
+} from "../lib/autosave/autosave-engine";
+import {
+  DRAFT_STORAGE_FAILURE_MESSAGE,
+  setDraftStorageFailureHandler,
+  stableDraftHash,
+} from "../lib/draft-storage";
 import { useOnUnmount } from "./use-on-unmount";
+import { useSaveReconnectAndExpiry } from "./use-save-reconnect";
 
-export type { AutoSaveSchedulerOptions, AutoSaveStatus };
+export type { AutoSaveSchedulerOptions, AutoSaveStatus, AutoSaveSyncListener };
+
+setDraftStorageFailureHandler(() => {
+  toast.warning(DRAFT_STORAGE_FAILURE_MESSAGE, { id: "draft-storage-failed", duration: 10_000 });
+});
 
 export function useAutoSaveScheduler<T>(opts: AutoSaveSchedulerOptions<T>) {
   const { canSave, debounceMs, draft, isDirty, serverVersion, storageKey } = opts;
@@ -33,6 +44,7 @@ export function useAutoSaveScheduler<T>(opts: AutoSaveSchedulerOptions<T>) {
   }, []);
 
   const cancel = useCallback(() => cancelScheduler(refs.current), []);
+  useSaveReconnectAndExpiry(refs, flush);
 
   useOnUnmount(() => cleanupScheduler(refs.current));
 

@@ -156,7 +156,7 @@ function riskDelta(p: Input, rows: Row[]): Response["riskDelta"] {
 }
 function newHolding(leg: Input["trades"][number]): Row {
   const tradeCurrency = leg.tradeCurrency ?? inferCurrencyFromTicker(leg.ticker);
-  if (!tradeCurrency) throw new RangeError(`Trade currency required for ${leg.ticker}`);
+  if (!tradeCurrency) throw new RangeError(`${leg.ticker} 缺少交易币种，无法预览调仓。`);
   return {
     ticker: leg.ticker,
     tradeCurrency,
@@ -166,7 +166,7 @@ function newHolding(leg: Input["trades"][number]): Row {
 }
 function legSize(leg: Input["trades"][number], totalNav: number) {
   if (leg.deltaWeightPct !== undefined) return leg.deltaWeightPct;
-  if (!totalNav || !leg.amountBase) throw new RangeError("Amount requires a measured NAV");
+  if (!totalNav || !leg.amountBase) throw new RangeError("按金额调仓需要可计量的组合净值。");
   return (leg.amountBase / totalNav) * 100;
 }
 function applyTrades(p: Input) {

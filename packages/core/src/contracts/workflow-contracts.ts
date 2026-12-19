@@ -4,6 +4,16 @@ import { IsoDateSchema } from "./intel/primitives";
 
 export const todayIsoUtc = () => new Date().toISOString().slice(0, 10);
 
+const CLIENT_DAY_TOLERANCE_MS = 36 * 3_600_000;
+
+export function resolveClientAsOfDate(raw: string | null | undefined, now = new Date()): string {
+  const utcToday = now.toISOString().slice(0, 10);
+  if (!raw || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return utcToday;
+  const clientMs = Date.parse(`${raw}T12:00:00Z`);
+  if (!Number.isFinite(clientMs)) return utcToday;
+  return Math.abs(clientMs - now.getTime()) <= CLIENT_DAY_TOLERANCE_MS ? raw : utcToday;
+}
+
 export const McpVersionedProposalPayloadSchema = z.object({
   title: z.string().trim().min(2).max(160),
   kind: z.enum(["valuation_update", "hypothesis_update", "cross_check", "catalyst", "risk_note"]),

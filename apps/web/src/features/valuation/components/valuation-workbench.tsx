@@ -12,6 +12,7 @@ import { SegmentedTabs } from "@kanon/ui";
 import { IconAlertTriangle } from "@tabler/icons-react";
 import { useMemo, useRef, useState } from "react";
 import type { AutoSaveStatus } from "@/shared/hooks/use-thesis-step-draft";
+import type { SaveOutcome } from "@/shared/lib/network/save-failure";
 import { revealBelowFold } from "@/shared/lib/reveal-below-fold";
 import {
   type CaseMap,
@@ -32,7 +33,7 @@ export interface ValuationWorkbenchProps {
   livePrice?: number | null;
   liveQuoteCurrency?: string | null;
   onSyncChange?: (status: AutoSaveStatus, flush: (() => Promise<void>) | null) => void;
-  onSave: (payload: ValuationSavePayload) => Promise<boolean>;
+  onSave: (payload: ValuationSavePayload) => Promise<SaveOutcome>;
   onGoToSec?: () => void;
 }
 

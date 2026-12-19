@@ -1,6 +1,7 @@
 import { lt, sql } from "drizzle-orm";
 import type { KanonDb } from "../../bootstrap";
 import { sessionsTable } from "../../schema";
+import { pruneStaleQuoteCache } from "../market/quote-cache-store";
 import { pruneExpiredRateLimits } from "../security/rate-limit-store";
 import { SYSTEM_META_JOB_KINDS } from "../warehouse/job-queue-helpers";
 
@@ -34,7 +35,7 @@ export async function runDatabaseMaintenancePrune(db: KanonDb, now = new Date())
   const oneHourAgo = new Date(now.getTime() - 3_600_000);
   const thirtyDaysAgo = new Date(now.getTime() - 30 * 86_400_000).toISOString();
   const ninetyDaysAgo = new Date(now.getTime() - 90 * 86_400_000).toISOString();
-  const [jobsDeleted, , sessRes, lockRes, docRes, agentRes] = await Promise.all([
+  const [jobsDeleted, , sessRes, lockRes, docRes, agentRes, quotesDeleted] = await Promise.all([
     pruneOldJobs(db, now),
     pruneExpiredRateLimits(db, oneHourAgo, 2000),
     db.delete(sessionsTable).where(lt(sessionsTable.expiresAt, now)).returning(),
@@ -52,6 +53,7 @@ export async function runDatabaseMaintenancePrune(db: KanonDb, now = new Date())
         ) ranked WHERE rn > 10
       ) RETURNING id
     `),
+    pruneStaleQuoteCache(db, now),
   ]);
   return {
     jobsDeleted,
@@ -59,5 +61,6 @@ export async function runDatabaseMaintenancePrune(db: KanonDb, now = new Date())
     lockoutsDeleted: countReturnedRows(lockRes),
     filingDocsDeleted: countReturnedRows(docRes),
     agentRunsDeleted: countReturnedRows(agentRes),
+    quotesDeleted,
   };
 }

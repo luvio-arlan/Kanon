@@ -15,7 +15,7 @@ import {
 import { requireWorkspaceContext } from "../../_lib/auth-session";
 import { jsonOk } from "../../_lib/http";
 import { parseMarketHeaders } from "../../_lib/market-headers";
-import { checkPersistentRateLimit, verifySameOrigin } from "../../_lib/request-guards";
+import { checkPrincipalRateLimit, verifySameOrigin } from "../../_lib/request-guards";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -102,10 +102,10 @@ export async function POST(request: Request) {
   const startedAt = performance.now();
   const originErr = verifySameOrigin(request, startedAt);
   if (originErr) return originErr;
-  const rateErr = await checkPersistentRateLimit(request, REFRESH_RATE_POLICY, startedAt);
-  if (rateErr) return rateErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const rateErr = await checkPrincipalRateLimit(auth.user.id, REFRESH_RATE_POLICY, startedAt);
+  if (rateErr) return rateErr;
 
   const mode = await parseMode(request);
   const creds = parseMarketHeaders(request);

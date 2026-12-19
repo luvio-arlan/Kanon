@@ -23,7 +23,7 @@ export function RecoveryPanel({
   useEffect(() => {
     void import("../lib/report-client-error")
       .then(({ reportClientError }) =>
-        reportClientError(error, scope === "global" ? "unhandled" : "render"),
+        reportClientError(error, scope === "global" ? "unhandled" : "render", scope),
       )
       .catch(() => undefined);
   }, [error, scope]);

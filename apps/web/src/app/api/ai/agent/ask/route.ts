@@ -17,11 +17,7 @@ import {
   validateByokBaseUrl,
 } from "../../../_lib/byok-headers";
 import { jsonError, jsonOk, readValidatedBody } from "../../../_lib/http";
-import {
-  checkPersistentRateLimit,
-  checkPrincipalRateLimit,
-  verifySameOrigin,
-} from "../../../_lib/request-guards";
+import { checkPrincipalRateLimit, verifySameOrigin } from "../../../_lib/request-guards";
 import { requireThesisAccess } from "../../../_lib/thesis-guard";
 
 export const dynamic = "force-dynamic";
@@ -106,12 +102,10 @@ export async function POST(request: Request) {
   const startedAt = performance.now();
   const originErr = verifySameOrigin(request, startedAt);
   if (originErr) return originErr;
-  const rateErr = await checkPersistentRateLimit(request, ASK_IC_RATE_POLICY, startedAt);
-  if (rateErr) return rateErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
-  const principalErr = await checkPrincipalRateLimit(auth.user.id, ASK_IC_RATE_POLICY, startedAt);
-  if (principalErr) return principalErr;
+  const rateErr = await checkPrincipalRateLimit(auth.user.id, ASK_IC_RATE_POLICY, startedAt);
+  if (rateErr) return rateErr;
   const parsed = await readValidatedBody(
     request,
     startedAt,

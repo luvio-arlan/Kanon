@@ -12,7 +12,12 @@ import {
 } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { readByokConfig, writeByokConfig } from "@/shared/lib/client-provider-storage";
+import {
+  type KeyPersistence,
+  readByokConfig,
+  readByokPersistence,
+  writeByokConfig,
+} from "@/shared/lib/client-provider-storage";
 import { AccountSecurityPane } from "./account/account-security-pane";
 import { McpTokensPane } from "./account/mcp-tokens-pane";
 import { EngineSettingsPane } from "./settings-engine-pane";
@@ -83,19 +88,28 @@ function readInitialDraft() {
   };
 }
 
+const EMPTY_BYOK_DRAFT = {
+  provider: "gemini" as ByokProvider,
+  apiKey: "",
+  model: "",
+  baseUrl: "",
+};
+
+function persistByok(next: LocalByokConfig | null, persistence: KeyPersistence): boolean {
+  if (writeByokConfig(next, persistence)) return true;
+  toast.error("浏览器存储不可用，密钥未保存");
+  return false;
+}
+
 function useByokModalState(
   open: boolean,
   initialTab: SettingsTabId | undefined,
   onChanged?: () => void,
 ) {
   const [tab, setTab] = useState<SettingsTabId>(initialTab ?? "general");
-  const [draft, setDraft] = useState({
-    provider: "gemini" as ByokProvider,
-    apiKey: "",
-    model: "",
-    baseUrl: "",
-  });
+  const [draft, setDraft] = useState(EMPTY_BYOK_DRAFT);
   const [hasByok, setHasByok] = useState(false);
+  const [persistence, setPersistence] = useState<KeyPersistence>("local");
 
   useEffect(() => {
     if (!open) return;
@@ -103,10 +117,11 @@ function useByokModalState(
     const { hasByok: active, ...rest } = readInitialDraft();
     setHasByok(active);
     setDraft(rest);
+    setPersistence(readByokPersistence());
   }, [open, initialTab]);
 
   function commit(next: LocalByokConfig | null, msg: string) {
-    writeByokConfig(next);
+    if (!persistByok(next, persistence)) return;
     setHasByok(Boolean(next));
     if (!next) setDraft((prev) => ({ ...prev, apiKey: "", model: "", baseUrl: "" }));
     toast.success(msg);
@@ -118,6 +133,8 @@ function useByokModalState(
     setTab,
     ...draft,
     hasByok,
+    persistence,
+    setPersistence,
     setField: <K extends keyof typeof draft>(key: K, val: (typeof draft)[K]) =>
       setDraft((p) => ({ ...p, [key]: val })),
     clear: () => commit(null, "已恢复后台托管默认引擎"),
@@ -164,6 +181,8 @@ function SettingsTabBody(p: {
       model={byok.model}
       baseUrl={byok.baseUrl}
       hasByok={byok.hasByok}
+      persistence={byok.persistence}
+      onPersistence={byok.setPersistence}
       onProvider={(v) => byok.setField("provider", v)}
       onApiKey={(v) => byok.setField("apiKey", v)}
       onModel={(v) => byok.setField("model", v)}

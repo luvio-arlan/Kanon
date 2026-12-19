@@ -1,6 +1,8 @@
 import {
   analyzeSecForensics,
   calculateResearchReadiness,
+  formatFixedOrMissing,
+  formatPct,
   type GuidanceCredibility,
   INTAKE_LOCAL_ONLY_MARKER,
   type MarketBenchmarkResponse,
@@ -167,7 +169,7 @@ export function buildLocalSynthesis(
       : "情景回报取决于假设能否兑现。";
   const { exp } = computeIcExpectations(thesis, sec?.annuals ?? []);
   return {
-    verdict: `${caveat}${thesis.horizonYears} 年中性情景 $${base.targetPrice.toFixed(1)}，年化 ${base.cagrPct.toFixed(1)}%；相对中性安全边际 ${exp.marginOfSafetyPct}%，15% 买点 $${exp.hurdleEntry15.toFixed(1)}。`,
+    verdict: `${caveat}${thesis.horizonYears} 年中性情景 $${base.targetPrice.toFixed(1)}，年化 ${base.cagrPct.toFixed(1)}%；相对中性安全边际 ${formatPct(exp.marginOfSafetyPct)}，15% 买点 ${formatFixedOrMissing(exp.hurdleEntry15, 1, "$")}。`,
     bullSynthesis: `研究者的预期差：${thesis.businessFilter.variantPerception.trim() || "未记录。先比较市场隐含要求与自己的经营假设。"}`,
     bearCritique: focus
       ? `H${focus.index + 1}「${focus.hypothesis.title}」：${focus.evidence}。${thesis.businessFilter.preMortem.trim()}`

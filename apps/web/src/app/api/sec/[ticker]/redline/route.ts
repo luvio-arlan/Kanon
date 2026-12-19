@@ -19,7 +19,7 @@ import {
 } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../../_lib/auth-session";
 import { jsonError, jsonOk } from "../../../_lib/http";
-import { checkPersistentRateLimit } from "../../../_lib/request-guards";
+import { checkPrincipalRateLimit } from "../../../_lib/request-guards";
 import { runBuildRedlineJob } from "../../../_lib/sec-intel-jobs";
 import { scheduleJobOnce } from "../../../internal/jobs/tick/job-once";
 
@@ -88,10 +88,10 @@ async function scheduleMissingRedline(ticker: string, accession: string, section
 
 export async function GET(request: Request, context: { params: Promise<{ ticker: string }> }) {
   const startedAt = performance.now();
-  const rateErr = await checkPersistentRateLimit(request, REDLINE_RATE_POLICY, startedAt);
-  if (rateErr) return rateErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const rateErr = await checkPrincipalRateLimit(auth.user.id, REDLINE_RATE_POLICY, startedAt);
+  if (rateErr) return rateErr;
   const parsedTicker = TickerSymbolSchema.safeParse((await context.params).ticker);
   if (!parsedTicker.success) return jsonError("股票代码格式不合法。", 400, startedAt, "INVALID");
   const url = new URL(request.url);

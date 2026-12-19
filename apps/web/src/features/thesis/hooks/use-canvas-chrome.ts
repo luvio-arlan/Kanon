@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useOnUnmount } from "@/shared/hooks/use-on-unmount";
 import type { AutoSaveStatus } from "@/shared/hooks/use-thesis-step-draft";
 import { readByokConfig } from "@/shared/lib/client-provider-storage";
+import type { SaveFailure } from "@/shared/lib/network/save-failure";
 import type { StepId } from "../components/canvas-chrome";
 import { useCanvasShortcuts } from "./use-canvas-shortcuts";
 
@@ -23,6 +24,7 @@ function findAdjacentThesisId(
 
 function useSyncTracker() {
   const [syncStatus, setSyncStatus] = useState<AutoSaveStatus>("idle");
+  const [syncFailure, setSyncFailure] = useState<SaveFailure | null>(null);
   const flushRef = useRef<(() => Promise<void>) | null>(null);
   const mountedRef = useRef(true);
   mountedRef.current = true;
@@ -31,9 +33,10 @@ function useSyncTracker() {
   });
 
   const setSyncState = useCallback(
-    (status: AutoSaveStatus, flush: (() => Promise<void>) | null) => {
+    (status: AutoSaveStatus, flush: (() => Promise<void>) | null, failure?: SaveFailure | null) => {
       if (!mountedRef.current) return;
       setSyncStatus(status);
+      setSyncFailure(status === "error" ? (failure ?? null) : null);
       flushRef.current = flush;
     },
     [],
@@ -54,13 +57,14 @@ function useSyncTracker() {
   return useMemo(
     () => ({
       syncStatus,
+      syncFailure,
       flushRef,
       setSyncState,
       clearNonErrorSync,
       flushPending,
       hasPendingDraft,
     }),
-    [syncStatus, setSyncState, clearNonErrorSync, flushPending, hasPendingDraft],
+    [syncStatus, syncFailure, setSyncState, clearNonErrorSync, flushPending, hasPendingDraft],
   );
 }
 
@@ -111,6 +115,7 @@ function useSeamlessNavigation(
   return {
     nav,
     syncStatus: sync.syncStatus,
+    syncFailure: sync.syncFailure,
     setSyncState: sync.setSyncState,
     flushPending: sync.flushPending,
     hasPendingDraft: sync.hasPendingDraft,

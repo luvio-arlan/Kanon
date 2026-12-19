@@ -1,8 +1,9 @@
 "use client";
 
 import type { FilingRedlineResponse, RedlineChange, RedlineSection } from "@kanon/core";
-import { Badge, ButtonGroup, ButtonGroupItem } from "@kanon/ui";
+import { Badge, Button, ButtonGroup, ButtonGroupItem } from "@kanon/ui";
 import { useEffect, useState } from "react";
+import { describePendingTimeout, pollUntilSettled } from "@/shared/lib/network/poll-until-settled";
 import { fetchFilingRedline } from "../../lib/redline-api";
 import { FilingRedlineChangeRow } from "./filing-redline-change-row";
 
@@ -40,39 +41,30 @@ function useRedlineQuery(ticker: string, section: RedlineSection, current?: stri
   const [data, setData] = useState<FilingRedlineResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [timedOut, setTimedOut] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    void attempt;
     const ctrl = new AbortController();
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    let attempts = 0;
-
-    async function poll() {
-      const res = await fetchFilingRedline({ ticker, section, current, signal: ctrl.signal });
-      if (ctrl.signal.aborted) return;
-      if (!res.ok) {
-        setError(res.error);
-        setLoading(false);
-        return;
-      }
-      setData(res.data);
-      if (res.data.status === "pending" && attempts < 8) {
-        attempts += 1;
-        timer = setTimeout(() => void poll(), 1500);
-        return;
-      }
-      setLoading(false);
-    }
-
     setLoading(true);
     setError(null);
-    void poll();
-    return () => {
-      ctrl.abort();
-      if (timer) clearTimeout(timer);
-    };
-  }, [ticker, section, current]);
+    setTimedOut(false);
+    void pollUntilSettled({
+      fetchOnce: () => fetchFilingRedline({ ticker, section, current, signal: ctrl.signal }),
+      isPending: (value) => value.status === "pending",
+      signal: ctrl.signal,
+      onProgress: setData,
+    }).then((outcome) => {
+      if (!outcome) return;
+      if (outcome.kind === "failed") setError(outcome.error);
+      setTimedOut(outcome.kind === "timeout");
+      setLoading(false);
+    });
+    return () => ctrl.abort();
+  }, [ticker, section, current, attempt]);
 
-  return { data, error, loading };
+  return { data, error, loading, timedOut, retry: () => setAttempt((n) => n + 1) };
 }
 
 function RedlineToolbar(p: {
@@ -114,9 +106,21 @@ function RedlineToolbar(p: {
 function RedlineBody(p: {
   data: FilingRedlineResponse | null;
   loading: boolean;
+  timedOut: boolean;
+  onRetry: () => void;
   changes: readonly RedlineChange[];
   onClipSnippet?: (snippet: string) => void;
 }) {
+  if (p.timedOut) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2 py-2">
+        <p className="text-xs text-ink-muted">{describePendingTimeout("跨期对照")}</p>
+        <Button variant="outline" size="xs" onClick={p.onRetry}>
+          重试
+        </Button>
+      </div>
+    );
+  }
   if (p.loading || p.data?.status === "pending") {
     return (
       <div className="space-y-2 py-2">
@@ -140,6 +144,23 @@ function RedlineBody(p: {
   );
 }
 
+function RedlineComparisonMeta({ data }: { data: FilingRedlineResponse | null }) {
+  if (!data?.current || !data.previous) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-ink-muted">
+      <span>
+        {data.current.form} ({data.current.filedAt}) 对比 {data.previous.form} (
+        {data.previous.filedAt})
+      </span>
+      {data.stats ? (
+        <Badge variant="titanium">
+          +{data.stats.added} / -{data.stats.removed} / ~{data.stats.modified}
+        </Badge>
+      ) : null}
+    </div>
+  );
+}
+
 export function FilingRedlineView({
   ticker,
   currentAccession,
@@ -151,7 +172,11 @@ export function FilingRedlineView({
 }) {
   const [section, setSection] = useState<RedlineSection>("risk_factors");
   const [showNumbersOnly, setShowNumbersOnly] = useState(false);
-  const { data, error, loading } = useRedlineQuery(ticker, section, currentAccession);
+  const { data, error, loading, timedOut, retry } = useRedlineQuery(
+    ticker,
+    section,
+    currentAccession,
+  );
   const visibleChanges = (data?.changes ?? []).filter(
     (c) => showNumbersOnly || c.kind !== "numbers_only",
   );
@@ -165,23 +190,13 @@ export function FilingRedlineView({
         onSection={setSection}
         onToggleNumbers={() => setShowNumbersOnly((v) => !v)}
       />
-      {data?.current && data.previous ? (
-        <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-ink-muted">
-          <span>
-            {data.current.form} ({data.current.filedAt}) 对比 {data.previous.form} (
-            {data.previous.filedAt})
-          </span>
-          {data.stats ? (
-            <Badge variant="titanium">
-              +{data.stats.added} / -{data.stats.removed} / ~{data.stats.modified}
-            </Badge>
-          ) : null}
-        </div>
-      ) : null}
+      <RedlineComparisonMeta data={data} />
       {error ? <p className="text-xs text-status-fail">{error}</p> : null}
       <RedlineBody
         data={data}
         loading={loading}
+        timedOut={timedOut}
+        onRetry={retry}
         changes={visibleChanges}
         onClipSnippet={onClipSnippet}
       />

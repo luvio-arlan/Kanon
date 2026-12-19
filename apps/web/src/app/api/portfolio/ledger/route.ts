@@ -14,7 +14,13 @@ import {
   reversePortfolioTransaction,
 } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
-import { formatZodError, jsonError, jsonOk, readJsonBody } from "../../_lib/http";
+import {
+  formatZodError,
+  jsonError,
+  jsonOk,
+  jsonUnexpectedError,
+  readJsonBody,
+} from "../../_lib/http";
 import { checkPrincipalRateLimit, verifySameOrigin } from "../../_lib/request-guards";
 import { ensureFxCoverage } from "../fx-coverage";
 
@@ -121,12 +127,7 @@ async function handleLedgerPost(
     if (err instanceof LedgerPolicyError) {
       return jsonError(err.message, err.status, startedAt, err.code);
     }
-    return jsonError(
-      err instanceof Error ? err.message : "账本记录失败。",
-      400,
-      startedAt,
-      "LEDGER_REJECTED",
-    );
+    return jsonUnexpectedError(err, startedAt, "/api/portfolio/ledger");
   }
 }
 

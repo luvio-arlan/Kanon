@@ -8,8 +8,8 @@ import {
   COMPARISON_SORT_COLS,
   type ComparisonSortDir,
   type ComparisonSortKey,
-  getComparisonSortMetric,
-} from "../lib/comparison-sort";
+  compareForComparisonTable,
+} from "../lib/sorting/comparison-sort";
 import { PortfolioComparisonRow } from "./portfolio-table-row";
 
 function SortableTh(props: {
@@ -106,10 +106,7 @@ export function PortfolioComparisonTable({
     setSortKey(nextKey);
     setSortDir("desc");
   };
-  const factor = sortDir === "desc" ? 1 : -1;
-  const sorted = [...theses].sort(
-    (a, b) => factor * (getComparisonSortMetric(b, sortKey) - getComparisonSortMetric(a, sortKey)),
-  );
+  const sorted = [...theses].sort((a, b) => compareForComparisonTable(a, b, sortKey, sortDir));
 
   return (
     <Card className="overflow-hidden">

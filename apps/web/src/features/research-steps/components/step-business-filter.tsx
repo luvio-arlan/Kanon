@@ -12,6 +12,8 @@ import { isStarterConviction } from "@kanon/core";
 import { Badge } from "@kanon/ui";
 import { useMemo } from "react";
 import { type AutoSaveStatus, useThesisStepDraft } from "@/shared/hooks/use-thesis-step-draft";
+import { draftStorageKey } from "@/shared/lib/draft-storage";
+import type { SaveOutcome } from "@/shared/lib/network/save-failure";
 import { describeFilterStatus } from "../lib/filter-status";
 import { BusinessFilterNotesCard } from "./business-filter-notes";
 import { SecAnnualsTable } from "./sec-annuals-table";
@@ -33,7 +35,7 @@ export interface StepBusinessFilterProps {
       businessFilter: BusinessFilter;
     },
     options?: { silent?: boolean },
-  ) => Promise<boolean>;
+  ) => Promise<SaveOutcome>;
 }
 
 function StepOneMasthead({
@@ -104,7 +106,7 @@ function useStep1Draft(props: StepBusinessFilterProps) {
     [props.thesis.status, props.thesis.businessFilter, props.thesis.convictionSummary],
   );
   return useThesisStepDraft({
-    storageKey: `kanon-draft:${props.thesis.id}:step1`,
+    storageKey: draftStorageKey(props.thesis.id, "step1"),
     serverValue,
     serverVersion: props.thesis.updatedAt,
     onSyncChange: props.onSyncChange,

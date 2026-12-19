@@ -15,12 +15,8 @@ import { requireWorkspaceContext } from "../../_lib/auth-session";
 import { withSystemDb } from "../../_lib/db-context";
 import { jsonError, jsonOk, readValidatedBody } from "../../_lib/http";
 import { generateRequestId, logStructuredApiEvent } from "../../_lib/logger";
-import {
-  acquireSecGlobalSlot,
-  checkPersistentRateLimit,
-  checkPrincipalRateLimit,
-  verifySameOrigin,
-} from "../../_lib/request-guards";
+import { acquireSecGlobalSlot } from "../../_lib/reliability/sec-global-slot";
+import { checkPrincipalRateLimit, verifySameOrigin } from "../../_lib/request-guards";
 import {
   commitSecSnapshotAndWarehouseAtomic,
   drainAlertFanoutJobsBestEffort,
@@ -62,11 +58,11 @@ async function loadTickerRestatements(db: KanonDb, securityId: string | undefine
     }));
 }
 
-export async function GET(request: Request, context: RouteContext) {
+export async function GET(_request: Request, context: RouteContext) {
   const startedAt = performance.now();
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
-  const rateErr = await checkPersistentRateLimit(request, SEC_SYNC_RATE_POLICY, startedAt);
+  const rateErr = await checkPrincipalRateLimit(auth.user.id, SEC_SYNC_RATE_POLICY, startedAt);
   if (rateErr) return rateErr;
   const parsedTicker = TickerSymbolSchema.safeParse((await context.params).ticker);
   if (!parsedTicker.success) {
@@ -163,8 +159,6 @@ export async function POST(request: Request, context: RouteContext) {
   if (originErr) return originErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
-  const rateErr = await checkPersistentRateLimit(request, SEC_SYNC_RATE_POLICY, startedAt);
-  if (rateErr) return rateErr;
   const principalErr = await checkPrincipalRateLimit(auth.user.id, SEC_SYNC_RATE_POLICY, startedAt);
   if (principalErr) return principalErr;
   const parsedTicker = TickerSymbolSchema.safeParse((await context.params).ticker);
@@ -178,8 +172,6 @@ export async function PUT(request: Request, context: RouteContext) {
   if (originErr) return originErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
-  const rateErr = await checkPersistentRateLimit(request, SEC_SYNC_RATE_POLICY, startedAt);
-  if (rateErr) return rateErr;
   const principalErr = await checkPrincipalRateLimit(auth.user.id, SEC_SYNC_RATE_POLICY, startedAt);
   if (principalErr) return principalErr;
   const parsedTicker = TickerSymbolSchema.safeParse((await context.params).ticker);

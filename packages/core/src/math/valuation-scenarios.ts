@@ -88,9 +88,9 @@ export function calculatePriceMarkerPosition(
   currentPrice: number,
   bearTargetPrice: number,
   bullTargetPrice: number,
-): number {
+): number | null {
   const span = bullTargetPrice - bearTargetPrice;
-  if (span <= 0) return 50;
+  if (!Number.isFinite(span) || span <= 0 || !Number.isFinite(currentPrice)) return null;
   const rawPct = ((currentPrice - bearTargetPrice) / span) * 100;
   return roundTo(Math.min(100, Math.max(0, rawPct)), 1);
 }

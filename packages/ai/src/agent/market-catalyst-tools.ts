@@ -1,6 +1,7 @@
 import {
   calculateImpliedExpectations,
   type MarketQuoteSnapshot,
+  MISSING_MARGIN_REASON,
   roundTo,
   type SecSnapshot,
   type ThesisDetail,
@@ -15,36 +16,48 @@ const SESSION_CN = {
   CLOSED: "休市",
 } as const;
 
+function sessionPriceNote(quote: MarketQuoteSnapshot): string {
+  if (quote.sessionState === "PRE" && quote.preMarketPrice !== null) {
+    return `盘前 $${quote.preMarketPrice.toFixed(2)} (${quote.preMarketChangePct ?? 0}%)`;
+  }
+  if (quote.sessionState === "POST" && quote.postMarketPrice !== null) {
+    return `盘后 $${quote.postMarketPrice.toFixed(2)} (${quote.postMarketChangePct ?? 0}%)`;
+  }
+  return `${SESSION_CN[quote.sessionState]} $${quote.regularPrice.toFixed(2)}`;
+}
+
 export function runLiveMarketRegimeTool(
   thesis: ThesisDetail,
   quote: MarketQuoteSnapshot | null | undefined,
 ): ResearchToolOutput {
   const exp = calculateImpliedExpectations({ summary: thesis.valuation });
+  const hurdle15 = exp.hurdleEntry15;
+  if (hurdle15 === null) {
+    return {
+      finding: `15% 安全买点无法计算：${MISSING_MARGIN_REASON}。`,
+      citation: `${thesis.ticker} 档案估值锚点`,
+    };
+  }
   if (!quote) {
     return {
-      finding: `当前基于档案参考价 $${thesis.currentPrice.toFixed(2)} 核算（距 15% 安全买点 $${exp.hurdleEntry15.toFixed(1)} 偏离 ${roundTo(((thesis.currentPrice - exp.hurdleEntry15) / exp.hurdleEntry15) * 100, 1)}%），实时盘前/盘后通道离线。`,
+      finding: `当前基于档案参考价 $${thesis.currentPrice.toFixed(2)} 核算（距 15% 安全买点 $${hurdle15.toFixed(1)} 偏离 ${roundTo(((thesis.currentPrice - hurdle15) / hurdle15) * 100, 1)}%），实时盘前/盘后通道离线。`,
       citation: `${thesis.ticker} 档案估值锚点`,
     };
   }
   const live = quote.effectivePrice;
-  const dist15Pct = roundTo(((live - exp.hurdleEntry15) / exp.hurdleEntry15) * 100, 1);
-  const extNote =
-    quote.sessionState === "PRE" && quote.preMarketPrice !== null
-      ? `盘前 $${quote.preMarketPrice.toFixed(2)} (${quote.preMarketChangePct ?? 0}%)`
-      : quote.sessionState === "POST" && quote.postMarketPrice !== null
-        ? `盘后 $${quote.postMarketPrice.toFixed(2)} (${quote.postMarketChangePct ?? 0}%)`
-        : `${SESSION_CN[quote.sessionState]} $${quote.regularPrice.toFixed(2)}`;
+  const dist15Pct = roundTo(((live - hurdle15) / hurdle15) * 100, 1);
+  const extNote = sessionPriceNote(quote);
   const range52 =
     quote.fiftyTwoWeekPositionPct !== null
       ? `，处于 52 周区间 ${quote.fiftyTwoWeekPositionPct.toFixed(0)}% 分位`
       : "";
   const zoneCue =
-    live <= exp.hurdleEntry15
+    live <= hurdle15
       ? "已落入 15% 年化安全买点带内"
       : `高于 15% 安全买点 ${dist15Pct > 0 ? `+${dist15Pct}` : dist15Pct}%`;
 
   return {
-    finding: `实时行情（${quote.source.toUpperCase()}）${extNote}${range52}；相对 15% 买点 $${exp.hurdleEntry15.toFixed(1)}，${zoneCue}。`,
+    finding: `实时行情（${quote.source.toUpperCase()}）${extNote}${range52}；相对 15% 买点 $${hurdle15.toFixed(1)}，${zoneCue}。`,
     citation: `${quote.source.toUpperCase()} ${SESSION_CN[quote.sessionState]} · ${thesis.ticker}`,
   };
 }

@@ -66,6 +66,7 @@ export * from "./math/forensics";
 export * from "./math/guidance";
 export {
   calculateHurdleLadder,
+  describeHurdleLadderGap,
   type HurdleLadderReport,
   type HurdleRung,
   hurdleEntryPrice,
@@ -74,6 +75,7 @@ export {
   calculateImpliedExpectations,
   describeValuationGap,
   type ImpliedExpectations,
+  MISSING_MARGIN_REASON,
   matchProbabilityPreset,
   PROBABILITY_PRESETS,
   type ProbabilityPreset,
@@ -86,11 +88,8 @@ export * from "./math/models";
 export * from "./math/performance";
 export {
   calculatePortfolioAnalytics,
-  type KellySizingOptions,
-  type KellyWeightSuggestion,
   type PortfolioAnalytics,
   type SectorExposure,
-  suggestKellyCappedWeight,
 } from "./math/portfolio-analytics";
 export {
   calculatePortfolioStress,
@@ -130,6 +129,11 @@ export {
   type SensitivityMatrix,
 } from "./math/sensitivity-matrix";
 export * from "./math/simulation";
+export {
+  type KellySizingOptions,
+  type KellyWeightSuggestion,
+  suggestKellyCappedWeight,
+} from "./math/sizing/kelly-capped-weight";
 export {
   calculateDiscreteKelly,
   type DiscreteKellyInput,

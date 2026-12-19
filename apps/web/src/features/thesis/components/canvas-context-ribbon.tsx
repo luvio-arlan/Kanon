@@ -23,6 +23,11 @@ import { IconCheck, IconSparkles } from "@tabler/icons-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useMemo } from "react";
 import type { AutoSaveStatus } from "@/shared/hooks/use-thesis-step-draft";
+import {
+  describeSaveFailure,
+  SAVE_FAILURE_LABEL,
+  type SaveFailure,
+} from "@/shared/lib/network/save-failure";
 
 function RibbonPriceTelemetry({
   thesis,
@@ -37,7 +42,7 @@ function RibbonPriceTelemetry({
   );
   const exp = useMemo(() => calculateImpliedExpectations({ summary: valuation }), [valuation]);
   const live = valuation.currentPrice;
-  const below15 = live <= exp.hurdleEntry15;
+  const below15 = exp.isBelowHurdle15;
   const prefix = currencyPrefix(
     resolveThesisCurrency({ ticker: thesis.ticker, liveQuoteCurrency: quote?.currency }),
   );
@@ -64,11 +69,57 @@ function RibbonPriceTelemetry({
   );
 }
 
-function QuietSyncIndicator({ status, onRetry }: { status: AutoSaveStatus; onRetry: () => void }) {
+function SyncStatusLabel({
+  status,
+  failure,
+  onRetry,
+}: {
+  status: Exclude<AutoSaveStatus, "idle">;
+  failure: SaveFailure | null;
+  onRetry: () => void;
+}) {
+  if (status === "saving") {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-ink-muted">
+        <Spinner size="xs" decorative className="text-ink-muted" />
+        <span>保存中</span>
+      </span>
+    );
+  }
+  if (status === "saved") {
+    return (
+      <span className="inline-flex items-center gap-1 text-ink-muted">
+        <IconCheck size={12} stroke={1.5} className="text-status-pass" />
+        <span>已保存</span>
+      </span>
+    );
+  }
+  const failureText = describeSaveFailure(failure);
+  return (
+    <button
+      type="button"
+      onClick={onRetry}
+      aria-label={failureText ? `${failureText}，点击重试保存` : "保存失败，点击重试保存"}
+      className="cursor-pointer rounded-badge px-1.5 py-0.5 font-medium text-accent-coral transition-colors duration-150 hover:bg-accent-coral-soft"
+    >
+      {failure ? `${SAVE_FAILURE_LABEL[failure.reason]} · 重试` : "重试保存"}
+    </button>
+  );
+}
+
+function QuietSyncIndicator({
+  status,
+  failure,
+  onRetry,
+}: {
+  status: AutoSaveStatus;
+  failure: SaveFailure | null;
+  onRetry: () => void;
+}) {
   return (
     <span
       className={cn(
-        "relative flex h-7 w-[72px] shrink-0 items-center justify-end pr-0.5",
+        "relative flex h-7 min-w-[72px] shrink-0 items-center justify-end pr-0.5",
         status === "idle" && "max-lg:hidden",
       )}
     >
@@ -82,25 +133,7 @@ function QuietSyncIndicator({ status, onRetry }: { status: AutoSaveStatus; onRet
             transition={KANON_TRANSITION_FAST}
             className="absolute inset-0 flex items-center justify-end whitespace-nowrap text-xs"
           >
-            {status === "saving" ? (
-              <span className="inline-flex items-center gap-1.5 text-ink-muted">
-                <Spinner size="xs" decorative className="text-ink-muted" />
-                <span>保存中</span>
-              </span>
-            ) : status === "saved" ? (
-              <span className="inline-flex items-center gap-1 text-ink-muted">
-                <IconCheck size={12} stroke={1.5} className="text-status-pass" />
-                <span>已保存</span>
-              </span>
-            ) : (
-              <button
-                type="button"
-                onClick={onRetry}
-                className="cursor-pointer rounded-badge px-1.5 py-0.5 font-medium text-accent-coral transition-colors duration-150 hover:bg-accent-coral-soft"
-              >
-                重试保存
-              </button>
-            )}
+            <SyncStatusLabel status={status} failure={failure} onRetry={onRetry} />
           </motion.span>
         ) : null}
       </AnimatePresence>
@@ -112,6 +145,7 @@ export function CanvasContextRibbon({
   thesis,
   liveQuote,
   syncStatus = "idle",
+  syncFailure = null,
   readOnly = false,
   onRetrySave,
   onOpenAgent,
@@ -119,6 +153,7 @@ export function CanvasContextRibbon({
   thesis: ThesisDetail;
   liveQuote: MarketQuoteSnapshot | null;
   syncStatus?: AutoSaveStatus;
+  syncFailure?: SaveFailure | null;
   readOnly?: boolean;
   onRetrySave?: () => void;
   onOpenAgent: () => void;
@@ -131,7 +166,11 @@ export function CanvasContextRibbon({
           {readOnly ? (
             <Badge variant="titanium">只读</Badge>
           ) : (
-            <QuietSyncIndicator status={syncStatus} onRetry={onRetrySave ?? (() => undefined)} />
+            <QuietSyncIndicator
+              status={syncStatus}
+              failure={syncFailure}
+              onRetry={onRetrySave ?? (() => undefined)}
+            />
           )}
           <Button
             variant="outline"

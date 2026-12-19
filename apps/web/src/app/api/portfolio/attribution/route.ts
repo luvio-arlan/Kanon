@@ -13,6 +13,7 @@ import {
 } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
 import { jsonOk } from "../../_lib/http";
+import { checkReadRateLimit } from "../../_lib/request-guards";
 
 export const dynamic = "force-dynamic";
 
@@ -90,6 +91,8 @@ export async function GET(request: Request) {
   const startedAt = performance.now();
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const rateErr = await checkReadRateLimit(auth.user.id, "portfolio_attribution", startedAt);
+  if (rateErr) return rateErr;
   const accountId = new URL(request.url).searchParams.get("accountId")?.trim() || null;
   const loaded = await auth.withDb((tx) => loadAttributionData(tx, auth.user.id, accountId));
   if (loaded.kind !== "ready") {

@@ -12,6 +12,8 @@ import {
 } from "@kanon/ui";
 import { IconChevronDown, IconShieldLock } from "@tabler/icons-react";
 import { useState } from "react";
+import type { KeyPersistence } from "@/shared/lib/client-provider-storage";
+import { KeyPersistencePicker } from "./key-persistence-picker";
 
 export const PROVIDERS: ReadonlyArray<{ id: ByokProvider; label: string }> = [
   { id: "gemini", label: "Gemini" },
@@ -26,6 +28,8 @@ export interface EngineSettingsPaneProps {
   model: string;
   baseUrl: string;
   hasByok: boolean;
+  persistence: KeyPersistence;
+  onPersistence: (next: KeyPersistence) => void;
   onProvider: (next: ByokProvider) => void;
   onApiKey: (next: string) => void;
   onModel: (next: string) => void;
@@ -39,7 +43,7 @@ function OverrideFooterBar(p: { hasByok: boolean; onClear: () => void; onSave: (
     <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
       <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
         <IconShieldLock size={14} stroke={1.5} className="text-status-pass" />
-        <span>仅存本机</span>
+        <span>不上传服务器</span>
       </span>
       <div className="flex items-center gap-2">
         {p.hasByok ? (
@@ -115,6 +119,7 @@ function CustomOverridePanel(p: EngineSettingsPaneProps) {
         onModel={p.onModel}
         onBaseUrl={p.onBaseUrl}
       />
+      <KeyPersistencePicker value={p.persistence} onChange={p.onPersistence} />
       <OverrideFooterBar hasByok={p.hasByok} onClear={p.onClear} onSave={p.onSave} />
     </div>
   );

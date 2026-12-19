@@ -57,12 +57,6 @@ export async function consumePersistentRateLimit(
   const resetAtMs = row?.reset_at ? new Date(String(row.reset_at)).getTime() : now.getTime();
   const retryAfterSec = Math.max(1, Math.ceil((resetAtMs - now.getTime()) / 1000));
 
-  if (Math.random() < 0.02) {
-    await pruneExpiredRateLimits(db, now, 500).catch((err) => {
-      void err;
-    });
-  }
-
   return {
     allowed: count <= params.maxRequests,
     count,

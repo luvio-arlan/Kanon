@@ -14,6 +14,8 @@ import {
 } from "@kanon/core";
 import { useCallback, useMemo } from "react";
 import { useThesisStepDraft } from "@/shared/hooks/use-thesis-step-draft";
+import { draftStorageKey } from "@/shared/lib/draft-storage";
+import type { SaveOutcome } from "@/shared/lib/network/save-failure";
 import {
   type CaseKey,
   type CaseMap,
@@ -132,7 +134,7 @@ export function useValuationDraft(params: {
     status: import("@/shared/hooks/use-thesis-step-draft").AutoSaveStatus,
     flush: (() => Promise<void>) | null,
   ) => void;
-  onSave: (payload: ValuationSavePayload) => Promise<boolean>;
+  onSave: (payload: ValuationSavePayload) => Promise<SaveOutcome>;
 }) {
   const { thesis, onSyncChange, onSave } = params;
   const serverValue = useMemo<ValuationDraftState>(
@@ -146,7 +148,7 @@ export function useValuationDraft(params: {
     [thesis],
   );
   const store = useThesisStepDraft({
-    storageKey: `kanon-draft:${thesis.id}:step4`,
+    storageKey: draftStorageKey(thesis.id, "step4"),
     serverValue,
     serverVersion: thesis.updatedAt,
     canSaveDraft: (val) => isValuationDraft(val),

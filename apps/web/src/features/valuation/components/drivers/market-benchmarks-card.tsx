@@ -8,9 +8,10 @@ import {
 } from "@kanon/core";
 import { Button, Card, formatMoney } from "@kanon/ui";
 import { IconRefresh } from "@tabler/icons-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { buildMarketHeaders } from "@/shared/lib/client-provider-storage";
 import { kanonFetch } from "@/shared/lib/kanon-fetch";
+import { benchmarkRequestUrl, isBenchmarkPriceStale } from "../../lib/benchmark-price-basis";
 import { ConsensusCard, ValuationBandCard } from "./benchmark-summary-cards";
 
 function PeerTableRow({ p }: { p: IndustryPeerRow }) {
@@ -103,36 +104,69 @@ function PeerBenchmarksTable({
   );
 }
 
-function useMarketBenchmarks(ticker: string, currentPrice: number) {
+function useMarketBenchmarks(ticker: string, initialPrice: number) {
   const [data, setData] = useState<MarketBenchmarkResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [reloadNonce, setReloadNonce] = useState(0);
-  const prevTickerRef = useRef(ticker);
+  const [request, setRequest] = useState({ ticker, price: initialPrice, nonce: 0 });
+  const price = request.ticker === ticker ? request.price : null;
+  const nonce = request.nonce;
 
   useEffect(() => {
-    const tickerChanged = prevTickerRef.current !== ticker;
-    prevTickerRef.current = ticker;
-    const delayMs = tickerChanged || reloadNonce > 0 ? 0 : 450;
+    void nonce;
     const ctrl = new AbortController();
-    const timer = setTimeout(() => {
-      setLoading(true);
-      void kanonFetch(
-        `/api/market/benchmarks?ticker=${encodeURIComponent(ticker)}&price=${currentPrice}`,
-        MarketBenchmarkResponseSchema,
-        { headers: buildMarketHeaders(), signal: ctrl.signal },
-      ).then((res) => {
-        if (ctrl.signal.aborted) return;
-        if (res.ok) setData(res.data);
-        setLoading(false);
-      });
-    }, delayMs);
-    return () => {
-      clearTimeout(timer);
-      ctrl.abort();
-    };
-  }, [ticker, currentPrice, reloadNonce]);
+    setLoading(true);
+    void kanonFetch(benchmarkRequestUrl(ticker, price), MarketBenchmarkResponseSchema, {
+      headers: buildMarketHeaders(),
+      signal: ctrl.signal,
+    }).then((res) => {
+      if (ctrl.signal.aborted) return;
+      setError(res.ok ? null : res.error);
+      if (res.ok) setData(res.data);
+      setLoading(false);
+    });
+    return () => ctrl.abort();
+  }, [ticker, price, nonce]);
 
-  return { data, loading, retry: () => setReloadNonce((n) => n + 1) };
+  return {
+    data,
+    error,
+    loading,
+    retry: () => setRequest((r) => ({ ticker, price: r.price, nonce: r.nonce + 1 })),
+    reprice: (next: number) => setRequest((r) => ({ ticker, price: next, nonce: r.nonce + 1 })),
+  };
+}
+
+function BenchmarksUnavailable(p: { error: string | null; onRetry: () => void }) {
+  return (
+    <Card className="flex flex-col items-center gap-3 p-6 text-center text-sm text-ink-muted">
+      <span>{p.error ?? "暂无行业可比与外部预期数据。"}</span>
+      <Button variant="outline" size="xs" onClick={p.onRetry}>
+        <IconRefresh size={13} stroke={1.5} />
+        <span>重新加载</span>
+      </Button>
+    </Card>
+  );
+}
+
+function StalePriceNote(p: {
+  basis: number | null;
+  current: number;
+  currency?: string;
+  onReprice: () => void;
+}) {
+  if (p.basis === null || !isBenchmarkPriceStale(p.basis, p.current)) return null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+      <span className="tabular-nums">
+        估值区间与可比倍数按 {formatMoney(p.basis, p.currency)} 计算；当前价{" "}
+        {formatMoney(p.current, p.currency)}
+      </span>
+      <Button variant="outline" size="xs" onClick={p.onReprice}>
+        按当前价重算
+      </Button>
+    </div>
+  );
 }
 
 function BenchmarksSkeleton() {
@@ -158,21 +192,18 @@ export function MarketBenchmarksCard({
   currency?: string;
   currentPrice: number;
 }) {
-  const { data, loading, retry } = useMarketBenchmarks(ticker, currentPrice);
+  const { data, error, loading, retry, reprice } = useMarketBenchmarks(ticker, currentPrice);
   if (loading && !data) return <BenchmarksSkeleton />;
-  if (!data) {
-    return (
-      <Card className="flex flex-col items-center gap-3 p-6 text-center text-sm text-ink-muted">
-        <span>暂无行业可比与外部预期数据，请稍后重试。</span>
-        <Button variant="outline" size="xs" onClick={retry}>
-          <IconRefresh size={13} stroke={1.5} />
-          <span>重新加载</span>
-        </Button>
-      </Card>
-    );
-  }
+  if (!data) return <BenchmarksUnavailable error={error} onRetry={retry} />;
   return (
     <div className="space-y-4">
+      <StalePriceNote
+        basis={data.basisPrice ?? null}
+        current={currentPrice}
+        currency={currency}
+        onReprice={() => reprice(currentPrice)}
+      />
+      {error ? <p className="text-xs text-status-fail">{error}</p> : null}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <ConsensusCard
           c={data.consensus}

@@ -1,5 +1,8 @@
 import {
   extractManualNativeRow,
+  fiscalYearForDate,
+  lastCompletedFiscalYear,
+  parseFiscalYearLabel,
   type ReportingCurrency,
   type SecAnnualFinancial,
 } from "@kanon/core";
@@ -55,10 +58,18 @@ export function toManualRowDraft(
   };
 }
 
-export function createEmptyManualRow(): ManualRowDraft {
+export function createEmptyManualRow(
+  existing: readonly Pick<ManualRowDraft, "fiscalYear">[],
+  fyEndMonth: number,
+  now: Date = new Date(),
+): ManualRowDraft {
+  const years = existing
+    .map((row) => parseFiscalYearLabel(row.fiscalYear))
+    .filter((y): y is number => y !== null);
+  const nextYear = years.length > 0 ? Math.max(...years) + 1 : fiscalYearForDate(now, fyEndMonth);
   return {
-    id: `new-${Date.now()}`,
-    fiscalYear: `FY${new Date().getFullYear()}`,
+    id: `new-${now.getTime()}`,
+    fiscalYear: `FY${nextYear}`,
     revenueB: "",
     grossMarginPct: "",
     netIncomeB: "",
@@ -68,8 +79,11 @@ export function createEmptyManualRow(): ManualRowDraft {
   };
 }
 
-export function createDefaultManualRows(): ManualRowDraft[] {
-  const yr = new Date().getFullYear() - 1;
+export function createDefaultManualRows(
+  fyEndMonth: number,
+  now: Date = new Date(),
+): ManualRowDraft[] {
+  const yr = lastCompletedFiscalYear(now, fyEndMonth);
   return [yr - 2, yr - 1, yr].map((y) => ({
     id: `def-${y}`,
     fiscalYear: `FY${y}`,

@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion, type Variants } from "framer-motion";
 import { useState } from "react";
+import { buildAuthUrl } from "@/shared/lib/account/safe-redirect";
 import { useAuthEntry } from "../lib/use-auth-entry";
 import { type AuthMode, AuthShell } from "./auth-shell";
 import { LoginForm } from "./login-form";
@@ -31,9 +32,7 @@ const AUTH_PANEL_VARIANTS: Variants = {
 
 function syncBrowserAuthUrl(nextMode: AuthMode, nextPath?: string) {
   if (typeof window === "undefined") return;
-  const search = nextMode === "login" && nextPath ? `?next=${encodeURIComponent(nextPath)}` : "";
-  const target = `${nextMode === "register" ? "/register" : "/login"}${search}`;
-  window.history.replaceState(null, "", target);
+  window.history.replaceState(null, "", buildAuthUrl(nextMode, nextPath));
   document.title =
     nextMode === "register" ? "注册独立空间 — KANON 卡农" : "登录工作台 — KANON 卡农";
 }
@@ -76,6 +75,7 @@ export function AuthPortal(props: AuthPortalProps) {
                 onPhoneChange={setPhoneDigits}
                 inviteRequired={entry.inviteRequired}
                 inviteCode={entry.inviteCode}
+                nextPath={entry.nextPath}
                 onInviteCodeChange={entry.setInviteCode}
                 onSwitchToLogin={() => handleModeChange("login")}
               />

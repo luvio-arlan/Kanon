@@ -24,6 +24,7 @@ import {
 import { toast } from "sonner";
 import { buildByokHeaders } from "@/shared/lib/client-provider-storage";
 import { kanonFetch } from "@/shared/lib/kanon-fetch";
+import { classifyFetchFailure, type SaveFailure } from "@/shared/lib/network/save-failure";
 
 export type CopilotKind = "earnings_digest" | "red_team" | "investment_memo";
 
@@ -40,7 +41,7 @@ export interface ThesisMutationResult {
 export type StepPatchOutcome =
   | { kind: "ok"; thesis: ThesisDetail; revisions?: ThesisRevision[] }
   | { kind: "conflict"; error: string }
-  | { kind: "error" };
+  | { kind: "error"; failure: SaveFailure };
 
 export async function apiPatchStep(
   thesisId: string,
@@ -59,12 +60,10 @@ export async function apiPatchStep(
   });
   if (!res.ok) {
     if (res.status === 409) return { kind: "conflict", error: res.error };
-    toast.error(res.error);
-    return { kind: "error" };
+    if (res.code !== "SESSION_EXPIRED") toast.error(res.error);
+    return { kind: "error", failure: classifyFetchFailure(res) };
   }
-  if (!options?.silent && okMessage) {
-    toast.success(okMessage);
-  }
+  if (!options?.silent && okMessage) toast.success(okMessage);
   return { kind: "ok", thesis: res.data.thesis, revisions: res.data.revisions };
 }
 

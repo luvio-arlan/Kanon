@@ -8,6 +8,14 @@ const ADHOC_ODDS_RE = /riskRewardRatio[^\n]*toFixed\([^)]*\)\}×|["']∞["']|>�
 const EMPTY_AS_FULL_RE =
   /(?:length|count|size|total\w*)\s*===\s*0\s*\?\s*100\b|\?\?\s*100\b(?!\)?\s*[<>])/;
 const SCORE_PRIOR_MARK = "@kanon-score-prior";
+const PROBABILISTIC_CLEANUP_RE = /Math\.random\(\)\s*<\s*0?\.\d/;
+const MAGIC_INFINITY_RE = /\?\?\s*(?:99|999|9999|1e9)\b|\?\s*(?:99|999)\s*:/;
+const RAW_ANY_SIGNAL_RE = /\bAbortSignal\.any\(/;
+const ABORT_HELPER_HOME = "apps/web/src/shared/lib/network/abort-signals.ts";
+const RAW_ERR_TO_USER_RE =
+  /(?:jsonError\(|toast\.\w+\(|setError\(|\berror:)\s*(\w+)\s+instanceof\s+Error\s*\?\s*\1\.message/g;
+const JSON_ERROR_LITERAL_RE = /jsonError\(\s*(["'`])((?:(?!\1).)*)\1/g;
+const CJK_RE = /[\u3400-\u9fff]/;
 const SCROLL_TABLE_RE = /kanon-scroll-thin\b(?![^"]*kanon-scroll-x)[^"]*\boverflow-x-auto/;
 
 function lineOf(sf, node) {
@@ -91,6 +99,27 @@ function checkUiSource(relPath, source, errors) {
 
 const LINE_RULES = [
   {
+    id: "reliability-no-request-cleanup",
+    applies: (p) => /^(?:packages\/core\/src\/db|apps\/web\/src\/app\/api)\//.test(p),
+    test: (text) => PROBABILISTIC_CLEANUP_RE.test(text),
+    message:
+      "Do not run cleanup on a random fraction of requests; add it to runDatabaseMaintenancePrune so jobs/tick owns it.",
+  },
+  {
+    id: "ux-explicit-infinity",
+    applies: (p) => /^(?:packages\/core\/src|apps\/web\/src\/features)\//.test(p),
+    test: (text) => MAGIC_INFINITY_RE.test(text),
+    message:
+      "Unbounded odds are not 99; compare with compareOddsDesc()/oddsAtLeast() from @kanon/core so null (no downside) sorts as Infinity explicitly.",
+  },
+  {
+    id: "ux-feature-detect-abort-any",
+    applies: (p) => /^apps\/web\/src\/(?:features|shared)\//.test(p) && p !== ABORT_HELPER_HOME,
+    test: (text) => RAW_ANY_SIGNAL_RE.test(text),
+    message:
+      "AbortSignal.any is missing on Safari < 17.4; use combineAbortSignals() from @/shared/lib/network/abort-signals.",
+  },
+  {
     id: "ux-single-odds-format",
     applies: (p) => p !== ODDS_FORMAT_HOME,
     test: (text) => ADHOC_ODDS_RE.test(text),
@@ -150,10 +179,32 @@ function checkLineRules(relPath, source, errors) {
   });
 }
 
+function lineAt(source, index) {
+  return source.slice(0, index).split("\n").length;
+}
+
+function checkUserFacingErrors(relPath, source, errors) {
+  if (!relPath.startsWith("apps/web/src/")) return;
+  for (const m of source.matchAll(RAW_ERR_TO_USER_RE)) {
+    errors.push(
+      `${relPath}:${lineAt(source, m.index)} [ux-no-raw-error-message] Raw err.message ("Failed to fetch", DB text) must not reach users; map it to a Chinese message or a known domain error.`,
+    );
+  }
+  if (!relPath.startsWith("apps/web/src/app/api/")) return;
+  for (const m of source.matchAll(JSON_ERROR_LITERAL_RE)) {
+    const text = m[2] ?? "";
+    if (!/[A-Za-z]/.test(text) || CJK_RE.test(text)) continue;
+    errors.push(
+      `${relPath}:${lineAt(source, m.index)} [ux-chinese-api-error] jsonError messages are shown in a Chinese UI; write "${text}" in Chinese.`,
+    );
+  }
+}
+
 export function checkUxInvariants(filesByPath, errors) {
   for (const [relPath, source] of Object.entries(filesByPath)) {
     if (/\.test\.|\.spec\.|\/e2e\//.test(relPath)) continue;
     checkLineRules(relPath, source, errors);
+    checkUserFacingErrors(relPath, source, errors);
     if (isUiSource(relPath)) checkUiSource(relPath, source, errors);
   }
 }

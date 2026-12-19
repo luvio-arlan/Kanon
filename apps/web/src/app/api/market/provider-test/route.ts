@@ -2,7 +2,7 @@ import { testMarketProviderConnection } from "@kanon/ai";
 import { MarketProviderTestRequestSchema, MarketProviderTestResponseSchema } from "@kanon/core";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
 import { jsonOk, readValidatedBody } from "../../_lib/http";
-import { checkPersistentRateLimit, verifySameOrigin } from "../../_lib/request-guards";
+import { checkPrincipalRateLimit, verifySameOrigin } from "../../_lib/request-guards";
 
 export const dynamic = "force-dynamic";
 
@@ -16,10 +16,10 @@ export async function POST(request: Request) {
   const startedAt = performance.now();
   const originErr = verifySameOrigin(request, startedAt);
   if (originErr) return originErr;
-  const rateErr = await checkPersistentRateLimit(request, PROVIDER_TEST_POLICY, startedAt);
-  if (rateErr) return rateErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const rateErr = await checkPrincipalRateLimit(auth.user.id, PROVIDER_TEST_POLICY, startedAt);
+  if (rateErr) return rateErr;
 
   const parsed = await readValidatedBody(
     request,

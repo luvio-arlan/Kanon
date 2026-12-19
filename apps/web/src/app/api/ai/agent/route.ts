@@ -10,11 +10,7 @@ import {
   validateByokBaseUrl,
 } from "../../_lib/byok-headers";
 import { jsonError, jsonOk, readValidatedBody } from "../../_lib/http";
-import {
-  checkPersistentRateLimit,
-  checkPrincipalRateLimit,
-  verifySameOrigin,
-} from "../../_lib/request-guards";
+import { checkPrincipalRateLimit, verifySameOrigin } from "../../_lib/request-guards";
 import type { AgentStreamParams } from "../../_lib/research/agent-evidence";
 import { requireThesisAccess } from "../../_lib/thesis-guard";
 import { type AgentMeter, createAgentSseStream, SSE_HEADERS } from "./agent-stream";
@@ -82,12 +78,10 @@ export async function POST(request: Request) {
   const startedAt = performance.now();
   const originErr = verifySameOrigin(request, startedAt);
   if (originErr) return originErr;
-  const rateErr = await checkPersistentRateLimit(request, AGENT_RATE_POLICY, startedAt);
-  if (rateErr) return rateErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
-  const principalErr = await checkPrincipalRateLimit(auth.user.id, AGENT_RATE_POLICY, startedAt);
-  if (principalErr) return principalErr;
+  const rateErr = await checkPrincipalRateLimit(auth.user.id, AGENT_RATE_POLICY, startedAt);
+  if (rateErr) return rateErr;
   const parsed = await readValidatedBody(
     request,
     startedAt,
@@ -123,12 +117,10 @@ export async function DELETE(request: Request) {
   const startedAt = performance.now();
   const originErr = verifySameOrigin(request, startedAt);
   if (originErr) return originErr;
-  const rateErr = await checkPersistentRateLimit(request, AGENT_RATE_POLICY, startedAt);
-  if (rateErr) return rateErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
-  const principalErr = await checkPrincipalRateLimit(auth.user.id, AGENT_RATE_POLICY, startedAt);
-  if (principalErr) return principalErr;
+  const rateErr = await checkPrincipalRateLimit(auth.user.id, AGENT_RATE_POLICY, startedAt);
+  if (rateErr) return rateErr;
   const runId = new URL(request.url).searchParams.get("runId")?.trim();
   if (!runId) return jsonError("请提供审计记录 ID。", 400, startedAt, "INVALID");
 

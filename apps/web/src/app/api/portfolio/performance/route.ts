@@ -6,6 +6,7 @@ import {
 } from "@kanon/core";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
 import { jsonOk } from "../../_lib/http";
+import { checkReadRateLimit } from "../../_lib/request-guards";
 import { loadAnalyticsContextWithFx } from "../fx-coverage";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +15,8 @@ export async function GET(request: Request) {
   const startedAt = performance.now();
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const rateErr = await checkReadRateLimit(auth.user.id, "portfolio_performance", startedAt);
+  if (rateErr) return rateErr;
 
   const accountId = new URL(request.url).searchParams.get("accountId")?.trim() || null;
   const ctx = await loadAnalyticsContextWithFx(

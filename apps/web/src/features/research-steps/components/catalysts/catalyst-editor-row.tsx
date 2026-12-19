@@ -7,14 +7,8 @@ import type {
   CatalystStatus,
   ThesisCatalyst,
 } from "@kanon/core";
-import { ActionMenu, Badge, Card, Input, Tooltip } from "@kanon/ui";
+import { ActionMenu, Badge, Card, Input } from "@kanon/ui";
 import { IconChevronDown, IconTrash } from "@tabler/icons-react";
-
-const STATUS_CYCLE: Record<CatalystStatus, CatalystStatus> = {
-  upcoming: "realized",
-  realized: "missed",
-  missed: "upcoming",
-};
 
 const STATUS_META: Record<
   CatalystStatus,
@@ -43,6 +37,33 @@ const IMPACT_OPTIONS: ReadonlyArray<{ id: CatalystImpact; label: string }> = [
   { id: "high", label: "高影响" },
   { id: "medium", label: "中影响" },
 ];
+
+const STATUS_ORDER: readonly CatalystStatus[] = ["upcoming", "realized", "missed"];
+
+function CatalystStatusPicker({
+  value,
+  onChange,
+}: {
+  value: CatalystStatus;
+  onChange: (next: CatalystStatus) => void;
+}) {
+  const st = STATUS_META[value];
+  return (
+    <ActionMenu
+      ariaLabel={`催化剂状态：${st.label}，选择以修改`}
+      items={STATUS_ORDER.map((status) => ({
+        id: status,
+        label: STATUS_META[status].label,
+        selected: status === value,
+        onSelect: () => {
+          if (status !== value) onChange(status);
+        },
+      }))}
+      triggerClassName="h-auto shrink-0 border-transparent bg-transparent p-0 shadow-none hover:ring-2 hover:ring-strong/40"
+      trigger={<Badge variant={st.variant}>{st.label}</Badge>}
+    />
+  );
+}
 
 function CompactPicker<T extends string>({
   ariaLabel,
@@ -130,19 +151,13 @@ function CatalystMetaHeader({
   onChange: (next: ThesisCatalyst) => void;
   onRemove: () => void;
 }) {
-  const st = STATUS_META[item.status];
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-5 py-3 sm:px-6">
       <div className="flex min-w-0 flex-1 items-center gap-3">
-        <Tooltip content="点击切换状态">
-          <button
-            type="button"
-            onClick={() => onChange({ ...item, status: STATUS_CYCLE[item.status] })}
-            className="shrink-0 cursor-pointer rounded-badge transition-shadow duration-150 ease-[var(--ease-kanon)] hover:ring-2 hover:ring-strong/40"
-          >
-            <Badge variant={st.variant}>{st.label}</Badge>
-          </button>
-        </Tooltip>
+        <CatalystStatusPicker
+          value={item.status}
+          onChange={(status) => onChange({ ...item, status })}
+        />
         <Input
           variant="editorial"
           value={item.dateLabel}

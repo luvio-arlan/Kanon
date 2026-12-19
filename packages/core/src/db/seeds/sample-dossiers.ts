@@ -11,8 +11,8 @@ export interface StaticSampleDossier {
   asOfDate: string;
   thesis: ThesisDetail;
   secSnapshot: SecSnapshot | null;
-  marginOfSafetyPct: number;
-  hurdleEntry15: number;
+  marginOfSafetyPct: number | null;
+  hurdleEntry15: number | null;
 }
 
 function hydrateSeedThesis(seed: SeedThesisRecord): ThesisDetail {

@@ -41,6 +41,11 @@ export const ClientErrorReportSchema = z.object({
   digest: z.string().regex(/^[a-f0-9]{16,64}$/),
   kind: z.enum(["render", "fetch", "unhandled"]),
   buildId: z.string().max(40),
+  component: z
+    .string()
+    .regex(/^[a-z0-9_-]{1,40}$/)
+    .optional(),
+  summary: z.string().max(240).optional(),
 });
 export type ClientErrorReport = z.infer<typeof ClientErrorReportSchema>;
 

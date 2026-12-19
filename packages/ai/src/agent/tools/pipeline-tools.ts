@@ -2,6 +2,8 @@ import {
   analyzeSecForensics,
   analyzeSecQuality,
   calculateResearchReadiness,
+  formatFixedOrMissing,
+  formatPct,
   type ThesisDetail,
 } from "@kanon/core";
 import { z } from "zod";
@@ -72,7 +74,7 @@ function runReverseDcfTool({ thesis, secSnapshot }: ResearchContext): ResearchTo
   const growth = rdcf
     ? `反向 DCF（${thesis.horizonYears} 年，折现率 15%，终值 ${thesis.valuation.base.peMultiple}×，RONIC ${ronic}%）隐含 EPS 年化增速 ${rdcf.requiredCagrPct}%${gapText}`
     : "暂缺正值每股收益，暂未测算 Reverse-DCF 隐含增速";
-  const finding = `相对中性安全边际 ${exp.marginOfSafetyPct}%，15% 买点 $${exp.hurdleEntry15.toFixed(1)}；${growth}。`;
+  const finding = `相对中性安全边际 ${formatPct(exp.marginOfSafetyPct)}，15% 买点 ${formatFixedOrMissing(exp.hurdleEntry15, 1, "$")}；${growth}。`;
   const citation = `${thesis.ticker} Reverse-DCF & ${thesis.horizonYears}Y 三情景锚点`;
   const h0Title = reviewHypotheses(thesis, secSnapshot)[0]?.hypothesis.title ?? "核心增长假设";
   const proposal: AgentProposal | undefined = !thesis.businessFilter.preMortem.trim()

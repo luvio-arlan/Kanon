@@ -38,9 +38,11 @@ function buildSteps(low: number, mid: number, high: number, decimals: number): n
   }, []);
 }
 
-function classifyCell(returnPct: number): "margin" | "balanced" | "risk" {
-  if (returnPct >= 35) return "margin";
-  if (returnPct >= 0) return "balanced";
+export const SENSITIVITY_HURDLE_CAGR_PCT = 15;
+
+function classifyCell(cagrPct: number): "margin" | "balanced" | "risk" {
+  if (cagrPct >= SENSITIVITY_HURDLE_CAGR_PCT) return "margin";
+  if (cagrPct >= 0) return "balanced";
   return "risk";
 }
 
@@ -72,7 +74,7 @@ export function calculateSensitivityMatrix(params: {
         targetPrice,
         returnPct,
         cagrPct,
-        zone: classifyCell(returnPct),
+        zone: classifyCell(cagrPct),
       };
     }),
   );

@@ -5,17 +5,50 @@ import {
   describeValuationGap,
   detectScenarioBreach,
   formatPct,
+  MISSING_MARGIN_REASON,
   scenarioBreachMessage,
   type ValuationScenarioSummary,
 } from "@kanon/core";
-import { cn, Tooltip } from "@kanon/ui";
+import { cn, RollingNumber, Tooltip } from "@kanon/ui";
 import { IconAlertTriangle, IconArrowRight } from "@tabler/icons-react";
 import Link from "next/link";
+import type { ComponentProps } from "react";
 
 const GAP_TITLE = {
   margin: "（中性目标 − 价格）÷ 中性目标",
   premium: "价格高于中性目标：（价格 − 中性目标）÷ 中性目标",
 } as const;
+
+export function MissingMetric({ reason, className }: { reason: string; className?: string }) {
+  return (
+    <Tooltip content={reason}>
+      <span className={cn("font-mono tabular-nums text-ink-muted", className)}>
+        <span aria-hidden="true">—</span>
+        <span className="sr-only">缺失：{reason}</span>
+      </span>
+    </Tooltip>
+  );
+}
+
+export function NullableRollingNumber({
+  value,
+  reason,
+  ...rest
+}: Omit<ComponentProps<typeof RollingNumber>, "value"> & {
+  value: number | null;
+  reason: string;
+}) {
+  if (value === null || !Number.isFinite(value)) return <MissingMetric reason={reason} />;
+  return <RollingNumber value={value} {...rest} />;
+}
+
+export function ScenarioOrderWarning() {
+  return (
+    <p role="status" className="mt-5 text-xs text-status-warn">
+      情景排序无效：乐观目标价不高于悲观目标价，无法标出价格在区间中的位置。请先核对三情景。
+    </p>
+  );
+}
 
 export function ValuationGapText({
   marginPct,
@@ -24,13 +57,16 @@ export function ValuationGapText({
   passAtPct,
   className,
 }: {
-  marginPct: number;
+  marginPct: number | null;
   decimals?: number;
   label?: "always" | "premium" | "never";
   passAtPct?: number;
   className?: string;
 }) {
   const gap = describeValuationGap(marginPct);
+  if (!gap || marginPct === null) {
+    return <MissingMetric reason={MISSING_MARGIN_REASON} className={className} />;
+  }
   const tone =
     gap.kind === "premium"
       ? "text-status-warn"

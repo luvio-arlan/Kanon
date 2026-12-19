@@ -230,5 +230,6 @@ export const MarketBenchmarkResponseSchema = z.object({
   peers: z.array(IndustryPeerRowSchema),
   spyPrice: z.number().nullable(),
   fetchedAt: z.string(),
+  basisPrice: z.number().positive().nullable().optional(),
 });
 export type MarketBenchmarkResponse = z.infer<typeof MarketBenchmarkResponseSchema>;

@@ -4,11 +4,12 @@ import {
   computeLedgerPortfolioWeights,
   computeMultiCurrencyRiskSplit,
   PortfolioRiskResponseSchema,
-  todayIsoUtc,
+  resolveClientAsOfDate,
   unavailableRiskBlock,
 } from "@kanon/core";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
 import { jsonOk } from "../../_lib/http";
+import { checkReadRateLimit } from "../../_lib/request-guards";
 import { loadAnalyticsContextWithFx } from "../fx-coverage";
 
 export const dynamic = "force-dynamic";
@@ -88,8 +89,10 @@ export async function GET(request: Request) {
   const startedAt = performance.now();
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const rateErr = await checkReadRateLimit(auth.user.id, "portfolio_risk", startedAt);
+  if (rateErr) return rateErr;
   const accountId = new URL(request.url).searchParams.get("accountId")?.trim() || null;
-  const asOfDate = todayIsoUtc();
+  const asOfDate = resolveClientAsOfDate(new URL(request.url).searchParams.get("asOf"));
   const ctx = await loadAnalyticsContextWithFx(
     auth.withDb,
     { userId: auth.user.id, accountId, minHistoryFromDate: riskHistoryFromDate(asOfDate) },

@@ -53,15 +53,36 @@ export function readStoredDraft<T>(
   }
 }
 
-export function writeStoredDraft(storageKey: string, baseVersion: string, value: unknown): boolean {
+export const DRAFT_KEY_PREFIX = "kanon-draft:";
+
+export function draftStorageKey(thesisId: string, slot: string): string {
+  return `${DRAFT_KEY_PREFIX}${thesisId}:${slot}`;
+}
+
+export const DRAFT_STORAGE_FAILURE_MESSAGE =
+  "本地草稿无法保存：浏览器存储已满或处于隐私模式，关闭页面前请确认已同步到服务器。";
+
+type DraftStorageFailureHandler = (storageKey: string) => void;
+let draftStorageFailureHandler: DraftStorageFailureHandler | null = null;
+
+export function setDraftStorageFailureHandler(handler: DraftStorageFailureHandler | null) {
+  draftStorageFailureHandler = handler;
+}
+
+export function writeLocalDraftJson(storageKey: string, payload: unknown): boolean {
   if (typeof window === "undefined") return false;
   try {
-    window.localStorage.setItem(storageKey, JSON.stringify({ baseVersion, value }));
+    window.localStorage.setItem(storageKey, JSON.stringify(payload));
     return true;
   } catch (err) {
     void err;
+    draftStorageFailureHandler?.(storageKey);
     return false;
   }
+}
+
+export function writeStoredDraft(storageKey: string, baseVersion: string, value: unknown): boolean {
+  return writeLocalDraftJson(storageKey, { baseVersion, value });
 }
 
 export function clearStoredDraft(storageKey: string): boolean {

@@ -46,6 +46,21 @@ export function jsonError(
   return NextResponse.json(body, { status, headers: apiHeaders(startedAt, requestId) });
 }
 
+export function jsonRateLimited(
+  message: string,
+  retryAfterSec: number,
+  startedAt: number,
+  code = "RATE_LIMITED",
+) {
+  const requestId = generateRequestId();
+  const res = NextResponse.json(
+    { error: message, code, requestId, retryAfterSec },
+    { status: 429, headers: apiHeaders(startedAt, requestId) },
+  );
+  res.headers.set("Retry-After", String(retryAfterSec));
+  return res;
+}
+
 const DEFAULT_MAX_JSON_BYTES = 256 * 1024;
 
 async function readRequestTextBounded(
@@ -128,8 +143,38 @@ export function formatZodError(
 ): string {
   const issue = error.issues[0];
   if (!issue) return fallback;
-  const field = issue.path.length > 0 ? `${issue.path.map(String).join(".")}: ` : "";
-  return `${field}${issue.message}`;
+  const path = issue.path.map(String).join(".");
+  if (HAN_CHARACTER_RE.test(issue.message))
+    return path ? `${path}: ${issue.message}` : issue.message;
+  return path ? `${fallback}（字段：${path}）` : fallback;
+}
+
+const HAN_CHARACTER_RE = /\p{Script=Han}/u;
+
+export function jsonValidationError(
+  error: { issues: readonly ValidationIssueLike[] },
+  fallback: string,
+  startedAt: number,
+  code = "INVALID_INPUT",
+) {
+  return jsonError(formatZodError(error, fallback), 400, startedAt, code);
+}
+
+export const INTERNAL_ERROR_MESSAGE = "服务器处理失败，请稍后重试。";
+
+export function jsonUnexpectedError(err: unknown, startedAt: number, route: string) {
+  const requestId = generateRequestId();
+  logStructuredApiEvent({
+    level: "error",
+    requestId,
+    route,
+    status: 500,
+    durationMs: Math.max(0, Math.round(performance.now() - startedAt)),
+    code: "INTERNAL_ERROR",
+    message: err instanceof Error ? `${err.name}: ${err.message}` : String(err),
+  });
+  const body = { error: INTERNAL_ERROR_MESSAGE, code: "INTERNAL_ERROR", requestId };
+  return NextResponse.json(body, { status: 500, headers: apiHeaders(startedAt, requestId) });
 }
 
 export function isUniqueConstraintError(err: unknown): boolean {

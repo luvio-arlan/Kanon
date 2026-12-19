@@ -22,7 +22,7 @@ import {
 } from "@kanon/core/db";
 import { withSystemDb } from "./db-context";
 import { generateRequestId, logStructuredApiEvent } from "./logger";
-import { acquireSecGlobalSlot } from "./request-guards";
+import { acquireSecGlobalSlot } from "./reliability/sec-global-slot";
 import {
   commitSecSnapshotAndWarehouseAtomic,
   drainAlertFanoutJobsBestEffort,

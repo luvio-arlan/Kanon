@@ -18,12 +18,12 @@ export const PROBABILITY_PRESETS: readonly ProbabilityPreset[] = [
 ];
 
 export interface ImpliedExpectations {
-  marginOfSafetyPct: number;
-  expectedMarginOfSafetyPct: number;
-  hurdleEntry15: number;
-  hurdleEntry20: number;
+  marginOfSafetyPct: number | null;
+  expectedMarginOfSafetyPct: number | null;
+  hurdleEntry15: number | null;
+  hurdleEntry20: number | null;
   isBelowHurdle15: boolean;
-  impliedEpsAtBasePe: number;
+  impliedEpsAtBasePe: number | null;
   impliedEpsCagrPct: number | null;
   baseEpsCagrPct: number | null;
   expectationsGapPct: number | null;
@@ -48,6 +48,39 @@ export function matchProbabilityPreset(
   return hit?.id ?? null;
 }
 
+function isPositiveFinite(value: number): boolean {
+  return Number.isFinite(value) && value > 0;
+}
+
+function marginPct(target: number, price: number): number | null {
+  return isPositiveFinite(target) && isPositiveFinite(price)
+    ? roundTo(((target - price) / target) * 100, 1)
+    : null;
+}
+
+function hurdleEntry(target: number, rate: number, years: number): number | null {
+  return isPositiveFinite(target) ? roundTo(target / (1 + rate) ** years, 2) : null;
+}
+
+function epsExpectations(
+  summary: ValuationScenarioSummary,
+  impliedEpsAtBasePe: number | null,
+  trailingEps: number | null | undefined,
+  years: number,
+) {
+  const trailing = typeof trailingEps === "number" && trailingEps > 0 ? trailingEps : null;
+  const impliedEpsCagrPct =
+    trailing !== null && impliedEpsAtBasePe !== null
+      ? safeCagrPct(trailing, impliedEpsAtBasePe, years)
+      : null;
+  const baseEpsCagrPct = trailing !== null ? safeCagrPct(trailing, summary.base.eps, years) : null;
+  const expectationsGapPct =
+    impliedEpsCagrPct !== null && baseEpsCagrPct !== null
+      ? roundTo(baseEpsCagrPct - impliedEpsCagrPct, 1)
+      : null;
+  return { impliedEpsCagrPct, baseEpsCagrPct, expectationsGapPct };
+}
+
 export function calculateImpliedExpectations(params: {
   summary: ValuationScenarioSummary;
   trailingEps?: number | null;
@@ -55,40 +88,20 @@ export function calculateImpliedExpectations(params: {
   const { summary, trailingEps } = params;
   const price = summary.currentPrice;
   const baseTarget = summary.base.targetPrice;
-  const expTarget = summary.expectedTargetPrice;
   const years = Math.max(1, summary.horizonYears);
-
-  const marginOfSafetyPct =
-    baseTarget > 0 ? roundTo(((baseTarget - price) / baseTarget) * 100, 1) : 0;
-  const expectedMarginOfSafetyPct =
-    expTarget > 0 ? roundTo(((expTarget - price) / expTarget) * 100, 1) : 0;
-  const hurdleEntry15 = roundTo(baseTarget / 1.15 ** years, 2);
-  const hurdleEntry20 = roundTo(baseTarget / 1.2 ** years, 2);
+  const hurdleEntry15 = hurdleEntry(baseTarget, 0.15, years);
   const impliedEpsAtBasePe =
-    summary.base.peMultiple > 0 ? roundTo(price / summary.base.peMultiple, 2) : 0;
-
-  const hasValidTrailing = typeof trailingEps === "number" && trailingEps > 0;
-  const impliedEpsCagrPct = hasValidTrailing
-    ? safeCagrPct(trailingEps, impliedEpsAtBasePe, years)
-    : null;
-  const baseEpsCagrPct = hasValidTrailing
-    ? safeCagrPct(trailingEps, summary.base.eps, years)
-    : null;
-  const expectationsGapPct =
-    impliedEpsCagrPct !== null && baseEpsCagrPct !== null
-      ? roundTo(baseEpsCagrPct - impliedEpsCagrPct, 1)
+    summary.base.peMultiple > 0 && isPositiveFinite(price)
+      ? roundTo(price / summary.base.peMultiple, 2)
       : null;
-
   return {
-    marginOfSafetyPct,
-    expectedMarginOfSafetyPct,
+    marginOfSafetyPct: marginPct(baseTarget, price),
+    expectedMarginOfSafetyPct: marginPct(summary.expectedTargetPrice, price),
     hurdleEntry15,
-    hurdleEntry20,
-    isBelowHurdle15: price <= hurdleEntry15,
+    hurdleEntry20: hurdleEntry(baseTarget, 0.2, years),
+    isBelowHurdle15: isPositiveFinite(price) && hurdleEntry15 !== null && price <= hurdleEntry15,
     impliedEpsAtBasePe,
-    impliedEpsCagrPct,
-    baseEpsCagrPct,
-    expectationsGapPct,
+    ...epsExpectations(summary, impliedEpsAtBasePe, trailingEps, years),
   };
 }
 
@@ -100,7 +113,10 @@ export interface ValuationGap {
   magnitudePct: number;
 }
 
-export function describeValuationGap(marginOfSafetyPct: number): ValuationGap {
+export const MISSING_MARGIN_REASON = "目标价或现价无效，无法计算安全边际";
+
+export function describeValuationGap(marginOfSafetyPct: number | null): ValuationGap | null {
+  if (marginOfSafetyPct === null || !Number.isFinite(marginOfSafetyPct)) return null;
   if (marginOfSafetyPct >= 0) {
     return { kind: "margin", label: "安全边际", magnitudePct: marginOfSafetyPct };
   }

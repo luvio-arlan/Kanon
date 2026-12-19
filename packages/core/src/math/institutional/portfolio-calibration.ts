@@ -4,7 +4,7 @@ import type {
   QuarterlyReview,
   ThesisDetail,
 } from "../../schemas/research";
-import { suggestKellyCappedWeight } from "../portfolio-analytics";
+import { suggestKellyCappedWeight } from "../sizing/kelly-capped-weight";
 import {
   calculateValuationScenarios,
   hasInvalidValuationInput,
@@ -221,6 +221,6 @@ export function calculatePortfolioCalibration(
       m.allRows.length === 0 ? null : Math.round((favCount / m.allRows.length) * 100),
     emotionBreakdown: aggregateEmotions(m.allRows),
     verdictSummary: aggregateVerdicts(m.allReviews),
-    positionRows: m.positionRows.sort((a, b) => b.currentWeightPct - a.currentWeightPct),
+    positionRows: [...m.positionRows].sort((a, b) => b.currentWeightPct - a.currentWeightPct),
   };
 }

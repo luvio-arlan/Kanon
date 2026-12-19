@@ -3,6 +3,7 @@
 import {
   calculateImpliedExpectations,
   calculateResearchReadiness,
+  formatFixedOrMissing,
   formatPct,
   formatSummaryOdds,
   type ThesisDetail,
@@ -76,7 +77,9 @@ function ValuationMetricCells({ thesis }: { thesis: ThesisDetail }) {
     <>
       <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-sm text-ink-primary tabular-nums">
         <div>${valuation.currentPrice.toFixed(2)}</div>
-        <div className="text-xs text-ink-muted">买点 ${exp.hurdleEntry15.toFixed(1)}</div>
+        <div className="text-xs text-ink-muted">
+          买点 {formatFixedOrMissing(exp.hurdleEntry15, 1, "$")}
+        </div>
       </td>
       <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-sm tabular-nums">
         <div className="font-semibold text-ink-primary">

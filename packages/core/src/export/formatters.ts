@@ -1,5 +1,5 @@
-import { formatSummaryOdds } from "../math/display/display-format";
-import { calculateImpliedExpectations } from "../math/implied-expectations";
+import { formatFixedOrMissing, formatPct, formatSummaryOdds } from "../math/display/display-format";
+import { calculateImpliedExpectations, MISSING_MARGIN_REASON } from "../math/implied-expectations";
 import { calculateResearchReadiness } from "../math/research-readiness";
 import { analyzeSecQuality } from "../math/sec-analytics";
 import { hasInvalidValuationInput } from "../math/valuation-scenarios";
@@ -32,9 +32,9 @@ function formatExpectationsSection(thesis: ThesisDetail, extras?: ThesisExportEx
   });
   const lines = [
     "## 五、反向估值预期与买点标尺（Expectations Investing）",
-    `- **相对中性目标安全边际**：${exp.marginOfSafetyPct}%（相对概率期望：${exp.expectedMarginOfSafetyPct}%）`,
-    `- **15% 年化回报安全买点**：$${exp.hurdleEntry15.toFixed(2)} ｜ **20% 年化回报安全买点**：$${exp.hurdleEntry20.toFixed(2)}`,
-    `- **现价隐含远期 EPS（按中性 PE）**：$${exp.impliedEpsAtBasePe.toFixed(2)}${exp.impliedEpsCagrPct !== null ? `（隐含复合增速 ${exp.impliedEpsCagrPct}%）` : ""}`,
+    `- **相对中性目标安全边际**：${formatPct(exp.marginOfSafetyPct)}（相对概率期望：${formatPct(exp.expectedMarginOfSafetyPct)}）${exp.marginOfSafetyPct === null ? `（${MISSING_MARGIN_REASON}）` : ""}`,
+    `- **15% 年化回报安全买点**：${formatFixedOrMissing(exp.hurdleEntry15, 2, "$")} ｜ **20% 年化回报安全买点**：${formatFixedOrMissing(exp.hurdleEntry20, 2, "$")}`,
+    `- **现价隐含远期 EPS（按中性 PE）**：${formatFixedOrMissing(exp.impliedEpsAtBasePe, 2, "$")}${exp.impliedEpsCagrPct !== null ? `（隐含复合增速 ${exp.impliedEpsCagrPct}%）` : ""}`,
   ];
   if (quality) {
     lines.push(
@@ -193,8 +193,8 @@ function formatValuationCsvCells(t: ThesisDetail): string[] {
     t.valuation.base.targetPrice.toFixed(2),
     t.valuation.bull.targetPrice.toFixed(2),
     t.valuation.upsidePct.toFixed(1),
-    exp.marginOfSafetyPct.toFixed(1),
-    exp.hurdleEntry15.toFixed(2),
+    formatFixedOrMissing(exp.marginOfSafetyPct, 1),
+    formatFixedOrMissing(exp.hurdleEntry15, 2),
     t.valuation.base.cagrPct.toFixed(1),
     ratio,
   ];

@@ -5,6 +5,7 @@ import { ActionMenu, type ActionMenuItem, cn } from "@kanon/ui";
 import { IconArrowUpRight, IconChevronDown, IconLogout, IconShieldLock } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { signOutAndClearLocalData } from "@/shared/lib/account/account-local-data";
 import { logoutAccount } from "../lib/auth-api";
 
 const OFFICIAL_SITE_URL = "https://kanon.hk";
@@ -84,7 +85,7 @@ export function AccountMenu({
   const router = useRouter();
 
   async function handleSignOut() {
-    const res = await logoutAccount();
+    const res = await signOutAndClearLocalData(logoutAccount);
     if (!res.ok) {
       toast.error(res.error);
       return;

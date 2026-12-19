@@ -16,16 +16,11 @@ import {
 } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../../_lib/auth-session";
 import { jsonError, jsonOk, readValidatedBody } from "../../../_lib/http";
-import {
-  checkPersistentRateLimit,
-  checkPrincipalRateLimit,
-  verifySameOrigin,
-} from "../../../_lib/request-guards";
+import { checkPrincipalRateLimit, verifySameOrigin } from "../../../_lib/request-guards";
 import { requireThesisAccess } from "../../../_lib/thesis-guard";
 
 export const dynamic = "force-dynamic";
 
-const INTAKE_RATE_POLICY = { bucket: "thesis_intake", maxRequests: 30, windowMs: 60 * 1000 };
 const MAX_INTAKE_BODY_BYTES = 4 * 1024 * 1024;
 
 function handleIntakeError(err: unknown, startedAt: number): Response {
@@ -137,8 +132,6 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const startedAt = performance.now();
   const originErr = verifySameOrigin(request, startedAt);
   if (originErr) return originErr;
-  const rateErr = await checkPersistentRateLimit(request, INTAKE_RATE_POLICY, startedAt);
-  if (rateErr) return rateErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
   const userRateErr = await checkPrincipalRateLimit(

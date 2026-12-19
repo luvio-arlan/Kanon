@@ -21,6 +21,8 @@ import { IconPlus, IconScale } from "@tabler/icons-react";
 import { motion } from "framer-motion";
 import { useCallback, useRef, useState } from "react";
 import { type AutoSaveStatus, useThesisStepDraft } from "@/shared/hooks/use-thesis-step-draft";
+import { draftStorageKey } from "@/shared/lib/draft-storage";
+import type { SaveOutcome } from "@/shared/lib/network/save-failure";
 import { buildExtraHypothesis, isHypothesisArray, swapHypotheses } from "../lib/hypothesis-helpers";
 import { CatalystLedgerSection } from "./catalysts/catalyst-ledger-section";
 import { HypothesisEditorCard } from "./hypothesis-editor-card";
@@ -37,8 +39,8 @@ export interface StepHypothesesProps {
   redTeam: RedTeamReport | null;
   redTeamAt?: string | null;
   onSyncChange?: (status: AutoSaveStatus, flush: (() => Promise<void>) | null) => void;
-  onSave: (hypotheses: Hypothesis[]) => Promise<boolean>;
-  onSaveCatalysts: (catalysts: ThesisCatalyst[]) => Promise<boolean>;
+  onSave: (hypotheses: Hypothesis[]) => Promise<SaveOutcome>;
+  onSaveCatalysts: (catalysts: ThesisCatalyst[]) => Promise<SaveOutcome>;
   onRunRedTeam: () => Promise<void>;
   onPromoteRedTeamRule?: (rule: string) => void;
 }
@@ -124,7 +126,7 @@ function HypothesesLensBody(p: {
 }) {
   const { props, onSyncChange } = p;
   const d = useThesisStepDraft({
-    storageKey: `kanon-draft:${props.thesis.id}:step2`,
+    storageKey: draftStorageKey(props.thesis.id, "step2"),
     serverValue: props.thesis.hypotheses,
     serverVersion: props.thesis.updatedAt,
     canSaveDraft: isValidHypotheses,

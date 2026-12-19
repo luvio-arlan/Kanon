@@ -14,7 +14,7 @@ import {
 import { requireWorkspaceContext } from "../../_lib/auth-session";
 import { jsonError, jsonOk } from "../../_lib/http";
 import { parseMarketHeaders } from "../../_lib/market-headers";
-import { checkPersistentRateLimit } from "../../_lib/request-guards";
+import { checkPrincipalRateLimit } from "../../_lib/request-guards";
 
 export const dynamic = "force-dynamic";
 
@@ -89,10 +89,10 @@ async function computeBenchmarksForLoaded(params: {
 
 export async function GET(request: Request) {
   const startedAt = performance.now();
-  const rateErr = await checkPersistentRateLimit(request, BENCHMARKS_RATE_POLICY, startedAt);
-  if (rateErr) return rateErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const rateErr = await checkPrincipalRateLimit(auth.user.id, BENCHMARKS_RATE_POLICY, startedAt);
+  if (rateErr) return rateErr;
 
   const url = new URL(request.url);
   const parsedTicker = TickerSymbolSchema.safeParse(url.searchParams.get("ticker") ?? "");
@@ -134,5 +134,5 @@ export async function GET(request: Request) {
     bandData: loaded.bandData,
     request,
   });
-  return jsonOk(benchmarks, startedAt);
+  return jsonOk({ ...benchmarks, basisPrice: currentPrice }, startedAt);
 }

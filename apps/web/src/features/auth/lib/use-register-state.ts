@@ -3,6 +3,8 @@
 import { evaluatePasswordStrength, normalizeChinaPhone, PASSWORD_RULE_HINT } from "@kanon/core";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
+import { adoptSessionOwner } from "@/shared/lib/account/account-local-data";
+import { resolveSafeRedirect } from "@/shared/lib/account/safe-redirect";
 import { registerAccount } from "./auth-api";
 
 export interface RegisterFormDraft {
@@ -13,12 +15,32 @@ export interface RegisterFormDraft {
 
 const INCOMPLETE_FORM_ERROR = `请填写有效 +86 手机号，并设置密码（${PASSWORD_RULE_HINT}）。`;
 
-export function useRegisterState(phoneDigits: string, inviteCode: string | null) {
-  const [draft, setDraft] = useState<RegisterFormDraft>({
-    displayName: "",
-    password: "",
-    confirmPassword: "",
-  });
+const EMPTY_REGISTER_DRAFT: RegisterFormDraft = {
+  displayName: "",
+  password: "",
+  confirmPassword: "",
+};
+
+function isRegisterFormComplete(
+  draft: RegisterFormDraft,
+  phoneDigits: string,
+  inviteCode: string | null,
+): boolean {
+  return (
+    (inviteCode === null || inviteCode.trim().length > 0) &&
+    normalizeChinaPhone(phoneDigits) !== null &&
+    evaluatePasswordStrength(draft.password).isValid &&
+    draft.password.length > 0 &&
+    draft.password === draft.confirmPassword
+  );
+}
+
+export function useRegisterState(
+  phoneDigits: string,
+  inviteCode: string | null,
+  nextPath?: string,
+) {
+  const [draft, setDraft] = useState<RegisterFormDraft>(EMPTY_REGISTER_DRAFT);
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -26,13 +48,7 @@ export function useRegisterState(phoneDigits: string, inviteCode: string | null)
     setDraft((prev) => ({ ...prev, [key]: val }));
   };
 
-  const canSubmit =
-    (inviteCode === null || inviteCode.trim().length > 0) &&
-    normalizeChinaPhone(phoneDigits) !== null &&
-    evaluatePasswordStrength(draft.password).isValid &&
-    draft.password.length > 0 &&
-    draft.password === draft.confirmPassword &&
-    !submitting;
+  const canSubmit = isRegisterFormComplete(draft, phoneDigits, inviteCode) && !submitting;
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -55,8 +71,9 @@ export function useRegisterState(phoneDigits: string, inviteCode: string | null)
       setServerError(res.error);
       return;
     }
+    adoptSessionOwner(res.data.user.id);
     toast.success(`欢迎加入 KANON，${res.data.user.displayName}`);
-    window.location.assign(res.data.redirectTo);
+    window.location.assign(resolveSafeRedirect(nextPath, resolveSafeRedirect(res.data.redirectTo)));
   }
 
   return { draft, updateField, submitting, serverError, canSubmit, onSubmit };

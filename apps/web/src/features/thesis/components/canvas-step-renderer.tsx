@@ -3,7 +3,7 @@
 import type { GlossaryTerm, InboundCrossCheck, ThesisSummary } from "@kanon/core";
 import dynamic from "next/dynamic";
 import { StepBusinessFilter } from "@/features/research-steps";
-import type { AutoSaveStatus } from "@/shared/hooks/use-thesis-step-draft";
+import type { AutoSaveSyncListener } from "@/shared/hooks/use-thesis-step-draft";
 import type { useResearchCanvas } from "../hooks/use-research-canvas";
 import type { StepId } from "./step-rail";
 
@@ -22,7 +22,7 @@ const DisciplineJournal = dynamic(() =>
 
 type CanvasController = ReturnType<typeof useResearchCanvas>;
 
-type SyncCallback = (status: AutoSaveStatus, flush: (() => Promise<void>) | null) => void;
+type SyncCallback = AutoSaveSyncListener;
 
 interface RestatementRef {
   concept: string;

@@ -60,9 +60,11 @@ const GAP_TONE = { margin: "text-ink-primary", premium: "text-status-warn" } as 
 function ExpectationsStrip({ thesis, currency }: { thesis: ThesisDetail; currency: string }) {
   const exp = calculateImpliedExpectations({ summary: thesis.valuation });
   const gap = describeValuationGap(exp.marginOfSafetyPct);
-  const fmt = (v: number) => formatMoney(v, currency, { maximumFractionDigits: 1 });
+  const fmt = (v: number | null) => formatMoney(v, currency, { maximumFractionDigits: 1 });
   const cells = [
-    { label: gap.label, val: `${formatPct(gap.magnitudePct)}`, cls: GAP_TONE[gap.kind] },
+    gap
+      ? { label: gap.label, val: formatPct(gap.magnitudePct), cls: GAP_TONE[gap.kind] }
+      : { label: "安全边际", val: "—", cls: "text-ink-muted" },
     { label: "15% 买点", val: fmt(exp.hurdleEntry15), cls: "text-status-pass" },
     { label: "20% 买点", val: fmt(exp.hurdleEntry20), cls: "text-ink-primary" },
   ];

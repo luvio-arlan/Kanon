@@ -4,12 +4,18 @@ import {
   ForecastCreateRequestSchema,
   ForecastResolveRequestSchema,
 } from "@kanon/core";
-import { createImmutableForecast, listForecasts, resolveForecast } from "@kanon/core/db";
+import {
+  createImmutableForecast,
+  ForecastPolicyError,
+  listForecasts,
+  resolveForecast,
+} from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../../_lib/auth-session";
 import {
   formatZodError,
   jsonError,
   jsonOk,
+  jsonUnexpectedError,
   readJsonBody,
   readValidatedBody,
 } from "../../../_lib/http";
@@ -77,12 +83,8 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
       return jsonOk({ forecast }, startedAt, 201);
     });
   } catch (err) {
-    return jsonError(
-      err instanceof Error ? err.message : "预测创建失败。",
-      400,
-      startedAt,
-      "INVALID",
-    );
+    if (err instanceof ForecastPolicyError) return jsonError(err.message, 400, startedAt, err.code);
+    return jsonUnexpectedError(err, startedAt, "/api/theses/[id]/forecasts");
   }
 }
 
@@ -122,11 +124,7 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
       return jsonOk({ ok: true }, startedAt);
     });
   } catch (err) {
-    return jsonError(
-      err instanceof Error ? err.message : "结算失败。",
-      400,
-      startedAt,
-      "INVALID_OUTCOME",
-    );
+    if (err instanceof ForecastPolicyError) return jsonError(err.message, 400, startedAt, err.code);
+    return jsonUnexpectedError(err, startedAt, "/api/theses/[id]/forecasts");
   }
 }

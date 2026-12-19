@@ -13,8 +13,14 @@ import {
 import { IconChevronDown } from "@tabler/icons-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { readMarketConfig, writeMarketConfig } from "@/shared/lib/client-provider-storage";
+import {
+  type KeyPersistence,
+  readMarketConfig,
+  readMarketPersistence,
+  writeMarketConfig,
+} from "@/shared/lib/client-provider-storage";
 import { apiTestMarketProvider } from "../lib/market-storage";
+import { KeyPersistencePicker } from "./key-persistence-picker";
 
 type PaidSource = Exclude<MarketDataSource, "yahoo">;
 
@@ -30,6 +36,8 @@ interface PaidSourceState {
   saving: boolean;
   error: string | null;
   configured: boolean;
+  persistence: KeyPersistence;
+  onPersistence: (next: KeyPersistence) => void;
   onSource: (next: PaidSource) => void;
   onApiKey: (next: string) => void;
   onReset: () => void;
@@ -84,6 +92,7 @@ function PaidSourcePanel(p: PaidSourceState) {
         placeholder="API Key"
         className="font-mono"
       />
+      <KeyPersistencePicker value={p.persistence} onChange={p.onPersistence} />
       <PaidSourceFooter {...p} />
     </div>
   );
@@ -98,6 +107,7 @@ function usePaidSource(onChanged?: () => void) {
   const [apiKey, setApiKey] = useState(initialPaid ? (initial?.apiKey ?? "") : "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [persistence, setPersistence] = useState<KeyPersistence>(readMarketPersistence);
 
   const save = async () => {
     setSaving(true);
@@ -106,7 +116,9 @@ function usePaidSource(onChanged?: () => void) {
       () => setSaving(false),
     );
     if (!res?.ok) return setError(res?.message ?? "无法连接");
-    writeMarketConfig({ provider: source, apiKey });
+    if (!writeMarketConfig({ provider: source, apiKey }, persistence)) {
+      return setError("浏览器存储不可用，密钥未保存");
+    }
     setActive(source);
     setOpen(false);
     toast.success(`已连接 ${MARKET_PROVIDER_LICENSES[source].displayName}`);
@@ -126,6 +138,8 @@ function usePaidSource(onChanged?: () => void) {
     saving,
     error,
     configured: active !== null,
+    persistence,
+    onPersistence: setPersistence,
     onSource: setSource,
     onApiKey: setApiKey,
     onReset: reset,

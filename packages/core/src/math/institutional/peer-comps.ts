@@ -1,8 +1,8 @@
 import type { MarketQuoteSnapshot, MarketSessionState } from "../../contracts/market-contracts";
 import type { ThesisDetail } from "../../schemas/research";
 import { calculateImpliedExpectations } from "../implied-expectations";
-import { suggestKellyCappedWeight } from "../portfolio-analytics";
 import { calculateResearchReadiness } from "../research-readiness";
+import { suggestKellyCappedWeight } from "../sizing/kelly-capped-weight";
 import {
   calculateValuationScenarios,
   hasInvalidValuationInput,
@@ -23,10 +23,10 @@ export interface PeerCompRow {
   baseTargetPrice: number;
   upsidePct: number;
   baseCagrPct: number;
-  marginOfSafetyPct: number;
+  marginOfSafetyPct: number | null;
   riskRewardRatio: number | null;
   basePeMultiple: number;
-  hurdleEntry15: number;
+  hurdleEntry15: number | null;
   belowHurdle15: boolean;
   readinessScore: number;
   currentWeightPct: number;
@@ -73,10 +73,10 @@ function computePeerValuationFields(thesis: ThesisDetail, livePrice: number) {
       baseTargetPrice: 0,
       upsidePct: 0,
       baseCagrPct: 0,
-      marginOfSafetyPct: 0,
+      marginOfSafetyPct: null,
       riskRewardRatio: null,
       basePeMultiple: 0,
-      hurdleEntry15: 0,
+      hurdleEntry15: null,
       belowHurdle15: false,
       kellyMaxPct: 0,
     };
@@ -99,7 +99,7 @@ function computePeerValuationFields(thesis: ThesisDetail, livePrice: number) {
     riskRewardRatio: activeVal.riskRewardRatio,
     basePeMultiple: activeVal.base.peMultiple,
     hurdleEntry15: exp.hurdleEntry15,
-    belowHurdle15: livePrice <= exp.hurdleEntry15,
+    belowHurdle15: exp.hurdleEntry15 !== null && livePrice <= exp.hurdleEntry15,
     kellyMaxPct: kelly.maxPct,
   };
 }
@@ -153,7 +153,9 @@ export function calculatePeerCompsTable(
     medians: {
       upsidePct: medianOf(completeRows.map((r) => r.upsidePct)),
       baseCagrPct: medianOf(completeRows.map((r) => r.baseCagrPct)),
-      marginOfSafetyPct: medianOf(completeRows.map((r) => r.marginOfSafetyPct)),
+      marginOfSafetyPct: medianOf(
+        completeRows.map((r) => r.marginOfSafetyPct).filter((m): m is number => m !== null),
+      ),
       riskRewardRatio: medianOf(rrFinite),
       readinessScore: medianOf(rows.map((r) => r.readinessScore)),
     },

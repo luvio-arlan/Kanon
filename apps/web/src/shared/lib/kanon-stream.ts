@@ -14,7 +14,8 @@ export function parseValidatedJson<T>(
   try {
     candidate = JSON.parse(raw);
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "JSON 解析失败" };
+    void err;
+    return { ok: false, error: "数据不是有效的 JSON" };
   }
   const parsed = schema.safeParse(candidate);
   if (!parsed.success) {

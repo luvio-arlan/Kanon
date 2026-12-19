@@ -6,6 +6,8 @@ import { IconArrowRight, IconLoader2 } from "@tabler/icons-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
+import { adoptSessionOwner } from "@/shared/lib/account/account-local-data";
+import { resolveSafeRedirect } from "@/shared/lib/account/safe-redirect";
 import { loginAccount } from "../lib/auth-api";
 import { PasswordField } from "./password-field";
 import { PhoneField } from "./phone-field";
@@ -15,20 +17,6 @@ export interface LoginFormProps {
   phoneDigits: string;
   onPhoneChange: (next: string) => void;
   onSwitchToRegister: () => void;
-}
-
-function hasControlChar(text: string): boolean {
-  for (let i = 0; i < text.length; i += 1) {
-    const code = text.charCodeAt(i);
-    if (code < 32 || code === 127) return true;
-  }
-  return false;
-}
-
-function resolveSafeRedirect(nextPath?: string): string {
-  if (!nextPath?.startsWith("/") || nextPath.startsWith("//")) return "/";
-  if (nextPath.includes("\\") || hasControlChar(nextPath)) return "/";
-  return nextPath;
 }
 
 function LoginSubmitFooter(props: {
@@ -105,6 +93,7 @@ function useLoginSubmit(phoneDigits: string, nextPath?: string) {
       setServerError(res.error);
       return;
     }
+    adoptSessionOwner(res.data.user.id);
     toast.success(`欢迎回来，${res.data.user.displayName}`);
     window.location.assign(resolveSafeRedirect(nextPath));
   }

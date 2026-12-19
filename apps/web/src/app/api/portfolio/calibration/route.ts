@@ -6,6 +6,7 @@ import {
 import { listQuarterlyReviewsByThesisIds, listTheses } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
 import { jsonOk } from "../../_lib/http";
+import { checkReadRateLimit } from "../../_lib/request-guards";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,8 @@ export async function GET() {
   const startedAt = performance.now();
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const rateErr = await checkReadRateLimit(auth.user.id, "portfolio_calibration", startedAt);
+  if (rateErr) return rateErr;
 
   const { theses, reviews } = await auth.withDb(async (tx) => {
     const list = await listTheses(tx, auth.user.id);

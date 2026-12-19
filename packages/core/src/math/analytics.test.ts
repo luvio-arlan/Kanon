@@ -8,9 +8,10 @@ import {
   matchProbabilityPreset,
   PROBABILITY_PRESETS,
 } from "./implied-expectations";
-import { calculatePortfolioAnalytics, suggestKellyCappedWeight } from "./portfolio-analytics";
+import { calculatePortfolioAnalytics } from "./portfolio-analytics";
 import { analyzeSecQuality } from "./sec-analytics";
 import { analyzeSecForensics } from "./sec-forensics";
+import { suggestKellyCappedWeight } from "./sizing/kelly-capped-weight";
 import { calculateValuationScenarios } from "./valuation-scenarios";
 
 describe("Institutional Analytics Engines (Expectations, SEC Quality, Portfolio)", () => {
@@ -46,8 +47,8 @@ describe("Institutional Analytics Engines (Expectations, SEC Quality, Portfolio)
     });
     const exp = calculateImpliedExpectations({ summary });
     const gap = describeValuationGap(exp.marginOfSafetyPct);
-    expect(gap.kind).toBe("premium");
-    expect(gap.magnitudePct).toBeCloseTo((739.65 / 175 - 1) * 100, 0);
+    expect(gap?.kind).toBe("premium");
+    expect(gap?.magnitudePct).toBeCloseTo((739.65 / 175 - 1) * 100, 0);
     expect(describeValuationGap(38.3)).toEqual({
       kind: "margin",
       label: "安全边际",
@@ -58,7 +59,8 @@ describe("Institutional Analytics Engines (Expectations, SEC Quality, Portfolio)
       label: "溢价",
       magnitudePct: 322.7,
     });
-    expect(describeValuationGap(0).kind).toBe("margin");
+    expect(describeValuationGap(0)?.kind).toBe("margin");
+    expect(describeValuationGap(null)).toBeNull();
   });
 
   it("keeps EPS history separate from sales and rejects incomparable periods", () => {

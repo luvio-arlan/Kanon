@@ -65,10 +65,13 @@ export async function upsertCachedMarketQuotes(
         expiresAt: sql`excluded.expires_at`,
       },
     });
-  if (Math.random() < 0.05) {
-    const staleCutoff = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-    await db
-      .delete(marketQuotesCacheTable)
-      .where(lt(marketQuotesCacheTable.expiresAt, staleCutoff));
-  }
+}
+
+export async function pruneStaleQuoteCache(db: KanonDb, now = new Date()): Promise<number> {
+  const staleCutoff = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const deleted = await db
+    .delete(marketQuotesCacheTable)
+    .where(lt(marketQuotesCacheTable.expiresAt, staleCutoff))
+    .returning();
+  return deleted.length;
 }

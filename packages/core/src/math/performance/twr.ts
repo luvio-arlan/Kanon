@@ -109,10 +109,12 @@ export function computeDailyTwr(points: readonly DailyNavFlowPoint[]): TwrResult
     const prev = points[i - 1];
     const curr = points[i];
     const dayRet = prev && curr ? computeDayReturn(prev, curr) : null;
-    if (dayRet !== null) {
-      factor *= 1 + dayRet;
-      activeDays += 1;
+    if (dayRet === null) {
+      cumSeries.push(null);
+      continue;
     }
+    factor *= 1 + dayRet;
+    activeDays += 1;
     cumSeries.push(roundTo((factor - 1) * 100, 2));
   }
   const twrPct = activeDays > 0 ? roundTo((factor - 1) * 100, 2) : null;

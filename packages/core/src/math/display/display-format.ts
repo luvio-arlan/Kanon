@@ -7,6 +7,25 @@ export function formatOdds(ratio: number | null | undefined): string {
   return `${ratio.toFixed(ODDS_DIGITS)}×`;
 }
 
+function oddsSortValue(ratio: number | null | undefined): number {
+  if (ratio === null) return Number.POSITIVE_INFINITY;
+  return typeof ratio === "number" && Number.isFinite(ratio) ? ratio : Number.NEGATIVE_INFINITY;
+}
+
+export function compareOddsDesc(
+  a: number | null | undefined,
+  b: number | null | undefined,
+): number {
+  const av = oddsSortValue(a);
+  const bv = oddsSortValue(b);
+  if (av === bv) return 0;
+  return av > bv ? -1 : 1;
+}
+
+export function isOddsAtLeast(ratio: number | null | undefined, min: number): boolean {
+  return typeof ratio === "number" && Number.isFinite(ratio) && ratio >= min;
+}
+
 const STALE_MODEL_DRIFT = 0.5;
 
 interface OddsInputs {
@@ -65,6 +84,15 @@ const GROWTH_OUTLIER_PCT = 60;
 
 export function isOutlierGrowthPct(pct: number | null | undefined): boolean {
   return typeof pct === "number" && Number.isFinite(pct) && Math.abs(pct) > GROWTH_OUTLIER_PCT;
+}
+
+export function formatFixedOrMissing(
+  value: number | null | undefined,
+  decimals: number,
+  prefix = "",
+): string {
+  if (typeof value !== "number" || !Number.isFinite(value)) return MISSING_VALUE;
+  return `${prefix}${value.toFixed(decimals)}`;
 }
 
 export function formatPct(

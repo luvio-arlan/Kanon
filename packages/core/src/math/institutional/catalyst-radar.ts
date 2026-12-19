@@ -1,4 +1,4 @@
-import type { ThesisDetail } from "../../schemas/research";
+import type { ThesisCatalyst, ThesisDetail } from "../../schemas/research";
 
 export type ReviewRadarLevel = "urgent_review" | "catalyst_imminent" | "healthy";
 
@@ -46,6 +46,19 @@ function parseQuarterSortKey(clean: string): number | null {
 export function parseCatalystSortKey(dateLabel: string): number {
   const clean = dateLabel.trim().toUpperCase();
   return parseYmdSortKey(clean) ?? parseQuarterSortKey(clean) ?? 99991231;
+}
+
+type CatalystOrderFields = Pick<ThesisCatalyst, "status" | "dateLabel" | "impact">;
+
+export function compareCatalystsForCalendar(
+  a: CatalystOrderFields,
+  b: CatalystOrderFields,
+): number {
+  const rankDiff = (a.status === "upcoming" ? 0 : 1) - (b.status === "upcoming" ? 0 : 1);
+  if (rankDiff !== 0) return rankDiff;
+  const dateDiff = parseCatalystSortKey(a.dateLabel) - parseCatalystSortKey(b.dateLabel);
+  if (dateDiff !== 0) return dateDiff;
+  return (a.impact === "high" ? 0 : 1) - (b.impact === "high" ? 0 : 1);
 }
 
 function resolveRadarDecision(

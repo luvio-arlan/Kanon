@@ -1,6 +1,11 @@
 "use client";
 
-import type { ReportingCurrency, SecAnnualFinancial, SecSnapshot } from "@kanon/core";
+import {
+  inferFiscalYearEndMonth,
+  type ReportingCurrency,
+  type SecAnnualFinancial,
+  type SecSnapshot,
+} from "@kanon/core";
 import { Button, Sheet } from "@kanon/ui";
 import { IconCheck, IconPlus } from "@tabler/icons-react";
 import { useState } from "react";
@@ -54,10 +59,11 @@ function useManualSheetState(props: ManualSheetProps) {
   );
   const [fxToUsd, setFxToUsd] = useState(String(props.snapshot?.fxToUsd ?? 1));
   const [adrRatio, setAdrRatio] = useState(String(props.snapshot?.adrRatio ?? 1));
+  const fyEndMonth = inferFiscalYearEndMonth(props.snapshot?.annuals ?? []);
   const [rows, setRows] = useState<ManualRowDraft[]>(() =>
     props.snapshot?.annuals.length
       ? props.snapshot.annuals.map((row, i) => toManualRowDraft(row, i, currency))
-      : createDefaultManualRows(),
+      : createDefaultManualRows(fyEndMonth),
   );
   const [saving, setSaving] = useState(false);
 
@@ -75,7 +81,7 @@ function useManualSheetState(props: ManualSheetProps) {
     props.onSaved(saved);
     props.onOpenChange(false);
   };
-  const addRow = () => setRows((p) => [...p, createEmptyManualRow()]);
+  const addRow = () => setRows((p) => [...p, createEmptyManualRow(p, fyEndMonth)]);
   return {
     currency,
     setCurrency,

@@ -9,7 +9,7 @@ import {
 import { requireWorkspaceContext } from "../../../_lib/auth-session";
 import { withSystemDb } from "../../../_lib/db-context";
 import { jsonError, jsonOk } from "../../../_lib/http";
-import { checkPersistentRateLimit } from "../../../_lib/request-guards";
+import { checkPrincipalRateLimit } from "../../../_lib/request-guards";
 import {
   drainAlertFanoutJobsBestEffort,
   persistFilingDocChunksAndEnqueueFanout,
@@ -90,10 +90,10 @@ async function loadFilingWithCache(params: {
 
 export async function GET(request: Request, context: { params: Promise<{ ticker: string }> }) {
   const startedAt = performance.now();
-  const rateErr = await checkPersistentRateLimit(request, SEC_FILING_RATE_POLICY, startedAt);
-  if (rateErr) return rateErr;
   const auth = await requireWorkspaceContext(startedAt);
   if (!auth.ok) return auth.response;
+  const rateErr = await checkPrincipalRateLimit(auth.user.id, SEC_FILING_RATE_POLICY, startedAt);
+  if (rateErr) return rateErr;
 
   const { ticker } = await context.params;
   const cleanTicker = ticker.trim().toUpperCase();

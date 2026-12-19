@@ -43,8 +43,8 @@ export async function apiImportThesisArchive(
   try {
     decoded = JSON.parse(rawJsonText);
   } catch (err) {
-    const detail = err instanceof Error ? err.message : "格式错误";
-    toast.error(`JSON 解析失败：${detail}`);
+    void err;
+    toast.error("JSON 解析失败：文件不是有效的 JSON，请选择 KANON 导出的 archive.json。");
     return null;
   }
 

@@ -11,7 +11,7 @@ import {
 } from "@kanon/core/db";
 import { setSessionCookie } from "../../_lib/auth-session";
 import { withSystemDb } from "../../_lib/db-context";
-import { jsonError, jsonOk, readValidatedBody } from "../../_lib/http";
+import { jsonError, jsonOk, jsonRateLimited, readValidatedBody } from "../../_lib/http";
 import { checkPersistentRateLimit, verifySameOrigin } from "../../_lib/request-guards";
 
 export const dynamic = "force-dynamic";
@@ -24,14 +24,12 @@ const LOGIN_ACCOUNT_RATE_POLICY = {
 };
 
 function buildLockoutResponse(retryAfterSec: number, startedAt: number) {
-  const res = jsonError(
+  return jsonRateLimited(
     `连续登录失败次数过多，请 ${retryAfterSec} 秒后再试。`,
-    429,
+    retryAfterSec,
     startedAt,
     "ACCOUNT_LOCKED",
   );
-  res.headers.set("Retry-After", String(retryAfterSec));
-  return res;
 }
 
 async function verifyTotpIfEnabled(

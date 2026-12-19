@@ -8,6 +8,7 @@ import {
   type SplitActionInput,
 } from "./ledger-replay";
 
+export { FLEX_REPORT_UNREADABLE_MESSAGE, FlexReportError } from "./ibkr/flex-report-error";
 export { parseIbkrFlexReport } from "./ibkr/parse";
 
 type Report = ReturnType<typeof IbkrReconciliationReportSchema.parse>;

@@ -2,11 +2,16 @@
 
 import { createContext, useContext, useEffect } from "react";
 import { isDraftEqual } from "../lib/draft-storage";
-import { type AutoSaveStatus, useAutoSaveScheduler } from "./use-autosave-scheduler";
+import type { SaveOutcome } from "../lib/network/save-failure";
+import {
+  type AutoSaveStatus,
+  type AutoSaveSyncListener,
+  useAutoSaveScheduler,
+} from "./use-autosave-scheduler";
 import { useDirtyGuard } from "./use-dirty-guard";
 import { useDraftState } from "./use-draft-state";
 
-export type { AutoSaveStatus };
+export type { AutoSaveStatus, AutoSaveSyncListener };
 
 export const DraftOwner = createContext<string | null>(null);
 
@@ -17,8 +22,8 @@ export interface UseThesisStepDraftOptions<T> {
   canSave?: boolean;
   canSaveDraft?: (draft: T) => boolean;
   debounceMs?: number;
-  onSave: (draft: T) => Promise<boolean | undefined>;
-  onSyncChange?: (status: AutoSaveStatus, flush: (() => Promise<void>) | null) => void;
+  onSave: (draft: T) => Promise<SaveOutcome>;
+  onSyncChange?: AutoSaveSyncListener;
   validateStored?: (candidate: unknown) => candidate is T;
 }
 
