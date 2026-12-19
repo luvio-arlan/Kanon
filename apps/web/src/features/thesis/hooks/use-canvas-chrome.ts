@@ -1,6 +1,6 @@
 "use client";
 
-import type { ThesisSummary } from "@kanon/core";
+import { getResearchStepMeta, type ThesisSummary } from "@kanon/core";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useOnUnmount } from "@/shared/hooks/use-on-unmount";
@@ -68,8 +68,10 @@ function useSyncTracker() {
   );
 }
 
-function syncCanvasStepUrl(currentId: string, step: StepId) {
+function syncCanvasStepUrl(currentId: string, step: StepId, thesis?: ThesisSummary) {
   if (typeof window === "undefined") return;
+  if (thesis)
+    document.title = `${thesis.ticker} · ${thesis.companyName} · ${getResearchStepMeta(step).title} — KANON 卡农`;
   window.history.replaceState(null, "", `/thesis/${currentId}?step=${step}`);
   const main = document.querySelector("main");
   if (main && main.scrollTop > 100) {
@@ -87,7 +89,6 @@ function useSeamlessNavigation(
   const router = useRouter();
   const [nav, setNav] = useState<{ step: StepId; dir: number }>({ step: initialStep, dir: 1 });
   const sync = useSyncTracker();
-
   const jumpToStep = useCallback(
     (step: StepId) => {
       if (step === nav.step) return;
@@ -97,9 +98,13 @@ function useSeamlessNavigation(
         sync.clearNonErrorSync();
       }
       setNav((prev) => ({ step, dir: step >= prev.step ? 1 : -1 }));
-      syncCanvasStepUrl(currentId, step);
+      syncCanvasStepUrl(
+        currentId,
+        step,
+        allTheses.find((t) => t.id === currentId),
+      );
     },
-    [currentId, nav.step, sync],
+    [currentId, nav.step, sync, allTheses],
   );
 
   const cycleThesis = useCallback(

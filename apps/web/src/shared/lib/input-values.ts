@@ -27,10 +27,22 @@ export function parseNumberField(
   raw: string,
   bounds: { min?: number; max?: number } = {},
 ): NumberFieldResult {
-  if (!raw.trim()) return { ok: false };
-  const value = Number(raw);
+  const normalized = raw
+    .trim()
+    .replace(/[０-９，．＋－]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+    .replace(/^−/, "-");
+  const decimal = /^[+-]?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(normalized)
+    ? normalized.replaceAll(",", "")
+    : normalized.replace(",", ".");
+  if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(decimal)) return { ok: false };
+  const value = Number(decimal);
   if (!Number.isFinite(value)) return { ok: false };
   if (bounds.min !== undefined && value < bounds.min) return { ok: false };
   if (bounds.max !== undefined && value > bounds.max) return { ok: false };
   return { ok: true, value };
+}
+
+export function numberFieldValue(raw: string): number {
+  const parsed = parseNumberField(raw);
+  return parsed.ok ? parsed.value : Number.NaN;
 }

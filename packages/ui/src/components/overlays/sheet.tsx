@@ -2,7 +2,7 @@
 
 import { Modal } from "@heroui/react";
 import { IconArrowsMaximize, IconArrowsMinimize, IconX } from "@tabler/icons-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { cn } from "../../lib/cn";
 import { ScrollFade, useScrollFade } from "./scroll-fade";
 import { Tooltip } from "./tooltip";
@@ -58,6 +58,7 @@ function SheetHeaderActions(p: {
 
 function SheetHeader(p: {
   title: string;
+  descriptionId: string;
   subtitle?: string;
   headerMeta?: ReactNode;
   expandable: boolean;
@@ -74,7 +75,11 @@ function SheetHeader(p: {
           </Modal.Heading>
           {p.headerMeta}
         </div>
-        {p.subtitle ? <p className="mt-0.5 text-xs text-ink-secondary">{p.subtitle}</p> : null}
+        {p.subtitle ? (
+          <p id={p.descriptionId} className="mt-0.5 text-xs text-ink-secondary">
+            {p.subtitle}
+          </p>
+        ) : null}
       </div>
       <SheetHeaderActions
         expandable={p.expandable}
@@ -127,6 +132,7 @@ function SheetBodyArea({
 
 export function Sheet(props: SheetProps) {
   const { open, onOpenChange, size = "md", expandable = false, expanded, onExpandedChange } = props;
+  const descriptionId = useId();
   const fade = useScrollFade();
   const [innerExpanded, setInnerExpanded] = useState(false);
   const isExpanded = expandable && (expanded ?? innerExpanded);
@@ -147,6 +153,7 @@ export function Sheet(props: SheetProps) {
     <Modal.Backdrop isOpen={open} onOpenChange={handleOpenChange} className="kanon-backdrop">
       <Modal.Container className="kanon-sheet-container h-dvh w-full max-w-none items-end justify-center p-2 sm:w-full sm:p-3">
         <Modal.Dialog
+          aria-describedby={props.subtitle ? descriptionId : undefined}
           className={cn(
             "kanon-dialog-panel flex h-full max-w-none flex-col overflow-hidden rounded-card border border-strong bg-surface-elevated p-0 shadow-overlay focus:outline-none",
             "transition-[width] duration-300 ease-[var(--ease-overlay)] motion-reduce:transition-none",
@@ -155,6 +162,7 @@ export function Sheet(props: SheetProps) {
         >
           <SheetHeader
             title={props.title}
+            descriptionId={descriptionId}
             subtitle={props.subtitle}
             headerMeta={props.headerMeta}
             expandable={expandable}

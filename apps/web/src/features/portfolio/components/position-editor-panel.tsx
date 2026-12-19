@@ -20,7 +20,7 @@ import { IconAdjustmentsHorizontal, IconCheck } from "@tabler/icons-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { parseNumberField } from "@/shared/lib/input-values";
+import { numberFieldValue, parseNumberField } from "@/shared/lib/input-values";
 import { apiUpdatePortfolioPosition } from "../lib/portfolio-api";
 
 export interface PositionEditorPanelProps {
@@ -104,8 +104,8 @@ function PositionNumericInputs(p: {
           </label>
           <Input
             id={f.id}
-            type="number"
-            min={0}
+            type="text"
+            inputMode="decimal"
             step={f.step}
             value={p.draft[f.key]}
             onChange={(e) => p.onPatch({ [f.key]: e.target.value })}
@@ -191,7 +191,8 @@ function usePositionEditor(thesis: ThesisDetail, onUpdated: (updated: ThesisDeta
   useEffect(() => setDraft(toDraft(thesis)), [thesis]);
 
   async function handleSave() {
-    const parsedCost = Number(draft.cost);
+    const parsedCost = numberFieldValue(draft.cost);
+    if (draft.cost.trim() && !(parsedCost > 0)) return void toast.error("成本须为正数，留空可清除");
     const weight = parseNumberField(draft.weight, { min: 0, max: 100 });
     const cap = parseNumberField(draft.cap, { min: 1, max: 100 });
     if (!weight.ok || !cap.ok) return void toast.error("请填写 0–100 的权重与 1–100 的权重上限");

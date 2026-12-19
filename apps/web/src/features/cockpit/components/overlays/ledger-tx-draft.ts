@@ -1,5 +1,5 @@
 import type { LedgerPrefill } from "@kanon/core";
-import { localToday } from "@/shared/lib/input-values";
+import { localToday, numberFieldValue } from "@/shared/lib/input-values";
 import type { LedgerTxInput } from "../../lib/inbox-ledger-api";
 
 export type LedgerAction = LedgerTxInput["action"];
@@ -36,16 +36,16 @@ export function todayDateInput(): string {
 
 function parseOptionalPositive(raw: string): number | undefined | null {
   if (!raw.trim()) return undefined;
-  const n = Number(raw);
+  const n = numberFieldValue(raw);
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
 function validateDraftNumbers(
   draft: TxDraft,
 ): { qty: number; price: number; fees: number; fx: number | undefined } | string {
-  const qty = Number(draft.qty);
-  const price = AMOUNT_ACTIONS.has(draft.action) ? 1 : Number(draft.price);
-  const fees = draft.fees.trim() ? Number(draft.fees) : 0;
+  const qty = numberFieldValue(draft.qty);
+  const price = AMOUNT_ACTIONS.has(draft.action) ? 1 : numberFieldValue(draft.price);
+  const fees = draft.fees.trim() ? numberFieldValue(draft.fees) : 0;
   const fx = parseOptionalPositive(draft.fx);
   if (!Number.isFinite(qty) || qty <= 0) return "请输入大于 0 的数量或金额";
   if (!Number.isFinite(price) || price <= 0) return "请输入大于 0 的成交价";

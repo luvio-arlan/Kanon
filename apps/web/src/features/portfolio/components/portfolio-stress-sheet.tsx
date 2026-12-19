@@ -1,7 +1,7 @@
 "use client";
 
 import { calculatePortfolioStress, type ThesisDetail } from "@kanon/core";
-import { Button, KANON_LENS_VARIANTS, SegmentedTabs, Sheet } from "@kanon/ui";
+import { Button, KANON_LENS_VARIANTS, SegmentedTabs, Sheet, segmentedPanelProps } from "@kanon/ui";
 import { IconAlertTriangle } from "@tabler/icons-react";
 import { motion } from "framer-motion";
 import { useMemo, useState } from "react";
@@ -96,9 +96,8 @@ function StressSheetBody({
 export function PortfolioStressSheet(p: PortfolioStressSheetProps) {
   const [tab, setTab] = useState<PortfolioSheetTab>("stress");
   const report = useMemo(() => calculatePortfolioStress(p.theses), [p.theses]);
-  const thesisById = useMemo(() => new Map(p.theses.map((t) => [t.id, t])), [p.theses]);
   const handleInspect = (id: string) => {
-    const found = thesisById.get(id);
+    const found = p.theses.find((t) => t.id === id);
     if (!found) return;
     p.onOpenChange(false);
     p.onInspectThesis(found);
@@ -118,12 +117,14 @@ export function PortfolioStressSheet(p: PortfolioStressSheetProps) {
     >
       <div className="space-y-5">
         <SegmentedTabs
+          ariaLabel="组合分析"
           layoutId="portfolio-stress-sheet-tabs"
           value={tab}
           onChange={setTab}
           items={PORTFOLIO_SHEET_TABS}
         />
         <motion.div
+          {...segmentedPanelProps("portfolio-stress-sheet-tabs", tab)}
           key={tab}
           variants={KANON_LENS_VARIANTS}
           initial="enter"
@@ -133,10 +134,8 @@ export function PortfolioStressSheet(p: PortfolioStressSheetProps) {
           {tab === "stress" ? (
             <StressSheetBody open={p.open} report={report} onInspectId={handleInspect} />
           ) : null}
-          {tab === "rebalance" ? (
-            <RebalancePreviewPanel open={p.open && tab === "rebalance"} theses={p.theses} />
-          ) : null}
-          {tab === "ibkr" ? <IbkrImportPanel open={p.open && tab === "ibkr"} /> : null}
+          {tab === "rebalance" ? <RebalancePreviewPanel open={p.open} theses={p.theses} /> : null}
+          {tab === "ibkr" ? <IbkrImportPanel open={p.open} /> : null}
         </motion.div>
       </div>
     </Sheet>

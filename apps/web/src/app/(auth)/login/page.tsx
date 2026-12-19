@@ -2,7 +2,7 @@ import { resolveSignupMode } from "@kanon/core";
 import type { Metadata } from "next";
 import { AuthPortal } from "@/features/auth";
 
-export const dynamic = "force-static";
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "登录工作台 — KANON 卡农",

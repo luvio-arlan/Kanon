@@ -15,6 +15,7 @@ import {
   ComposerLoader,
   KANON_LENS_VARIANTS,
   SegmentedTabs,
+  segmentedPanelProps,
   useFirstPaintInitial,
 } from "@kanon/ui";
 import { IconPlus, IconScale } from "@tabler/icons-react";
@@ -197,6 +198,7 @@ export function StepHypotheses(props: StepHypothesesProps) {
     <div className="space-y-6">
       <StepTwoHeader loading={props.redTeamLoading} onRun={props.onRunRedTeam} />
       <SegmentedTabs
+        ariaLabel="研究假设"
         layoutId="step2-lens-tabs"
         value={lens}
         onChange={switchLens}
@@ -206,6 +208,7 @@ export function StepHypotheses(props: StepHypothesesProps) {
         ]}
       />
       <motion.div
+        {...segmentedPanelProps("step2-lens-tabs", lens)}
         key={lens}
         variants={KANON_LENS_VARIANTS}
         initial={lensInitial}

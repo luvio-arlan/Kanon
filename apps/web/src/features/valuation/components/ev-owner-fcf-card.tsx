@@ -9,6 +9,7 @@ import {
 import { Badge, Button, Card, currencyPrefix, formatMoney, Input, RollingNumber } from "@kanon/ui";
 import { IconArrowDownRight } from "@tabler/icons-react";
 import { useId, useState } from "react";
+import { numberFieldValue } from "@/shared/lib/input-values";
 
 export function DriverNumInput(props: {
   label: string;
@@ -28,7 +29,7 @@ export function DriverNumInput(props: {
     setRaw(text);
     const trimmed = text.trim();
     if (!trimmed || trimmed === "-" || trimmed === "." || trimmed === "-.") return;
-    const parsed = Number(trimmed);
+    const parsed = numberFieldValue(trimmed);
     if (Number.isFinite(parsed)) props.onChange(parsed);
   };
 
@@ -39,7 +40,8 @@ export function DriverNumInput(props: {
       </label>
       <Input
         id={inputId}
-        type="number"
+        type="text"
+        inputMode="decimal"
         step={props.step ?? 0.5}
         placeholder={props.placeholder ?? "待填"}
         value={displayed}

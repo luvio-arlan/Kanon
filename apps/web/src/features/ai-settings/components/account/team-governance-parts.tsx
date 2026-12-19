@@ -43,6 +43,8 @@ export function OrgInviteForm({
         </Button>
       </div>
       <SegmentedTabs
+        ariaLabel="成员角色"
+        selectionOnly
         layoutId={`org-role-${orgId}`}
         value={role}
         onChange={setRole}

@@ -6,6 +6,8 @@ import { IconArrowUpRight, IconChevronDown, IconLogout, IconShieldLock } from "@
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { signOutAndClearLocalData } from "@/shared/lib/account/account-local-data";
+import { flushBeforeSignOut } from "@/shared/lib/autosave/sign-out";
+import { clearPendingUsage } from "@/shared/lib/usage-tracker";
 import { logoutAccount } from "../lib/auth-api";
 
 const OFFICIAL_SITE_URL = "https://kanon.hk";
@@ -57,7 +59,9 @@ function AccountTriggerContent({
 }) {
   const avatar = (
     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-badge border border-hairline bg-titanium text-xs font-semibold text-ink-primary shadow-button">
-      {displayName.slice(0, 1)}
+      {new Intl.Segmenter("zh", { granularity: "grapheme" })
+        .segment(displayName.trim())
+        .containing(0)?.segment ?? "研"}
     </span>
   );
   if (collapsed) return avatar;
@@ -85,12 +89,15 @@ export function AccountMenu({
   const router = useRouter();
 
   async function handleSignOut() {
+    if (!window.confirm("退出当前账号？本机保存的密钥和草稿将被清除。")) return;
+    if (!(await flushBeforeSignOut()))
+      return void toast.error("草稿未同步，已暂停退出。请先检查并保存当前步骤。");
     const res = await signOutAndClearLocalData(logoutAccount);
     if (!res.ok) {
       toast.error(res.error);
       return;
     }
-    toast.success("已安全退出账号");
+    clearPendingUsage();
     router.push("/login");
     router.refresh();
   }

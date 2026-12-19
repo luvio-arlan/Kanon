@@ -2,7 +2,6 @@ import { computeGuidanceCredibility, inferCurrencyFromTicker } from "@kanon/core
 import {
   getFilingRedline,
   getSecurityByTicker,
-  getThesisIdentity,
   type KanonDb,
   listGuidanceCommitments,
   listPeriodicFilingsBySecurity,
@@ -13,10 +12,12 @@ import { notFound, redirect } from "next/navigation";
 import { getServerAuthContext } from "@/app/api/_lib/auth-session";
 import { withUserDb } from "@/app/api/_lib/db-context";
 import { type PresentRedlineSummary, ThesisPresentDeck } from "@/features/thesis-present";
+import { readIdentity } from "../identity";
 
 export const dynamic = "force-dynamic";
 
 interface PresentPageProps {
+  searchParams: Promise<{ slide?: string }>;
   params: Promise<{ id: string }>;
 }
 
@@ -58,12 +59,13 @@ export async function generateMetadata({ params }: PresentPageProps): Promise<Me
   const [{ id }, auth] = await Promise.all([params, getServerAuthContext()]);
   if (!auth.user) return { title: "投委会演示 — KANON 卡农" };
   const userId = auth.user.id;
-  const identity = await withUserDb(userId, (tx) => getThesisIdentity(tx, id, userId));
+  const identity = await readIdentity(id, userId);
   if (!identity) return { title: "投委会演示 — KANON 卡农" };
   return { title: `${identity.ticker} · 投委会演示 — KANON 卡农` };
 }
 
-export default async function ThesisPresentPage({ params }: PresentPageProps) {
+export default async function ThesisPresentPage({ params, searchParams }: PresentPageProps) {
+  const slide = Number((await searchParams).slide ?? 1);
   const [{ id }, auth] = await Promise.all([params, getServerAuthContext()]);
   if (!auth.user) {
     redirect(`/login?next=${encodeURIComponent(`/thesis/${id}/present`)}`);
@@ -86,5 +88,5 @@ export default async function ThesisPresentPage({ params }: PresentPageProps) {
   });
   if (!payload) notFound();
 
-  return <ThesisPresentDeck data={payload} />;
+  return <ThesisPresentDeck slide={slide} data={payload} />;
 }

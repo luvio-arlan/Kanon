@@ -10,6 +10,7 @@ import {
 } from "@kanon/core";
 import { toast } from "sonner";
 import { buildMarketHeaders } from "@/shared/lib/client-provider-storage";
+import { numberFieldValue } from "@/shared/lib/input-values";
 import { kanonFetch } from "@/shared/lib/kanon-fetch";
 
 export interface NewThesisDraft {
@@ -68,12 +69,12 @@ export const INSTITUTIONAL_THESIS_PRESETS: readonly NewThesisDraft[] = [
 const DEFAULT_SECTOR_TAG = "美股深度跟踪";
 
 export function isDraftSubmittable(draft: NewThesisDraft): boolean {
-  const priceNum = Number(draft.currentPrice);
+  const priceNum = numberFieldValue(draft.currentPrice);
   return draft.ticker.trim().length > 0 && Number.isFinite(priceNum) && priceNum > 0;
 }
 
 export async function apiCreateThesis(draft: NewThesisDraft): Promise<ThesisDetail | null> {
-  const priceNum = Number(draft.currentPrice);
+  const priceNum = numberFieldValue(draft.currentPrice);
   const ticker = draft.ticker.trim().toUpperCase();
   if (!ticker) {
     toast.error("请先输入股票代码");

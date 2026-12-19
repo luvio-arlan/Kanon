@@ -4,6 +4,7 @@ import { calculateSotpValuation, type SotpSegment, type SotpValuationResult } fr
 import { Badge, Button, Card, formatMoney, Input } from "@kanon/ui";
 import { IconArrowDownRight, IconLayersSubtract, IconPlus, IconTrash } from "@tabler/icons-react";
 import { useId } from "react";
+import { DecimalInput } from "@/shared/components/decimal-input";
 import { DriverNumInput } from "../ev-owner-fcf-card";
 import { SotpSecImport } from "./sotp-sec-import";
 
@@ -108,16 +109,13 @@ function SotpHeader(p: {
         </Badge>
         <div className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
           <label htmlFor={discId}>控股折价</label>
-          <Input
+          <DecimalInput
             id={discId}
-            type="number"
             min={0}
             max={40}
             step={1}
             value={p.disc}
-            onChange={(e) =>
-              Number.isFinite(e.target.valueAsNumber) && p.onDisc(e.target.valueAsNumber)
-            }
+            onValue={p.onDisc}
             className="h-8 w-16 px-2 text-right font-mono text-xs tabular-nums"
           />
           <span className="font-mono">%</span>

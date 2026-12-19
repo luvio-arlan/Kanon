@@ -50,6 +50,8 @@ function MatrixHeader({
         </div>
       </div>
       <SegmentedTabs
+        ariaLabel="敏感性指标"
+        selectionOnly
         layoutId="sensitivity-metric-mode"
         value={metric}
         onChange={onMetric}

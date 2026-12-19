@@ -31,3 +31,18 @@ test("zero is a valid value and bounds are enforced", () => {
   assert.deepEqual(parseNumberField("101", { max: 100 }), { ok: false });
   assert.deepEqual(parseNumberField("1", { min: 1, max: 99 }), { ok: true, value: 1 });
 });
+
+test("financial inputs preserve signs, decimal commas, grouping and full-width digits", () => {
+  for (const [raw, value] of [
+    ["－１，２００．５０", -1200.5],
+    ["12,5", 12.5],
+    ["−.25", -0.25],
+    ["1,200", 1200],
+    ["０．０", 0],
+  ] as const) {
+    assert.deepEqual(parseNumberField(raw), { ok: true, value }, raw);
+  }
+  for (const raw of ["1,23,45", "0x10", "1 2", "12%", "1,2.3", "1e309"])
+    assert.deepEqual(parseNumberField(raw), { ok: false }, raw);
+  assert.deepEqual(parseNumberField("１０１", { max: 100 }), { ok: false });
+});

@@ -61,6 +61,8 @@ function AuthModeTabs({
             key={tab.key}
             type="button"
             role="tab"
+            id={`mode-${tab.key}`}
+            aria-controls="auth-content"
             aria-selected={active}
             onClick={() => onModeChange(tab.key)}
             className={`relative cursor-pointer rounded-badge pb-3 text-sm transition-colors duration-200 ease-[var(--ease-kanon)] focus:outline-none focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70 focus-visible:ring-offset-4 focus-visible:ring-offset-canvas ${
@@ -91,7 +93,14 @@ export function AuthShell({ mode, onModeChange, children }: AuthShellProps) {
         <main className="flex flex-1 items-start justify-center px-6 pb-14 pt-[clamp(48px,15vh,148px)] sm:px-12">
           <div className="w-full max-w-[380px]">
             <AuthModeTabs mode={mode} onModeChange={onModeChange} />
-            <div className="relative mt-8 overflow-x-clip">{children}</div>
+            <div
+              role="tabpanel"
+              id="auth-content"
+              aria-labelledby={`mode-${mode}`}
+              className="relative mt-8 overflow-x-clip"
+            >
+              {children}
+            </div>
           </div>
         </main>
       </div>

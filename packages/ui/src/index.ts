@@ -64,6 +64,7 @@ export {
   type SegmentedTabItem,
   SegmentedTabs,
   type SegmentedTabsProps,
+  segmentedPanelProps,
 } from "./components/forms/segmented-tabs";
 export { Textarea, type TextareaProps } from "./components/forms/textarea";
 export {

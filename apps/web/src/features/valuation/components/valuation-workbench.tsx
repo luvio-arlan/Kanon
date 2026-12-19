@@ -8,7 +8,7 @@ import {
   type ThesisDetail,
   type ValuationModelMode,
 } from "@kanon/core";
-import { SegmentedTabs } from "@kanon/ui";
+import { SegmentedTabs, segmentedPanelProps } from "@kanon/ui";
 import { IconAlertTriangle } from "@tabler/icons-react";
 import { useMemo, useRef, useState } from "react";
 import type { AutoSaveStatus } from "@/shared/hooks/use-thesis-step-draft";
@@ -68,6 +68,7 @@ function ValuationHeaderBar({
         </h1>
         <div className="flex flex-wrap items-center gap-2.5">
           <SegmentedTabs
+            ariaLabel="估值视图"
             layoutId="valuation-lens-tabs"
             value={lens}
             onChange={onLens}
@@ -226,7 +227,11 @@ export function ValuationWorkbench(props: ValuationWorkbenchProps) {
         currency={currency}
       />
       <WorkbenchControls wb={wb} livePrice={props.livePrice} />
-      <div ref={bodyRef} className="scroll-mt-24">
+      <div
+        {...segmentedPanelProps("valuation-lens-tabs", lens)}
+        ref={bodyRef}
+        className="scroll-mt-24"
+      >
         <ValuationLensBody
           {...{ lens, secAnnuals, latestSecEps, d, currency }}
           epsRange={wb.epsRange}

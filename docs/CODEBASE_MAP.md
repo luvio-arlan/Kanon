@@ -44,9 +44,9 @@
 
 | Domain / Subdir | Path | Modules |
 | :--- | :--- | :--- |
-| `components` | `apps/web/src/shared/components/` | `alert-bell-toggle`, `editorial-caustic-field`, `recovery-panel`, `theme-orb-button`, `usage-beacon`, `valuation-signals` |
+| `components` | `apps/web/src/shared/components/` | `alert-bell-toggle`, `decimal-input`, `editorial-caustic-field`, `recovery-panel`, `theme-orb-button`, `usage-beacon`, `valuation-signals` |
 | `hooks` | `apps/web/src/shared/hooks/` | `use-autosave-scheduler`, `use-dirty-guard`, `use-draft-state`, `use-has-opened`, `use-on-unmount`, `use-quote-refetch-triggers`, `use-save-reconnect`, `use-thesis-step-draft`, `use-usage-flush` |
-| `lib` | `apps/web/src/shared/lib/` | `account/account-local-data`, `account/safe-redirect`, `account/session-expiry`, `autosave/autosave-engine`, `autosave/autosave-refs`, `client-provider-storage`, `cockpit-return`, `draft-storage`, `fetch-market-quotes`, `format-age`, `input-values`, `kanon-fetch`, `kanon-stream`, `network/abort-signals`, `network/poll-until-settled`, `network/save-failure`, `report-client-error`, `reveal-below-fold`, `usage-tracker` |
+| `lib` | `apps/web/src/shared/lib/` | `account/account-local-data`, `account/safe-redirect`, `account/session-expiry`, `autosave/autosave-engine`, `autosave/autosave-refs`, `autosave/sign-out`, `client-provider-storage`, `cockpit-return`, `draft-storage`, `fetch-market-quotes`, `format-age`, `input-values`, `kanon-fetch`, `kanon-stream`, `network/abort-signals`, `network/poll-until-settled`, `network/save-failure`, `report-client-error`, `reveal-below-fold`, `shortcuts`, `usage-tracker` |
 
 ## 5. API Route Surface (`apps/web/src/app/api/**/route.ts`)
 
@@ -154,7 +154,7 @@ Total: **66** Drizzle `pgTable` tables (**54** RLS-protected), **54** expand-onl
 | Domain / Subdir | Path | Modules |
 | :--- | :--- | :--- |
 | `(root)` | `packages/ai/src/` | `index`, `parse-structured`, `research-review` |
-| `agent` | `packages/ai/src/agent/` | `ask-ic`, `ask/ask-context`, `ask/ask-evidence`, `ask/local-answer-facts`, `autonomous-ic`, `autonomous/evidence-packets`, `autonomous/ic-synthesis-repair`, `deterministic-tools`, `drift-audit-tool`, `filing-search-tool`, `ic-context-packets`, `market-catalyst-tools`, `proposal-grounding`, `run-research-agent`, `tools/ai-sdk-adapter`, `tools/catalog`, `tools/evidence-tools`, `tools/memory-tools`, `tools/model-tools`, `tools/pipeline-tools`, `tools/research-tool`, `trace-channel`, `types` |
+| `agent` | `packages/ai/src/agent/` | `ask-ic`, `ask/annual-answer`, `ask/ask-context`, `ask/ask-evidence`, `ask/local-answer-facts`, `autonomous-ic`, `autonomous/evidence-packets`, `autonomous/ic-synthesis-repair`, `deterministic-tools`, `drift-audit-tool`, `filing-search-tool`, `ic-context-packets`, `market-catalyst-tools`, `proposal-grounding`, `run-research-agent`, `tools/ai-sdk-adapter`, `tools/catalog`, `tools/evidence-tools`, `tools/memory-tools`, `tools/model-tools`, `tools/period-comparison`, `tools/pipeline-tools`, `tools/research-tool`, `trace-channel`, `types` |
 | `cli` | `packages/ai/src/cli/` | `demo-seed-cli` |
 | `copilot` | `packages/ai/src/copilot/` | `draft-starter-hypotheses`, `grounded-fallback`, `run-copilot`, `safe-provider-fetch` |
 | `demo` | `packages/ai/src/demo/` | `demo-intake`, `seed-demo` |

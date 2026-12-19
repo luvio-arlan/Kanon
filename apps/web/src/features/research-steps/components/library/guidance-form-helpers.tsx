@@ -9,6 +9,7 @@ import type {
 } from "@kanon/core";
 import { Button, ButtonGroup, ButtonGroupItem, Input } from "@kanon/ui";
 import { type FormEvent, useId } from "react";
+import { numberFieldValue } from "@/shared/lib/input-values";
 
 export const BASIS_LABELS = { gaap: "GAAP", non_gaap: "Non-GAAP", unspecified: "未明" } as const;
 export const UNIT_LABELS: Record<GuidanceUnit, string> = {
@@ -32,7 +33,7 @@ export function toDisplayAmount(value: number | null, unit: GuidanceUnit | null)
 export function parseScaledAmount(raw: FormDataEntryValue | null, unit: GuidanceUnit | null) {
   const text = String(raw ?? "").trim();
   if (!text) return { ok: true as const, value: null as number | null };
-  const num = Number(text);
+  const num = numberFieldValue(text);
   if (!Number.isFinite(num)) return { ok: false as const, error: "请输入有效数字" };
   return { ok: true as const, value: unit === "usd" ? Math.round(num * 1e9) : num };
 }
@@ -44,7 +45,7 @@ export function buildPatchPayload(params: {
   basis: GuidanceCommitment["basis"];
   unit: GuidanceUnit | null;
 }): { ok: true; payload: GuidancePatchRequest } | { ok: false; error: string } {
-  const year = Number(String(params.data.get("year") ?? "").trim());
+  const year = numberFieldValue(String(params.data.get("year") ?? "").trim());
   if (!Number.isInteger(year) || year < 1990 || year > 2100)
     return { ok: false, error: "请输入有效财年" };
   const low = parseScaledAmount(params.data.get("low"), params.unit);
@@ -140,6 +141,7 @@ export function FormField(p: {
   label: string;
   name: string;
   type?: string;
+  inputMode?: "decimal";
   defaultValue?: string;
   placeholder?: string;
   required?: boolean;
@@ -159,6 +161,7 @@ export function FormField(p: {
       <Input
         id={id}
         type={p.type ?? "text"}
+        inputMode={p.inputMode}
         required={p.required}
         min={p.min}
         max={p.max}

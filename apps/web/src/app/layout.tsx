@@ -4,6 +4,7 @@ import { Geist, Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import { headers } from "next/headers";
 import { type ReactNode, Suspense } from "react";
 import { UsageBeacon } from "@/shared/components/usage-beacon";
+import { appUrl } from "./app-url";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -27,7 +28,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.KANON_APP_URL?.trim() || "https://app.kanon.hk"),
+  metadataBase: appUrl,
   title: "KANON 卡农 — 在噪音里，谱出自己的确定性",
   description:
     "面向严肃基本面投资者的投研操作系统：可证伪核心假设、SEC XBRL 法证核验、三情景估值赔率与零杠杆交易纪律。",
@@ -35,6 +36,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "floralwhite" },
+    { media: "(prefers-color-scheme: dark)", color: "black" },
+  ],
   colorScheme: "light dark",
 };
 

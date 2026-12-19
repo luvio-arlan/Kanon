@@ -1,16 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-
-function isEditableTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return (
-    target.tagName === "INPUT" ||
-    target.tagName === "TEXTAREA" ||
-    target.tagName === "SELECT" ||
-    target.isContentEditable
-  );
-}
+import { ignoreKey, ignorePlainShortcut } from "@/shared/lib/shortcuts";
 
 function resolvePresentKeyAction(
   key: string,
@@ -43,7 +34,7 @@ export function usePresentKeyboard(p: {
   const { count, goPrev, goNext, goTo, onExit } = p;
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey || isEditableTarget(event.target)) return;
+      if (ignorePresentationKey(event)) return;
       const action = resolvePresentKeyAction(event.key, count, { goPrev, goNext, goTo, onExit });
       if (!action) return;
       event.preventDefault();
@@ -52,4 +43,12 @@ export function usePresentKeyboard(p: {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [count, goNext, goPrev, goTo, onExit]);
+}
+function ignorePresentationKey(event: KeyboardEvent) {
+  if (ignoreKey(event) || ignorePlainShortcut(event)) return true;
+  return (
+    event.key !== "Escape" &&
+    event.target instanceof Element &&
+    Boolean(event.target.closest("button,a,[role=button],[role=tab]"))
+  );
 }

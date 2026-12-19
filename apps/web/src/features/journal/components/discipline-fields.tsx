@@ -1,8 +1,9 @@
 "use client";
 
 import type { EmotionState, TradeAction } from "@kanon/core";
-import { Button, ButtonGroup, ButtonGroupItem, DisciplineSwitch, Input } from "@kanon/ui";
+import { Button, ButtonGroup, ButtonGroupItem, DisciplineSwitch } from "@kanon/ui";
 import { IconAlertCircle, IconShieldLock } from "@tabler/icons-react";
+import { DecimalInput } from "@/shared/components/decimal-input";
 
 const ACTION_OPTIONS: ReadonlyArray<{ id: TradeAction; label: string }> = [
   { id: "buy", label: "首次建仓" },
@@ -98,13 +99,12 @@ export function EmotionAndPriceRow(props: {
             >
               $
             </span>
-            <Input
+            <DecimalInput
               id="disc-price"
-              type="number"
               min={0.5}
               step={0.5}
               value={props.priceAnchor}
-              onChange={(e) => props.onPrice(Number(e.target.value) || 0)}
+              onValue={props.onPrice}
               className="h-9 pl-6.5 font-mono tabular-nums"
             />
           </div>

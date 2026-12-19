@@ -12,7 +12,7 @@ export function stripInviteParam(href: string): string {
 }
 
 export function useAuthEntry(initialInviteRequired: boolean) {
-  const [inviteRequired, setInviteRequired] = useState(initialInviteRequired);
+  const inviteRequired = initialInviteRequired;
   const [nextPath, setNextPath] = useState<string | undefined>();
   const [inviteCode, setInviteCode] = useState("");
 
@@ -31,7 +31,6 @@ export function useAuthEntry(initialInviteRequired: boolean) {
     }).then((res) => {
       if (!res.ok || ctrl.signal.aborted) return;
       if (res.data.user) window.location.replace(resolveSafeRedirect(next));
-      else setInviteRequired(res.data.inviteRequired);
     });
     return () => ctrl.abort();
   }, []);

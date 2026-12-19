@@ -17,7 +17,7 @@ export function buildContentSecurityPolicy(options: { nonce?: string; isProd: bo
   ].join("; ");
 }
 
-const NONCE_ROUTE_RE = /^\/(?:$|lab(?:\/|$)|thesis\/)/;
+const NONCE_ROUTE_RE = /^\/(?:$|(?:login|register|lab)(?:\/|$)|thesis\/)/;
 
 export function usesScriptNonce(pathname: string): boolean {
   return NONCE_ROUTE_RE.test(pathname);

@@ -156,7 +156,8 @@ export function IbkrCommitControls(p: {
         </label>
         <Input
           id="ibkr-ending-cash"
-          type="number"
+          type="text"
+          inputMode="decimal"
           step={0.01}
           value={p.expectedCash}
           onChange={(e) => p.onExpectedCash(e.target.value)}

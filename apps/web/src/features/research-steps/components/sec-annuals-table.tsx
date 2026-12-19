@@ -14,6 +14,7 @@ import {
   KANON_LENS_VARIANTS,
   type SecChartDatum,
   SegmentedTabs,
+  segmentedPanelProps,
   Tooltip,
   useFirstPaintInitial,
 } from "@kanon/ui";
@@ -170,6 +171,7 @@ function SecTableHeader(props: {
         ) : null}
       </div>
       <SegmentedTabs
+        ariaLabel="财务数据"
         layoutId={`sec-view-${props.title}`}
         value={props.mode}
         onChange={props.onMode}
@@ -218,7 +220,7 @@ export function SecAnnualsTable({
       />
       {quality ? <SecQualityStrip quality={quality} annuals={annuals} /> : null}
       <ForensicScorecardStrip annuals={annuals} currentPrice={currentPrice} />
-      <div role="tabpanel">
+      <div {...segmentedPanelProps(`sec-view-${title}`, mode)}>
         <SecTabContent
           mode={mode}
           annuals={annuals}

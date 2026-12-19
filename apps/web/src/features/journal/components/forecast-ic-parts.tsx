@@ -108,7 +108,8 @@ export function ForecastComposerRow({
         placeholder={`例如：${ticker} 未来 4 季毛利率维持 65% 以上`}
       />
       <Input
-        type="number"
+        type="text"
+        inputMode="decimal"
         min={1}
         max={99}
         value={probPct}

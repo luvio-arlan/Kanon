@@ -14,7 +14,7 @@ export function SelectionAskChip({ enabled, onAsk }: SelectionAskChipProps) {
   return (
     <button
       type="button"
-      onMouseDown={(event) => event.preventDefault()}
+      onPointerDown={(event) => event.preventDefault()}
       onClick={() => {
         onAsk(anchor.text);
         clear();

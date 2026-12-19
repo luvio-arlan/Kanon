@@ -62,6 +62,11 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
+        source: "/favicon.ico",
+        destination: "/icon.svg",
+        permanent: true,
+      },
+      {
         source: "/welcome",
         destination: "/login",
         permanent: false,

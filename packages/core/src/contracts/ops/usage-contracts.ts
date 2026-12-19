@@ -42,3 +42,5 @@ export const UsageBatchRequestSchema = z
   .object({ events: z.array(UsageEventSchema).min(1).max(USAGE_BATCH_MAX) })
   .strict();
 export type UsageBatchRequest = z.infer<typeof UsageBatchRequestSchema>;
+
+export const UsageAckSchema = z.object({ accepted: z.number().int().nonnegative() });

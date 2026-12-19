@@ -1,81 +1,19 @@
 "use client";
 
 import type { ThesisDetail } from "@kanon/core";
-import { Button, DialogModal, Input, Textarea, Tooltip, useOpenFocus } from "@kanon/ui";
-import { IconLoader2, IconSparkles, IconWand } from "@tabler/icons-react";
+import { Button, DialogModal, Input, Textarea } from "@kanon/ui";
+import { IconSparkles } from "@tabler/icons-react";
 import Link from "next/link";
 import type { NewThesisDraft } from "../../lib/cockpit-api";
 import { useNewThesisDraft } from "../../lib/use-new-thesis-draft";
 import { PresetQuickPickRow, type TrackedTickerRef } from "./new-thesis-presets";
+import { TickerInputControl } from "./ticker-input-control";
 
 export interface NewThesisModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated: (thesis: ThesisDetail) => void;
   tracked?: readonly TrackedTickerRef[];
-}
-
-function IdentifyButton(p: { busy: boolean; disabled: boolean; onClick: () => void }) {
-  return (
-    <Tooltip content="自动匹配 SEC CIK、近 5 年 XBRL 与收盘价">
-      <Button
-        variant="titanium"
-        size="md"
-        disabled={p.busy || p.disabled}
-        onClick={p.onClick}
-        className="shrink-0"
-      >
-        {p.busy ? (
-          <IconLoader2 size={14} stroke={1.5} className="animate-spin" />
-        ) : (
-          <IconWand size={14} stroke={1.5} />
-        )}
-        <span>识别</span>
-      </Button>
-    </Tooltip>
-  );
-}
-
-function TickerInputControl(props: {
-  ticker: string;
-  bootstrapping: boolean;
-  onChange: (next: string) => void;
-  onBootstrap: () => void;
-  onBlur: () => void;
-}) {
-  const inputRef = useOpenFocus<HTMLInputElement>();
-  return (
-    <div>
-      <label htmlFor="new-ticker" className="mb-1.5 block text-xs font-medium text-ink-muted">
-        股票代码
-      </label>
-      <div className="flex gap-1.5">
-        <Input
-          ref={inputRef}
-          id="new-ticker"
-          value={props.ticker}
-          onChange={(e) => props.onChange(e.target.value.toUpperCase().replace(/\s+/g, ""))}
-          onBlur={props.onBlur}
-          autoComplete="off"
-          spellCheck={false}
-          maxLength={12}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && props.ticker.trim()) {
-              e.preventDefault();
-              props.onBootstrap();
-            }
-          }}
-          placeholder="如 AVGO / TSM"
-          className="font-mono uppercase"
-        />
-        <IdentifyButton
-          busy={props.bootstrapping}
-          disabled={!props.ticker.trim()}
-          onClick={props.onBootstrap}
-        />
-      </div>
-    </div>
-  );
 }
 
 function CompanyMetaFields({
@@ -143,7 +81,7 @@ function PriceField({
       </label>
       <Input
         id="new-price"
-        type="number"
+        type="text"
         inputMode="decimal"
         min={0.01}
         step={0.01}

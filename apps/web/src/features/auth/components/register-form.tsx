@@ -20,6 +20,7 @@ export interface RegisterFormProps {
 function LineField(props: {
   label: string;
   hint?: string;
+  invalid?: boolean;
   value: string;
   onChange: (next: string) => void;
   disabled: boolean;
@@ -39,6 +40,8 @@ function LineField(props: {
       <div className="group relative flex h-12 items-center border-b border-strong transition-colors duration-200 hover:border-ink-primary/40">
         <input
           id={fieldId}
+          aria-invalid={props.invalid}
+          aria-describedby={props.invalid ? "register-hint" : undefined}
           value={props.value}
           onChange={(e) => props.onChange(e.target.value)}
           maxLength={props.maxLength}
@@ -61,17 +64,24 @@ function RegisterSubmitFooter(props: {
   serverError: string | null;
   submitting: boolean;
   canSubmit: boolean;
+  hint: string | null;
   onSwitchToLogin: () => void;
 }) {
   return (
     <div className="space-y-5 pt-1">
+      {props.hint && !props.serverError ? (
+        <p id="register-hint" className="text-xs text-ink-secondary">
+          {props.hint}
+        </p>
+      ) : null}
       {props.serverError ? (
-        <p role="alert" className="text-xs text-status-fail">
+        <p id="register-hint" role="alert" className="text-xs text-status-fail">
           {props.serverError}
         </p>
       ) : null}
       <button
         type="submit"
+        aria-describedby={props.serverError || props.hint ? "register-hint" : undefined}
         disabled={!props.canSubmit}
         className="kanon-cta-sheen group inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-pill bg-ink-primary px-6 text-sm font-medium text-ink-inverse shadow-button-primary transition-[filter,opacity,background-color] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none hover:brightness-[1.08] active:brightness-95 disabled:cursor-not-allowed disabled:opacity-35"
       >
@@ -129,6 +139,7 @@ function PasswordPairFields(props: {
 }
 
 function InviteCodeField(props: {
+  invalid: boolean;
   value: string;
   onChange: (next: string) => void;
   disabled: boolean;
@@ -136,6 +147,7 @@ function InviteCodeField(props: {
   return (
     <LineField
       label="邀请码"
+      invalid={props.invalid}
       hint={props.value.trim() ? undefined : "仅限邀请"}
       value={props.value}
       onChange={props.onChange}
@@ -149,31 +161,37 @@ function InviteCodeField(props: {
 
 export function RegisterForm(props: RegisterFormProps) {
   const { phoneDigits, onPhoneChange, inviteRequired, inviteCode } = props;
-  const { draft, updateField, submitting, serverError, canSubmit, onSubmit } = useRegisterState(
-    phoneDigits,
-    inviteRequired ? inviteCode : null,
-    props.nextPath,
-  );
+  const state = useRegisterState(phoneDigits, inviteRequired ? inviteCode : null, props.nextPath);
+  const { draft, updateField, submitting, serverError, clearError, onSubmit } = state;
   return (
     <>
       <h1 className="text-3xl font-normal tracking-tight text-ink-primary">开通独立投研空间</h1>
-      <form onSubmit={onSubmit} className="space-y-6" noValidate>
+      <form
+        aria-describedby={serverError ? "register-hint" : undefined}
+        onChange={clearError}
+        onSubmit={onSubmit}
+        className="space-y-6"
+        noValidate
+      >
         {inviteRequired ? (
           <InviteCodeField
+            invalid={state.inviteError}
             value={inviteCode}
             onChange={props.onInviteCodeChange}
             disabled={submitting}
           />
         ) : null}
-        <PhoneField value={phoneDigits} onChange={onPhoneChange} disabled={submitting} />
-        <LineField
-          label="研究员称呼"
-          hint="选填"
-          value={draft.displayName}
-          onChange={(v) => updateField("displayName", v)}
+        <PhoneField
+          value={phoneDigits}
+          onChange={onPhoneChange}
+          serverErrorId={state.phoneError ? "register-hint" : undefined}
+          onReset={clearError}
           disabled={submitting}
-          maxLength={24}
-          placeholder="留空自动命名"
+        />
+        <DisplayNameField
+          name={draft.displayName}
+          disabled={submitting}
+          onChange={(v) => updateField("displayName", v)}
         />
         <PasswordPairFields
           password={draft.password}
@@ -181,13 +199,21 @@ export function RegisterForm(props: RegisterFormProps) {
           onChange={updateField}
           disabled={submitting}
         />
-        <RegisterSubmitFooter
-          serverError={serverError}
-          submitting={submitting}
-          canSubmit={canSubmit}
-          onSwitchToLogin={props.onSwitchToLogin}
-        />
+        <RegisterSubmitFooter {...state} onSwitchToLogin={props.onSwitchToLogin} />
       </form>
     </>
+  );
+}
+function DisplayNameField(p: { name: string; disabled: boolean; onChange: (v: string) => void }) {
+  return (
+    <LineField
+      label="研究员称呼"
+      hint="选填"
+      value={p.name}
+      onChange={p.onChange}
+      disabled={p.disabled}
+      maxLength={24}
+      placeholder="留空自动命名"
+    />
   );
 }

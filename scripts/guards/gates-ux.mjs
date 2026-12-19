@@ -30,7 +30,7 @@ function hasSpread(node) {
   return node.attributes.properties.some((p) => ts.isJsxSpreadAttribute(p));
 }
 
-function unnamedInputLines(relPath, source) {
+function unnamedInputLines(relPath, source, errors) {
   const sf = ts.createSourceFile(relPath, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const lines = [];
   const visit = (node) => {
@@ -39,6 +39,9 @@ function unnamedInputLines(relPath, source) {
       const typeAttr = node.attributes.properties.find(
         (p) => ts.isJsxAttribute(p) && p.name.getText() === "type",
       );
+      const fail = (rule, reason) =>
+        errors.push(`${relPath}:${lineOf(sf, node)} [${rule}] ${reason}`);
+      checkControl(node, tag, typeAttr, sf, fail);
       const skipType =
         typeAttr?.initializer && UNNAMED_TYPES.test(typeAttr.initializer.getText(sf));
       const named = NAME_ATTRS.some((a) => hasAttr(node, a)) || hasSpread(node);
@@ -90,7 +93,7 @@ function checkUiSource(relPath, source, errors) {
       `${relPath}:${line} [ux-no-title-tooltip] title= never shows on touch and is unreliable for screen readers; use <Tooltip> plus aria-label or visible text.`,
     );
   }
-  for (const line of unnamedInputLines(relPath, source)) {
+  for (const line of unnamedInputLines(relPath, source, errors)) {
     errors.push(
       `${relPath}:${line} [ux-input-accessible-name] Inputs need aria-label, aria-labelledby or an id bound to a <label>; a placeholder is not a name.`,
     );
@@ -207,4 +210,39 @@ export function checkUxInvariants(filesByPath, errors) {
     checkUserFacingErrors(relPath, source, errors);
     if (isUiSource(relPath)) checkUiSource(relPath, source, errors);
   }
+}
+
+function checkControl(node, tag, typeAttr, sf, fail) {
+  if (
+    NAMED_INPUT_TAGS.has(tag) &&
+    /^["']number["']$/.test(typeAttr?.initializer?.getText(sf) ?? "")
+  )
+    fail("ux-wheel-number", "Use decimal text input and parseNumberField.");
+  if (tag === "script" && hasAttr(node, "dangerouslySetInnerHTML") && !hasAttr(node, "nonce"))
+    fail("ux-inline-script-nonce", "Inline bootstrap scripts need a nonce.");
+  if (tag === "Tooltip") checkTooltip(node, sf, fail);
+  checkIme(node, sf, fail);
+}
+function checkTooltip(node, sf, fail) {
+  if (!ts.isJsxElement(node.parent)) return;
+  for (const child of node.parent.children) {
+    const opening = ts.isJsxElement(child)
+      ? child.openingElement
+      : ts.isJsxSelfClosingElement(child)
+        ? child
+        : null;
+    if (
+      opening &&
+      /^(Button|button)$/.test(opening.tagName.getText(sf)) &&
+      hasAttr(opening, "disabled")
+    )
+      fail("ux-disabled-tooltip", "Provide a focusable tooltip trigger.");
+  }
+}
+function checkIme(node, sf, fail) {
+  const handler = node.attributes.properties
+    .find((p) => ts.isJsxAttribute(p) && p.name.getText(sf) === "onKeyDown")
+    ?.initializer?.getText(sf);
+  if (handler && /\.key\s*===?\s*["']Enter["']/.test(handler) && !handler.includes("isComposing"))
+    fail("ux-ime-enter", "Ignore Enter during IME composition.");
 }

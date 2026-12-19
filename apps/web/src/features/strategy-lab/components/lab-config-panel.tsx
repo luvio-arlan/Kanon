@@ -48,6 +48,8 @@ function StrategyParams(p: {
     <div className="grid grid-cols-2 gap-3">
       {s.kind === "valuation_band" ? (
         <SegmentedTabs
+          ariaLabel="估值指标"
+          selectionOnly
           className="col-span-2"
           layoutId="lab-band-metric"
           value={s.metric}

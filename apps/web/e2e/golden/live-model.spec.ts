@@ -20,6 +20,12 @@ test("restores live assumptions after refresh and reopens the server snapshot", 
   await page.goto(`/thesis/${thesis.id}?step=4`);
   const models = page.getByRole("tab", { name: "模型", exact: true });
   await models.click();
+  const panel = page.getByRole("tabpanel", { name: "模型", exact: true });
+  await expect(panel).toBeVisible();
+  await expect(models).toHaveAttribute(
+    "aria-controls",
+    (await panel.getAttribute("id")) ?? "missing",
+  );
   const wacc = page.getByLabel("WACC (%)", { exact: true });
   await wacc.fill("11");
   await page.getByLabel("负责人").fill("研究组");

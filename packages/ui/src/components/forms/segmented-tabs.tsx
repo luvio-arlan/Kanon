@@ -17,7 +17,8 @@ export interface SegmentedTabsProps<T extends string> {
   value: T;
   onChange: (next: T) => void;
   layoutId: string;
-  ariaLabel?: string;
+  ariaLabel: string;
+  selectionOnly?: boolean;
   className?: string;
 }
 
@@ -29,27 +30,33 @@ function resolveTabKeyTarget(key: string, idx: number, count: number): number | 
   return null;
 }
 
+interface TabButtonProps<T extends string> {
+  item: SegmentedTabItem<T>;
+  active: boolean;
+  layoutId: string;
+  selectionOnly: boolean;
+  buttonRef: (el: HTMLButtonElement | null) => void;
+  onSelect: () => void;
+  onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => void;
+}
+
 function SegmentedTabButton<T extends string>({
   item,
   active,
   layoutId,
+  selectionOnly,
   buttonRef,
   onSelect,
   onKeyDown,
-}: {
-  item: SegmentedTabItem<T>;
-  active: boolean;
-  layoutId: string;
-  buttonRef: (el: HTMLButtonElement | null) => void;
-  onSelect: () => void;
-  onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => void;
-}) {
+}: TabButtonProps<T>) {
   return (
     <button
       ref={buttonRef}
-      role="tab"
+      {...(selectionOnly
+        ? { role: "radio", "aria-checked": active }
+        : { role: "tab", "aria-controls": panelId(layoutId), "aria-selected": active })}
+      id={tabId(layoutId, item.id)}
       type="button"
-      aria-selected={active}
       tabIndex={active ? 0 : -1}
       onClick={onSelect}
       onKeyDown={onKeyDown}
@@ -85,11 +92,15 @@ export function SegmentedTabs<T extends string>({
   onChange,
   layoutId,
   ariaLabel,
+  selectionOnly = false,
   className,
 }: SegmentedTabsProps<T>) {
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const handleKeyDown = (idx: number, e: KeyboardEvent<HTMLButtonElement>) => {
-    const nextIdx = resolveTabKeyTarget(e.key, idx, items.length);
+    const key = selectionOnly
+      ? { ArrowUp: "ArrowLeft", ArrowDown: "ArrowRight" }[e.key]
+      : undefined;
+    const nextIdx = resolveTabKeyTarget(key ?? e.key, idx, items.length);
     if (nextIdx === null) return;
     e.preventDefault();
     const target = items[nextIdx];
@@ -98,16 +109,10 @@ export function SegmentedTabs<T extends string>({
     tabRefs.current[nextIdx]?.focus();
   };
   const activeIdx = items.findIndex((item) => item.id === value);
-  useEffect(() => {
-    const tab = tabRefs.current[activeIdx];
-    const list = tab?.parentElement;
-    if (!tab || !list || list.scrollWidth <= list.clientWidth) return;
-    list.scrollTo({ left: Math.max(0, tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2) });
-  }, [activeIdx]);
+  useRevealTab(tabRefs, activeIdx);
   return (
     <div
-      role="tablist"
-      aria-label={ariaLabel}
+      {...{ role: selectionOnly ? "radiogroup" : "tablist", "aria-label": ariaLabel }}
       className={cn(
         "relative inline-flex kanon-scroll-x max-w-full items-center gap-0.5 overflow-x-auto rounded-control border border-hairline bg-muted/80 p-1 shadow-input [scrollbar-width:none]",
         className,
@@ -116,6 +121,7 @@ export function SegmentedTabs<T extends string>({
       {items.map((item, idx) => (
         <SegmentedTabButton
           key={item.id}
+          selectionOnly={selectionOnly}
           item={item}
           active={item.id === value}
           layoutId={layoutId}
@@ -128,4 +134,30 @@ export function SegmentedTabs<T extends string>({
       ))}
     </div>
   );
+}
+function tabId(layout: string, value: string) {
+  return `${encodeURIComponent(layout)}-tab-${encodeURIComponent(value)}`;
+}
+function panelId(layout: string) {
+  return `${encodeURIComponent(layout)}-panel`;
+}
+export function segmentedPanelProps(layout: string, value: string) {
+  return {
+    role: "tabpanel",
+    id: panelId(layout),
+    "aria-labelledby": tabId(layout, value),
+    tabIndex: 0,
+  };
+}
+
+function useRevealTab(
+  tabRefs: React.RefObject<Array<HTMLButtonElement | null>>,
+  activeIdx: number,
+) {
+  useEffect(() => {
+    const tab = tabRefs.current[activeIdx];
+    const list = tab?.parentElement;
+    if (!tab || !list || list.scrollWidth <= list.clientWidth) return;
+    list.scrollTo({ left: Math.max(0, tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2) });
+  }, [activeIdx, tabRefs]);
 }

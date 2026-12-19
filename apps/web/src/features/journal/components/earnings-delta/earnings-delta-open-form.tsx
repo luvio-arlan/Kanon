@@ -9,6 +9,7 @@ import type {
 import { Button } from "@kanon/ui";
 import { IconCheck } from "@tabler/icons-react";
 import { useState } from "react";
+import { numberFieldValue } from "@/shared/lib/input-values";
 import { createClientIdempotencyKey } from "../../lib/earnings-delta-api";
 import { ComparisonRowsEditor } from "./earnings-delta-comparison-editor";
 import {
@@ -54,12 +55,15 @@ function createInitialDraft(
 }
 
 function isOpenDraftValid(draft: OpenFormDraft) {
-  const yearNum = Number.parseInt(draft.fiscalYear, 10);
+  const yearNum = numberFieldValue(draft.fiscalYear);
   const parsedTarget = parseOptionalFinite(draft.nextBaseTarget);
   const validYear = Number.isInteger(yearNum) && yearNum >= 1990 && yearNum <= 2100;
   const validTarget =
     draft.nextBaseTarget.trim() === "" || (parsedTarget !== null && parsedTarget > 0);
-  const ok = validYear && validTarget && draft.sourceLabel.trim().length > 0;
+  const validRows = draft.rows.every((row) =>
+    [row.actual, row.teamForecast].every((raw) => !raw.trim() || parseOptionalFinite(raw) !== null),
+  );
+  const ok = validRows && validYear && validTarget && draft.sourceLabel.trim().length > 0;
   return { ok, yearNum, parsedTarget };
 }
 

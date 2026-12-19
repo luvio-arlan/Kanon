@@ -10,8 +10,9 @@ import {
   type SecAnnualFinancial,
   type SecQuarterlyFinancial,
 } from "@kanon/core";
-import { ActionMenu, Badge, Input, Tooltip } from "@kanon/ui";
+import { ActionMenu, Badge, Tooltip } from "@kanon/ui";
 import { IconCheck, IconChevronDown, IconLink, IconX } from "@tabler/icons-react";
+import { DecimalInput } from "@/shared/components/decimal-input";
 
 const METRIC_ITEMS: ReadonlyArray<{ id: HypothesisKpiMetric; label: string; unit: string }> = [
   { id: "grossMarginPct", label: "综合毛利率", unit: "%" },
@@ -89,15 +90,11 @@ function KpiRuleEditor({
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       <KpiMetricMenus rule={rule} onChange={onChange} />
-      <Input
-        type="number"
+      <DecimalInput
         step={0.5}
         aria-label="KPI 阈值"
         value={rule.targetValue}
-        onChange={(e) => {
-          const v = Number(e.target.value);
-          if (Number.isFinite(v)) onChange({ ...rule, targetValue: v });
-        }}
+        onValue={(targetValue) => onChange({ ...rule, targetValue })}
         className="h-7 w-20 font-mono text-xs tabular-nums"
       />
       <span className="font-mono text-xs text-ink-muted">{unit}</span>

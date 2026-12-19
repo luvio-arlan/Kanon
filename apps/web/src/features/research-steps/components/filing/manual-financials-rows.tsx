@@ -62,7 +62,8 @@ export function CurrencyControlsRow(p: {
       <div className="space-y-1">
         <span className="text-xs text-ink-muted">对 USD 汇率</span>
         <Input
-          type="number"
+          type="text"
+          inputMode="decimal"
           step={0.001}
           aria-label="对 USD 汇率"
           value={p.fxToUsd}
@@ -73,7 +74,8 @@ export function CurrencyControlsRow(p: {
       <div className="space-y-1">
         <span className="text-xs text-ink-muted">ADR 换股比</span>
         <Input
-          type="number"
+          type="text"
+          inputMode="decimal"
           step={1}
           aria-label="ADR 换股比"
           value={p.adrRatio}
@@ -110,7 +112,8 @@ function ManualAnnualRowEditor({
       {NUM_COLS.map((c) => (
         <Input
           key={c.key}
-          type="number"
+          type="text"
+          inputMode="decimal"
           step={c.step}
           aria-label={c.label}
           value={row[c.key]}

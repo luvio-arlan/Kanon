@@ -14,7 +14,26 @@ type Decision = NonNullable<InboxItemRow["decision"]>;
 
 function DecisionStamp({ decision }: { decision: Decision }) {
   const label = decision.decision === "executed" ? "已执行" : `已忽略 · ${decision.reason}`;
-  return <div className="font-mono text-xs text-ink-muted">{label}</div>;
+  const time = new Date(decision.createdAt);
+  const text = <span className="block max-w-56 truncate">{label}</span>;
+  return (
+    <div className="min-w-0 text-xs text-ink-muted">
+      {label.length > 22 ? (
+        <Tooltip content={<span className="break-all">{label}</span>}>
+          <button type="button" className="text-left">
+            {text}
+          </button>
+        </Tooltip>
+      ) : (
+        text
+      )}
+      <time className="block font-mono tabular-nums" dateTime={decision.createdAt}>
+        {Number.isFinite(time.getTime())
+          ? time.toLocaleString("zh-CN", { dateStyle: "short", timeStyle: "short" })
+          : "— 未记录时间"}
+      </time>
+    </div>
+  );
 }
 
 function DismissReasonField({
@@ -39,8 +58,16 @@ function DismissReasonField({
         className="h-8 text-xs"
         onChange={(e) => setReason(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && ready) onConfirm(reason.trim());
-          if (e.key === "Escape") onCancel();
+          if (e.nativeEvent.isComposing || e.repeat || busy) return;
+          if (e.key === "Enter" && ready) {
+            e.preventDefault();
+            onConfirm(reason.trim());
+          }
+          if (e.key === "Escape") {
+            e.preventDefault();
+            e.stopPropagation();
+            onCancel();
+          }
         }}
       />
       <Button
@@ -63,6 +90,7 @@ export function InboxDecisionActions({
   item: InboxItemRow;
   onDecided: (prefill: LedgerPrefill | null) => void;
 }) {
+  const [confirming, setConfirming] = useState(false);
   const [dismissing, setDismissing] = useState(false);
   const [busy, setBusy] = useState(false);
   if (item.decision) return <DecisionStamp decision={item.decision} />;
@@ -74,6 +102,14 @@ export function InboxDecisionActions({
     if (!res.ok) return void toast.error(res.error);
     onDecided(res.prefill);
   };
+  if (confirming)
+    return (
+      <ConfirmExecution
+        busy={busy}
+        onConfirm={() => void submit({ inboxItemId: item.id, decision: "executed" })}
+        onCancel={() => setConfirming(false)}
+      />
+    );
   if (dismissing) {
     return (
       <DismissReasonField
@@ -86,17 +122,32 @@ export function InboxDecisionActions({
   return (
     <div className="flex gap-1.5">
       <Tooltip content="已在券商自行完成该操作（KANON 不下单）">
-        <Button
-          variant="outline"
-          size="xs"
-          loading={busy}
-          onClick={() => void submit({ inboxItemId: item.id, decision: "executed" })}
-        >
+        <Button variant="outline" size="xs" loading={busy} onClick={() => setConfirming(true)}>
           <span>已执行</span>
         </Button>
       </Tooltip>
       <Button variant="ghost" size="xs" onClick={() => setDismissing(true)}>
         <span>忽略</span>
+      </Button>
+    </div>
+  );
+}
+function ConfirmExecution({
+  busy,
+  onConfirm,
+  onCancel,
+}: {
+  busy: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <div className="flex gap-1.5">
+      <Button variant="outline" size="xs" loading={busy} onClick={onConfirm}>
+        确认已执行
+      </Button>
+      <Button variant="ghost" size="xs" disabled={busy} onClick={onCancel}>
+        取消
       </Button>
     </div>
   );

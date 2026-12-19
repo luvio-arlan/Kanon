@@ -11,6 +11,7 @@ import { IconCheck, IconKey } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { setUsageEnabled, usageEnabled } from "@/shared/lib/usage-tracker";
 import { apiChangePassword, apiUpdateProfile } from "../../lib/account-api";
 import { SessionsSection } from "./sessions-section";
 import { TeamGovernanceCard } from "./team-governance-card";
@@ -163,10 +164,40 @@ export function AccountSecurityPane({ currentUser }: { currentUser?: PublicUser 
   return (
     <div className="space-y-6">
       <ProfileSection user={currentUser} />
-      <PasswordSection />
+      <UsagePreference /> <PasswordSection />
       <TotpAndVaultCard />
       <TeamGovernanceCard />
       <SessionsSection />
     </div>
+  );
+}
+
+function UsagePreference() {
+  const [enabled, setEnabled] = useState(usageEnabled);
+  function toggle() {
+    try {
+      setUsageEnabled(!enabled);
+      setEnabled(!enabled);
+    } catch {
+      toast.error("浏览器无法保存偏好");
+    }
+  }
+  return (
+    <SettingsCard>
+      <SettingsRow
+        label="功能使用统计"
+        description="本浏览器向工作空间发送页面路径、步骤及操作标识的次数。关闭后清空待发送计数。"
+      >
+        <Button
+          variant="outline"
+          size="sm"
+          aria-pressed={enabled}
+          aria-label="功能使用统计"
+          onClick={toggle}
+        >
+          {enabled ? "已开启" : "已关闭"}
+        </Button>
+      </SettingsRow>
+    </SettingsCard>
   );
 }

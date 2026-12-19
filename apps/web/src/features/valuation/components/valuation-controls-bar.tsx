@@ -9,6 +9,7 @@ import {
 } from "@kanon/core";
 import { ButtonGroup, ButtonGroupItem, Card, currencyPrefix, formatMoney, Input } from "@kanon/ui";
 import { useState } from "react";
+import { numberFieldValue } from "@/shared/lib/input-values";
 import { CustomProbabilityPopover } from "./drivers/custom-probability-strip";
 import { hasLiveDrift, LivePriceSyncChip } from "./live-price-sync-chip";
 
@@ -140,7 +141,7 @@ function CurrentPriceControl(p: {
   const prefix = currencyPrefix(p.currency);
   const handleChange = (text: string) => {
     setRaw(text);
-    const parsed = Number(text);
+    const parsed = numberFieldValue(text);
     if (Number.isFinite(parsed) && parsed > 0 && parsed <= MAX_VALUATION_PRICE) p.onPrice(parsed);
   };
   return (
@@ -157,7 +158,8 @@ function CurrentPriceControl(p: {
         </span>
         <Input
           id="kanon-current-price"
-          type="number"
+          type="text"
+          inputMode="decimal"
           min={0.5}
           max={MAX_VALUATION_PRICE}
           step={0.5}

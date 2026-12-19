@@ -1,12 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-
-function isEditableTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  const tag = target.tagName;
-  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable;
-}
+import { ignoreKey, ignorePlainShortcut } from "@/shared/lib/shortcuts";
 
 function isInteractiveTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -15,7 +10,10 @@ function isInteractiveTarget(target: EventTarget | null): boolean {
 
 function shouldIgnoreEvent(event: KeyboardEvent, disabled: boolean): boolean {
   return (
-    disabled || event.metaKey || event.ctrlKey || event.altKey || isEditableTarget(event.target)
+    disabled ||
+    ignoreKey(event) ||
+    ignorePlainShortcut(event) ||
+    (event.key === "Enter" && isInteractiveTarget(event.target))
   );
 }
 
@@ -58,7 +56,7 @@ export function useCockpitShortcuts(
     function handleKeyDown(event: KeyboardEvent) {
       if (shouldIgnoreEvent(event, disabled || Boolean(pausedRef?.current))) return;
       const key = event.key.toLowerCase();
-      if (key === "enter" && isInteractiveTarget(event.target)) return;
+
       const action = handlers[key];
       if (!action) return;
       event.preventDefault();

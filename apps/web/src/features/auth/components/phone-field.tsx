@@ -7,12 +7,15 @@ import {
 } from "@kanon/core";
 import { IconCheck, IconX } from "@tabler/icons-react";
 import { useId, useState } from "react";
+import { FieldError } from "./field-error";
 
 export interface PhoneFieldProps {
   value: string;
   onChange: (digits: string) => void;
   disabled?: boolean;
+  serverErrorId?: string;
   externalError?: string | null;
+  onReset?: () => void;
 }
 
 function resolvePhoneError(digits: string, touched: boolean, externalError?: string | null) {
@@ -36,7 +39,6 @@ function PhoneTrailingAction(props: {
       {props.hasDigits && !props.disabled ? (
         <button
           type="button"
-          tabIndex={-1}
           onClick={props.onClear}
           aria-label="清空手机号"
           className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-pill text-ink-muted transition-[background-color,color] duration-150 ease-[var(--ease-kanon)] hover:bg-muted/80 hover:text-ink-primary"
@@ -62,11 +64,12 @@ function PhoneFocusLine({ hasError }: { hasError: boolean }) {
   );
 }
 
-export function PhoneField({ value, onChange, disabled = false, externalError }: PhoneFieldProps) {
+export function PhoneField(props: PhoneFieldProps) {
+  const { value, onChange, disabled = false, externalError, onReset } = props;
   const inputId = useId();
   const [touched, setTouched] = useState(false);
   const digits = extractChinaMobileDigits(value);
-  const isValid = normalizeChinaPhone(digits) !== null;
+
   const errorMsg = resolvePhoneError(digits, touched, externalError);
 
   return (
@@ -93,18 +96,25 @@ export function PhoneField({ value, onChange, disabled = false, externalError }:
           onChange={(e) => onChange(extractChinaMobileDigits(e.target.value))}
           onBlur={() => setTouched(true)}
           placeholder="138 0013 8000"
-          aria-invalid={Boolean(errorMsg)}
+          aria-invalid={Boolean(errorMsg || props.serverErrorId)}
+          aria-describedby={errorMsg ? `${inputId}-error` : props.serverErrorId}
           className="kanon-input-canvas h-full w-full min-w-0 bg-transparent font-mono text-base tracking-wider text-ink-primary tabular-nums placeholder:font-sans placeholder:text-sm placeholder:tracking-normal placeholder:text-ink-muted/70 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
         />
         <PhoneTrailingAction
           hasDigits={digits.length > 0}
-          isValid={isValid}
+          isValid={normalizeChinaPhone(digits) !== null}
           disabled={disabled}
-          onClear={() => onChange("")}
+          onClear={() => resetPhone(inputId, onChange, onReset)}
         />
         <PhoneFocusLine hasError={Boolean(errorMsg)} />
       </div>
-      {errorMsg ? <p className="text-xs text-status-fail">{errorMsg}</p> : null}
+      <FieldError id={inputId} message={errorMsg} />
     </div>
   );
+}
+
+function resetPhone(id: string, change: (value: string) => void, reset?: () => void) {
+  reset?.();
+  change("");
+  document.getElementById(id)?.focus();
 }

@@ -9,6 +9,7 @@ import {
 import { Button, Sheet } from "@kanon/ui";
 import { IconCheck, IconPlus } from "@tabler/icons-react";
 import { useState } from "react";
+import { numberFieldValue } from "@/shared/lib/input-values";
 import { apiSaveManualSecSnapshot } from "../../lib/notes-api";
 import {
   CURRENCY_FX,
@@ -37,8 +38,8 @@ async function persistManualRows(params: {
   adrRatio: string;
   rows: readonly ManualRowDraft[];
 }) {
-  const fx = Number(params.fxToUsd);
-  const adr = Number(params.adrRatio);
+  const fx = numberFieldValue(params.fxToUsd);
+  const adr = numberFieldValue(params.adrRatio);
   const annuals = params.rows
     .map(parseManualRowToNativeAnnual)
     .filter((r): r is SecAnnualFinancial => r !== null);
@@ -132,13 +133,26 @@ export function ManualFinancialsSheet(props: ManualSheetProps) {
 }
 
 function canSubmitManualDraft(s: ReturnType<typeof useManualSheetState>): boolean {
-  const fx = Number(s.fxToUsd);
-  const adr = Number(s.adrRatio);
+  const fx = numberFieldValue(s.fxToUsd);
+  const adr = numberFieldValue(s.adrRatio);
   if (!Number.isFinite(fx) || fx <= 0 || !Number.isFinite(adr) || adr <= 0) return false;
   const parsed = s.rows.map((row) => ({ row, annual: parseManualRowToNativeAnnual(row) }));
   const hasMonetary = (a: SecAnnualFinancial | null) =>
     a !== null && [a.revenue, a.netIncome, a.freeCashFlow, a.dilutedEps].some((v) => v !== null);
   if (parsed.some(({ row, annual }) => row.needsLegacyReview && !hasMonetary(annual))) return false;
+  if (
+    parsed.some(({ row, annual }) =>
+      [
+        [row.revenueB, annual?.revenue],
+        [row.eps, annual?.dilutedEps],
+        [row.grossMarginPct, annual?.grossMarginPct],
+        [row.netIncomeB, annual?.netIncome],
+        [row.fcfB, annual?.freeCashFlow],
+        [row.dilutedSharesM, annual?.dilutedShares],
+      ].some(([raw, value]) => typeof raw === "string" && raw.trim() && value == null),
+    )
+  )
+    return false;
   return parsed.some(({ annual }) => annual !== null);
 }
 

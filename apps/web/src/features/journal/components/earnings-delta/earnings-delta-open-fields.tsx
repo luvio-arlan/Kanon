@@ -24,7 +24,8 @@ function QuarterPickerRow(p: {
         </label>
         <Input
           id="ed-fy"
-          type="number"
+          type="text"
+          inputMode="decimal"
           min={1990}
           max={2100}
           value={p.fiscalYear}
@@ -124,7 +125,8 @@ function SourceMetaRow(p: {
         </label>
         <Input
           id="ed-next-target"
-          type="number"
+          type="text"
+          inputMode="decimal"
           step="any"
           min="0"
           value={p.nextBaseTarget}

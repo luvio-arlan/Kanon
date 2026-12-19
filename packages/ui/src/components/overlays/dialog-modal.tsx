@@ -2,7 +2,7 @@
 
 import { Modal } from "@heroui/react";
 import { IconX } from "@tabler/icons-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import { cn } from "../../lib/cn";
 
 export interface DialogModalProps {
@@ -18,6 +18,7 @@ export interface DialogModalProps {
 
 function DialogHeaderBar(p: {
   title: string;
+  descriptionId: string;
   subtitle?: string;
   icon?: ReactNode;
   onClose: () => void;
@@ -34,7 +35,9 @@ function DialogHeaderBar(p: {
           {p.title}
         </Modal.Heading>
         {p.subtitle ? (
-          <p className="mt-1 text-sm leading-relaxed text-ink-secondary">{p.subtitle}</p>
+          <p id={p.descriptionId} className="mt-1 text-sm leading-relaxed text-ink-secondary">
+            {p.subtitle}
+          </p>
         ) : null}
       </div>
       <button
@@ -59,10 +62,12 @@ export function DialogModal({
   children,
   className,
 }: DialogModalProps) {
+  const descriptionId = useId();
   return (
     <Modal.Backdrop isOpen={open} onOpenChange={onOpenChange} className="kanon-backdrop">
       <Modal.Container placement="center" size="lg" className="kanon-dialog-container">
         <Modal.Dialog
+          aria-describedby={subtitle ? descriptionId : undefined}
           className={cn(
             "kanon-dialog-panel w-[min(92vw,560px)] max-w-[min(92vw,560px)] rounded-card border border-strong bg-surface-elevated p-6 shadow-overlay sm:p-7",
             className,
@@ -70,6 +75,7 @@ export function DialogModal({
         >
           <DialogHeaderBar
             title={title}
+            descriptionId={descriptionId}
             subtitle={subtitle}
             icon={icon}
             onClose={() => onOpenChange(false)}

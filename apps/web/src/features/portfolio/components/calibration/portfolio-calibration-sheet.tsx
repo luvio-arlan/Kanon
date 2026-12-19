@@ -1,7 +1,14 @@
 "use client";
 
 import type { PortfolioCalibrationReport, WeeklyIcDigest } from "@kanon/core";
-import { AgentThinking, Button, KANON_LENS_VARIANTS, SegmentedTabs, Sheet } from "@kanon/ui";
+import {
+  AgentThinking,
+  Button,
+  KANON_LENS_VARIANTS,
+  SegmentedTabs,
+  Sheet,
+  segmentedPanelProps,
+} from "@kanon/ui";
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { apiGetPortfolioCalibration } from "../../lib/portfolio-api";
@@ -121,6 +128,7 @@ export function PortfolioCalibrationSheet({
     >
       <div className="space-y-5">
         <SegmentedTabs
+          ariaLabel="投研校准"
           layoutId="calibration-sheet-tabs"
           value={tab}
           onChange={setTab}
@@ -129,7 +137,9 @@ export function PortfolioCalibrationSheet({
             { id: "digest", label: "IC 投研周报" },
           ]}
         />
-        <CalibrationBody tab={tab} loading={loading} error={error} data={data} onRetry={retry} />
+        <div {...segmentedPanelProps("calibration-sheet-tabs", tab)}>
+          <CalibrationBody tab={tab} loading={loading} error={error} data={data} onRetry={retry} />
+        </div>
       </div>
     </Sheet>
   );

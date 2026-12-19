@@ -5,6 +5,7 @@ import { formatMoney, Input } from "@kanon/ui";
 import { IconChevronRight } from "@tabler/icons-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { numberFieldValue } from "@/shared/lib/input-values";
 
 export interface ImplicitAssumptions {
   terminalGrowthPct: number;
@@ -39,7 +40,7 @@ export function BufferedModelInput(p: BufferedModelInputProps) {
   const [raw, setRaw] = useState(String(p.value));
   const [dirtyInvalid, setDirtyInvalid] = useState(false);
 
-  if (p.value !== lastProp) {
+  if (!editing && p.value !== lastProp) {
     setLastProp(p.value);
     setRaw(String(p.value));
     setDirtyInvalid(false);
@@ -47,7 +48,7 @@ export function BufferedModelInput(p: BufferedModelInputProps) {
   }
   const handleChange = (text: string) => {
     setRaw(text);
-    const parsed = Number(text);
+    const parsed = numberFieldValue(text);
     if (text.trim() === "" || !Number.isFinite(parsed)) return setDirtyInvalid(true);
     setDirtyInvalid(!p.onCommit(parsed));
   };
@@ -56,7 +57,8 @@ export function BufferedModelInput(p: BufferedModelInputProps) {
       <span className={p.labelClassName}>{p.label}</span>
       <Input
         id={p.id}
-        type="number"
+        type="text"
+        inputMode="decimal"
         step={p.step}
         aria-invalid={dirtyInvalid || undefined}
         value={editing ? raw : String(p.value)}

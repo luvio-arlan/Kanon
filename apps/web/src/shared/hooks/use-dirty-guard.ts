@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { toast } from "sonner";
+import { matchesCommand } from "@/shared/lib/shortcuts";
 
 export function useDirtyGuard(params: {
   dirty: boolean;
@@ -19,12 +21,11 @@ export function useDirtyGuard(params: {
     }
 
     function handleKeyDown(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
-        event.preventDefault();
-        if (canSave) {
-          void saveRef.current();
-        }
-      }
+      if (!matchesCommand(event, "s") || event.defaultPrevented) return;
+      if (event.isComposing) return;
+      event.preventDefault();
+      if (event.repeat) return;
+      saveWithFeedback(dirty, canSave, saveRef.current);
     }
 
     window.addEventListener("beforeunload", handleBeforeUnload);
@@ -34,4 +35,12 @@ export function useDirtyGuard(params: {
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [dirty, canSave]);
+}
+function saveWithFeedback(dirty: boolean, canSave: boolean, save: () => void | Promise<void>) {
+  if (!dirty) toast("已是最新", { id: "canvas-save" });
+  else if (!canSave)
+    toast.error("当前步骤未通过校验，请检查必填项与数值范围", { id: "canvas-save" });
+  else {
+    void save();
+  }
 }

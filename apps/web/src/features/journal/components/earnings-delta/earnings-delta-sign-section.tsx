@@ -57,7 +57,8 @@ function RationaleAndTargetRow(p: {
         </label>
         <Input
           id="ed-sign-target"
-          type="number"
+          type="text"
+          inputMode="decimal"
           step="any"
           min="0"
           value={p.nextBaseTarget}

@@ -2,6 +2,7 @@
 
 import { Input } from "@kanon/ui";
 import { useEffect, useId, useState } from "react";
+import { numberFieldValue } from "@/shared/lib/input-values";
 
 const fmtNum = (v: number) => (Number.isFinite(v) ? String(v) : "");
 
@@ -23,17 +24,18 @@ export function NumberField(p: {
       </label>
       <Input
         id={id}
-        type="number"
+        type="text"
         inputMode="decimal"
         step={p.step}
         value={text}
         onChange={(e) => {
           setText(e.target.value);
-          const num = Number(e.target.value);
+          const num = numberFieldValue(e.target.value);
           if (e.target.value.trim() !== "" && Number.isFinite(num)) p.onChange(num);
         }}
         onBlur={() => {
-          if (text.trim() === "" || !Number.isFinite(Number(text))) setText(fmtNum(p.value));
+          if (text.trim() === "" || !Number.isFinite(numberFieldValue(text)))
+            setText(fmtNum(p.value));
         }}
         className="font-mono tabular-nums"
       />

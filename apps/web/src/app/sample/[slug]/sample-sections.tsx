@@ -26,7 +26,7 @@ export function SampleTopBar({ activeSlug }: { activeSlug: string }) {
           <nav aria-label="切换示例档案" className="hidden items-center gap-1 sm:flex">
             {SAMPLE_DOSSIER_SLUGS.map((s) => (
               <Link
-                key={s}
+                key={s.toUpperCase()}
                 href={`/sample/${s}`}
                 aria-current={s === activeSlug ? "page" : undefined}
                 className={cn(
@@ -36,7 +36,7 @@ export function SampleTopBar({ activeSlug }: { activeSlug: string }) {
                     : "text-ink-muted hover:text-ink-primary",
                 )}
               >
-                {s}
+                {s.toUpperCase()}
               </Link>
             ))}
           </nav>
@@ -77,7 +77,7 @@ export function SampleKpiStrip({
   const cagr = thesis.valuation.base.cagrPct;
   const cells = [
     {
-      label: `参考价 · ${sample.asOfDate} 快照`,
+      label: "快照参考价",
       val: formatMoney(thesis.currentPrice, currency),
       tone: "text-ink-primary",
     },

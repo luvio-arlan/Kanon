@@ -1,5 +1,4 @@
 "use client";
-
 import type {
   CreateDisciplineEntryInput,
   CreateQuarterlyReviewInput,
@@ -13,6 +12,7 @@ import {
   KANON_LENS_VARIANTS,
   KANON_TRANSITION_FAST,
   SegmentedTabs,
+  segmentedPanelProps,
   useFirstPaintInitial,
 } from "@kanon/ui";
 import { IconChevronUp, IconFileDiff, IconPlus } from "@tabler/icons-react";
@@ -96,6 +96,7 @@ function Step5TabContent(props: Step5ContentProps) {
   const tabInitial = useFirstPaintInitial(props.tab);
   return (
     <motion.div
+      {...segmentedPanelProps("step5-mode-tabs", props.tab)}
       key={props.tab}
       variants={KANON_LENS_VARIANTS}
       initial={tabInitial}
@@ -153,6 +154,7 @@ function Step5Toolbar(p: {
       </header>
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <SegmentedTabs
+          ariaLabel="研究记录"
           layoutId="step5-mode-tabs"
           value={p.tab}
           onChange={p.onTabChange}

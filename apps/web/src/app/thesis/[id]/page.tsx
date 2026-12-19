@@ -1,6 +1,7 @@
 import {
   type EarningsDigest,
   EarningsDigestSchema,
+  getResearchStepMeta,
   type InvestmentMemo,
   InvestmentMemoSchema,
   type RedTeamReport,
@@ -53,12 +54,17 @@ function hydrateCopilotOutputs(rows: readonly SavedCopilotOutput[]) {
   };
 }
 
-export async function generateMetadata({ params }: ThesisPageProps): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+  searchParams,
+}: ThesisPageProps): Promise<Metadata> {
   const [{ id }, auth] = await Promise.all([params, getServerAuthContext()]);
   if (!auth.user) return { title: "研究画布 — KANON 卡农" };
   const data = await loadCachedCanvasBootstrap(id, auth.user.id);
   if (!data) return { title: "研究画布 — KANON 卡农" };
-  return { title: `${data.thesis.ticker} · ${data.thesis.companyName} — KANON 卡农` };
+  return {
+    title: `${data.thesis.ticker} · ${data.thesis.companyName} · ${getResearchStepMeta(parseInitialStep((await searchParams).step)).title} — KANON 卡农`,
+  };
 }
 
 export default async function ThesisCanvasPage({ params, searchParams }: ThesisPageProps) {

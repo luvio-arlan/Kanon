@@ -153,10 +153,10 @@ export function NoteRowItem({
       <Tooltip content="移除">
         <button
           type="button"
-          onClick={onDelete}
-          disabled={deleting}
+          onClick={deleting ? undefined : onDelete}
+          aria-disabled={deleting}
           aria-label={`移除纪要 ${note.title}`}
-          className="shrink-0 cursor-pointer rounded-item p-1.5 text-ink-muted opacity-0 transition-[opacity,background-color,color] duration-150 ease-[var(--ease-kanon)] hover:bg-status-fail-soft hover:text-status-fail focus-visible:opacity-100 group-focus-within/note:opacity-100 group-hover/note:opacity-100 [@media(hover:none)]:opacity-100 disabled:cursor-not-allowed disabled:opacity-40"
+          className="shrink-0 cursor-pointer rounded-item p-1.5 text-ink-muted opacity-0 transition-[opacity,background-color,color] duration-150 ease-[var(--ease-kanon)] hover:bg-status-fail-soft hover:text-status-fail focus-visible:opacity-100 group-focus-within/note:opacity-100 group-hover/note:opacity-100 [@media(hover:none)]:opacity-100 aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
         >
           <IconTrash size={13} stroke={1.5} />
         </button>

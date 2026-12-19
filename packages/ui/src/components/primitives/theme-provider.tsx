@@ -117,6 +117,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   themeRef.current = theme;
 
   useEffect(() => {
+    if (!document.documentElement.dataset.theme) {
+      let dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      try {
+        const stored = window.localStorage.getItem(STORAGE_KEY);
+        if (stored === "dark" || stored === "light") dark = stored === "dark";
+      } catch (error) {
+        void error;
+      }
+      document.documentElement.classList.toggle("dark", dark);
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+    }
     const initial = readInitialTheme();
     themeRef.current = initial;
     setThemeState(initial);

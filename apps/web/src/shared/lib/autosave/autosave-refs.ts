@@ -29,6 +29,7 @@ export interface SchedulerRefs<T> {
   onSave: (draft: T) => Promise<SaveOutcome>;
   onSyncChange?: AutoSaveSyncListener;
   unmounted: boolean;
+  cancelled: boolean;
   lastFailure: SaveFailure | null;
   inFlight: Promise<void> | null;
   queued: boolean;
@@ -51,6 +52,7 @@ export function createSchedulerRefs<T>(opts: AutoSaveSchedulerOptions<T>): Sched
     onSave: opts.onSave,
     onSyncChange: opts.onSyncChange,
     unmounted: false,
+    cancelled: false,
     lastFailure: null,
     inFlight: null,
     queued: false,

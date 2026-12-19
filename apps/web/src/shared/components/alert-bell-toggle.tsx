@@ -61,7 +61,7 @@ export function AlertBellToggle({
     <Tooltip content={title}>
       <button
         type="button"
-        disabled={disabled || busy}
+        aria-disabled={disabled || busy}
         onClick={() => void toggle()}
         aria-label={title ?? "切换自动提醒"}
         aria-pressed={enabled}

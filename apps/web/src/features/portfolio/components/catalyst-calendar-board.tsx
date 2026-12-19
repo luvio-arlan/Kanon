@@ -170,6 +170,8 @@ export function CatalystCalendarBoard({ theses }: { theses: readonly ThesisDetai
             <span className="text-sm font-semibold text-ink-primary">全仓催化剂时间轴</span>
           </div>
           <SegmentedTabs
+            ariaLabel="催化剂筛选"
+            selectionOnly
             layoutId="catalyst-board-filter"
             value={filter}
             onChange={setFilter}

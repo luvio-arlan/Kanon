@@ -17,7 +17,7 @@ test("only dynamically rendered app routes use nonces", () => {
   assert.equal(usesScriptNonce("/"), true);
   assert.equal(usesScriptNonce("/thesis/abc"), true);
   assert.equal(usesScriptNonce("/lab"), true);
-  assert.equal(usesScriptNonce("/login"), false);
+  assert.equal(usesScriptNonce("/login"), true);
   assert.equal(usesScriptNonce("/sample/nvda"), false);
   assert.equal(usesScriptNonce("/laboratory"), false);
 });

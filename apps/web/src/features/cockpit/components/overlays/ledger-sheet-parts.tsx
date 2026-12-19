@@ -14,6 +14,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { parseNumberField } from "@/shared/lib/input-values";
 import type { LedgerAccountRow } from "../../lib/inbox-ledger-api";
+import { useInitialCashDraft } from "./ledger-sheet";
 
 export function LedgerPositionsList({
   positions,
@@ -67,9 +68,8 @@ export function EmptyLedgerState({
   busy: boolean;
   onCreate: (initialCash: number, confirmed: boolean, baseCurrency: CurrencyCode) => void;
 }) {
-  const [cashText, setCashText] = useState("0");
   const [confirmed, setConfirmed] = useState(false);
-  const [baseCurrency, setBaseCurrency] = useState<CurrencyCode>("USD");
+  const { cashText, setCashText, baseCurrency, setBaseCurrency } = useInitialCashDraft();
 
   return (
     <div className="kanon-surface-specular space-y-4 rounded-panel border border-hairline bg-surface p-5 text-xs">
@@ -77,7 +77,7 @@ export function EmptyLedgerState({
         <div className="font-medium text-ink-primary">初始化账户</div>
         <CurrencyPicker value={baseCurrency} onChange={setBaseCurrency} />
         <Input
-          type="number"
+          type="text"
           inputMode="decimal"
           min="0"
           value={cashText}

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { readDemoAccount } from "../support/fixtures";
+import { loginAsDemo } from "../support/demo-login";
 
 interface DomFinding {
   rule: string;
@@ -32,15 +32,6 @@ interface Cell {
   viewport: string;
   theme: string;
   findings: DomFinding[];
-}
-
-async function loginAsDemo(page: Page) {
-  const demo = readDemoAccount();
-  await page.goto("/login");
-  await page.getByLabel("手机号").fill(demo.phone.replace(/^\+86/, ""));
-  await page.getByPlaceholder("输入登录密码").fill(demo.password);
-  await page.getByRole("button", { name: "进入工作台" }).click();
-  await expect(page.getByRole("region", { name: "跟踪标的列表" })).toBeVisible();
 }
 
 async function discoverRoutes(page: Page): Promise<string[]> {

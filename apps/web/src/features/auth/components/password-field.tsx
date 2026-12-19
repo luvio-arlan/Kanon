@@ -8,7 +8,8 @@ import {
 import { KANON_TRANSITION_FAST } from "@kanon/ui";
 import { IconCheck, IconEye, IconEyeOff } from "@tabler/icons-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { type KeyboardEvent, useId, useState } from "react";
+import { type KeyboardEvent, type PointerEvent, useId, useState } from "react";
+import { FieldError } from "./field-error";
 
 export interface PasswordFieldProps {
   label: string;
@@ -85,7 +86,6 @@ function PasswordTrailingSlot(props: {
       ) : null}
       <button
         type="button"
-        tabIndex={-1}
         onClick={props.onToggleVisible}
         aria-label={props.visible ? "隐藏密码" : "显示密码"}
         className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-pill text-ink-muted transition-[background-color,color] duration-150 ease-[var(--ease-kanon)] hover:bg-muted/80 hover:text-ink-primary"
@@ -107,7 +107,7 @@ interface PasswordInputLineProps {
   placeholder?: string;
   onChange: (next: string) => void;
   onToggleVisible: () => void;
-  onKeyState: (e: KeyboardEvent<HTMLInputElement>) => void;
+  onKeyState: (e: KeyboardEvent<HTMLInputElement> | PointerEvent<HTMLInputElement>) => void;
   onBlur: () => void;
 }
 
@@ -126,11 +126,13 @@ function PasswordInputLine(props: PasswordInputLineProps) {
         maxLength={PASSWORD_MAX_LENGTH}
         value={props.value}
         onChange={(e) => props.onChange(e.target.value.slice(0, PASSWORD_MAX_LENGTH))}
+        onPointerDown={props.onKeyState}
         onKeyUp={props.onKeyState}
         onKeyDown={props.onKeyState}
         onBlur={props.onBlur}
         placeholder={props.placeholder ?? "输入密码"}
         aria-invalid={props.hasError}
+        aria-describedby={props.hasError ? `${props.inputId}-error` : undefined}
         className="kanon-input-canvas h-full w-full min-w-0 bg-transparent text-base tracking-wide text-ink-primary placeholder:text-sm placeholder:tracking-normal placeholder:text-ink-muted/70 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
       />
       <PasswordTrailingSlot
@@ -155,14 +157,7 @@ export function PasswordField(props: PasswordFieldProps) {
   const [touched, setTouched] = useState(false);
 
   const strength = evaluatePasswordStrength(props.value);
-  const isConfirm = props.matchTarget !== undefined;
-  const mismatch = isConfirm && props.value.length > 0 && props.value !== props.matchTarget;
-  const isMatched = isConfirm && props.value.length > 0 && props.value === props.matchTarget;
-  const confirmError = mismatch
-    ? "两次输入的密码不一致"
-    : isConfirm && touched && props.value.length === 0
-      ? "请再次确认密码"
-      : null;
+  const { isMatched, confirmError } = confirmation(props, touched);
   const errorText = props.externalError ?? confirmError;
 
   return (
@@ -185,9 +180,12 @@ export function PasswordField(props: PasswordFieldProps) {
         onChange={props.onChange}
         onToggleVisible={() => setVisible((prev) => !prev)}
         onKeyState={(e) => setCapsLockOn(e.getModifierState("CapsLock"))}
-        onBlur={() => setTouched(true)}
+        onBlur={() => {
+          setTouched(true);
+          setCapsLockOn(false);
+        }}
       />
-      {errorText ? <p className="text-xs text-status-fail">{errorText}</p> : null}
+      <FieldError id={inputId} message={errorText} />
       <AnimatePresence initial={false}>
         {props.showStrength && props.value.length > 0 ? (
           <PasswordStrengthRail strength={strength} />
@@ -195,4 +193,16 @@ export function PasswordField(props: PasswordFieldProps) {
       </AnimatePresence>
     </div>
   );
+}
+
+function confirmation(props: PasswordFieldProps, touched: boolean) {
+  const isConfirm = props.matchTarget !== undefined;
+  const mismatch = isConfirm && props.value.length > 0 && props.value !== props.matchTarget;
+  const isMatched = isConfirm && props.value.length > 0 && props.value === props.matchTarget;
+  const confirmError = mismatch
+    ? "两次输入的密码不一致"
+    : isConfirm && touched && props.value.length === 0
+      ? "请再次确认密码"
+      : null;
+  return { isMatched, confirmError };
 }

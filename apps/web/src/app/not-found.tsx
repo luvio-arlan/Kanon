@@ -14,17 +14,18 @@ export default function NotFoundPage() {
           <Badge variant="mono">404</Badge>
         </div>
         <div className="space-y-1.5">
-          <h1 className="text-lg font-semibold tracking-tight text-ink-primary">
-            未找到对应的研究档案
-          </h1>
+          <h1 className="text-lg font-semibold tracking-tight text-ink-primary">找不到此页面</h1>
           <p className="text-sm leading-relaxed text-ink-secondary">
             该链接可能已失效，或标的档案已被移出当前工作空间。
           </p>
         </div>
         <div className="flex justify-end border-t border-hairline pt-4">
+          <Link href="/sample/nvda" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+            示例档案
+          </Link>
           <Link href="/" className={buttonVariants({ variant: "primary", size: "sm" })}>
             <IconArrowLeft size={15} stroke={1.5} />
-            <span>返回全局驾驶舱</span>
+            <span>进入工作台</span>
           </Link>
         </div>
       </Card>

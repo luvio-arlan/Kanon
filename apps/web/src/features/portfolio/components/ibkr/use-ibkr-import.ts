@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { numberFieldValue } from "@/shared/lib/input-values";
 import {
   apiCommitIbkrImport,
   apiListPortfolioAccounts,
@@ -16,7 +17,7 @@ import {
 function parseOptionalCash(raw: string): number | undefined {
   const trimmed = raw.trim();
   if (!trimmed) return undefined;
-  const parsed = Number(trimmed);
+  const parsed = numberFieldValue(trimmed);
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
@@ -116,6 +117,8 @@ function useIbkrImportActions(
 
   async function runPreview() {
     if (!active || !draft.payload.trim()) return;
+    if (draft.expectedCash.trim() && !Number.isFinite(numberFieldValue(draft.expectedCash)))
+      return void toast.error("请核对期末现金金额");
     setBusy("preview");
     const res = await apiPreviewIbkrImport({
       accountId: active.id,
@@ -128,6 +131,8 @@ function useIbkrImportActions(
 
   async function runCommit() {
     if (!active || !draft.payload.trim()) return;
+    if (draft.expectedCash.trim() && !Number.isFinite(numberFieldValue(draft.expectedCash)))
+      return void toast.error("请核对期末现金金额");
     if (!draft.noLeverage) return void toast.error("请先勾选无融资杠杆确认");
     setBusy("commit");
     const res = await apiCommitIbkrImport({

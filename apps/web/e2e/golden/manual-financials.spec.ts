@@ -59,10 +59,10 @@ test("reviews a legacy HKD year and saves the reopened native draft byte-for-byt
   const open = page.getByRole("button", { name: "全球/手动录入" });
   await open.click();
   await expect(page.getByText("旧版记录仅含折算值，请核对原币数值后保存")).toBeVisible();
-  const nums = page.getByRole("dialog").getByRole("spinbutton");
+  const nums = page.getByRole("dialog").locator('input[inputmode="decimal"]');
   await expect(nums.nth(2)).toHaveValue("");
   await expect(page.getByRole("button", { name: "保存", exact: true })).toBeDisabled();
-  for (const [i, value] of ["100", "52.5", "0", "", "9300", "-1.25"].entries())
+  for (const [i, value] of ["１００", "52,5", "0", "", "9,300", "－１．２５"].entries())
     await nums.nth(i + 2).fill(value);
   const first = await saveAnnuals(page);
   expect(first[0]).toMatchObject({

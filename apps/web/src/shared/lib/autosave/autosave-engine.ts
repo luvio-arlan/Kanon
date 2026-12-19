@@ -155,6 +155,7 @@ export function syncDraftTimer<T>(
   },
   flush: () => Promise<void>,
 ) {
+  r.cancelled = false;
   r.debounceTimer = clearTimer(r.debounceTimer);
   r.storageTimer = clearTimer(r.storageTimer);
   if (!params.isDirty || stableDraftHash(params.draft) === r.lastSavedHash) {
@@ -182,6 +183,7 @@ export function syncDraftTimer<T>(
 }
 
 export function cancelScheduler<T>(r: SchedulerRefs<T>) {
+  r.cancelled = true;
   r.debounceTimer = clearTimer(r.debounceTimer);
   r.storageTimer = clearTimer(r.storageTimer);
   r.savedResetTimer = clearTimer(r.savedResetTimer);
@@ -195,13 +197,10 @@ export function persistPendingDraft<T>(r: SchedulerRefs<T>) {
 }
 
 export function cleanupScheduler<T>(r: SchedulerRefs<T>) {
-  const hadPendingStorage = r.storageTimer !== null;
   r.unmounted = true;
   r.debounceTimer = clearTimer(r.debounceTimer);
   r.storageTimer = clearTimer(r.storageTimer);
   r.spinnerDelayTimer = clearTimer(r.spinnerDelayTimer);
   r.savedResetTimer = clearTimer(r.savedResetTimer);
-  if (hadPendingStorage && !isDraftEqual(r.draft, r.serverValue)) {
-    writeStoredDraft(r.storageKey, r.serverVersion, r.draft);
-  }
+  if (!r.cancelled) persistPendingDraft(r);
 }

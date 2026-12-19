@@ -2,7 +2,7 @@
 
 import { evaluatePasswordStrength, normalizeChinaPhone, PASSWORD_RULE_HINT } from "@kanon/core";
 import { type FormEvent, useState } from "react";
-import { toast } from "sonner";
+
 import { adoptSessionOwner } from "@/shared/lib/account/account-local-data";
 import { resolveSafeRedirect } from "@/shared/lib/account/safe-redirect";
 import { registerAccount } from "./auth-api";
@@ -13,26 +13,19 @@ export interface RegisterFormDraft {
   confirmPassword: string;
 }
 
-const INCOMPLETE_FORM_ERROR = `请填写有效 +86 手机号，并设置密码（${PASSWORD_RULE_HINT}）。`;
-
 const EMPTY_REGISTER_DRAFT: RegisterFormDraft = {
   displayName: "",
   password: "",
   confirmPassword: "",
 };
 
-function isRegisterFormComplete(
-  draft: RegisterFormDraft,
-  phoneDigits: string,
-  inviteCode: string | null,
-): boolean {
-  return (
-    (inviteCode === null || inviteCode.trim().length > 0) &&
-    normalizeChinaPhone(phoneDigits) !== null &&
-    evaluatePasswordStrength(draft.password).isValid &&
-    draft.password.length > 0 &&
-    draft.password === draft.confirmPassword
-  );
+function registerHint(draft: RegisterFormDraft, phone: string, invite: string | null) {
+  if (invite?.trim() === "") return "请输入邀请码";
+  if (!normalizeChinaPhone(phone)) return "请输入有效的 +86 手机号";
+  if (!evaluatePasswordStrength(draft.password).isValid) return PASSWORD_RULE_HINT;
+  if (!draft.confirmPassword) return "请再次输入密码";
+  if (draft.confirmPassword !== draft.password) return "请核对两次输入的密码";
+  return null;
 }
 
 export function useRegisterState(
@@ -42,20 +35,17 @@ export function useRegisterState(
 ) {
   const [draft, setDraft] = useState<RegisterFormDraft>(EMPTY_REGISTER_DRAFT);
   const [submitting, setSubmitting] = useState(false);
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [failure, setServerError] = useState<{ error: string; code?: string } | null>(null);
 
-  const updateField = <K extends keyof RegisterFormDraft>(key: K, val: RegisterFormDraft[K]) => {
+  const updateField = (key: keyof RegisterFormDraft, val: string) =>
     setDraft((prev) => ({ ...prev, [key]: val }));
-  };
 
-  const canSubmit = isRegisterFormComplete(draft, phoneDigits, inviteCode) && !submitting;
+  const hint = registerHint(draft, phoneDigits, inviteCode);
+  const canSubmit = !hint && !submitting;
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!canSubmit) {
-      setServerError(inviteCode?.trim() === "" ? "仅限邀请注册。" : INCOMPLETE_FORM_ERROR);
-      return;
-    }
+    if (!canSubmit) return;
     setSubmitting(true);
     setServerError(null);
     const res = await registerAccount({
@@ -68,13 +58,23 @@ export function useRegisterState(
     });
     if (!res.ok) {
       setSubmitting(false);
-      setServerError(res.error);
+      setServerError(res);
       return;
     }
     adoptSessionOwner(res.data.user.id);
-    toast.success(`欢迎加入 KANON，${res.data.user.displayName}`);
     window.location.assign(resolveSafeRedirect(nextPath, resolveSafeRedirect(res.data.redirectTo)));
   }
 
-  return { draft, updateField, submitting, serverError, canSubmit, onSubmit };
+  return {
+    draft,
+    hint,
+    clearError: () => setServerError(null),
+    updateField,
+    submitting,
+    serverError: failure?.error ?? null,
+    phoneError: failure?.code === "PHONE_EXISTS",
+    inviteError: failure?.code === "INVITE_INVALID" || failure?.code === "INVITE_REQUIRED",
+    canSubmit,
+    onSubmit,
+  };
 }

@@ -12,7 +12,7 @@ import { IconArrowLeft, IconArrowRight, IconPrinter, IconX } from "@tabler/icons
 import { motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { ThemeOrbButton } from "@/shared/components/theme-orb-button";
 import { syncSlideQuery, usePresentKeyboard } from "./present-keyboard";
 import {
@@ -40,7 +40,11 @@ function PresentHeader(p: { ticker: string; index: number; exitHref: string }) {
         <span className="font-mono text-xs font-semibold tracking-wider text-ink-primary">
           {p.ticker}
         </span>
-        <span className="font-mono text-xs tabular-nums text-ink-muted">
+        <span
+          role="status"
+          aria-atomic="true"
+          className="font-mono text-xs tabular-nums text-ink-muted"
+        >
           {p.index + 1} / {SLIDE_TITLES.length} · {SLIDE_TITLES[p.index]}
         </span>
       </div>
@@ -139,25 +143,21 @@ function buildDeckSlides(data: PresentSlideData) {
   ];
 }
 
-function useDeckNavigation(exitHref: string) {
+function useDeckNavigation(exitHref: string, slide: number) {
   const router = useRouter();
-  const [nav, setNav] = useState<{ index: number; dir: 1 | -1 }>({ index: 0, dir: 1 });
+  const [nav, setNav] = useState<{ index: number; dir: 1 | -1 }>({
+    index: Number.isInteger(slide) && slide >= 1 && slide <= SLIDE_TITLES.length ? slide - 1 : 0,
+    dir: 1,
+  });
   const goTo = useCallback(
-    (next: number) =>
-      setNav((cur) => {
-        const clamped = Math.max(0, Math.min(SLIDE_TITLES.length - 1, next));
-        if (clamped === cur.index) return cur;
-        syncSlideQuery(clamped);
-        return { index: clamped, dir: clamped > cur.index ? 1 : -1 };
-      }),
-    [],
+    (next: number) => {
+      const index = Math.max(0, Math.min(SLIDE_TITLES.length - 1, next));
+      if (index === nav.index) return;
+      syncSlideQuery(index);
+      setNav({ index, dir: index > nav.index ? 1 : -1 });
+    },
+    [nav.index],
   );
-  useEffect(() => {
-    const raw = Number(new URLSearchParams(window.location.search).get("slide"));
-    if (Number.isInteger(raw) && raw >= 1 && raw <= SLIDE_TITLES.length) {
-      setNav({ index: raw - 1, dir: 1 });
-    }
-  }, []);
   const goPrev = useCallback(() => goTo(nav.index - 1), [goTo, nav.index]);
   const goNext = useCallback(() => goTo(nav.index + 1), [goTo, nav.index]);
   const onExit = useCallback(() => router.push(exitHref), [exitHref, router]);
@@ -165,16 +165,32 @@ function useDeckNavigation(exitHref: string) {
   return { nav, goTo, goPrev, goNext };
 }
 
-export function ThesisPresentDeck({ data }: { data: PresentSlideData }) {
+export function ThesisPresentDeck({ data, slide }: { data: PresentSlideData; slide: number }) {
   const reduced = useReducedMotion();
   const exitHref = `/thesis/${data.thesis.id}`;
-  const { nav, goTo, goPrev, goNext } = useDeckNavigation(exitHref);
+  const { nav, goTo, goPrev, goNext } = useDeckNavigation(exitHref, slide);
+  const touch = useRef<{ x: number; y: number } | null>(null);
   const slides = buildDeckSlides(data);
 
   return (
     <div className="kanon-ambient-canvas flex min-h-dvh flex-col text-ink-primary">
       <PresentHeader ticker={data.thesis.ticker} index={nav.index} exitHref={exitHref} />
-      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-6 pb-12 pt-[clamp(40px,10vh,96px)]">
+      <main
+        onTouchStart={(e) => {
+          const t = e.touches[0];
+          touch.current = e.touches.length === 1 && t ? { x: t.clientX, y: t.clientY } : null;
+        }}
+        onTouchEnd={(e) => {
+          const t = e.changedTouches[0];
+          const start = touch.current;
+          touch.current = null;
+          if (!t || !start || !window.getSelection()?.isCollapsed) return;
+          const dx = t.clientX - start.x;
+          if (Math.abs(dx) > Math.max(64, Math.abs(t.clientY - start.y) * 2))
+            (dx < 0 ? goNext : goPrev)();
+        }}
+        className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-6 pb-12 pt-[clamp(40px,10vh,96px)]"
+      >
         <motion.div
           key={nav.index}
           custom={nav.dir}
@@ -185,18 +201,20 @@ export function ThesisPresentDeck({ data }: { data: PresentSlideData }) {
         >
           {slides[nav.index]}
         </motion.div>
-        <div className="print-only space-y-10">
-          {slides.map((slide, idx) => (
-            <div
-              key={SLIDE_TITLES[idx]}
-              className="print-keep-together border-b border-hairline pb-8"
-            >
-              {slide}
-            </div>
-          ))}
-        </div>
+        <PrintDeck slides={slides} />
       </main>
       <PresentFooter index={nav.index} onSelect={goTo} onPrev={goPrev} onNext={goNext} />
+    </div>
+  );
+}
+function PrintDeck({ slides }: { slides: ReturnType<typeof buildDeckSlides> }) {
+  return (
+    <div className="print-only space-y-10">
+      {slides.map((slide, idx) => (
+        <div key={SLIDE_TITLES[idx]} className="print-keep-together border-b border-hairline pb-8">
+          {slide}
+        </div>
+      ))}
     </div>
   );
 }

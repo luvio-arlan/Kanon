@@ -1,8 +1,9 @@
 "use client";
 
-import { Badge, Button, buttonVariants, Card, KanonMark } from "@kanon/ui";
+import { Button, buttonVariants, Card, KanonMark } from "@kanon/ui";
 import { IconRefresh } from "@tabler/icons-react";
-import { useEffect } from "react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 
 export interface RecoveryProps {
   error: Error & { digest?: string };
@@ -36,16 +37,20 @@ export function RecoveryPanel({
             <KanonMark size={18} accent />
             <span className="text-xs font-semibold tracking-[0.22em]">KANON</span>
           </div>
-          {error.digest ? <Badge variant="mono">Ref · {error.digest}</Badge> : null}
+          {error.digest ? <DigestButton digest={error.digest} /> : null}
         </div>
         <h1 className="text-lg font-semibold tracking-tight text-ink-primary">
           {SCOPE_TITLE[scope]}
         </h1>
+        <p className="text-xs leading-relaxed text-ink-secondary">
+          页面未能完成渲染。请检查网络后重试。
+          {error.digest ? "若问题持续，请在反馈中附上错误编号。" : ""}
+        </p>
         <div className="flex items-center justify-end gap-2.5 border-t border-hairline pt-4">
           {scope !== "global" ? (
-            <a href="/" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+            <Link href="/" className={buttonVariants({ variant: "ghost", size: "sm" })}>
               返回驾驶舱
-            </a>
+            </Link>
           ) : null}
           <Button variant="primary" size="sm" onClick={reset}>
             <IconRefresh size={14} stroke={1.5} />
@@ -54,5 +59,25 @@ export function RecoveryPanel({
         </div>
       </Card>
     </main>
+  );
+}
+function DigestButton({ digest }: { digest: string }) {
+  const [label, setLabel] = useState("复制错误编号");
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(digest);
+      setLabel("已复制");
+    } catch {
+      setLabel("请手动复制");
+    }
+  }
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      className="max-w-48 cursor-pointer break-all text-xs text-ink-muted"
+    >
+      <span aria-live="polite">{label}</span> · {digest}
+    </button>
   );
 }

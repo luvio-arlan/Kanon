@@ -36,7 +36,8 @@ function DraftRangeFields({ item, unit }: { item: GuidanceCommitment; unit: Guid
       <FormField
         label="目标财年"
         name="year"
-        type="number"
+        type="text"
+        inputMode="decimal"
         required
         min={1990}
         max={2100}
@@ -47,7 +48,8 @@ function DraftRangeFields({ item, unit }: { item: GuidanceCommitment; unit: Guid
       <FormField
         label={`下限 (${suffix})`}
         name="low"
-        type="number"
+        type="text"
+        inputMode="decimal"
         step="any"
         mono
         defaultValue={toDisplayAmount(item.low, item.unit)}
@@ -55,7 +57,8 @@ function DraftRangeFields({ item, unit }: { item: GuidanceCommitment; unit: Guid
       <FormField
         label={`上限 (${suffix})`}
         name="high"
-        type="number"
+        type="text"
+        inputMode="decimal"
         step="any"
         mono
         defaultValue={toDisplayAmount(item.high, item.unit)}
@@ -155,7 +158,8 @@ export function GuidanceManualActualForm({
         <FormField
           label={`实际值 (${unitSuffix(item.unit)})`}
           name="actual"
-          type="number"
+          type="text"
+          inputMode="decimal"
           step="any"
           required
           mono

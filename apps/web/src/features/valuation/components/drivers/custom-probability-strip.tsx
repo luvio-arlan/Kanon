@@ -2,21 +2,23 @@
 
 import { Button, Input } from "@kanon/ui";
 import { useState } from "react";
+import { numberFieldValue } from "@/shared/lib/input-values";
 
 function ProbNumberInput(p: {
   label: string;
-  value: number;
-  onChange: (n: number) => void;
+  value: string;
+  onChange: (n: string) => void;
   onEscape?: () => void;
 }) {
   return (
     <Input
       aria-label={p.label}
-      type="number"
+      type="text"
+      inputMode="decimal"
       min={5}
       max={90}
       value={p.value}
-      onChange={(e) => p.onChange(Number(e.target.value) || 0)}
+      onChange={(e) => p.onChange(e.target.value)}
       onKeyDown={(e) => e.key === "Escape" && p.onEscape?.()}
       className="h-6 w-12 px-1.5 text-center font-mono text-xs tabular-nums"
     />
@@ -24,21 +26,26 @@ function ProbNumberInput(p: {
 }
 
 function ProbInlineEditor(p: {
-  bear: number;
-  base: number;
-  bull: number;
-  onBear: (n: number) => void;
-  onBase: (n: number) => void;
-  onBull: (n: number) => void;
-  onApply: () => void;
+  bear: string;
+  base: string;
+  bull: string;
+  onBear: (n: string) => void;
+  onBase: (n: string) => void;
+  onBull: (n: string) => void;
+  onApply: (a: number, b: number, c: number) => void;
   onCancel: () => void;
 }) {
-  const sum = p.bear + p.base + p.bull;
+  const bear = numberFieldValue(p.bear);
+  const base = numberFieldValue(p.base);
+  const bull = numberFieldValue(p.bull);
+  const sum = bear + base + bull;
+  const valid =
+    sum === 100 && [bear, base, bull].every((n) => Number.isInteger(n) && n >= 5 && n <= 90);
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        p.onApply();
+        if (valid) p.onApply(bear, base, bull);
       }}
       className="flex flex-wrap items-center gap-1.5 rounded-pill border border-strong bg-surface px-2.5 py-1 shadow-button"
     >
@@ -50,9 +57,9 @@ function ProbInlineEditor(p: {
       <span
         className={`font-mono text-xs tabular-nums ${sum === 100 ? "text-ink-muted" : "text-status-warn"}`}
       >
-        ={sum}%
+        ={Number.isFinite(sum) ? sum : "—"}%
       </span>
-      <Button type="submit" variant="titanium" size="xs">
+      <Button type="submit" disabled={!valid} variant="titanium" size="xs">
         应用
       </Button>
       <Button type="button" variant="ghost" size="xs" onClick={p.onCancel}>
@@ -69,13 +76,13 @@ export function CustomProbabilityPopover(props: {
   onApply: (bearPct: number, basePct: number, bullPct: number) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [bear, setBear] = useState(() => Math.round(props.bearProb * 100));
-  const [base, setBase] = useState(() => Math.round(props.baseProb * 100));
-  const [bull, setBull] = useState(() => Math.round(props.bullProb * 100));
+  const [bear, setBear] = useState(() => String(Math.round(props.bearProb * 100)));
+  const [base, setBase] = useState(() => String(Math.round(props.baseProb * 100)));
+  const [bull, setBull] = useState(() => String(Math.round(props.bullProb * 100)));
   const openEditor = () => {
-    setBear(Math.round(props.bearProb * 100));
-    setBase(Math.round(props.baseProb * 100));
-    setBull(Math.round(props.bullProb * 100));
+    setBear(String(Math.round(props.bearProb * 100)));
+    setBase(String(Math.round(props.baseProb * 100)));
+    setBull(String(Math.round(props.bullProb * 100)));
     setOpen(true);
   };
   if (!open) {
@@ -97,7 +104,7 @@ export function CustomProbabilityPopover(props: {
       onBear={setBear}
       onBase={setBase}
       onBull={setBull}
-      onApply={() => {
+      onApply={(bear, base, bull) => {
         props.onApply(bear, base, bull);
         setOpen(false);
       }}

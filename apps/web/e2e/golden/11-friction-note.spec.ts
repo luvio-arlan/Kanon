@@ -99,9 +99,10 @@ test.describe("11 · Usage counters", () => {
     const { events } = request.postDataJSON() as {
       events: { kind: string; name: string; count: number }[];
     };
+    expect(request.postData()).not.toContain(thesisId);
     expect(events).toEqual(
       expect.arrayContaining([
-        { kind: "view", name: `/thesis/${thesisId}?step=2`, count: 1 },
+        { kind: "view", name: "/thesis/[id]?step=2", count: 1 },
         { kind: "action", name: "cmd:friction-note", count: 1 },
       ]),
     );

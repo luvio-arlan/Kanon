@@ -1,19 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
-import { readDemoAccount } from "../support/fixtures";
+import { loginAsDemo } from "../support/demo-login";
 import { openStep, walkFalsificationGate } from "../support/thesis-steps";
 
 const EMPTY_STATES = ["暂未导入核验文档", "尚未生成投研备忘录", "当前文档暂无候选条目"];
 
 async function expectNoEmptyState(page: Page) {
   for (const text of EMPTY_STATES) await expect(page.getByText(text)).toHaveCount(0);
-}
-
-async function loginAsDemo(page: Page) {
-  const demo = readDemoAccount();
-  await page.goto("/login");
-  await page.getByLabel("手机号").fill(demo.phone.replace(/^\+86/, ""));
-  await page.getByPlaceholder("输入登录密码").fill(demo.password);
-  await page.getByRole("button", { name: "进入工作台" }).click();
 }
 
 async function walkEvidenceAndValuation(page: Page, thesisPath: string) {
@@ -47,7 +39,12 @@ async function walkIcAndMemo(page: Page, thesisPath: string) {
   await page.getByText("投研备忘录", { exact: true }).first().click();
   await expect(page.getByText(/一页纸投研备忘录/)).toBeVisible();
   await expectNoEmptyState(page);
-  await page.goto(`${thesisPath}/present`);
+  await page.goto(`${thesisPath}/present?slide=3`);
+  await expect(page.getByRole("status").filter({ hasText: "3 / 6" })).toBeVisible();
+  const first = page.getByRole("button", { name: /1. 综合结论/ });
+  await first.focus();
+  await first.press("Space");
+  await expect(page).toHaveURL(/slide=1$/);
   await expect(page.getByText("核心预期差").first()).toBeVisible();
 }
 

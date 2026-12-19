@@ -66,10 +66,10 @@ function ReorderActions(props: {
       <Tooltip content="上移">
         <button
           type="button"
-          disabled={props.index === 0}
-          onClick={() => props.onMove(-1)}
+          aria-disabled={props.index === 0}
+          onClick={props.index === 0 ? undefined : () => props.onMove(-1)}
           aria-label="上移核心假设"
-          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-item text-ink-muted transition-colors hover:bg-muted hover:text-ink-primary disabled:opacity-30"
+          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-item text-ink-muted transition-colors hover:bg-muted hover:text-ink-primary aria-disabled:opacity-30"
         >
           <IconArrowUp size={14} stroke={1.5} />
         </button>
@@ -77,10 +77,10 @@ function ReorderActions(props: {
       <Tooltip content="下移">
         <button
           type="button"
-          disabled={props.index === props.total - 1}
-          onClick={() => props.onMove(1)}
+          aria-disabled={props.index === props.total - 1}
+          onClick={props.index === props.total - 1 ? undefined : () => props.onMove(1)}
           aria-label="下移核心假设"
-          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-item text-ink-muted transition-colors hover:bg-muted hover:text-ink-primary disabled:opacity-30"
+          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-item text-ink-muted transition-colors hover:bg-muted hover:text-ink-primary aria-disabled:opacity-30"
         >
           <IconArrowDown size={14} stroke={1.5} />
         </button>

@@ -33,6 +33,11 @@ function nextWithCsp(request: NextRequest): NextResponse {
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  if (/^\/sample\/[a-z0-9-]+$/i.test(pathname) && pathname !== pathname.toLowerCase()) {
+    const url = request.nextUrl.clone();
+    url.pathname = pathname.toLowerCase();
+    return NextResponse.redirect(url, 308);
+  }
   if (isPublicRoute(pathname)) return nextWithCsp(request);
 
   const hasSession = Boolean(request.cookies.get(KANON_SESSION_COOKIE)?.value);

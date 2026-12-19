@@ -6,6 +6,7 @@ import {
   type ReportingCurrency,
   type SecAnnualFinancial,
 } from "@kanon/core";
+import { numberFieldValue } from "../../../../shared/lib/input-values";
 
 export const CURRENCY_FX: Record<ReportingCurrency, number> = {
   USD: 1,
@@ -97,7 +98,7 @@ export function createDefaultManualRows(
 }
 
 export function parseOptionalFiniteNumber(raw: string): number | null {
-  const value = Number(raw);
+  const value = numberFieldValue(raw);
   return raw.trim() && Number.isFinite(value) ? value : null;
 }
 

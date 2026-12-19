@@ -1,7 +1,7 @@
 "use client";
 
 import type { CurrencyCode, LedgerPrefill, PortfolioPerformanceResponse } from "@kanon/core";
-import { Button, Sheet } from "@kanon/ui";
+import { Button } from "@kanon/ui";
 import { IconPlus } from "@tabler/icons-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -18,6 +18,7 @@ import {
 } from "../../lib/inbox-ledger-api";
 import { ResearchInboxSheet } from "./inbox-sheet";
 import { LedgerPerformanceLine } from "./ledger-performance-line";
+import { LedgerSheet } from "./ledger-sheet";
 import { CurrencyConfirmBar, EmptyLedgerState, LedgerPositionsList } from "./ledger-sheet-parts";
 import type { LedgerThesisRef } from "./ledger-tx-draft";
 import { LedgerTxForm } from "./ledger-tx-form";
@@ -205,9 +206,9 @@ function PortfolioLedgerSheet(p: {
       />
     );
   return (
-    <Sheet open={p.open} onOpenChange={(v) => !v && p.onClose()} title="账本" size="md">
+    <LedgerSheet open={p.open} onClose={p.onClose}>
       {body}
-    </Sheet>
+    </LedgerSheet>
   );
 }
 

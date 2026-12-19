@@ -8,6 +8,7 @@ import type {
   EarningsHypothesisDelta,
   EarningsSourceStage,
 } from "@kanon/core";
+import { numberFieldValue } from "@/shared/lib/input-values";
 import { nextAvailableStage } from "./earnings-delta-meta";
 
 export interface ComparisonDraftRow {
@@ -49,7 +50,7 @@ export function toComparisonDraftRows(
 export function parseOptionalFinite(raw: string): number | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;
-  const num = Number(trimmed);
+  const num = numberFieldValue(trimmed);
   return Number.isFinite(num) ? num : null;
 }
 

@@ -38,6 +38,7 @@ export function FrictionNoteDialog(p: { open: boolean; onOpenChange: (open: bool
   const draft = useFrictionNoteDraft(() => p.onOpenChange(false));
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.nativeEvent.isComposing || event.repeat) return;
     if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
       event.preventDefault();
       void draft.save();

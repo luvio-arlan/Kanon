@@ -20,10 +20,20 @@ function readSelection(): SelectionAnchor | null {
   const selection = window.getSelection();
   if (!selection || selection.isCollapsed || selection.rangeCount === 0) return null;
   const text = selection.toString().replace(/\s+/g, " ").trim();
-  if (text.length < MIN_SELECTION_LENGTH || isExcluded(selection.anchorNode)) return null;
+  if (
+    text.length < MIN_SELECTION_LENGTH ||
+    isExcluded(selection.anchorNode) ||
+    isExcluded(selection.focusNode)
+  )
+    return null;
   const rect = selection.getRangeAt(0).getBoundingClientRect();
   if (rect.width === 0 && rect.height === 0) return null;
-  return { text, top: rect.bottom + 8, left: rect.left + rect.width / 2 };
+  if (rect.bottom < 0 || rect.top > window.innerHeight) return null;
+  return {
+    text,
+    top: Math.min(window.innerHeight - 48, rect.bottom + 8),
+    left: Math.max(52, Math.min(window.innerWidth - 52, rect.left + rect.width / 2)),
+  };
 }
 
 export function quoteQuestion(text: string): string {
@@ -39,19 +49,27 @@ export function useSelectionAsk(enabled: boolean): {
   useEffect(() => {
     if (!enabled) return;
     const update = () => setAnchor(readSelection());
+    let frame = 0;
+    const reposition = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() =>
+        setAnchor((current) => (current ? readSelection() : null)),
+      );
+    };
     const dismiss = () => setAnchor(null);
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") dismiss();
     };
-    document.addEventListener("mouseup", update);
-    document.addEventListener("keyup", update);
+    document.addEventListener("selectionchange", update);
+
     document.addEventListener("keydown", onKey);
-    window.addEventListener("scroll", dismiss, true);
+    window.addEventListener("scroll", reposition, true);
     return () => {
-      document.removeEventListener("mouseup", update);
-      document.removeEventListener("keyup", update);
+      document.removeEventListener("selectionchange", update);
+      cancelAnimationFrame(frame);
+
       document.removeEventListener("keydown", onKey);
-      window.removeEventListener("scroll", dismiss, true);
+      window.removeEventListener("scroll", reposition, true);
     };
   }, [enabled]);
   return { anchor: enabled ? anchor : null, clear: () => setAnchor(null) };

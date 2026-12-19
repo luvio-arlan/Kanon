@@ -1,4 +1,5 @@
 import {
+  formatPct,
   getStaticSampleDossier,
   resolveThesisCurrency,
   SAMPLE_DOSSIER_SLUGS,
@@ -11,6 +12,7 @@ import { SampleKpiStrip, SampleTopBar } from "./sample-sections";
 
 export const dynamic = "force-static";
 
+export const dynamicParams = false;
 export function generateStaticParams() {
   return SAMPLE_DOSSIER_SLUGS.map((slug) => ({ slug }));
 }
@@ -22,8 +24,15 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const sample = getStaticSampleDossier((await params).slug);
   if (!sample) return { title: "示例档案 — KANON 卡农" };
+  const title = `${sample.thesis.ticker} · ${sample.thesis.companyName} — KANON 示例档案`;
+  const url = `/sample/${sample.slug}`;
+  const description = `${sample.asOfDate} 研究快照 · 核心假设与 ${sample.thesis.horizonYears} 年三情景估值`;
   return {
-    title: `${sample.thesis.ticker} · ${sample.thesis.companyName} — KANON 示例档案`,
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { title, description, url, type: "article" },
+    twitter: { card: "summary", title, description },
     robots: { index: true, follow: true },
   };
 }
@@ -37,9 +46,11 @@ const HYP_META = {
 
 function SampleHypothesesSection({ sample }: { sample: StaticSampleDossier }) {
   return (
-    <Card className="p-6">
+    <Card className="p-4 sm:p-6">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-ink-primary">核心假设</h2>
+        <h2 className="text-sm font-semibold text-ink-primary">
+          核心假设 · {sample.thesis.horizonYears} 年视角
+        </h2>
         <span className="font-mono text-xs text-ink-muted tabular-nums">
           {sample.thesis.hypotheses.length} 项
         </span>
@@ -48,9 +59,9 @@ function SampleHypothesesSection({ sample }: { sample: StaticSampleDossier }) {
         {sample.thesis.hypotheses.map((h, idx) => (
           <div
             key={h.id}
-            className="-mx-6 flex flex-wrap items-baseline justify-between gap-3 px-6 py-3.5 text-xs hover:bg-canvas/45"
+            className="flex flex-wrap items-baseline justify-between gap-3 py-3.5 text-xs hover:bg-canvas/45"
           >
-            <div className="flex min-w-0 flex-1 items-baseline gap-2.5">
+            <div className="flex min-w-0 basis-full items-baseline sm:flex-1 gap-2.5">
               <span className="shrink-0 font-mono text-ink-muted tabular-nums">
                 {String(idx + 1).padStart(2, "0")}
               </span>
@@ -60,7 +71,9 @@ function SampleHypothesesSection({ sample }: { sample: StaticSampleDossier }) {
               </div>
             </div>
             <div className="flex items-center gap-2 font-mono tabular-nums">
-              <span className="text-ink-muted">{h.threshold}</span>
+              <span className="text-ink-muted">
+                {h.metricLabel} {h.threshold}
+              </span>
               <Badge variant={HYP_META[h.status].v}>{HYP_META[h.status].l}</Badge>
             </div>
           </div>
@@ -70,13 +83,8 @@ function SampleHypothesesSection({ sample }: { sample: StaticSampleDossier }) {
   );
 }
 
-function SampleValuationCard({
-  sample,
-  currency,
-}: {
-  sample: StaticSampleDossier;
-  currency: string;
-}) {
+type SampleProps = { sample: StaticSampleDossier; currency: string };
+function SampleValuationCard({ sample, currency }: SampleProps) {
   const { valuation } = sample.thesis;
   const cases = [
     { label: "悲观", row: valuation.bear, base: false },
@@ -84,29 +92,43 @@ function SampleValuationCard({
     { label: "乐观", row: valuation.bull, base: false },
   ];
   return (
-    <Card className="p-6">
+    <Card className="p-4 sm:p-6">
       <h2 className="mb-3 text-sm font-semibold text-ink-primary">三情景估值</h2>
-      <div className="divide-y divide-hairline border-t border-hairline font-mono text-xs tabular-nums">
-        {cases.map(({ label, row, base }) => (
-          <div
-            key={label}
-            className={cn(
-              "-mx-6 flex items-center justify-between gap-2 px-6 py-3 transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/55",
-              base && "bg-canvas/40 font-medium",
-            )}
-          >
-            <span className="font-sans text-ink-secondary">{label}</span>
-            <span className="text-ink-primary">
-              EPS {formatMoney(row.eps, currency)} × {row.peMultiple}× →{" "}
-              {formatMoney(row.targetPrice, currency, { maximumFractionDigits: 1 })}{" "}
-              <span className={row.cagrPct >= 0 ? "text-status-pass" : "text-status-fail"}>
-                ({row.cagrPct >= 0 ? "+" : ""}
-                {row.cagrPct}%)
-              </span>
-            </span>
-          </div>
-        ))}
-      </div>
+      <table className="w-full text-right text-xs tabular-nums">
+        <caption className="pb-3 text-left text-ink-muted">模型测算 · 以快照参考价为基准</caption>
+        <thead className="text-ink-secondary">
+          <tr>
+            <th scope="col" className="text-left">
+              情景
+            </th>
+            <th scope="col">EPS</th>
+            <th scope="col">PE</th>
+            <th scope="col">目标价</th>
+            <th scope="col">{sample.thesis.horizonYears} 年年化</th>
+          </tr>
+        </thead>
+        <tbody className="font-mono">
+          {cases.map(({ label, row, base }) => (
+            <tr
+              key={label}
+              className={cn(
+                "border-t border-hairline hover:bg-canvas/55",
+                base && "bg-canvas/40 font-medium",
+              )}
+            >
+              <th scope="row" className="py-3 text-left font-sans font-normal text-ink-secondary">
+                {label}
+              </th>
+              <td>{formatMoney(row.eps, currency)}</td>
+              <td>{row.peMultiple}×</td>
+              <td>{formatMoney(row.targetPrice, currency, { maximumFractionDigits: 1 })}</td>
+              <td className={row.cagrPct >= 0 ? "text-status-pass" : "text-status-fail"}>
+                {formatPct(row.cagrPct, 1, { signed: true })}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </Card>
   );
 }
@@ -114,27 +136,41 @@ function SampleValuationCard({
 function SampleValuationAndSec(p: { sample: StaticSampleDossier; currency: string }) {
   const annuals = p.sample.secSnapshot?.annuals.slice(-4) ?? [];
   const secCurrency = p.sample.secSnapshot?.reportingCurrency ?? p.currency;
+  const amount = (v: number | null) =>
+    v == null ? "— 缺数据" : formatMoney(v, secCurrency, { scale: "B", maximumFractionDigits: 1 });
   return (
-    <section className="grid gap-5 sm:grid-cols-2">
+    <section className="grid gap-5 md:grid-cols-2">
       <SampleValuationCard sample={p.sample} currency={p.currency} />
       {annuals.length > 0 ? (
-        <Card className="p-6">
-          <h2 className="mb-3 text-sm font-semibold text-ink-primary">SEC 财报事实</h2>
-          <div className="divide-y divide-hairline border-t border-hairline font-mono text-xs tabular-nums">
-            {annuals.map((a) => (
-              <div
-                key={a.fiscalYear}
-                className="-mx-6 flex items-center justify-between gap-2 px-6 py-3 transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/55"
-              >
-                <span className="text-ink-secondary">{a.fiscalYear}</span>
-                <span className="text-ink-primary">
-                  营收{" "}
-                  {formatMoney(a.revenue, secCurrency, { scale: "B", maximumFractionDigits: 1 })} ·
-                  毛利率 {a.grossMarginPct !== null ? `${a.grossMarginPct}%` : "—"}
-                </span>
-              </div>
-            ))}
-          </div>
+        <Card className="p-4 sm:p-6">
+          <h2 className="mb-3 text-sm font-semibold text-ink-primary">年度财报 · 示例快照</h2>
+          <table className="w-full text-right text-xs tabular-nums">
+            <caption className="pb-3 text-left text-ink-muted">
+              SEC 样例 · 十亿 {secCurrency} · 自由现金流为 FCF
+            </caption>
+            <thead className="text-ink-secondary">
+              <tr>
+                <th scope="col" className="text-left">
+                  财年
+                </th>
+                <th scope="col">营收</th>
+                <th scope="col">毛利率</th>
+                <th scope="col">FCF</th>
+              </tr>
+            </thead>
+            <tbody className="font-mono">
+              {annuals.map((a) => (
+                <tr key={a.fiscalYear} className="border-t border-hairline">
+                  <th scope="row" className="py-2 text-left font-normal text-ink-secondary">
+                    {a.fiscalYear}
+                  </th>
+                  <td>{amount(a.revenue)}</td>
+                  <td>{a.grossMarginPct == null ? "— 缺数据" : formatPct(a.grossMarginPct)}</td>
+                  <td>{amount(a.freeCashFlow)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </Card>
       ) : null}
     </section>

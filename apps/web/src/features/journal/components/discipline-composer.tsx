@@ -4,6 +4,7 @@ import type { CreateDisciplineEntryInput, EmotionState, TradeAction } from "@kan
 import { Card, DisciplineSwitch, Input, Textarea } from "@kanon/ui";
 import { IconSparkles } from "@tabler/icons-react";
 import { useState } from "react";
+import { numberFieldValue } from "@/shared/lib/input-values";
 import { DisciplineSignatureStrip, EmotionAndPriceRow, TradeActionRow } from "./discipline-fields";
 
 interface FormState {
@@ -33,11 +34,19 @@ const initialForm = (price: number, rule?: string | null): FormState => ({
 type ReadyForm = FormState & { action: TradeAction; emotion: EmotionState };
 
 function isReady(form: FormState): form is ReadyForm {
+  const delta = numberFieldValue(form.weightDelta);
+  if (
+    form.action &&
+    ["buy", "add", "trim"].includes(form.action) &&
+    form.weightDelta.trim() &&
+    !(delta > 0 && delta <= 100)
+  )
+    return false;
   return form.action !== null && form.emotion !== null && Boolean(form.exitRule.trim());
 }
 
 function toEntryPayload(form: ReadyForm, defaultPrice: number): CreateDisciplineEntryInput {
-  const deltaNum = Number(form.weightDelta);
+  const deltaNum = numberFieldValue(form.weightDelta);
   const hasDelta =
     (form.action === "buy" || form.action === "add" || form.action === "trim") &&
     Number.isFinite(deltaNum) &&
@@ -135,12 +144,13 @@ function WeightSyncRow({
       <div className="flex items-center gap-2">
         <span className="text-ink-muted">本次{action === "trim" ? "减仓" : "增仓"}比例 (%)</span>
         <Input
-          type="number"
+          type="text"
+          inputMode="decimal"
           min={0}
           max={100}
           step={0.5}
           value={weightDelta}
-          onChange={(e) => onDelta(e.target.value.replace(/-/g, ""))}
+          onChange={(e) => onDelta(e.target.value)}
           aria-label={`本次${action === "trim" ? "减仓" : "增仓"}比例`}
           placeholder="如 3.0"
           className="h-8 w-24 font-mono text-xs tabular-nums"

@@ -4,6 +4,7 @@ import type { MarketQuoteSnapshot, ThesisDetail } from "@kanon/core";
 import { Button, formatMoney, Input, MarketSessionBadge, RangePositionBar } from "@kanon/ui";
 import { IconCheck } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
+import { numberFieldValue } from "@/shared/lib/input-values";
 import { apiCalibratePriceAnchor } from "../../lib/cockpit-api";
 
 function formatPriceInput(price: number): string {
@@ -14,7 +15,7 @@ function useQuickCalibrate(thesis: ThesisDetail, onUpdated: (updated: ThesisDeta
   const [priceText, setPriceText] = useState(formatPriceInput(thesis.currentPrice));
   const [saving, setSaving] = useState(false);
   useEffect(() => setPriceText(formatPriceInput(thesis.currentPrice)), [thesis.currentPrice]);
-  const numeric = Number(priceText);
+  const numeric = numberFieldValue(priceText);
   const canCalibrate =
     !saving && Number.isFinite(numeric) && numeric > 0 && numeric !== thesis.currentPrice;
   async function submit() {
@@ -44,7 +45,7 @@ export function QuickPriceCalibrator(p: {
       <span className="text-xs font-semibold text-ink-primary">快速校准参考价</span>
       <div className="flex items-center gap-2">
         <Input
-          type="number"
+          type="text"
           inputMode="decimal"
           min={0.01}
           step={0.01}

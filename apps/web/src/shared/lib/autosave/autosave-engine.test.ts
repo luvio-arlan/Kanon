@@ -61,3 +61,30 @@ test("runPersistPass notifies error with retry callback even after step unmount"
   await flush();
   assert.deepEqual(seen, [{ status: "error", hasFlush: true }]);
 });
+
+test("an invalid draft survives internal navigation even when effect cleanup already cleared its timer", async (t) => {
+  const { cleanupScheduler } = await import("./autosave-engine");
+  const writes: string[] = [];
+  Object.defineProperty(globalThis, "window", {
+    value: { localStorage: { setItem: (_key: string, value: string) => writes.push(value) } },
+    configurable: true,
+  });
+  t.after(() => {
+    Reflect.deleteProperty(globalThis, "window");
+  });
+  const refs = createSchedulerRefs({
+    storageKey: "step",
+    draft: "edited",
+    serverValue: "old",
+    serverVersion: "v1",
+    isDirty: true,
+    canSave: false,
+    debounceMs: 350,
+    onSave: async () => false,
+  });
+  cleanupScheduler(refs);
+  assert.deepEqual(
+    writes.map((v) => JSON.parse(v)),
+    [{ baseVersion: "v1", value: "edited" }],
+  );
+});

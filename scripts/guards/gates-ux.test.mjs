@@ -122,3 +122,17 @@ assert.equal(
     .length,
   0,
 );
+for (const [bad, rule] of [
+  [
+    '<Tooltip content="原因"><Button disabled={busy}>识别</Button></Tooltip>',
+    "ux-disabled-tooltip",
+  ],
+  ['<Input aria-label="股数" type="number" />', "ux-wheel-number"],
+  ['<Input aria-label="理由" onKeyDown={e=>{if(e.key === "Enter") save()}} />', "ux-ime-enter"],
+  ["<script dangerouslySetInnerHTML={{__html: code}} />", "ux-inline-script-nonce"],
+]) {
+  assert.ok(
+    run({ "apps/web/src/app/global-error.tsx": bad }).some((e) => e.includes(rule)),
+    rule,
+  );
+}

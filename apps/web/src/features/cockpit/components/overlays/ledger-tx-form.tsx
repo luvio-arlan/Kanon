@@ -2,8 +2,9 @@
 
 import { inferCurrencyFromTicker, type LedgerPrefill } from "@kanon/core";
 import { Button, ButtonGroup, ButtonGroupItem, Input } from "@kanon/ui";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import type { LedgerMutationResult, LedgerTxInput } from "../../lib/inbox-ledger-api";
+import { LedgerDrafts } from "./ledger-sheet";
 import {
   ACTION_LABELS,
   AMOUNT_ACTIONS,
@@ -27,11 +28,11 @@ function NumberField({
 }) {
   return (
     <Input
-      type="number"
+      type="text"
       inputMode="decimal"
       min={0}
       value={value}
-      onChange={(e) => onChange(e.target.value.replace(/-/g, ""))}
+      onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
       aria-label={placeholder}
       className="font-mono tabular-nums"
@@ -151,6 +152,18 @@ function LedgerFormFooter(p: {
   );
 }
 
+function useLedgerDraft(accountId: string, prefill?: LedgerPrefill | null) {
+  const drafts = useContext(LedgerDrafts);
+  const key = JSON.stringify([accountId, prefill?.ticker, prefill?.action]);
+  const [draft, setDraft] = useState<TxDraft>(() => drafts?.get(key) ?? initialDraft(prefill));
+  const update = (patch: Partial<TxDraft>) => {
+    const next = { ...draft, ...patch };
+    drafts?.set(key, next);
+    setDraft(next);
+  };
+  return { draft, update, reset: () => drafts?.delete(key) };
+}
+
 interface LedgerTxFormProps {
   accountId: string;
   baseCurrency: string;
@@ -168,19 +181,20 @@ export function LedgerTxForm({
   prefill,
   onSubmit,
 }: LedgerTxFormProps) {
-  const [draft, setDraft] = useState<TxDraft>(() => initialDraft(prefill));
+  const { draft, update, reset } = useLedgerDraft(accountId, prefill);
   const [pendingDeviation, setPendingDeviation] = useState<LedgerTxInput | null>(null);
   const [error, setError] = useState<string | null>(null);
   const linked = theses.find((t) => t.ticker.toUpperCase() === draft.ticker.trim().toUpperCase());
   const patch = (p: Partial<TxDraft>) => {
     setPendingDeviation(null);
     setError(null);
-    setDraft((d) => ({ ...d, ...p }));
+    update(p);
   };
   const send = async (payload: LedgerTxInput) => {
     const res = await onSubmit(payload);
     if (!res.ok && res.code === "FX_DEVIATION") return void setPendingDeviation(payload);
     if (!res.ok) setError(res.error);
+    else reset();
   };
   const submit = () => {
     const built = buildPayload(accountId, draft, linked?.id ?? null);

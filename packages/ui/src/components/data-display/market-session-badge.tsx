@@ -22,7 +22,7 @@ const SESSION_META: Record<
     pulse: true,
   },
   REGULAR: {
-    label: "美股盘中",
+    label: "常规时段报价",
     short: "盘中",
     dotClass: "bg-status-pass",
     badgeClass: "border-status-pass/25 bg-status-pass-soft text-status-pass",

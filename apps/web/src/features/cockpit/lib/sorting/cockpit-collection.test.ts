@@ -86,3 +86,11 @@ test("the search query survives a reload through the URL", () => {
   const parsed = parseCockpitViewState(Object.fromEntries(new URLSearchParams(search)));
   assert.equal(parsed.query, "英伟达");
 });
+
+test("Chinese company names match pinyin initials, apart from ticker variants", () => {
+  const company = { ...thesis("nvda", {}), companyName: "英伟达" };
+  assert.equal(matchesQuery(company, "YWD"), true);
+  assert.equal(matchesQuery({ ...company, companyName: "腾讯控股" }, "txkg"), true);
+  assert.equal(matchesQuery({ ...company, companyName: "中国银行" }, "zgyh"), true);
+  assert.equal(matchesQuery(company, "tx"), false);
+});

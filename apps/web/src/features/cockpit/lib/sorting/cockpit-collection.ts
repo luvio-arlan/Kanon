@@ -4,6 +4,7 @@ import type {
   CockpitFilterCounts,
   CockpitSortBy,
 } from "../../components/cockpit-header";
+import { matchesInitials } from "./company-initials";
 
 export function normalizeTickerText(text: string): string {
   return text.toUpperCase().replace(/[\s./_-]/g, "");
@@ -30,7 +31,7 @@ export function matchesQuery(thesis: ThesisDetail, query: string): boolean {
   if (!q) return true;
   const tickerQuery = normalizeTickerText(q);
   if (tickerQuery && normalizeTickerText(thesis.ticker).includes(tickerQuery)) return true;
-  return searchableText(thesis).includes(q);
+  return searchableText(thesis).includes(q) || matchesInitials(thesis, q);
 }
 
 export function matchesFilter(thesis: ThesisDetail, filter: CockpitFilter, query: string): boolean {

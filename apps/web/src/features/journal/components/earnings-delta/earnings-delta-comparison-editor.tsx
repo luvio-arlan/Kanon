@@ -31,8 +31,8 @@ function ComparisonNumericInputs(p: {
         className="h-9 sm:col-span-2"
       />
       <Input
-        type="number"
-        step="any"
+        type="text"
+        inputMode="decimal"
         value={row.actual}
         onChange={(e) => onChange({ ...row, actual: e.target.value })}
         aria-label="实际值"
@@ -40,8 +40,8 @@ function ComparisonNumericInputs(p: {
         className="h-9 sm:col-span-2"
       />
       <Input
-        type="number"
-        step="any"
+        type="text"
+        inputMode="decimal"
         value={row.teamForecast}
         onChange={(e) => onChange({ ...row, teamForecast: e.target.value })}
         aria-label="团队预测"
