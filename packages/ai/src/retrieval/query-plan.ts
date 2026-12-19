@@ -43,61 +43,30 @@ const CN_Q: Record<string, "Q1" | "Q2" | "Q3" | "Q4"> = {
   四: "Q4",
 };
 
-const PERIOD_PATTERNS = [
-  /\b(Q[1-4])\s*(?:FY|fiscal(?:\s+year)?)?\s*['’]?(\d{2,4})\b/gi,
-  /\bFY\s*(\d{2,4})(?:\s*(Q[1-4]))?\b/gi,
-  /(\d{4})\s*财年(?:\s*第?([1-4一二三四])季度)?/gi,
-  /\b(20\d{2})\s*年?(?:\s*第?([1-4一二三四])季度)?/gi,
-];
+const PERIOD_PATTERN =
+  /\bQ([1-4])\s*(?:FY|fiscal(?:\s+year)?)?\s*['’]?(\d{2}|\d{4})\b|(?:\bFY\s*['’]?(\d{2}|\d{4})|\b(20\d{2}))(?!\d)\s*(?:财年|年)?\s*(?:Q([1-4])|第?([1-4一二三四])季度)?/gi;
 
-function resolveFiscalPeriod(rawQ: string | undefined): PlannedPeriodRef["fiscalPeriod"] {
-  if (!rawQ) return "FY";
-  const up = rawQ.toUpperCase();
-  if (up === "Q1" || up === "Q2" || up === "Q3" || up === "Q4") return up;
-  return CN_Q[up] ?? null;
-}
-
-function collectPatternPeriods(
-  question: string,
-  re: RegExp,
-  seen: Set<string>,
-  out: PlannedPeriodRef[],
-) {
-  for (const m of question.matchAll(re)) {
-    const qFirst = m[1] && /^Q[1-4]$/i.test(m[1]);
-    const yrRaw = Number(qFirst ? m[2] : m[1]);
-    if (!Number.isFinite(yrRaw)) continue;
-    const fiscalYear = yrRaw < 100 ? 2000 + yrRaw : yrRaw;
-    const fiscalPeriod = resolveFiscalPeriod(qFirst ? m[1] : m[2]);
-    const key = `${fiscalYear}:${fiscalPeriod}`;
-    if (!seen.has(key)) {
-      seen.add(key);
-      out.push({ fiscalYear, fiscalPeriod });
-    }
-  }
+function isAmount(question: string, match: RegExpExecArray) {
+  if (!match[4] || /[年Q季度]/i.test(match[0])) return false;
+  const before = question.slice(0, match.index);
+  const after = question.slice(match.index + match[0].length);
+  return (
+    /[$¥￥€£]\s*$/.test(before) ||
+    /^(?:[亿万千元股%％]|[.,]\d|(?:billion|million|bn|mn|usd|cny)\b)/i.test(after)
+  );
 }
 
 function extractPeriods(question: string): PlannedPeriodRef[] {
-  const out: PlannedPeriodRef[] = [];
-  const seen = new Set<string>();
-  const yearsWithQuarter = new Set<number>();
-  for (const re of PERIOD_PATTERNS) {
-    collectPatternPeriods(question, re, seen, out);
-    for (const p of out) {
-      if (p.fiscalYear !== null && p.fiscalPeriod && p.fiscalPeriod !== "FY") {
-        yearsWithQuarter.add(p.fiscalYear);
-      }
-    }
+  const periods = new Map<string, PlannedPeriodRef>();
+  for (const match of question.matchAll(PERIOD_PATTERN)) {
+    if (isAmount(question, match)) continue;
+    const year = Number(match[2] ?? match[3] ?? match[4]);
+    const fiscalYear = year < 100 ? 2000 + year : year;
+    const quarter = match[1] ?? match[5] ?? match[6];
+    const fiscalPeriod = quarter ? (CN_Q[quarter] ?? null) : "FY";
+    periods.set(`${fiscalYear}:${fiscalPeriod}`, { fiscalYear, fiscalPeriod });
   }
-  return out.filter(
-    (p) =>
-      !(
-        p.fiscalPeriod === "FY" &&
-        p.fiscalYear !== null &&
-        yearsWithQuarter.has(p.fiscalYear) &&
-        !/\b(?:FY|full[- ]year|fiscal)\s*\d|\d{4}\s*财年/i.test(question)
-      ),
-  );
+  return [...periods.values()];
 }
 
 function sanitizeTsTerm(term: string): string {

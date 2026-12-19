@@ -11,6 +11,7 @@ import { resolveByokModel } from "../copilot/run-copilot";
 import { wrapUntrustedEvidence } from "../copilot/safe-provider-fetch";
 import { financialSource } from "../research-review";
 import { annualComparison, splitAnswerIntoClaims, verifyGroundedClaims } from "../verification";
+import { annualAnswer } from "./ask/annual-answer";
 import { formatAskHistory } from "./ask/ask-context";
 import { type AskInput, collectEvidence, questionFacts } from "./ask/ask-evidence";
 import { reverseDcfGrowthLine } from "./ask/local-answer-facts";
@@ -36,8 +37,21 @@ function isBuySellTrap(question: string): boolean {
   return BUY_SELL_TRAP_RE.test(compact) || BUY_SELL_TRAP_RE.test(noSpaces);
 }
 
+function comparisonContext(p: AskInput, comparison: { citation: string; text: string }) {
+  const facts = questionFacts(p);
+  const evidence = new Map([
+    [comparison.citation, comparison.text],
+    ...facts,
+    ...collectEvidence(p),
+  ]);
+  const localCitations = [comparison.citation, ...facts.keys()];
+  return { answer: [comparison.text, ...facts.values()].join("\n"), evidence, localCitations };
+}
+
 function buildAskContext(p: AskInput) {
   const { thesis, secSnapshot } = p;
+  const comparison = annualAnswer(p.question, secSnapshot);
+  if (comparison) return comparisonContext(p, comparison);
   const annuals = secSnapshot?.annuals ?? [];
   const forensics = analyzeSecForensics(annuals, secSnapshot?.quarterlies ?? []);
   const { exp } = computeIcExpectations(thesis, annuals);
@@ -62,7 +76,7 @@ function buildAskContext(p: AskInput) {
   }
   const evidence = new Map([...facts, ...[...excerpts].slice(0, 8 - facts.size)]);
   const lines = [...excerpts]
-    .slice(0, 3)
+    .slice(0, Math.max(0, 6 - facts.size))
     .map(([id, text]) => `• [${id}] ${text.slice(0, 180)}${text.length > 180 ? "…" : ""}`);
   const answer =
     [...facts.values()].join("") +
@@ -71,7 +85,10 @@ function buildAskContext(p: AskInput) {
   return {
     answer,
     evidence,
-    localCitations: [...facts.keys(), ...[...excerpts.keys()].slice(0, 3)],
+    localCitations: [
+      ...facts.keys(),
+      ...[...excerpts.keys()].slice(0, Math.max(0, 6 - facts.size)),
+    ],
   };
 }
 

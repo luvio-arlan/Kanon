@@ -50,3 +50,37 @@ it("rejects malformed tool input before execution", async () => {
   const compare = RESEARCH_TOOL_CATALOG.find((t) => t.name === "compare_sec_periods");
   await expect(compare?.execute(ctx, { fromFiscalYear: 2024 })).rejects.toThrow();
 });
+
+it("compares working capital and operating cash with source, period and explicit missing bases", async () => {
+  const compare = RESEARCH_TOOL_CATALOG.find((t) => t.name === "compare_sec_periods");
+  const sec = ctx.secSnapshot;
+  if (!sec?.annuals[0]) throw new Error("Missing annuals");
+  const annuals = [
+    {
+      ...sec.annuals[0],
+      fiscalYear: "FY2024",
+      operatingCashFlow: 100,
+      inventory: 0,
+      accountsReceivable: null,
+      netIncome: 100,
+    },
+    {
+      ...sec.annuals[0],
+      fiscalYear: "FY2025",
+      operatingCashFlow: 80,
+      inventory: 30,
+      accountsReceivable: 60,
+      netIncome: 120,
+    },
+  ];
+  const out = await compare?.execute(
+    { ...ctx, secSnapshot: { ...sec, annuals } },
+    SAMPLE_INPUTS.compare_sec_periods,
+  );
+  expect(out?.finding).toContain("经营现金流 -20%");
+  expect(out?.finding).toContain("净利润 +20%");
+  expect(out?.finding).toContain("存货 —（基期为零）");
+  expect(out?.finding).toContain("应收账款 —（缺少 FY2024）");
+  expect(out?.citation).toContain(sec.fetchedAt);
+  expect(out?.citation).toContain(sec.source);
+});

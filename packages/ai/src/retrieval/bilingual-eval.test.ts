@@ -158,3 +158,28 @@ describe("Wave L2: 50-query bilingual retrieval eval benchmark (recall@8)", () =
     expect(recallAt3).toBeGreaterThanOrEqual(0.8);
   });
 });
+
+describe("Chinese filing research on capital use and cash conversion", () => {
+  const disclosures = [
+    ["wc", "Changes in working capital consumed liquidity.", "营运资本变动"],
+    ["pay", "Accounts payable increased due to longer supplier payment terms.", "应付账款变化"],
+    ["ocf", "Net cash provided by operating activities declined.", "经营活动现金净额"],
+    ["goodwill", "We recognized goodwill impairment in the reporting unit.", "商誉减值"],
+    ["lease", "Operating lease liabilities include noncancelable commitments.", "经营租赁负债"],
+    ["deferred", "Deferred revenue relates to annual subscriptions.", "递延收入"],
+    ["interest", "Interest expense includes amortization of debt discounts.", "利息费用"],
+    ["obligations", "Non-cancelable purchase obligations include wafer capacity.", "采购承诺"],
+  ] as const;
+  const chunks = disclosures.map(([id, text], paraIndex) => ({
+    id,
+    text,
+    paraIndex,
+    accession: "acc-2",
+    sectionCode: "item_8",
+  }));
+  it.each(disclosures)("ranks %s ahead of other footnotes", (id, _text, query) => {
+    expect(
+      hybridSearchChunks({ query, chunks: [...CORPUS, ...chunks], topK: 1 })[0]?.chunk.id,
+    ).toBe(id);
+  });
+});

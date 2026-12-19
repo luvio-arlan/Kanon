@@ -56,3 +56,33 @@ it("phrases the shift so a natural-language answer about it passes grounding", (
   });
   expect(report.results.flatMap((r) => r.issues)).toEqual([]);
 });
+
+it("answers a two-year cash quality question locally without unrelated valuation numbers", async () => {
+  const { askResearchIc } = await import("../ask-ic");
+  const sec = nvda.secSnapshot;
+  if (!sec?.annuals[0]) throw new Error("Missing fixture");
+  const annuals = [
+    { ...sec.annuals[0], fiscalYear: "FY2024", netIncome: 100, operatingCashFlow: 100 },
+    { ...sec.annuals[0], fiscalYear: "FY2025", netIncome: 120, operatingCashFlow: 80 },
+  ];
+  const input = { thesis: nvda.thesis, secSnapshot: { ...sec, annuals } };
+  const result = await askResearchIc({
+    ...input,
+    question: "FY25 对比 FY24，净利润与经营现金流是否背离？",
+  });
+  expect(result.answer).toContain("FY2024 → FY2025");
+  expect(result.answer).toContain("经营现金流 -20%");
+  expect(result.answer).toContain("净利润 +20%");
+  expect(result.answer).toContain("方向相反");
+  expect(result.answer).not.toContain("中性目标");
+  expect(result.evidence?.[0]?.text).toContain("经营现金流 -20%");
+  expect(result.citations[0]).toContain(sec.fetchedAt);
+  const quarter = await askResearchIc({
+    ...input,
+    question: "Q2 FY2025 对比 Q2 FY2024，经营现金流变化？",
+  });
+  expect(quarter.answer).not.toContain("经营现金流 -20%");
+  const missing = await askResearchIc({ ...input, question: "对比 FY2021 和 FY2025 的经营现金流" });
+  expect(missing.answer).toContain("缺少 FY2021");
+  expect(missing.answer).not.toContain("方向相反");
+});

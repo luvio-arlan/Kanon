@@ -6,11 +6,8 @@ import type {
 } from "@kanon/core";
 import { z } from "zod";
 import { formatExtendedIntelPacket } from "../autonomous/evidence-packets";
-import {
-  compareSecPeriodsTool,
-  evaluateKpiRuleTool,
-  runValuationWhatIfTool,
-} from "../deterministic-tools";
+import { evaluateKpiRuleTool, runValuationWhatIfTool } from "../deterministic-tools";
+import { periodComparison } from "./period-comparison";
 import { defineResearchTool, type ResearchContext } from "./research-tool";
 
 const scenarioOverrides = z
@@ -96,13 +93,6 @@ function whatIf(
   }
 }
 
-function periodComparison(annuals: SecAnnualFinancial[], from: string, to: string) {
-  const result = compareSecPeriodsTool(annuals, from, to);
-  if (!result) return `无法比较；可用财年: ${annuals.map((a) => a.fiscalYear).join(", ") || "无"}`;
-  const metric = (n: number | null, unit: string) => (n == null ? "—" : `${n}${unit}`);
-  return `${from} → ${to}: revenueDeltaPct=${metric(result.revenueDeltaPct, "%")}, grossMarginDeltaBps=${metric(result.grossMarginDeltaBps, "bps")}, fcfDeltaPct=${metric(result.fcfDeltaPct, "%")}, epsDeltaPct=${metric(result.epsDeltaPct, "%")}`;
-}
-
 function kpiPeriod(annual: SecAnnualFinancial) {
   const period: Record<string, number> = {};
   for (const key of [
@@ -186,11 +176,15 @@ export const MODEL_TOOLS = [
   defineResearchTool({
     name: "compare_sec_periods",
     label: "年度财报对比",
-    description: "比较两个指定 SEC 财年的营收、毛利率、FCF 和 EPS。",
+    description:
+      "比较指定财年的营收、毛利率、FCF、EPS、净利润、经营现金流、应收账款和存货，核对盈利与现金流是否背离。",
     input: z.object({ fromFiscalYear: z.string().min(2), toFiscalYear: z.string().min(2) }),
     run: (ctx, { fromFiscalYear, toFiscalYear }) => ({
       finding: periodComparison(sortedAnnuals(ctx), fromFiscalYear, toFiscalYear),
-      citation: cite(ctx, "SEC XBRL"),
+      citation: cite(
+        ctx,
+        ctx.secSnapshot ? `${ctx.secSnapshot.source} · ${ctx.secSnapshot.fetchedAt}` : "无财报快照",
+      ),
     }),
   }),
   defineResearchTool({

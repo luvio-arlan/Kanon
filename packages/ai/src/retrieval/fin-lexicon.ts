@@ -45,10 +45,30 @@ export const BILINGUAL_FINANCE_LEXICON: readonly FinLexiconEntry[] = [
     english: ['"free cash flow"', '"operating cash flow"', "cash"],
     concept: "free_cash_flow",
   },
+  { pattern: /营运资本|营运资金|营运占款|working capital/i, english: ['"working capital"'] },
+  {
+    pattern: /应付账款|应付帐款|供应商账期|accounts payable/i,
+    english: ['"accounts payable"', "payables"],
+  },
+  {
+    pattern: /经营(?:活动)?(?:产生的)?现金|经营性现金|经营净现金|\bocf\b/i,
+    english: ['"operating activities"', '"net cash provided"', '"operating cash flow"'],
+  },
+  { pattern: /商誉|goodwill/i, english: ["goodwill", '"goodwill impairment"'] },
+  { pattern: /租赁|leases?/i, english: ['"operating lease"', '"finance lease"', "leases"] },
+  {
+    pattern: /递延收入|合同负债|预收款/i,
+    english: ['"deferred revenue"', '"contract liabilities"'],
+  },
+  { pattern: /利息费用|利息支出|利息保障/i, english: ['"interest expense"', '"interest paid"'] },
+  {
+    pattern: /采购承诺|采购义务|采购合约/i,
+    english: ['"purchase obligations"', '"purchase commitments"'],
+  },
   { pattern: /回购|库藏股|buyback|repurchase/i, english: ["repurchase", "buyback", "shares"] },
   { pattern: /分红|股息|派息|dividend/i, english: ["dividend", "distribution", "payout"] },
   { pattern: /指引|展望|预期|guidance|outlook/i, english: ["guidance", "outlook", "expect"] },
-  { pattern: /库存|存货|减值|inventory/i, english: ["inventory", "inventories", "provisions"] },
+  { pattern: /库存|存货|inventory/i, english: ["inventory", "inventories", "provisions"] },
   { pattern: /应收账款|回款|receivable/i, english: ["receivable", "receivables"] },
   { pattern: /云计算|云服务|云|cloud/i, english: ["cloud", "azure", "aws", "infrastructure"] },
   {
@@ -77,7 +97,10 @@ export const BILINGUAL_FINANCE_LEXICON: readonly FinLexiconEntry[] = [
     pattern: /竞争|市占率|份额|competition/i,
     english: ["competition", '"market share"', "competitors"],
   },
-  { pattern: /债务|负债|借款|公司债|debt/i, english: ["debt", "notes", "maturities", "borrowing"] },
+  {
+    pattern: /债务|(?<!租赁)负债|借款|公司债|debt/i,
+    english: ["debt", "notes", "maturities", "borrowing"],
+  },
   { pattern: /税率|所得税|税收|欧盟|tax/i, english: ["tax", "income", '"state aid"', "effective"] },
   {
     pattern: /留存收益|累计亏损|资不抵债|retained|deficit/i,
