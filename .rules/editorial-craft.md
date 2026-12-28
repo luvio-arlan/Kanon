@@ -58,7 +58,7 @@
 - 含 `<circle>` 的 SVG 不用 `preserveAspectRatio="none"` `[svg-no-distorted-circles]`。
 - 带 `transform-origin: center` 的 SVG 动画同时声明 `transform-box: fill-box` `[svg-beacon-fill-box]`。
 - 描边动画声明 `pathLength="100"` `[svg-pathlength-draw]`。
-- 官网（`marketing/`）与工作台分开设计：保留衬线标题、建筑摄影、钛灰与珊瑚色和可操作的演示，窄屏单独构图。产品界面只在影片里出现，页面不贴产品截图。
+- 官网（`marketing/`）、官方影片（`film/`）与登录页共用一套画面：五个彩色按键、弹跳的小球、明亮的整屏底色和粗黑体标题。口号只有一句「研究，有自己的节奏。」。演示要能按、能拖、能出声，窄屏单独构图，不贴产品截图。工作台内部仍按本规范保持克制。
 
 ## 5. 性能
 

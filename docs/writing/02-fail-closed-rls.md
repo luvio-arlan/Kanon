@@ -1,4 +1,4 @@
-# 54 张表的 fail-closed 多租户 RLS
+# 57 张表的 fail-closed 多租户 RLS
 
 > 草稿 · 2026-12-12 · 只谈工程与方法。代码引用均指向卡农仓库。
 
@@ -40,7 +40,7 @@ CREATE OR REPLACE FUNCTION kanon_rls_open() RETURNS boolean LANGUAGE sql STABLE 
 
 ## 四种策略模板
 
-54 张表不是逐张手写策略，而是套用四个模板（[`rls-policies.ts`](../../packages/core/src/db/repositories/security/rls-policies.ts)）：
+57 张表不是逐张手写策略，而是套用四个模板（[`rls-policies.ts`](../../packages/core/src/db/repositories/security/rls-policies.ts)）：
 
 | 模板         | 规则                                                 | 例子                                     |
 | :----------- | :--------------------------------------------------- | :--------------------------------------- |
@@ -63,7 +63,7 @@ RLS 有三个常见漏洞，逐一堵上：
 
 规则写在文档里会腐化，所以每一条都由测试或门禁强制：
 
-- **反射校验**：[`repository.test.ts`](../../packages/core/src/db/repository.test.ts) 枚举每一个 Drizzle `pgTable`，断言它启用了 RLS、策略与迁移 DDL 一致，并断言受保护的表正好 54 张。新表忘了加策略，测试直接失败。
+- **反射校验**：[`repository.test.ts`](../../packages/core/src/db/repository.test.ts) 枚举每一个 Drizzle `pgTable`，断言它启用了 RLS、策略与迁移 DDL 一致，并断言受保护的表正好 57 张。新表忘了加策略，测试直接失败。
 - **以真实受限角色运行**：[`rls-fail-closed.test.ts`](../../packages/core/src/db/repositories/security/rls-fail-closed.test.ts) 在 PGlite 里以 `NOBYPASSRLS` 角色跑完整的跨租户矩阵，包括连接复用后身份是否残留。每个存储模块旁边还有自己的跨租户测试：看不见、改不了、不能冒名插入。
 - **端到端**：Playwright 黄金路径在 `KANON_RLS_ENFORCE_LOCAL=1` 下运行，本地开发也是 fail-closed。
 - **线上**：`/api/health` 报告 `db.bypassRls` 和 `db.rlsFailClosed`；GitHub Actions 每小时检查一次，任何回退都会让工作流失败（门禁 G32）。

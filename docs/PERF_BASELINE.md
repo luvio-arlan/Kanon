@@ -2,23 +2,23 @@
 
 Re-measure with `pnpm perf` (local prod build, demo seed, median of 3 after warm-up, cache disabled; `KANON_PERF_THROTTLE=1` adds 4× CPU + 10 Mbps / 60 ms RTT). Output: `apps/web/test-results/perf.json`. Earlier baselines live in git history.
 
-## Local production build — KANON 2.0 (2026-12-27)
+## Local production build — KANON 3.0 (2026-12-28)
 
-Chrome, unthrottled. JS is transferred script bytes, not parsed size. "Before 2.0" is commit `70fd742`, measured the same day on the same machine. Zero console errors on all routes.
+Chrome, unthrottled. JS is transferred script bytes, not parsed size. Zero console errors on all routes.
 
-| Route        | JS (KiB) | Before 2.0 | Total (KiB) | LCP (ms) |   CLS |
-| ------------ | -------: | ---------: | ----------: | -------: | ----: |
-| Login        |      345 |        344 |         479 |       36 |     0 |
-| Home         |      442 |        437 |         601 |       68 |     0 |
-| Canvas 1     |      464 |        450 |         613 |       84 |     0 |
-| Canvas 2     |      476 |        462 |         625 |      180 |     0 |
-| Canvas 3     |      505 |        490 |         656 |      184 |     0 |
-| Canvas 4     |      518 |        504 |         668 |      200 | 0.001 |
-| Canvas 5     |      503 |        490 |         649 |      164 |     0 |
-| Presentation |      327 |        329 |         462 |       52 |     0 |
-| Lab          |      352 |        351 |         481 |       36 |     0 |
+| Route        | JS (KiB) | KANON 2.0 | Total (KiB) | LCP (ms) |   CLS |
+| ------------ | -------: | --------: | ----------: | -------: | ----: |
+| Login        |      342 |       345 |         479 |       44 |     0 |
+| Home         |      442 |       442 |         601 |      180 |     0 |
+| Canvas 1     |      468 |       464 |         620 |       92 |     0 |
+| Canvas 2     |      480 |       476 |         632 |       80 |     0 |
+| Canvas 3     |      509 |       505 |         664 |      216 |     0 |
+| Canvas 4     |      522 |       518 |         676 |      232 | 0.001 |
+| Canvas 5     |      507 |       503 |         657 |      200 |     0 |
+| Presentation |      331 |       327 |         468 |       56 |     0 |
+| Lab          |      351 |       352 |         482 |       48 |     0 |
 
-The five-dimension diagnosis and the Agent dock add 5–14 KiB to the home and canvas routes; the dock itself loads on first open. On mount, pages call `/api/market/quotes` once; login calls `/api/auth/me` and canvas step 3 also loads `intake`. Single-run LCP differences under ~120 ms are local noise.
+On mount, pages call `/api/market/quotes` once; login calls `/api/auth/me` and canvas step 3 also loads `intake`. Single-run LCP differences under ~120 ms are local noise.
 
 ## Production path
 
