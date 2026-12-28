@@ -112,26 +112,26 @@ describe("Institutional Analytics Engines (Expectations, SEC Quality, Portfolio)
       expect(nvdaQ?.qualityGrade).toBe("compounder");
       expect(nvdaQ?.revenueCagrPct).toBeGreaterThan(80);
       expect(nvdaQ?.fcfConversionPct).toBeGreaterThan(75);
-      expect(muQ?.qualityGrade).toBe("capital_intensive");
+      expect(muQ?.qualityGrade).toBe("cyclical");
 
       const theses = await listTheses(db);
       const portfolio = calculatePortfolioAnalytics(theses);
       expect(portfolio.activeCount).toBe(2);
-      expect(portfolio.averageRiskReward).toBe(2.79);
-      expect(portfolio.averageBaseCagrPct).toBeGreaterThan(14);
+      expect(portfolio.averageRiskReward).toBe(0.81);
+      expect(portfolio.averageBaseCagrPct).toBeCloseTo(10.7, 0);
       expect(portfolio.averageReadinessPct).toBe(100);
       expect(portfolio.totalWeightPct).toBe(20);
       expect(portfolio.cashBufferPct).toBe(80);
-      expect(portfolio.weightedBaseCagrPct).toBeGreaterThan(13);
-      expect(portfolio.inBuyZoneCount).toBeGreaterThanOrEqual(1);
+      expect(portfolio.weightedBaseCagrPct).toBeCloseTo(11.8, 0);
+      expect(portfolio.inBuyZoneCount).toBe(0);
       expect(portfolio.warningThesisCount).toBe(1);
       expect(portfolio.overCapTickers).toEqual([]);
-      const mu = theses[0];
-      expect(mu).toBeDefined();
-      if (mu) {
-        const kelly = suggestKellyCappedWeight(mu);
+      const nvda = theses.find((t) => t.ticker === "NVDA");
+      expect(nvda).toBeDefined();
+      if (nvda) {
+        const kelly = suggestKellyCappedWeight(nvda);
         expect(kelly.maxPct).toBeGreaterThan(0);
-        expect(kelly.maxPct).toBeLessThanOrEqual(mu.targetMaxWeightPct);
+        expect(kelly.maxPct).toBeLessThanOrEqual(nvda.targetMaxWeightPct);
       }
     } finally {
       await close();

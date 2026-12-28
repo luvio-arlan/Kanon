@@ -20,33 +20,42 @@ export interface DemoReviewFixture {
 
 export const DEMO_REVIEWS: Readonly<Record<string, DemoReviewFixture>> = {
   MU: {
-    quarterLabel: "FY26 Q4",
-    summary: "HBM 出货与数据中心占比继续抬升，传统 DRAM 价格仍有波动，维持观察三星良率。",
+    quarterLabel: "FY27 Q1",
+    summary:
+      "营收 636 亿美元，毛利率 86.7%，利润增长仍主要来自涨价；合同负债翻倍，长期协议开始落到账上。",
     verdicts: [
       {
         seedId: "mu-h1",
-        verdict: "strengthened",
-        evidence: "10-K 披露 HBM 营收环比增长，客户锁单延至 2027。",
+        verdict: "unchanged",
+        evidence: "毛利率 86.7%，与上季持平；还没有经过价格下跌的检验。",
       },
-      { seedId: "mu-h2", verdict: "unchanged", evidence: "数据中心毛利率持平，未见价格战迹象。" },
-      { seedId: "mu-h3", verdict: "unchanged", evidence: "库存天数回落但仍高于周期中枢。" },
+      {
+        seedId: "mu-h2",
+        verdict: "strengthened",
+        evidence: "合同负债从 129 亿升到 267 亿美元，主要是客户保证金。",
+      },
+      { seedId: "mu-h3", verdict: "unchanged", evidence: "单季资本开支 132 亿美元，占营收 21%。" },
     ],
   },
   NVDA: {
     quarterLabel: "FY27 Q3",
-    summary: "数据中心营收与毛利率符合假设，云厂资本开支指引分化，H3 继续列为观察项。",
+    summary: "数据中心营收同比增长 110%，但应收账款周转升到 64 天，客户担保上限升到 1180 亿美元。",
     verdicts: [
       {
         seedId: "nvda-h1",
         verdict: "strengthened",
-        evidence: "数据中心年化营收超过阈值，推理占比提升。",
+        evidence: "四大云厂第三季度资本开支合计同比增长 108%。",
       },
-      { seedId: "nvda-h2", verdict: "unchanged", evidence: "毛利率维持在 72% 以上。" },
-      { seedId: "nvda-h3", verdict: "weakened", evidence: "一家云厂下调下一年度 CapEx 指引。" },
+      { seedId: "nvda-h2", verdict: "weakened", evidence: "本季 74.8%，下季指引 71–72%。" },
+      {
+        seedId: "nvda-h3",
+        verdict: "weakened",
+        evidence: "应收账款周转天数从 60 天升到 64 天，超过阈值。",
+      },
     ],
   },
   TSM: {
-    quarterLabel: "FY2025 20-F",
+    quarterLabel: "FY2024 20-F",
     summary: "HPC 占比与 CoWoS 扩产符合假设，海外厂毛利稀释是下一季的关键验证点。",
     verdicts: [
       { seedId: "tsm-h1", verdict: "strengthened", evidence: "20-F 披露 HPC 营收占比继续上升。" },
@@ -64,8 +73,8 @@ export const DEMO_LEDGER = {
   accountName: "演示账户",
   deposit: { amount: 100_000, tradeDate: "2026-03-02" },
   buys: [
-    { ticker: "MU", quantity: 60, price: 96, tradeDate: "2026-03-04" },
-    { ticker: "NVDA", quantity: 110, price: 118, tradeDate: "2026-03-04" },
+    { ticker: "MU", quantity: 60, price: 400.77, tradeDate: "2026-03-04" },
+    { ticker: "NVDA", quantity: 110, price: 183.04, tradeDate: "2026-03-04" },
     { ticker: "TSM", quantity: 50, price: 172, tradeDate: "2026-04-15" },
   ],
 } as const;
@@ -75,35 +84,35 @@ export const DEMO_ALERT_KINDS = ["irr_ladder_entry", "position_limit_breach"] as
 export const DEMO_NOTES: Readonly<Record<string, readonly CreateResearchNoteInput[]>> = {
   MU: [
     {
-      kind: "earnings_call",
-      periodLabel: "FY26 Q4",
-      title: "电话会：HBM 锁单与产能分配",
+      kind: "filing_note",
+      periodLabel: "FY27 Q1",
+      title: "10-Q：长期协议怎么约束客户",
       content:
-        "管理层表示 2026 年 HBM 产能已全部锁定，12 层产品占出货比例继续提升；资本开支向 HBM 倾斜。",
+        "协议为照付不议，多数带价格上下限；客户预交保证金，未达到最低采购量时美光可以留下部分或全部保证金。",
     },
   ],
   NVDA: [
     {
-      kind: "earnings_call",
+      kind: "filing_note",
       periodLabel: "FY27 Q3",
-      title: "电话会：推理需求与供给约束",
+      title: "CFO 说明：承诺与担保",
       content:
-        "管理层强调推理负载占比上升，机柜级产品供给仍受先进封装约束；未给出下一年度 CapEx 口径。",
+        "供应承诺从 2790 亿升到 3900 亿美元，主要是多年期存储采购；客户担保上限合计 1180 亿美元，尚未付过一笔。",
     },
     {
       kind: "guidance_log",
       periodLabel: "FY27 Q3",
-      title: "毛利率指引兑现",
-      content: "上季指引非 GAAP 毛利率 72% 以上，本季实际兑现。",
-      guidanceMetric: "非 GAAP 毛利率",
-      guidancePromised: "> 72%",
-      guidanceDelivered: "兑现",
+      title: "下季毛利率指引",
+      content: "本季 GAAP 毛利率 74.8%，公司指引下季 71–72%，等二月财报核对。",
+      guidanceMetric: "GAAP 毛利率",
+      guidancePromised: "71–72%",
+      guidanceDelivered: "",
     },
   ],
   TSM: [
     {
       kind: "filing_note",
-      periodLabel: "FY2025",
+      periodLabel: "FY2024",
       title: "20-F：海外厂毛利稀释披露",
       content: "年报披露海外晶圆厂爬坡对毛利率的稀释幅度，并说明通过定价与产品组合部分抵消。",
     },
@@ -118,12 +127,12 @@ export interface DemoForecastFixture {
 
 export const DEMO_FORECASTS: Readonly<Record<string, DemoForecastFixture>> = {
   MU: {
-    question: "下一季数据中心毛利率不低于 42%？",
+    question: "下一季毛利率不低于 85%？",
     probabilities: [0.65, 0.35],
     resolveInDays: 90,
   },
   NVDA: {
-    question: "两家以上北美云厂在下次财报下调 CapEx 指引？",
+    question: "四大云厂 2026 年第四季度资本开支合计同比增速低于 30%？",
     probabilities: [0.25, 0.75],
     resolveInDays: 120,
   },

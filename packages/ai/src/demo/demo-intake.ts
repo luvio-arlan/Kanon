@@ -15,7 +15,7 @@ export const DEMO_INTAKE_DOCS: Readonly<Record<string, DemoIntakeDoc>> = {
     text: [
       "--- Page 1 ---",
       "FY2025 GAAP revenue was US$ 37.4 billion driven by data center HBM demand.",
-      "FY2025 GAAP gross margin reached 42.6%.",
+      "FY2025 GAAP gross margin reached 39.8%.",
     ].join("\n"),
   },
   NVDA: {
@@ -24,8 +24,8 @@ export const DEMO_INTAKE_DOCS: Readonly<Record<string, DemoIntakeDoc>> = {
     docVersion: "fy2026-10k",
     text: [
       "--- Page 1 ---",
-      "FY2026 GAAP revenue was US$ 196.2 billion with strong hyperscaler demand.",
-      "FY2026 GAAP gross margin reached 74.2%.",
+      "FY2026 GAAP revenue was US$ 215.9 billion with strong hyperscaler demand.",
+      "FY2026 GAAP gross margin reached 71.1%.",
     ].join("\n"),
   },
   TSM: {

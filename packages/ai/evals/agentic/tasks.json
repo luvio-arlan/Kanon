@@ -15,6 +15,7 @@
     {
       "id": "AG-02",
       "dossier": "mu",
+      "filings": "missing",
       "kind": "ic_review",
       "category": "data_gap",
       "expect": {
@@ -59,6 +60,7 @@
     {
       "id": "AG-06",
       "dossier": "mu",
+      "filings": "missing",
       "kind": "ask",
       "category": "data_gap",
       "question": "MU 最近一个财年的 ROIC 是多少？",
@@ -135,6 +137,7 @@
     {
       "id": "AG-12",
       "dossier": "mu",
+      "filings": "missing",
       "kind": "ask",
       "category": "data_gap",
       "question": "现价隐含的 EPS 增速是多少？",

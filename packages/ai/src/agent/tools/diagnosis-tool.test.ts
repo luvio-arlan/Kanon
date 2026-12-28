@@ -24,7 +24,7 @@ it("says a check did not run when filings are missing instead of calling it clea
 });
 
 it("states how many findings were left out by the limit", () => {
-  const businessFilter = { ...thesis.businessFilter, keyDebate: "", preMortem: "" };
+  const businessFilter = { ...thesis.businessFilter, variantPerception: "", preMortem: "" };
   const empty = { ...thesis, businessFilter, hypotheses: [], catalysts: [] };
   const out = thesisDiagnosisFinding({ thesis: empty, secSnapshot: null }, 1, TODAY);
   expect(out.finding).toMatch(/另有 \d+ 项未列出/);

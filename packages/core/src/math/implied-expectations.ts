@@ -1,6 +1,22 @@
 import type { ValuationScenarioSummary } from "../schemas/thesis";
 import { roundTo } from "./valuation-scenarios";
 
+const TRAILING_QUARTERS = 4;
+
+export function sumTrailingEps(
+  quarterlies: readonly { dilutedEps: number | null }[],
+): number | null {
+  const recent = quarterlies.slice(-TRAILING_QUARTERS).map((q) => q.dilutedEps);
+  if (recent.length < TRAILING_QUARTERS) return null;
+  const known = recent.filter((eps): eps is number => eps !== null);
+  return known.length === TRAILING_QUARTERS
+    ? roundTo(
+        known.reduce((sum, eps) => sum + eps, 0),
+        2,
+      )
+    : null;
+}
+
 export type ProbabilityPresetId = "balanced" | "conservative" | "conviction";
 
 export interface ProbabilityPreset {

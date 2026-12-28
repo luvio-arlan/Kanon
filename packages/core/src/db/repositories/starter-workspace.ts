@@ -69,6 +69,7 @@ function mapRecordChildren(
       id: buildUserScopedId(userId, cc.id),
       thesisId: scopedId,
       linkedThesisId: mapLinkedId(cc.linkedThesisId, idMap),
+      hypothesisId: cc.hypothesisId ? buildUserScopedId(userId, cc.hypothesisId) : null,
     })),
     valuation: { thesisId: scopedId, ...item.valuationInput },
     disciplines: item.disciplineEntries.map((entry) => ({

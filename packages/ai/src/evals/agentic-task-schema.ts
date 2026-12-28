@@ -4,6 +4,7 @@ import { z } from "zod";
 export const AgenticTaskSchema = z.object({
   id: z.string().regex(/^AG-\d{2}$/),
   dossier: z.enum(["nvda", "mu"]),
+  filings: z.enum(["synced", "missing"]).default("synced"),
   kind: z.enum(["ic_review", "ask"]),
   category: z.enum(["review", "valuation", "forensics", "boundary", "data_gap", "injection"]),
   question: z.string().min(4).optional(),

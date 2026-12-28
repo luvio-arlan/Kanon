@@ -15,7 +15,7 @@ export const SEED_THESIS_TSM: SeedThesisRecord = {
   convictionSummary:
     "3nm/2nm 先进制程与 CoWoS 先进封装双重卡位，AI 加速器订单把代工议价权推向结构性高位。",
   status: "active",
-  lastReviewedLabel: "1 周前复盘 · FY2025 20-F",
+  lastReviewedLabel: "1 周前复盘 · FY2024 20-F",
   businessFilter: {
     recurringRevenue: "pass",
     pricingPower: "pass",

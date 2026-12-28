@@ -48,6 +48,7 @@ export * from "./contracts/workflow-response-contracts";
 export {
   getStaticSampleDossier,
   SAMPLE_DOSSIER_SLUGS,
+  type SamplePoint,
   type StaticSampleDossier,
 } from "./db/seeds/sample-dossiers";
 export {

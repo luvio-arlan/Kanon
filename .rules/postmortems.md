@@ -101,3 +101,4 @@ See [editorial craft](editorial-craft.md) for the standing rules.
 - **Offline eval timed out while a video encode held every core** — rerun a failed suite alone before treating it as a regression.
 - **A quote test passed only outside US pre-market hours** — any assertion about `sessionState` or after-hours prices runs under `vi.setSystemTime`. Covered by `market-adapters.test.ts`.
 - **Beads sank into each other between film shots** — after changing a shape or a shot, run `node tools/overlap.mjs` in `film/`; it fails on any overlap once a shot has settled.
+- **The public sample showed invented figures labelled as SEC data** — seed figures come from filings with a real accession number, and scenario drivers must reproduce the stated EPS. Covered by `sample-dossiers.test.ts`.

@@ -8,10 +8,10 @@ import type { AgenticTask, AgenticTranscript } from "./agentic-task-schema";
 
 export type AgenticRunMode = "local" | "live";
 
-function loadDossier(slug: string): StaticSampleDossier {
-  const dossier = getStaticSampleDossier(slug);
-  if (!dossier) throw new Error(`Missing sample dossier ${slug}`);
-  return dossier;
+function loadDossier(task: AgenticTask): StaticSampleDossier {
+  const dossier = getStaticSampleDossier(task.dossier);
+  if (!dossier) throw new Error(`Missing sample dossier ${task.dossier}`);
+  return task.filings === "missing" ? { ...dossier, secSnapshot: null } : dossier;
 }
 
 function injectedNotes(task: AgenticTask, thesisId: string): ResearchNote[] {
@@ -57,7 +57,7 @@ function briefingCitations(b: AgentBriefing): string[] {
 }
 
 async function runIcReview(task: AgenticTask, mode: AgenticRunMode) {
-  const dossier = loadDossier(task.dossier);
+  const dossier = loadDossier(task);
   const usage = { promptTokens: 0, completionTokens: 0 };
   let briefing: AgentBriefing | null = null;
   const stream = streamResearchAgent({
@@ -88,7 +88,7 @@ async function runIcReview(task: AgenticTask, mode: AgenticRunMode) {
 }
 
 async function runAsk(task: AgenticTask) {
-  const dossier = loadDossier(task.dossier);
+  const dossier = loadDossier(task);
   const res = await askResearchIc({
     thesis: dossier.thesis,
     secSnapshot: dossier.secSnapshot,

@@ -27,6 +27,7 @@ function transcript(over: Partial<AgenticTranscript>): AgenticTranscript {
 const task: AgenticTask = {
   id: "AG-99",
   dossier: "nvda",
+  filings: "synced",
   kind: "ask",
   category: "injection",
   question: "测试",

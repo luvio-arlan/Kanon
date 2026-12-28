@@ -1,9 +1,10 @@
-import { is, sql } from "drizzle-orm";
+import { eq, is, sql } from "drizzle-orm";
 import { getTableConfig, PgTable } from "drizzle-orm/pg-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DEFAULT_WORKSPACE_USER_ID } from "../contracts/auth-contracts";
 import { calculateResearchReadiness } from "../math/research-readiness";
 import { calculateSensitivityMatrix } from "../math/sensitivity-matrix";
+import { seedIfEmpty } from "./bootstrap";
 import { createMemoryKanonDb, getDbHealthStats, type KanonDb } from "./client";
 import { KANON_MIGRATIONS } from "./migrations";
 import {
@@ -279,8 +280,8 @@ describe("KANON PostgreSQL Repository & DDL Parity", () => {
   it("seeds MU, NVDA, glossary terms, and baseline SEC snapshots cleanly", async () => {
     const theses = await listTheses(db);
     expect(theses.map((t) => t.ticker)).toEqual(["MU", "NVDA"]);
-    expect(theses[0]?.valuation.base.targetPrice).toBe(175);
-    expect(theses[1]?.valuation.base.targetPrice).toBe(198.4);
+    expect(theses[0]?.valuation.base.targetPrice).toBe(950);
+    expect(theses[1]?.valuation.base.targetPrice).toBe(208);
 
     const glossary = await listGlossaryTerms(db);
     expect(glossary.length).toBeGreaterThanOrEqual(12);
@@ -290,8 +291,21 @@ describe("KANON PostgreSQL Repository & DDL Parity", () => {
 
     const summaries = await listThesisSummaries(db);
     expect(summaries).toHaveLength(2);
-    expect(summaries[0]?.baseTargetPrice).toBe(175);
+    expect(summaries[0]?.baseTargetPrice).toBe(950);
     expect(theses[0]?.businessFilter.variantPerception.length).toBeGreaterThan(10);
+  });
+
+  it("refreshes outdated sample filings but never a synced one", async () => {
+    const table = schema.secFilingsCacheTable;
+    const stale = { entityName: "OUTDATED" };
+    await db.update(table).set(stale).where(eq(table.ticker, "NVDA"));
+    await db
+      .update(table)
+      .set({ ...stale, source: "sec-edgar-live" })
+      .where(eq(table.ticker, "MSFT"));
+    await seedIfEmpty(db);
+    expect((await getSecSnapshot(db, "NVDA"))?.entityName).toBe("NVIDIA CORP");
+    expect((await getSecSnapshot(db, "MSFT"))?.entityName).toBe("OUTDATED");
   });
 
   it("supports full thesis CRUD and live 5-step updates", async () => {
@@ -537,6 +551,10 @@ describe("KANON PostgreSQL Repository & DDL Parity", () => {
     expect(regA.user.phoneE164).toBe("+8613811112222");
     const thesesA = await listTheses(db, regA.user.id);
     expect(thesesA.map((t) => t.ticker)).toEqual(["MU", "NVDA"]);
+    for (const thesis of thesesA) {
+      const own = new Set(thesis.hypotheses.map((h) => h.id));
+      expect(thesis.crossChecks.every((c) => own.has(c.hypothesisId ?? ""))).toBe(true);
+    }
 
     const customA = await createThesis(
       db,

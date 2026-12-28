@@ -30,8 +30,8 @@ describe("KANON Export Formatters", () => {
 
     const md = formatThesisMarkdown(mu);
     expect(md).toContain("美光科技 (MU)");
-    expect(md).toContain("$175.00");
-    expect(md).toContain("3.72×");
+    expect(md).toContain("$950.00");
+    expect(md).toContain("0.46×");
 
     const html = formatGoogleDocHtml({ ...mu, convictionSummary: "<script>alert(1)</script>" });
     expect(html).not.toContain("<script>");

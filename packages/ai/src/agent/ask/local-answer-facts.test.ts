@@ -28,8 +28,8 @@ it("runs a signed margin sensitivity and labels it as a sensitivity", () => {
 });
 
 it("reports missing inputs instead of estimating", () => {
-  expect(marginWhatIfFact("毛利率下降 3 个百分点", mu.thesis, mu.secSnapshot)).toContain("不可用");
-  expect(reverseDcfGrowthLine(mu.thesis, mu.secSnapshot)).toContain("暂未测算");
+  expect(marginWhatIfFact("毛利率下降 3 个百分点", mu.thesis, null)).toContain("不可用");
+  expect(reverseDcfGrowthLine(mu.thesis, null)).toContain("暂未测算");
   expect(reverseDcfGrowthLine(nvda.thesis, nvda.secSnapshot)).toContain("历史减隐含");
 });
 

@@ -63,20 +63,24 @@ export async function isExternalDbBootstrapped(sqlClient: postgres.Sql): Promise
 
 async function seedSecAndRevisions(db: KanonDb): Promise<void> {
   for (const snap of [...SEED_SEC_SNAPSHOTS, ...PRESET_SEC_SNAPSHOTS]) {
+    const values = {
+      cik: snap.cik,
+      entityName: snap.entityName,
+      source: snap.source,
+      filings: snap.filings,
+      facts: snap.facts,
+      annuals: snap.annuals,
+      quarterlies: snap.quarterlies ?? [],
+      fetchedAt: new Date(snap.fetchedAt),
+    };
     await db
       .insert(schema.secFilingsCacheTable)
-      .values({
-        ticker: snap.ticker,
-        cik: snap.cik,
-        entityName: snap.entityName,
-        source: snap.source,
-        filings: snap.filings,
-        facts: snap.facts,
-        annuals: snap.annuals,
-        quarterlies: snap.quarterlies ?? [],
-        fetchedAt: new Date(snap.fetchedAt),
-      })
-      .onConflictDoNothing({ target: schema.secFilingsCacheTable.ticker });
+      .values({ ticker: snap.ticker, ...values })
+      .onConflictDoUpdate({
+        target: schema.secFilingsCacheTable.ticker,
+        set: values,
+        setWhere: eq(schema.secFilingsCacheTable.source, "cached-seed"),
+      });
   }
   const existingRevs = await db
     .select({ id: schema.thesisRevisionsTable.id })

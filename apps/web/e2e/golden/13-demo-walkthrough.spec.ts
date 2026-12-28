@@ -12,7 +12,7 @@ async function expectNoEmptyState(page: Page) {
 async function walkEvidenceAndValuation(page: Page, thesisPath: string) {
   await openStep(page, thesisPath, 3);
   await expect(page.getByText("FY2026 10-K 关键数字摘录")).toBeVisible();
-  await expect(page.getByText("电话会：推理需求与供给约束")).toBeVisible();
+  await expect(page.getByText("CFO 说明：承诺与担保")).toBeVisible();
   await expectNoEmptyState(page);
   await openStep(page, thesisPath, 4);
   await page.getByRole("tab", { name: "反向 DCF" }).click();

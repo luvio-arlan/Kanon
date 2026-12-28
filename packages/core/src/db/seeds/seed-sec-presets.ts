@@ -10,12 +10,12 @@ export const PRESET_SEC_SNAPSHOTS: readonly SecSnapshot[] = [
     filings: [
       {
         form: "20-F",
-        filingDate: "2026-04-17",
-        reportDate: "2025-12-31",
-        accessionNumber: "0001046179-26-000018",
+        filingDate: "2025-04-17",
+        reportDate: "2024-12-31",
+        accessionNumber: "0001193125-25-083423",
         documentUrl:
-          "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001046179&type=20-F",
-        description: "FY2025 20-F 年报（3nm/2nm 先进制程与 CoWoS 扩产披露）",
+          "https://www.sec.gov/Archives/edgar/data/1046179/000119312525083423/d896993d20f.htm",
+        description: "FY2024 20-F 年报",
       },
     ],
     facts: [
@@ -23,21 +23,21 @@ export const PRESET_SEC_SNAPSHOTS: readonly SecSnapshot[] = [
         metric: "Revenue",
         label: "年度营业收入",
         valueFormatted: "$90.1B",
-        period: "FY2025",
+        period: "FY2024",
         sourceTag: "ifrs-full:Revenue",
       },
       {
         metric: "GrossProfit",
         label: "年度毛利润",
         valueFormatted: "$50.6B",
-        period: "FY2025",
+        period: "FY2024",
         sourceTag: "ifrs-full:GrossProfit",
       },
       {
         metric: "FreeCashFlow",
         label: "年度自由现金流",
         valueFormatted: "$26.8B",
-        period: "FY2025",
+        period: "FY2024",
         sourceTag: "ifrs-full:FCF",
       },
     ],
@@ -89,10 +89,10 @@ export const PRESET_SEC_SNAPSHOTS: readonly SecSnapshot[] = [
         form: "10-K",
         filingDate: "2025-07-30",
         reportDate: "2025-06-30",
-        accessionNumber: "0000789019-25-000055",
+        accessionNumber: "0000950170-25-100235",
         documentUrl:
-          "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000789019&type=10-K",
-        description: "FY2025 10-K 年报（Azure AI 云收入与数据中心资本开支）",
+          "https://www.sec.gov/Archives/edgar/data/789019/000095017025100235/msft-20250630.htm",
+        description: "FY2025 10-K 年报",
       },
     ],
     facts: [
