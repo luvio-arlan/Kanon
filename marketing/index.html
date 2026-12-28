@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#fdfdff" />
+  <meta name="theme-color" content="#f3f4fa" />
   <meta name="color-scheme" content="light" />
   <title>KANON 卡农 — 研究，有自己的节奏。</title>
   <meta name="description" content="KANON（卡农）把看懂一家公司拆成五步：看生意、想风险、查原文、算价格、定规则。数字有出处，判断由你来定。" />
@@ -25,145 +25,159 @@
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
+  <canvas id="swarm" aria-hidden="true"></canvas>
   <header class="bar" id="top">
-    <a class="brand" href="#top" aria-label="KANON 首页">
-      <svg viewBox="6 0 88 100" aria-hidden="true"><path d="M16.3 0H24.8L27.4 48.1L12 66.3L16.3 0Z" /><path d="M73.8 0H89.4C88.2 21.5 76.2 38.2 49.6 50C35.2 63.4 27.6 79.4 26.7 100H10.6C11.4 77.2 19.6 60.8 36 50C59.8 34.4 72.1 19.8 73.8 0Z" /><path class="dot" d="M54.5 54.8C64.2 63.6 74.8 77.5 88.9 100H72.1C64.5 84.8 56.6 70.6 46.8 60.4L54.5 54.8Z" /></svg>
-      <span>KANON</span>
-    </a>
+    <a class="brand" href="#top" aria-label="KANON 首页"><svg viewBox="6 0 88 100" aria-hidden="true"><path d="M16.3 0H24.8L27.4 48.1L12 66.3L16.3 0Z" /><path d="M73.8 0H89.4C88.2 21.5 76.2 38.2 49.6 50C35.2 63.4 27.6 79.4 26.7 100H10.6C11.4 77.2 19.6 60.8 36 50C59.8 34.4 72.1 19.8 73.8 0Z" /><path class="dot" d="M54.5 54.8C64.2 63.6 74.8 77.5 88.9 100H72.1C64.5 84.8 56.6 70.6 46.8 60.4L54.5 54.8Z" /></svg><span>KANON</span></a>
     <nav aria-label="主导航">
       <a href="#steps">五步</a>
       <a href="#agent">Agent</a>
       <a href="#film">影片</a>
       <a href="#contact">联系</a>
     </nav>
-    <a class="push small ink" href="https://app.kanon.hk/login"><span>登录</span></a>
+    <a class="pill quiet" href="https://app.kanon.hk/login">登录</a>
   </header>
 
+  <nav class="rail" id="rail" aria-label="五步，点一下会响，也可以按键盘 1 到 5">
+    <a href="#step1"><i></i><span>看生意</span></a>
+    <a href="#step2"><i></i><span>想风险</span></a>
+    <a href="#step3"><i></i><span>查原文</span></a>
+    <a href="#step4"><i></i><span>算价格</span></a>
+    <a href="#step5"><i></i><span>定规则</span></a>
+  </nav>
+
   <main id="main">
-    <section class="hero" id="hero" data-voice="0">
+    <section class="hero" id="hero" data-shape="logo" data-tone="0">
+      <svg class="still" viewBox="6 0 88 100" aria-hidden="true"><path d="M16.3 0H24.8L27.4 48.1L12 66.3L16.3 0Z" /><path d="M73.8 0H89.4C88.2 21.5 76.2 38.2 49.6 50C35.2 63.4 27.6 79.4 26.7 100H10.6C11.4 77.2 19.6 60.8 36 50C59.8 34.4 72.1 19.8 73.8 0Z" /><path class="dot" d="M54.5 54.8C64.2 63.6 74.8 77.5 88.9 100H72.1C64.5 84.8 56.6 70.6 46.8 60.4L54.5 54.8Z" /></svg>
       <h1><span class="line">研究，</span><span class="line">有自己的节奏。</span></h1>
-      <p class="lead">看懂一家公司，分五步。数字有出处，判断由你来定。</p>
-      <div class="actions">
-        <a class="push coral" href="https://app.kanon.hk/login"><span>开始研究</span></a>
-        <a class="push white" href="https://app.kanon.hk/sample/nvda"><span>先看示例</span></a>
+      <div class="aside">
+        <p>看懂一家公司，分五步。<br />数字有出处，判断由你来定。</p>
+        <div class="actions">
+          <a class="pill" href="https://app.kanon.hk/login">开始研究</a>
+          <a class="more" href="https://app.kanon.hk/sample/nvda">先看示例</a>
+        </div>
       </div>
-      <div class="keys" id="keys" role="group" aria-label="五步研究，按一下试试，也可以按键盘 1 到 5">
-        <i class="ball" id="ball" aria-hidden="true"></i>
-        <button class="key k1" type="button" data-say="生意好不好，一条一条过。"><span class="cap"><b>1</b></span><em>看生意</em></button>
-        <button class="key k2" type="button" data-say="哪里会错，先写下来。"><span class="cap"><b>2</b></span><em>想风险</em></button>
-        <button class="key k3" type="button" data-say="每个数字，都有出处。"><span class="cap"><b>3</b></span><em>查原文</em></button>
-        <button class="key k4" type="button" data-say="价格里，装了多少期待？"><span class="cap"><b>4</b></span><em>算价格</em></button>
-        <button class="key k5" type="button" data-say="规则先定好，心就不慌。"><span class="cap"><b>5</b></span><em>定规则</em></button>
-      </div>
-      <p class="say" id="say" aria-live="polite">按一按，会响。</p>
     </section>
 
-    <section class="film" id="film">
-      <h2>五十秒，看完卡农。</h2>
+    <section class="film" id="film" data-shape="frame" data-tone="0">
       <div class="screen" id="screen">
         <video id="launchFilm" aria-label="KANON 官方影片" preload="none" playsinline poster="./assets/film-poster.jpg">
           <source src="./assets/kanon-film.mp4" type="video/mp4" />
         </video>
-        <button class="play" id="playFilm" type="button" aria-label="播放影片，有声音"><span class="cap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1.4 1.4 0 0 0 2.1 1.2l11-6.8a1.4 1.4 0 0 0 0-2.4l-11-6.8A1.4 1.4 0 0 0 8 5.2Z" /></svg></span></button>
-        <span class="clock" id="filmClock">00:50</span>
+        <button class="play" id="playFilm" type="button" aria-label="播放影片，有声音"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1.4 1.4 0 0 0 2.1 1.2l11-6.8a1.4 1.4 0 0 0 0-2.4l-11-6.8A1.4 1.4 0 0 0 8 5.2Z" /></svg><span>看影片</span><span id="filmClock">00:50</span></button>
       </div>
     </section>
 
     <div id="steps">
-      <section class="scene coral" data-clip="quality">
-        <div class="copy">
-          <i class="chip">1</i>
-          <h2>生意好不好，<br /><b>一条一条过。</b></h2>
-          <p>客户离得开它吗？它能自己定价吗？利润收得回现金吗？每一项都要你表态：通过、观察，或排除。</p>
+      <section class="scene low" id="step1" data-shape="moat" data-tone="1">
+        <div class="stay">
+          <div class="copy">
+            <p class="tag"><i></i>看生意</p>
+            <h2>生意好不好，<br />一条一条过。</h2>
+            <p>客户离得开它吗？它能自己定价吗？利润收得回现金吗？每一项都要你表态：通过、观察，或排除。</p>
+          </div>
         </div>
       </section>
-      <section class="scene amber" data-clip="risk">
-        <div class="copy">
-          <i class="chip">2</i>
-          <h2>哪里会错，<br /><b>先写下来。</b></h2>
-          <p>给每个判断配上指标、期限和证伪线。新财报碰到这条线，它会排进你的复核清单。</p>
+      <section class="scene high split" id="step2" data-shape="field" data-tone="2">
+        <div class="stay">
+          <div class="copy">
+            <p class="tag"><i></i>想风险</p>
+            <h2>哪里会错，<br />先写下来。</h2>
+            <p>给每个判断配上指标、期限和证伪线。新财报碰到这条线，它会排进你的复核清单。</p>
+          </div>
         </div>
       </section>
-      <section class="scene blue" data-clip="source">
-        <div class="copy">
-          <i class="chip">3</i>
-          <h2>每个数字，<br /><b>都有出处。</b></h2>
-          <p>在年报和季报原文里搜索、划线、摘录，直接挂到你的判断上。期间、单位和来源一路跟着数字走。</p>
+      <section class="scene right" id="step3" data-shape="page" data-tone="3">
+        <div class="stay">
+          <div class="copy">
+            <p class="tag"><i></i>查原文</p>
+            <h2>每个数字，<br />都有出处。</h2>
+            <p>在年报和季报原文里搜索、划线、摘录，直接挂到你的判断上。期间、单位和来源一路跟着数字走。</p>
+          </div>
         </div>
       </section>
-      <section class="scene mint" data-clip="value">
-        <div class="copy">
-          <i class="chip">4</i>
-          <h2>价格里，<br /><b>装了多少期待？</b></h2>
-          <p>悲观、中性、乐观，三种情景放在一起看。再反过来算：今天的价格，需要多快的增长才说得通。</p>
-          <form class="calc" id="calc" aria-label="试算，示例数据">
+      <section class="scene high" id="step4" data-shape="bars" data-tone="4">
+        <div class="stay">
+          <div class="copy">
+            <p class="tag"><i></i>算价格</p>
+            <h2>价格里，<br />装了多少期待？</h2>
+            <p>悲观、中性、乐观，三种情景放在一起看。再反过来算：今天的价格，需要多快的增长才说得通。</p>
+          </div>
+          <form class="panel calc" id="calc" aria-label="试算，示例数据">
             <label for="growth">每年增长 <output id="growthOut">15%</output></label>
             <input id="growth" type="range" min="0" max="40" value="15" />
             <label for="multiple">市盈率 <output id="multipleOut">25 倍</output></label>
             <input id="multiple" type="range" min="8" max="50" value="25" />
-            <p>每股赚 5 元的公司，三年后对应 <output class="big" id="priceOut">190.1 元</output></p>
+            <p>每股赚 5 元的公司，三年后对应</p>
+            <output class="big" id="priceOut">190.1 元</output>
             <small>示例算法：5 ×（1 + 增长）³ × 市盈率。不是预测。</small>
           </form>
         </div>
       </section>
-      <section class="scene violet" data-clip="rule">
-        <div class="copy">
-          <i class="chip">5</i>
-          <h2>规则先定好，<br /><b>心就不慌。</b></h2>
-          <p>仓位上限、离场条件、复盘日期，趁冷静的时候写好。到了那一天，卡农会把当初的话拿给你看。</p>
+      <section class="scene right low" id="step5" data-shape="metronome" data-tone="5">
+        <div class="stay">
+          <div class="copy">
+            <p class="tag"><i></i>定规则</p>
+            <h2>规则先定好，<br />心就不慌。</h2>
+            <p>仓位上限、离场条件、复盘日期，趁冷静的时候写好。到了那一天，卡农会把当初的话拿给你看。</p>
+          </div>
         </div>
       </section>
     </div>
 
-    <section class="scene pink" id="agent" data-clip="agent">
-      <div class="copy">
-        <h2>Agent 来提，<br /><b>你来定。</b></h2>
-        <p>让它找反面证据、核对原文、草拟修改。每条建议都带着依据，你点了接受，才会写进档案。</p>
-        <div class="proposal" id="proposal">
+    <section class="scene low" id="agent" data-shape="orb" data-tone="6">
+      <div class="stay">
+        <div class="copy">
+          <h2>Agent 来提，<br />你来定。</h2>
+          <p>让它找反面证据、核对原文、草拟修改。每条建议都带着依据，你点了接受，才会写进档案。</p>
+        </div>
+        <div class="panel proposal" id="proposal">
           <p>建议修改 · 长期利润率</p>
-          <p class="diff"><s>32%</s><span aria-hidden="true">→</span><strong>29%</strong></p>
+          <p class="diff"><s>32%</s><strong>29%</strong></p>
           <div class="actions">
-            <button class="push white" id="later" type="button"><span>再想想</span></button>
-            <button class="push mint" id="accept" type="button"><span>接受</span></button>
+            <button class="pill" id="accept" type="button">接受</button>
+            <button class="pill quiet" id="later" type="button">再想想</button>
           </div>
           <p class="result" id="result" aria-live="polite">示例，按一下试试。</p>
         </div>
       </div>
     </section>
 
-    <section class="scene sky" id="tools" data-clip="mcp">
-      <div class="copy">
-        <h2>接上<br /><b>你自己的工具。</b></h2>
-        <p>用自己的账号接入支持 MCP 的服务，Agent 就能查你的笔记、研报和数据库。每个工具，由你决定开不开。</p>
-        <p>反过来也行：Claude 和 Cursor 凭你发的令牌，就能读取你的研究档案。</p>
+    <section class="scene right" id="tools" data-shape="net" data-tone="7">
+      <div class="stay">
+        <div class="copy">
+          <h2>接上<br />你自己的工具。</h2>
+          <p>用自己的账号接入支持 MCP 的服务，Agent 就能查你的笔记、研报和数据库。每个工具，由你决定开不开。</p>
+          <p>反过来也行：Claude 和 Cursor 凭你发的令牌，就能读取你的研究档案。</p>
+        </div>
+        <ul class="tools" id="nodes" aria-label="可以接入的工具">
+          <li>研报</li><li>表格</li><li>数据库</li><li>日历</li><li>笔记</li><li>网盘</li>
+        </ul>
       </div>
     </section>
 
-    <section class="promise" id="promise">
-      <h2>有些事，我们不做。</h2>
+    <section class="promise" id="promise" data-shape="strings" data-tone="0">
       <ul>
-        <li class="coral"><b>不荐股</b><span>没有买卖建议，也没有涨跌预测。</span></li>
-        <li class="amber"><b>不下单</b><span>不接券商，不碰你的钱。</span></li>
-        <li class="blue"><b>不编数字</b><span>没有数据就显示“—”，并写明原因。</span></li>
-        <li class="mint"><b>不锁住你</b><span>研究档案随时可以导出，也可以部署在自己的服务器上。</span></li>
+        <li><b>不荐股</b><span>没有买卖建议，也没有涨跌预测。</span></li>
+        <li><b>不下单</b><span>不接券商，不碰你的钱。</span></li>
+        <li><b>不编数字</b><span>没有数据就显示“—”，并写明原因。</span></li>
+        <li><b>不锁住你</b><span>研究档案随时可以导出，也可以部署在自己的服务器上。</span></li>
       </ul>
     </section>
   </main>
 
-  <footer class="closing" id="contact">
-    <p class="word" id="word" aria-label="KANON"><span>K</span><span>A</span><span>N</span><span>O</span><span>N</span></p>
+  <footer class="closing" id="contact" data-shape="word" data-tone="0">
     <h2><span class="line">研究，</span><span class="line">有自己的节奏。</span></h2>
     <div class="actions">
-      <a class="push coral" href="https://app.kanon.hk/login"><span>开始研究</span></a>
-      <a class="push white" href="https://app.kanon.hk/sample/nvda"><span>先看示例</span></a>
+      <a class="pill" href="https://app.kanon.hk/login">开始研究</a>
+      <a class="more" href="https://app.kanon.hk/sample/nvda">先看示例</a>
     </div>
     <p class="invite">目前凭邀请码注册。想要一个，或者想给团队部署，写信给我。</p>
     <ul class="contact">
       <li><a href="mailto:luvio8888@gmail.com?subject=KANON"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm.6 2 7.4 5.6L19.4 7H4.6Z" /></svg>luvio8888@gmail.com</a></li>
       <li><a href="https://x.com/Luvio8888" target="_blank" rel="me noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.250h3.308l-7.227 8.260 8.502 11.240H16.170l-5.214-6.817L4.990 21.750H1.680l7.730-8.835L1.254 2.250H8.080l4.713 6.231Zm-1.161 17.520h1.833L7.084 4.126H5.117Z" /></svg>@Luvio8888</a></li>
     </ul>
-    <p class="fine">页面与影片中的数字均为演示，不构成投资建议。公司标志归各自权利人所有。<br />© 2026 KANON 卡农</p>
+    <p class="fine">页面与影片中的数字均为演示，不构成投资建议。公司标志归各自权利人所有。© 2026 KANON 卡农</p>
   </footer>
-  <script src="./site.js" defer></script>
+  <script type="module" src="./site.js"></script>
 </body>
 </html>

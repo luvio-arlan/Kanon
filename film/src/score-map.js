@@ -3,14 +3,6 @@ export const BPM = 128;
 export const BEAT = 60 / BPM;
 export const DURATION = 50.4;
 
-export const SHOTS = [
-  ["drop", 0], ["keys", 4], ["type", 8],
-  ["field", 16], ["top", 20], ["macro", 22], ["pick", 24], ["five", 28],
-  ["quality", 32], ["risk", 40], ["source", 48], ["value", 56], ["rule", 64],
-  ["agent", 72], ["approve", 76], ["mcp", 80],
-  ["montage", 88], ["jam", 92], ["logo", 96], ["end", 110],
-].map(([name, at], i, all) => ({ name, at, to: all[i + 1]?.[1] ?? at }));
-
 // Where something is pressed, popped or thrown: [absolute beat, kind, voice 0–4 or strength]
 const at = (start, kind, list) => list.map(([b, v = 0]) => [start + b, kind, v]);
 export const CUES = [

@@ -99,3 +99,5 @@ See [editorial craft](editorial-craft.md) for the standing rules.
 - **Closing the ledger reset initial cash to zero** — keep amount and currency above the sheet while requiring a fresh confirmation. Covered by `research-ux.spec.ts` and `12-discipline-decision.spec.ts`.
 - **The canvas ribbon and the sidebar coloured the same odds differently** — text and badge tones both come from `odds-tone.ts`, keyed by `convictionZone`; never pick a status colour beside a number by hand.
 - **Offline eval timed out while a video encode held every core** — rerun a failed suite alone before treating it as a regression.
+- **A quote test passed only outside US pre-market hours** — any assertion about `sessionState` or after-hours prices runs under `vi.setSystemTime`. Covered by `market-adapters.test.ts`.
+- **Beads sank into each other between film shots** — after changing a shape or a shot, run `node tools/overlap.mjs` in `film/`; it fails on any overlap once a shot has settled.

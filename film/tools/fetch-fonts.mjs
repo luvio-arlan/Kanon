@@ -1,5 +1,5 @@
 // Fetch the typefaces (SIL OFL, via Google Fonts) and write fonts.css next to them.
-// Noto Sans SC is subset to exactly the characters used.
+// Chinese faces are subset to exactly the characters used; headings are set in Noto Serif SC.
 //   node tools/fetch-fonts.mjs        film/src  → film/fonts
 //   node tools/fetch-fonts.mjs site   marketing → marketing/assets/fonts
 import { execFileSync } from "node:child_process";
@@ -25,6 +25,11 @@ const requests = [
   [`https://fonts.googleapis.com/css2?family=Geist:wght@100..900&display=${site ? "swap" : "block"}`, (c) => c === "latin"],
   [`https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@100..900&display=${site ? "swap" : "block"}&text=${text}`, () => true],
 ];
+if (site) {
+  // Only headings are set in the serif on the page.
+  const headings = [...readFileSync(join(source, "index.html"), "utf8").matchAll(/<(h1|h2|b)\b[^>]*>(.*?)<\/\1>/gs)].map((m) => m[2].replace(/<[^>]*>|\s/g, "")).join("");
+  requests.push([`https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@200..900&display=swap&text=${encodeURIComponent([...new Set(headings)].join(""))}`, () => true]);
+} else requests.push([`https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@200..900&display=block&text=${text}`, () => true]);
 let css = "";
 let n = 0;
 for (const [url, keep] of requests) {

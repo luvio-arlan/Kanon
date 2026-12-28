@@ -20,9 +20,9 @@ if (process.argv[2] === "images") {
   await Promise.all([screenshot("home-light", "home-light"), screenshot("home-dark", "home-dark"), screenshot("agent-dock", "valuation-agent")]);
 }
 if (process.argv[2] === "film") {
-  const keys = still(94.75);
-  await sharp(keys).jpeg({ quality: 86, mozjpeg: true }).toFile(join(site, "film-poster.jpg"));
-  await sharp(keys).resize(1600, 900).webp({ quality: 86 }).toFile(join(docs, "film-poster.webp"));
-  await sharp(still(105.4)).resize(1200, 630, { fit: "cover" }).jpeg({ quality: 88, mozjpeg: true }).toFile(join(site, "og.jpg"));
+  const mark = still(3.92);
+  await sharp(mark).jpeg({ quality: 86, mozjpeg: true }).toFile(join(site, "film-poster.jpg"));
+  await sharp(mark).resize(1600, 900).webp({ quality: 86 }).toFile(join(docs, "film-poster.webp"));
+  await sharp(still(103.6)).resize(1200, 630, { fit: "cover" }).jpeg({ quality: 88, mozjpeg: true }).toFile(join(site, "og.jpg"));
   copyFileSync(master, join(site, "kanon-film.mp4"));
 }

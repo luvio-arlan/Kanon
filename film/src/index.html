@@ -4,10 +4,25 @@
     <meta charset="utf-8" />
     <title>KANON</title>
     <link rel="stylesheet" href="../fonts/fonts.css" />
-    <style>html, body { margin: 0; background: #fff; overflow: hidden; } canvas { display: block; width: 1920px; height: 1080px; }</style>
+    <style>
+      html, body { margin: 0; overflow: hidden; background: #f3f4fa; color: #14152c; }
+      #swarm, #stage, #words { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+      #swarm { opacity: 0; }
+      p, b { margin: 0; white-space: nowrap; }
+      .line { position: absolute; font: 700 158px/1.16 "Noto Serif SC", serif; letter-spacing: -0.035em; font-feature-settings: "halt" 1; }
+      .line span { display: inline-block; } .line .gap { width: 0.24em; }
+      .left { left: 118px; bottom: 130px; } .right { left: 960px; bottom: 130px; font-size: 134px; } .top { left: 118px; top: 96px; } .high { left: 0; right: 0; top: 110px; text-align: center; } .middle { left: 0; right: 0; top: 446px; text-align: center; } .bottom { left: 0; right: 0; bottom: 110px; text-align: center; }
+      .slogan { left: 0; right: 0; top: 628px; text-align: center; font-size: 128px; }
+      .address { left: 0; right: 0; top: 818px; text-align: center; font: 600 46px/1.2 "Geist", sans-serif; letter-spacing: 0; }
+      .caption { position: absolute; top: 690px; font: 700 52px/1 "Noto Serif SC", serif; }
+      .tool { position: absolute; left: 0; top: 0; padding: 9px 24px; border-radius: 99px; background: rgb(255 255 255 / 0.9); font: 600 30px/1.3 "Noto Sans SC", sans-serif; }
+      .fine { position: absolute; left: 0; right: 0; bottom: 46px; text-align: center; font: 400 22px/1 "Noto Sans SC", sans-serif; color: #555a75; }
+    </style>
   </head>
   <body>
-    <canvas id="stage"></canvas>
-    <script type="module" src="main.js"></script>
+    <canvas id="swarm"></canvas>
+    <canvas id="stage" width="1920" height="1080"></canvas>
+    <div id="words"></div>
+    <script type="module" src="film.js"></script>
   </body>
 </html>

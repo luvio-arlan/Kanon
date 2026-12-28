@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 const site = path.resolve(process.cwd(), "../../marketing");
 
 for (const width of [375, 1440]) {
-  test(`marketing: keys, calculator and proposal respond at ${width}px`, async ({ page }) => {
+  test(`marketing: steps, calculator and proposal respond at ${width}px`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.setViewportSize({ width, height: 850 });
@@ -19,13 +19,14 @@ for (const width of [375, 1440]) {
     });
     await page.goto("https://kanon.test/");
     await page.evaluate(() => document.fonts.ready);
-    expect(await page.evaluate(() => document.fonts.check('800 80px "Geist"'))).toBe(true);
+    for (const font of ['800 80px "Geist"', '900 80px "Noto Serif SC"', '500 18px "Noto Sans SC"'])
+      expect(await page.evaluate((name) => document.fonts.check(name), font)).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
 
-    await page.getByRole("button", { name: "3 查原文" }).click();
-    await expect(page.locator("#say")).toHaveText("每个数字，都有出处。");
+    await page.keyboard.press("3");
+    await expect(page.getByRole("heading", { name: "每个数字，都有出处。" })).toBeInViewport();
     await page.keyboard.press("5");
-    await expect(page.locator("#say")).toHaveText("规则先定好，心就不慌。");
+    await expect(page.getByRole("heading", { name: "规则先定好，心就不慌。" })).toBeInViewport();
 
     await expect(page.locator("#filmClock")).toHaveText("00:50");
     await expect(page.locator("#priceOut")).toHaveText("190.1 元");

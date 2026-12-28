@@ -4,11 +4,11 @@
 
 [免登录看英伟达样例](https://app.kanon.hk/sample/nvda) · [打开工作台](https://app.kanon.hk) · [官网](https://kanon.hk) · [新手指南](docs/GUIDE.md) · [自部署](deploy/SELF_HOST.md)
 
-[![官方影片：五个彩色按键和弹跳的小球](docs/assets/film-poster.webp)](https://kanon.hk/#film)
+[![官方影片：几万颗珠子聚成的 KANON 标志](docs/assets/film-poster.webp)](https://kanon.hk/#film)
 
 <sub>点击画面看 50 秒官方影片。画面与配乐全部由代码生成，源文件在 [film](film/README.md)。</sub>
 
-## 五个键，五个问题
+## 五个声部，五个问题
 
 卡农是一种曲式：同一条旋律由几个声部先后进入，彼此追问。这里的五个声部是五个问题。
 

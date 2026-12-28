@@ -1,14 +1,14 @@
 // KANON film renderer: headless Chrome over a pipe → frames → FFmpeg.
 //   node render.mjs sheet 1 [--from 0 --to 107]   contact sheet, one still every beat
 //   node render.mjs stills 17 33.5                full-size stills at those beats
-//   node render.mjs video [--workers 4 --samples 28 --from 0 --to 50.4]
+//   node render.mjs video [--workers 4 --from 0 --to 50.4]
 //   node render.mjs encode                        mux out/frames with out/score.wav
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { launch } from "./lib/cdp.mjs";
-import { BEAT, DURATION, SHOTS } from "./src/score-map.js";
+import { BEAT, DURATION } from "./src/score-map.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const OUT = join(here, "out");
@@ -19,8 +19,8 @@ const log = (text) => process.stdout.write(`${text}\n`);
 const fresh = (name) => { const dir = join(OUT, name); rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true }); return dir; };
 const ffmpeg = (...list) => execFileSync("ffmpeg", ["-v", "error", "-y", ...list.map(String)], { stdio: ["ignore", "ignore", "inherit"] });
 
-// Split jobs into contiguous runs, one Chrome per run.
-async function shoot(jobs, { workers = 4, samples, scale = 1, save }) {
+// Split jobs into contiguous runs, one Chrome per run; each plays the springs up to its first frame.
+async function shoot(jobs, { workers = 4, scale = 1, save }) {
   const size = Math.ceil(jobs.length / workers);
   await Promise.all(Array.from({ length: Math.min(workers, jobs.length) }, async (_, w) => {
     const b = await launch({ scale });
@@ -28,7 +28,8 @@ async function shoot(jobs, { workers = 4, samples, scale = 1, save }) {
     await b.goto(PAGE);
     await b.evaluate("window.__ready");
     for (const job of jobs.slice(w * size, (w + 1) * size)) {
-      await b.evaluate(`__seek(${job.t}, { samples: ${samples}, frame: ${job.n} })`);
+      for (let at = job.from ?? 0; at < job.n - 1; at += 120) await b.evaluate(`__seek(${Math.min(at + 120, job.n - 1)}, false)`);
+      await b.evaluate(`__seek(${job.n})`);
       await save(b, job);
     }
     await b.close();
@@ -36,12 +37,12 @@ async function shoot(jobs, { workers = 4, samples, scale = 1, save }) {
 }
 
 async function stills(beats, scale, dir) {
-  await shoot(beats.map((beat, n) => ({ t: beat * BEAT, n, beat })), { scale, samples: flag("samples", 16), save: async (b, j) => writeFileSync(join(dir, `${String(j.n).padStart(3, "0")}-${j.beat.toFixed(2)}.png`), await b.screenshot()) });
+  await shoot(beats.map((beat) => ({ n: Math.round(beat * BEAT * 60), beat })), { scale, workers: Math.min(4, beats.length), save: async (b, j) => writeFileSync(join(dir, `${j.beat.toFixed(2).padStart(6, "0")}.png`), await b.screenshot()) });
 }
 
 async function sheet(step) {
   const beats = [];
-  for (let b = flag("from", 0) + step / 2; b < flag("to", SHOTS.at(-1).at); b += step) beats.push(b);
+  for (let b = flag("from", 0) + step / 2; b < flag("to", DURATION / BEAT); b += step) beats.push(b);
   const dir = fresh("sheet");
   await stills(beats, 0.5, dir);
   const columns = flag("columns", 4);
@@ -55,8 +56,8 @@ async function video() {
   const started = Date.now();
   let done = 0;
   const timer = setInterval(() => log(`${done}/${last - first} · ${Math.round((Date.now() - started) / 1000)}s`), 20000);
-  await shoot(Array.from({ length: last - first }, (_, i) => ({ t: (first + i) / fps, n: first + i })), {
-    workers: flag("workers", 4), samples: flag("samples", 28),
+  await shoot(Array.from({ length: last - first }, (_, i) => ({ n: first + i, from: i ? first + i - 1 : 0 })), {
+    workers: flag("workers", 4),
     save: async (b, j) => { writeFileSync(join(dir, `${String(j.n).padStart(6, "0")}.jpg`), await b.screenshot("jpeg", 98)); done++; },
   });
   clearInterval(timer);
