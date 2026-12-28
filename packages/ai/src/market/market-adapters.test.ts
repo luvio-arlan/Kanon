@@ -97,26 +97,26 @@ describe("KANON Multi-Provider Market Data Engine", () => {
         expect(fmp.quote.sessionState).toBe("POST");
         expect(fmp.quote.effectivePrice).toBe(145);
       }
+
+      const polyFetch: typeof fetch = async () =>
+        mockJsonResponse({
+          ticker: {
+            todaysChange: 4.2,
+            todaysChangePerc: 2.8,
+            day: { c: 150.0, h: 152, l: 147, v: 30000000 },
+            prevDay: { c: 145.8 },
+            lastTrade: { p: 153.2 },
+          },
+        });
+      const poly = await polygonAdapter.fetchQuote("NVDA", "poly-key", polyFetch);
+      expect(poly.ok).toBe(true);
+      if (poly.ok) {
+        expect(poly.quote.regularPrice).toBe(150);
+        expect(poly.quote.postMarketPrice).toBe(153.2);
+        expect(poly.quote.tier).toBe("paid");
+      }
     } finally {
       vi.useRealTimers();
-    }
-
-    const polyFetch: typeof fetch = async () =>
-      mockJsonResponse({
-        ticker: {
-          todaysChange: 4.2,
-          todaysChangePerc: 2.8,
-          day: { c: 150.0, h: 152, l: 147, v: 30000000 },
-          prevDay: { c: 145.8 },
-          lastTrade: { p: 153.2 },
-        },
-      });
-    const poly = await polygonAdapter.fetchQuote("NVDA", "poly-key", polyFetch);
-    expect(poly.ok).toBe(true);
-    if (poly.ok) {
-      expect(poly.quote.regularPrice).toBe(150);
-      expect(poly.quote.postMarketPrice).toBe(153.2);
-      expect(poly.quote.tier).toBe("paid");
     }
   });
 

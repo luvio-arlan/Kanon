@@ -46,6 +46,11 @@ async function auditCell(page: Page, route: string): Promise<DomFinding[]> {
   await page.goto(route);
   await page.locator("main, [role=main], body").first().waitFor();
   await page
+    .locator("h1")
+    .first()
+    .waitFor({ state: "attached", timeout: 5_000 })
+    .catch(() => undefined);
+  await page
     .waitForSelector("[data-quotes-pending]", { state: "detached", timeout: 5_000 })
     .catch(() => {});
   return page.evaluate<DomFinding[]>(AUDIT_SCRIPT);
