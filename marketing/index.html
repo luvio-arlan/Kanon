@@ -61,6 +61,7 @@
     <section class="film" id="film" data-shape="frame" data-tone="0">
       <div class="screen" id="screen">
         <video id="launchFilm" aria-label="KANON 官方影片" preload="none" playsinline poster="./assets/film-poster.jpg">
+          <source src="./assets/kanon-film-small.mp4" type="video/mp4" media="(max-width: 820px)" />
           <source src="./assets/kanon-film.mp4" type="video/mp4" />
         </video>
         <button class="play" id="playFilm" type="button" aria-label="播放影片，有声音"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1.4 1.4 0 0 0 2.1 1.2l11-6.8a1.4 1.4 0 0 0 0-2.4l-11-6.8A1.4 1.4 0 0 0 8 5.2Z" /></svg><span>看影片</span><span id="filmClock">00:50</span></button>

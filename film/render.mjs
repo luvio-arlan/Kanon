@@ -70,7 +70,8 @@ else if (mode === "stills") await stills(args.slice(0, args.findIndex((a) => a.s
 else if (mode === "video") await video();
 else if (mode === "encode") {
   log(`${readdirSync(join(OUT, "frames")).length} frames`);
+  // Thousands of beads moving at once need the high ceiling: at 7 Mbps the crowded shots fall apart into blocks.
   ffmpeg("-framerate", flag("fps", 60), "-i", join(OUT, "frames/%06d.jpg"), "-i", join(OUT, "score.wav"),
-    "-vf", "scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p", "-c:v", "libx264", "-preset", "slow", "-crf", flag("crf", 19), "-maxrate", "7M", "-bufsize", "14M",
+    "-vf", "scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p", "-c:v", "libx264", "-preset", "slow", "-crf", flag("crf", 24), "-maxrate", "25M", "-bufsize", "40M",
     "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-c:a", "aac", "-b:a", "224k", "-movflags", "+faststart", "-shortest", join(OUT, "kanon-film-1080p60.mp4"));
 } else log("usage: node render.mjs sheet|stills|video|encode");

@@ -25,4 +25,5 @@ if (process.argv[2] === "film") {
   await sharp(mark).resize(1600, 900).webp({ quality: 86 }).toFile(join(docs, "film-poster.webp"));
   await sharp(still(103.6)).resize(1200, 630, { fit: "cover" }).jpeg({ quality: 88, mozjpeg: true }).toFile(join(site, "og.jpg"));
   copyFileSync(master, join(site, "kanon-film.mp4"));
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-i", master, "-vf", "scale=1280:-2:flags=lanczos", "-c:v", "libx264", "-preset", "slow", "-crf", "25", "-maxrate", "16M", "-bufsize", "24M", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", join(site, "kanon-film-small.mp4")]);
 }
