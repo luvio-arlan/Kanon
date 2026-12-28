@@ -85,7 +85,7 @@ export function PrecisionSlider({
           kind="dec"
           onClick={() => onChange(clampStep(safeVal, -safeStep, safeMin, safeMax, safeStep))}
         />
-        <Slider.Output className="min-w-[56px] text-center font-mono text-sm font-semibold text-ink-primary tabular-nums">
+        <Slider.Output className="min-w-[56px] text-center font-figure text-sm font-semibold text-ink-primary tabular-nums">
           {displayValue}
         </Slider.Output>
         <NudgeButton

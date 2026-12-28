@@ -69,7 +69,7 @@ function PeerBenchmarksTable({
       <div className="flex items-center justify-between border-b border-hairline px-5 py-3.5">
         <h3 className="text-sm font-semibold text-ink-primary">行业可比矩阵 · {sectorLabel}</h3>
         {spyPrice ? (
-          <span className="font-mono text-xs text-ink-muted tabular-nums">
+          <span className="font-figure text-xs text-ink-muted tabular-nums">
             SPY {formatMoney(spyPrice, "USD", { maximumFractionDigits: 1 })}
           </span>
         ) : null}
@@ -92,7 +92,7 @@ function PeerBenchmarksTable({
                 <th className="px-4 py-2.5 text-right font-medium">EV/FCF</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-hairline font-mono tabular-nums">
+            <tbody className="divide-y divide-hairline font-figure tabular-nums">
               {peers.map((p) => (
                 <PeerTableRow key={p.ticker} p={p} />
               ))}
@@ -172,7 +172,7 @@ function StalePriceNote(p: {
 function BenchmarksSkeleton() {
   return (
     <div aria-busy="true" className="space-y-4">
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2">
         <div className="kanon-shimmer h-36 rounded-card border border-hairline" />
         <div className="kanon-shimmer h-36 rounded-card border border-hairline" />
       </div>
@@ -204,7 +204,7 @@ export function MarketBenchmarksCard({
         onReprice={() => reprice(currentPrice)}
       />
       {error ? <p className="text-xs text-status-fail">{error}</p> : null}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2">
         <ConsensusCard
           c={data.consensus}
           extrapolation={data.historicalExtrapolation}

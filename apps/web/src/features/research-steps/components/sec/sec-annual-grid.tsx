@@ -2,7 +2,7 @@
 
 import type { SecAnnualFinancial } from "@kanon/core";
 import { formatPct } from "@kanon/core";
-import { Tooltip } from "@kanon/ui";
+import { formatMoney, Tooltip } from "@kanon/ui";
 import type { ReactNode } from "react";
 import { formatCompact } from "../../lib/forensic-cells";
 
@@ -16,8 +16,7 @@ export interface RestatementMarker {
 }
 
 function formatSignedEps(value: number | null): string {
-  if (value === null) return "—";
-  return `${value < 0 ? "-" : ""}$${Math.abs(value).toFixed(2)}`;
+  return formatMoney(value, "USD");
 }
 
 function findRestatement(
@@ -43,7 +42,7 @@ function RestatedValue({
     <Tooltip
       variant="glass"
       content={
-        <div className="px-3 py-2 font-mono text-xs tabular-nums">
+        <div className="px-3 py-2 font-figure text-xs tabular-nums">
           <div className="font-sans font-medium text-ink-primary">财报重述记录</div>
           <div className="mt-1 text-ink-secondary">
             {marker.originalValue} → {marker.restatedValue}
@@ -101,7 +100,7 @@ export function SecTableGrid({
 }) {
   return (
     <div className="kanon-scroll-thin kanon-scroll-x overflow-x-auto">
-      <table className="w-full min-w-[560px] border-collapse font-mono text-sm tabular-nums">
+      <table className="w-full min-w-[560px] border-collapse font-figure text-sm tabular-nums">
         <thead>
           <tr className="bg-muted/45 font-sans text-xs text-ink-muted">
             <th className="px-5 py-3 text-left font-medium">财年</th>

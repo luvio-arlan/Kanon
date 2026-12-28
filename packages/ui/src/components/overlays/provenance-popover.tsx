@@ -21,7 +21,7 @@ function ProvenanceMetaRow({ label, value }: { label: string; value?: string }) 
   return (
     <div className="flex justify-between gap-3">
       <dt className="shrink-0 text-ink-muted">{label}</dt>
-      <dd className="truncate text-right font-mono text-ink-primary tabular-nums">{value}</dd>
+      <dd className="truncate text-right font-figure text-ink-primary tabular-nums">{value}</dd>
     </div>
   );
 }

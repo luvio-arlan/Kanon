@@ -32,7 +32,7 @@ export function LivePriceSyncChip({
       <button
         type="button"
         onClick={() => onPrice(next)}
-        className="inline-flex items-center gap-1.5 rounded-pill border border-accent-coral/35 bg-accent-coral/8 px-2.5 py-1 font-mono text-xs tabular-nums text-accent-coral transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-accent-coral/14 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral/40"
+        className="inline-flex items-center gap-1.5 rounded-pill border border-accent-coral/35 bg-accent-coral/8 px-2.5 py-1 font-figure text-xs tabular-nums text-accent-coral transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-accent-coral/14 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral/40"
       >
         <IconRefresh size={12} stroke={1.5} aria-hidden="true" />
         <span>

@@ -16,13 +16,14 @@ const CockpitWorkflowSheets = dynamic(
 );
 
 export type CockpitFilter = "all" | "attractive" | "attention" | "archived";
-export type CockpitViewMode = "cards" | "table" | "catalysts" | "comps";
+export type CockpitViewMode = "score" | "table" | "catalysts" | "comps";
 export type CockpitSortBy = "index" | "odds" | "cagr" | "margin";
 
 export type CockpitFilterCounts = Record<CockpitFilter, number>;
 
 export interface CockpitHeaderProps {
   analytics: PortfolioAnalytics;
+  reviewCount: number;
   quotes: QuoteFreshness;
   theses: readonly ThesisDetail[];
   filter: CockpitFilter;
@@ -41,6 +42,7 @@ export interface CockpitHeaderProps {
   onNewThesis: () => void;
   onFocusBuyZone: () => void;
   onFocusWarnings: () => void;
+  onFocusReview: () => void;
   onOpenStressTest: () => void;
 }
 
@@ -101,12 +103,12 @@ function MastheadActions(
           value={props.query}
           onChange={props.onQueryChange}
           inputRef={props.searchInputRef}
-          placeholder="筛选代码或公司 ( / )"
+          placeholder="筛选代码或公司"
           ariaLabel="筛选标的"
-          className={props.viewMode === "cards" ? "w-44 sm:w-48" : "w-full sm:w-52"}
-          inputClassName={props.viewMode === "cards" ? "rounded-r-none" : undefined}
+          className={props.viewMode === "score" ? "w-44 sm:w-48" : "w-full sm:w-52"}
+          inputClassName={props.viewMode === "score" ? "rounded-r-none" : undefined}
         />
-        {props.viewMode === "cards" ? (
+        {props.viewMode === "score" ? (
           <SortCompactDropdown sortBy={props.sortBy} onSortChange={props.onSortChange} />
         ) : null}
       </div>
@@ -154,7 +156,7 @@ export function CockpitHeader(props: CockpitHeaderProps) {
   const title = VIEW_TITLES[titleKey] ?? "研究总览";
   return (
     <section>
-      <header className="flex flex-col justify-between gap-4 border-b border-hairline pb-4 pt-1 xl:flex-row xl:items-end">
+      <header className="flex flex-col justify-between gap-4 pb-2 xl:flex-row xl:items-end">
         <div className="space-y-1.5">
           <motion.h1
             key={titleKey}
@@ -170,6 +172,8 @@ export function CockpitHeader(props: CockpitHeaderProps) {
             quotes={props.quotes}
             onFocusBuyZone={props.onFocusBuyZone}
             onFocusWarnings={props.onFocusWarnings}
+            reviewCount={props.reviewCount}
+            onFocusReview={props.onFocusReview}
             onOpenStressTest={props.onOpenStressTest}
           />
         </div>

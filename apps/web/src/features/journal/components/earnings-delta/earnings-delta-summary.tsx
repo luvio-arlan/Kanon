@@ -5,7 +5,7 @@ import type {
   EarningsDeltaRecord,
   EarningsRevisionEntry,
 } from "@kanon/core";
-import { Badge, Button, cn } from "@kanon/ui";
+import { Badge, Button, cn, formatMoney } from "@kanon/ui";
 import { IconArrowRight, IconFilePlus, IconLock, IconLockOpen } from "@tabler/icons-react";
 import {
   formatIsoDate,
@@ -27,10 +27,12 @@ function TargetDeltaValue({
   priorBaseTarget,
   nextBaseTarget,
   targetDeltaPct,
+  currency,
 }: {
   priorBaseTarget: number;
   nextBaseTarget: number | null;
   targetDeltaPct: number | null;
+  currency: string;
 }) {
   if (nextBaseTarget === null) {
     return <div className="text-sm text-ink-muted">未调整</div>;
@@ -42,10 +44,12 @@ function TargetDeltaValue({
         ? "fail"
         : "default";
   return (
-    <div className="flex flex-wrap items-center gap-1.5 font-mono text-sm tabular-nums">
-      <span className="text-ink-secondary">${priorBaseTarget.toFixed(2)}</span>
+    <div className="flex flex-wrap items-center gap-1.5 font-figure text-sm tabular-nums">
+      <span className="text-ink-secondary">{formatMoney(priorBaseTarget, currency)}</span>
       <IconArrowRight size={13} stroke={1.5} className="text-ink-muted" />
-      <span className="font-semibold text-ink-primary">${nextBaseTarget.toFixed(2)}</span>
+      <span className="font-semibold text-ink-primary">
+        {formatMoney(nextBaseTarget, currency)}
+      </span>
       {targetDeltaPct !== null ? (
         <Badge variant={badgeVariant}>{formatSignedPct(targetDeltaPct)}</Badge>
       ) : null}
@@ -53,41 +57,38 @@ function TargetDeltaValue({
   );
 }
 
-function PreSnapshotBar({ delta }: { delta: EarningsDeltaRecord }) {
+function PreSnapshotBar({ delta, currency }: { delta: EarningsDeltaRecord; currency: string }) {
   const { preSnapshot, postDelta } = delta;
   const probs = preSnapshot.scenarioProbs;
+  const LockIcon = preSnapshot.preForecastFrozen ? IconLock : IconLockOpen;
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant={preSnapshot.preForecastFrozen ? "pass" : "warn"}>
-            {preSnapshot.preForecastFrozen ? (
-              <IconLock size={12} stroke={1.5} />
-            ) : (
-              <IconLockOpen size={12} stroke={1.5} />
-            )}
+            <LockIcon size={12} stroke={1.5} />
             <span>{preSnapshot.preForecastFrozen ? "已冻结事前预测" : "未冻结事前预测"}</span>
           </Badge>
           {preSnapshot.frozenForecastIds.length > 0 ? (
-            <span className="font-mono text-xs text-ink-muted tabular-nums">
+            <span className="font-figure text-xs text-ink-muted tabular-nums">
               {preSnapshot.frozenForecastIds.length} 条事前预测
             </span>
           ) : null}
         </div>
-        <span className="font-mono text-xs text-ink-muted tabular-nums">
+        <span className="font-figure text-xs text-ink-muted tabular-nums">
           快照 {formatIsoDate(preSnapshot.capturedAt)}
         </span>
       </div>
-      <div className="grid grid-cols-1 divide-y divide-hairline overflow-hidden rounded-panel border border-hairline bg-canvas/45 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+      <div className="grid grid-cols-1 divide-y divide-hairline overflow-hidden rounded-panel border border-hairline bg-canvas/45 @md:grid-cols-3 @md:divide-x @md:divide-y-0">
         <div className="space-y-1 px-4 py-3">
           <div className="text-xs text-ink-muted">事前中性目标价</div>
-          <div className="font-mono text-sm font-semibold text-ink-primary tabular-nums">
-            ${preSnapshot.priorBaseTarget.toFixed(2)}
+          <div className="font-figure text-sm font-semibold text-ink-primary tabular-nums">
+            {formatMoney(preSnapshot.priorBaseTarget, currency)}
           </div>
         </div>
         <div className="space-y-1 px-4 py-3">
           <div className="text-xs text-ink-muted">事前三情景权重</div>
-          <div className="font-mono text-sm text-ink-primary tabular-nums">
+          <div className="font-figure text-sm text-ink-primary tabular-nums">
             {formatProbPct(probs.bear)} / {formatProbPct(probs.base)} / {formatProbPct(probs.bull)}
           </div>
         </div>
@@ -97,6 +98,7 @@ function PreSnapshotBar({ delta }: { delta: EarningsDeltaRecord }) {
             priorBaseTarget={preSnapshot.priorBaseTarget}
             nextBaseTarget={postDelta.nextBaseTarget}
             targetDeltaPct={postDelta.targetDeltaPct}
+            currency={currency}
           />
         </div>
       </div>
@@ -127,10 +129,10 @@ function ComparisonsTable({ items }: { items: readonly EarningsComparisonItem[] 
               className="transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45"
             >
               <td className="py-2.5 pr-3 font-medium text-ink-primary">{item.metric}</td>
-              <td className="py-2.5 pr-3 text-right font-mono text-ink-primary tabular-nums">
+              <td className="py-2.5 pr-3 text-right font-figure text-ink-primary tabular-nums">
                 {formatOptionalNumber(item.actual, item.unit)}
               </td>
-              <td className="py-2.5 pr-3 text-right font-mono text-ink-secondary tabular-nums">
+              <td className="py-2.5 pr-3 text-right font-figure text-ink-secondary tabular-nums">
                 {formatOptionalNumber(item.teamForecast, item.unit)}
               </td>
               <td className="py-2.5 pr-3 text-ink-secondary">{item.managementGuidance || "—"}</td>
@@ -184,10 +186,12 @@ function RevisionRow({ entry }: { entry: EarningsRevisionEntry }) {
           <Badge variant="titanium">{STAGE_LABEL[entry.stage]}</Badge>
           <span className="text-sm font-medium text-ink-primary">{entry.sourceLabel}</span>
           {entry.accession ? (
-            <span className="font-mono text-xs text-ink-muted tabular-nums">{entry.accession}</span>
+            <span className="font-figure text-xs text-ink-muted tabular-nums">
+              {entry.accession}
+            </span>
           ) : null}
         </div>
-        <span className="font-mono text-xs text-ink-muted tabular-nums">
+        <span className="font-figure text-xs text-ink-muted tabular-nums">
           {formatIsoDate(entry.recordedAt)}
         </span>
       </div>
@@ -200,16 +204,21 @@ function RevisionRow({ entry }: { entry: EarningsRevisionEntry }) {
 
 export interface EarningsDeltaSummaryProps {
   delta: EarningsDeltaRecord;
+  currency: string;
   onAppendRevision: () => void;
 }
 
-export function EarningsDeltaSummary({ delta, onAppendRevision }: EarningsDeltaSummaryProps) {
+export function EarningsDeltaSummary({
+  delta,
+  currency,
+  onAppendRevision,
+}: EarningsDeltaSummaryProps) {
   const canAppend = delta.status === "open" || nextAvailableStage(delta.latestStage) !== null;
   return (
     <div className="divide-y divide-hairline">
       <section className="space-y-3 py-5 first:pt-0">
         <h3 className="text-xs font-semibold tracking-wide text-ink-muted">变化</h3>
-        <PreSnapshotBar delta={delta} />
+        <PreSnapshotBar delta={delta} currency={currency} />
         <ComparisonsTable items={delta.comparisons} />
       </section>
       <section className="space-y-3 py-5">

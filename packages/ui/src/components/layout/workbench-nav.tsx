@@ -2,7 +2,7 @@
 
 import { IconSearch } from "@tabler/icons-react";
 import { motion } from "framer-motion";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { cn } from "../../lib/cn";
 import { KANON_TAB_TRANSITION } from "../../lib/motion";
 import { Tooltip } from "../overlays/tooltip";
@@ -24,9 +24,7 @@ export function SidebarSection({
   return (
     <div className={cn("space-y-1", className)}>
       {!collapsed ? (
-        <div className="px-3 pb-1 pt-2 font-mono text-xs font-medium tracking-[0.06em] text-ink-muted">
-          {title}
-        </div>
+        <div className="px-2.5 pb-1 pt-2 text-xs font-medium text-ink-muted">{title}</div>
       ) : (
         <div aria-hidden="true" className="mx-2 my-1.5 h-px bg-hairline" />
       )}
@@ -48,28 +46,17 @@ export interface SidebarNavItemProps {
   className?: string;
 }
 
+const ACTIVE_BACKDROP_CLS =
+  "pointer-events-none absolute inset-0 rounded-control bg-surface shadow-pill-active";
+
 function ActiveBackdrop({ layoutId }: { layoutId?: string }) {
-  if (layoutId) {
-    return (
-      <>
-        <motion.span
-          layoutId={`${layoutId}-bg`}
-          transition={KANON_TAB_TRANSITION}
-          className="pointer-events-none absolute inset-0 rounded-control border border-hairline bg-surface shadow-pill-active"
-        />
-        <motion.span
-          layoutId={`${layoutId}-bar`}
-          transition={KANON_TAB_TRANSITION}
-          className="pointer-events-none absolute bottom-2 left-0.5 top-2 w-[2.5px] rounded-pill bg-accent-coral"
-        />
-      </>
-    );
-  }
+  if (!layoutId) return <span className={ACTIVE_BACKDROP_CLS} />;
   return (
-    <>
-      <span className="pointer-events-none absolute inset-0 rounded-control border border-hairline bg-surface shadow-pill-active" />
-      <span className="pointer-events-none absolute bottom-2 left-0.5 top-2 w-[2.5px] rounded-pill bg-accent-coral" />
-    </>
+    <motion.span
+      layoutId={`${layoutId}-bg`}
+      transition={KANON_TAB_TRANSITION}
+      className={ACTIVE_BACKDROP_CLS}
+    />
   );
 }
 
@@ -77,8 +64,8 @@ function NavBadgeSlot({ badge, active }: { badge: ReactNode; active: boolean }) 
   return (
     <span
       className={cn(
-        "relative z-10 inline-flex shrink-0 items-center justify-center rounded-badge px-1.5 py-0.5 font-mono text-xs tabular-nums",
-        active ? "bg-muted text-ink-primary font-medium" : "text-ink-muted",
+        "relative z-10 inline-flex shrink-0 items-center justify-center rounded-badge px-1.5 py-0.5 font-figure text-xs tabular-nums",
+        active ? "text-ink-primary font-medium" : "text-ink-muted",
       )}
     >
       {badge}
@@ -108,8 +95,8 @@ function NavLeadingContent(p: {
       {p.code ? (
         <span
           className={cn(
-            "shrink-0 font-mono text-xs tabular-nums",
-            p.active ? "font-semibold text-accent-coral" : "text-ink-muted",
+            "shrink-0 font-figure text-xs tabular-nums",
+            p.active ? "font-semibold text-ink-primary" : "text-ink-muted",
           )}
         >
           {p.code}
@@ -146,10 +133,10 @@ export function SidebarNavItem({
         className={cn(
           "group relative flex w-full cursor-pointer items-center justify-between gap-2 rounded-control text-left transition-[background-color,color] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none",
           "focus:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70",
-          collapsed ? "h-10 justify-center px-0" : "h-10 px-3",
+          collapsed ? "h-9 justify-center px-0" : "h-9 px-2.5",
           active
             ? "text-ink-primary"
-            : "text-ink-secondary hover:bg-muted/75 hover:text-ink-primary",
+            : "text-ink-secondary hover:bg-surface/55 hover:text-ink-primary",
           className,
         )}
       >
@@ -186,8 +173,8 @@ export function SidebarSearchTrigger({
         onClick={onClick}
         aria-label={placeholder}
         className={cn(
-          "flex h-10 w-full cursor-pointer items-center rounded-control border border-hairline bg-muted/65 text-sm text-ink-secondary shadow-input transition-[background-color,border-color,color,box-shadow] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none hover:border-strong hover:bg-muted hover:text-ink-primary focus:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70",
-          collapsed ? "justify-center px-0" : "justify-between px-3",
+          "flex h-9 w-full cursor-pointer items-center rounded-control border border-hairline bg-surface/45 text-sm text-ink-secondary transition-[background-color,border-color,color,box-shadow] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none hover:border-strong hover:bg-surface hover:text-ink-primary focus:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70",
+          collapsed ? "justify-center px-0" : "justify-between px-2.5",
         )}
       >
         <span className="flex min-w-0 items-center gap-2">
@@ -195,6 +182,29 @@ export function SidebarSearchTrigger({
           {!collapsed ? <span className="truncate">{placeholder}</span> : null}
         </span>
         {!collapsed ? <Kbd>{shortcut}</Kbd> : null}
+      </button>
+    </Tooltip>
+  );
+}
+
+export function SidebarIconButton({
+  label,
+  icon,
+  onClick,
+}: {
+  label: string;
+  icon: ReactNode;
+  onClick: (event: MouseEvent<HTMLButtonElement>) => void;
+}) {
+  return (
+    <Tooltip content={label}>
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={label}
+        className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-control text-ink-muted transition-[background-color,color] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none pointer-coarse:h-10 pointer-coarse:w-10 hover:bg-surface/70 hover:text-ink-primary focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70"
+      >
+        {icon}
       </button>
     </Tooltip>
   );

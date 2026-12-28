@@ -20,7 +20,7 @@ export function InboundCrossChecksPanel({ items }: { items: readonly InboundCros
           <IconLink size={14} stroke={1.5} />
           <span>关联标的互证</span>
         </span>
-        <span className="font-mono tabular-nums">{items.length} 条</span>
+        <span className="font-figure tabular-nums">{items.length} 条</span>
       </div>
       <div className="divide-y divide-hairline">
         {items.map((item) => (

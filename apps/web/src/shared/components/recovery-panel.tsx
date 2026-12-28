@@ -30,7 +30,7 @@ export function RecoveryPanel({
   }, [error, scope]);
 
   return (
-    <main className="kanon-ambient-canvas flex min-h-dvh items-center justify-center bg-canvas px-5 py-12 text-ink-primary">
+    <main className="kanon-workbench flex min-h-dvh items-center justify-center bg-canvas px-5 py-12 text-ink-primary">
       <Card className="w-full max-w-md space-y-5 p-7 shadow-overlay">
         <div className="flex items-center justify-between gap-2">
           <div className="inline-flex items-center gap-2 text-ink-primary">
@@ -49,7 +49,7 @@ export function RecoveryPanel({
         <div className="flex items-center justify-end gap-2.5 border-t border-hairline pt-4">
           {scope !== "global" ? (
             <Link href="/" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-              返回驾驶舱
+              返回工作台
             </Link>
           ) : null}
           <Button variant="primary" size="sm" onClick={reset}>

@@ -44,7 +44,7 @@ function MatrixHeader({
         <h3 className="text-reading font-semibold tracking-[-0.015em] text-ink-primary">
           5×5 估值敏感度矩阵
         </h3>
-        <div className="min-h-[18px] font-mono text-xs tabular-nums text-ink-muted">
+        <div className="min-h-[18px] font-figure text-xs tabular-nums text-ink-muted">
           {caption ??
             (selectable ? "悬停查看组合 · 点击任一格设为中性基准" : "悬停查看目标价与年化回报")}
         </div>
@@ -119,7 +119,7 @@ export function SensitivityMatrixCard({
     : undefined;
 
   return (
-    <Card className="overflow-hidden p-6 sm:p-7" onMouseLeave={() => setHovered(null)}>
+    <Card className="overflow-hidden p-6 @md:p-7" onMouseLeave={() => setHovered(null)}>
       <MatrixHeader
         caption={caption}
         selectable={Boolean(onSelectBaseCell)}

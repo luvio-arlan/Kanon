@@ -40,7 +40,7 @@ function ElapsedTimer() {
   }, []);
 
   return (
-    <span className="font-mono text-xs text-ink-muted tabular-nums">{elapsed.toFixed(1)}s</span>
+    <span className="font-figure text-xs text-ink-muted tabular-nums">{elapsed.toFixed(1)}s</span>
   );
 }
 

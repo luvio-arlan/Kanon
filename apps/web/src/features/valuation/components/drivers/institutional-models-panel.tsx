@@ -33,7 +33,7 @@ function ProvenanceFields({ m }: { m: Model }) {
       },
     });
   return (
-    <div className="grid grid-cols-1 items-end gap-3 text-xs text-ink-secondary sm:grid-cols-[160px_1fr_auto]">
+    <div className="grid grid-cols-1 items-end gap-3 text-xs text-ink-secondary @md:grid-cols-[160px_1fr_auto]">
       <label htmlFor="live-owner" className="block space-y-1">
         <span>负责人</span>
         <Input
@@ -54,7 +54,7 @@ function ProvenanceFields({ m }: { m: Model }) {
           onChange={(e) => updateMeta("note", e.target.value)}
         />
       </label>
-      <span className="pb-2 font-mono text-ink-muted tabular-nums">
+      <span className="pb-2 font-figure text-ink-muted tabular-nums">
         基准价日期 · {m.drivers.priceAsOf}
       </span>
     </div>
@@ -64,7 +64,7 @@ function ProvenanceFields({ m }: { m: Model }) {
 function ModelFields({ m }: { m: Model }) {
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 @md:grid-cols-4">
         {CORE_FIELDS.map(([field, label, step]) => (
           <BufferedModelInput
             key={field}

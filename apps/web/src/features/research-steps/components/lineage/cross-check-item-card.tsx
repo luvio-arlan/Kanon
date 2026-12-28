@@ -93,7 +93,7 @@ export function CrossCheckItemCard(p: {
   onDelete: () => void;
 }) {
   return (
-    <div className="group/cc space-y-2 px-6 py-5 sm:px-7">
+    <div className="group/cc space-y-2 px-6 py-5 @md:px-7">
       <CrossCheckHeaderRow
         cc={p.cc}
         hypotheses={p.hypotheses ?? []}

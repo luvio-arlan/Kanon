@@ -4,15 +4,17 @@ import {
   SAMPLE_DOSSIER_SLUGS,
   type StaticSampleDossier,
 } from "@kanon/core";
-import { Badge, buttonVariants, Card, cn, formatMoney, KanonMark } from "@kanon/ui";
+import { Badge, buttonVariants, cn, formatMoney, KanonMark } from "@kanon/ui";
 import { IconArrowUpRight } from "@tabler/icons-react";
 import Link from "next/link";
 import { ThemeOrbButton } from "@/shared/components/theme-orb-button";
 
+export const SAMPLE_SECTION = "px-5 py-6 sm:px-10 sm:py-8";
+
 export function SampleTopBar({ activeSlug }: { activeSlug: string }) {
   return (
     <header className="kanon-topbar-glass sticky top-0 z-30 border-b border-hairline">
-      <div className="mx-auto flex h-14 max-w-4xl items-center justify-between gap-4 px-6">
+      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-6">
         <div className="flex items-center gap-3">
           <Link
             href="/"
@@ -59,7 +61,7 @@ export function SampleTopBar({ activeSlug }: { activeSlug: string }) {
 
 function SnapshotNote({ asOfDate }: { asOfDate: string }) {
   return (
-    <p className="border-t border-hairline px-5 py-2 text-xs text-ink-muted">
+    <p className="border-t border-hairline px-5 py-2.5 text-xs sm:px-10 text-ink-muted">
       {`以上数字为 ${asOfDate} 的研究快照，不随行情更新；实时价格请在你自己的档案中查看。`}
     </p>
   );
@@ -91,17 +93,17 @@ export function SampleKpiStrip({
       val: formatPct(cagr, 1, { signed: true }),
       tone: cagr >= 15 ? "text-status-pass" : cagr < 0 ? "text-status-fail" : "text-ink-primary",
     },
-    { label: "赔率比", val: ratio, tone: "text-accent-coral" },
+    { label: "赔率", val: ratio, tone: "text-ink-primary" },
   ];
   return (
-    <Card className="overflow-hidden">
-      <div className="grid grid-cols-2 divide-y divide-hairline sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+    <section aria-label="估值快照">
+      <div className="grid grid-cols-2 gap-px bg-hairline sm:grid-cols-4">
         {cells.map((c) => (
-          <div key={c.label} className="px-5 py-4">
+          <div key={c.label} className="bg-surface px-5 py-5 sm:first:pl-10">
             <div className="text-xs text-ink-muted">{c.label}</div>
             <div
               className={cn(
-                "mt-1.5 font-mono text-2xl font-light tracking-[-0.03em] tabular-nums",
+                "mt-1.5 font-figure text-2xl font-light tracking-[-0.03em] tabular-nums",
                 c.tone,
               )}
             >
@@ -111,6 +113,6 @@ export function SampleKpiStrip({
         ))}
       </div>
       <SnapshotNote asOfDate={sample.asOfDate} />
-    </Card>
+    </section>
   );
 }

@@ -43,7 +43,7 @@ export function RollingNumber({
       format={format}
       data-testid={testId}
       data-value={String(safeValue)}
-      className={cn("font-mono tabular-nums", className)}
+      className={cn("font-figure tabular-nums", className)}
     />
   );
 }

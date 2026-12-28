@@ -2,7 +2,7 @@
 
 import type { DisciplineEntry, EmotionState, TradeAction } from "@kanon/core";
 import { formatPct } from "@kanon/core";
-import { Badge, Card } from "@kanon/ui";
+import { Badge, Card, formatMoney } from "@kanon/ui";
 import { IconCheck } from "@tabler/icons-react";
 
 const ACTION_META: Record<TradeAction, { label: string; variant: "pass" | "warn" | "titanium" }> = {
@@ -20,11 +20,29 @@ const EMOTION_LABEL: Record<EmotionState, string> = {
   fearful: "恐慌承压",
 };
 
-function TimelineRow({ entry, currentPrice }: { entry: DisciplineEntry; currentPrice: number }) {
+function AnchorDrift({ anchor, currentPrice }: { anchor: number; currentPrice: number }) {
+  if (anchor <= 0) return null;
+  const deltaPct = ((currentPrice - anchor) / anchor) * 100;
+  if (Math.abs(deltaPct) < 0.1) return null;
+  return (
+    <span
+      className={`font-figure tabular-nums ${deltaPct >= 0 ? "text-status-pass" : "text-status-fail"}`}
+    >
+      ({formatPct(deltaPct, 1, { signed: true })})
+    </span>
+  );
+}
+
+function TimelineRow({
+  entry,
+  currentPrice,
+  currency,
+}: {
+  entry: DisciplineEntry;
+  currentPrice: number;
+  currency: string;
+}) {
   const emotionWarn = entry.emotion === "fomo" || entry.emotion === "fearful";
-  const deltaPct =
-    entry.priceAnchor > 0 ? ((currentPrice - entry.priceAnchor) / entry.priceAnchor) * 100 : null;
-  const deltaSign = deltaPct !== null && deltaPct > 0 ? "+" : "";
   const actionMeta = ACTION_META[entry.action];
 
   return (
@@ -32,17 +50,10 @@ function TimelineRow({ entry, currentPrice }: { entry: DisciplineEntry; currentP
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap items-center gap-2.5">
           <Badge variant={actionMeta.variant}>{actionMeta.label}</Badge>
-          <span className="font-mono font-medium text-ink-primary tabular-nums">
-            ${entry.priceAnchor.toFixed(2)}
+          <span className="font-figure font-medium text-ink-primary tabular-nums">
+            {formatMoney(entry.priceAnchor, currency)}
           </span>
-          {deltaPct !== null && Math.abs(deltaPct) >= 0.1 ? (
-            <span
-              className={`font-mono tabular-nums ${deltaPct >= 0 ? "text-status-pass" : "text-status-fail"}`}
-            >
-              ({deltaSign}
-              {formatPct(deltaPct)})
-            </span>
-          ) : null}
+          <AnchorDrift anchor={entry.priceAnchor} currentPrice={currentPrice} />
           <span aria-hidden="true" className="text-ink-muted">
             ·
           </span>
@@ -56,7 +67,7 @@ function TimelineRow({ entry, currentPrice }: { entry: DisciplineEntry; currentP
             </span>
           ) : null}
         </div>
-        <time className="font-mono text-ink-muted tabular-nums">
+        <time className="font-figure text-ink-muted tabular-nums">
           {entry.createdAt.slice(0, 10)}
         </time>
       </div>
@@ -74,9 +85,11 @@ function TimelineRow({ entry, currentPrice }: { entry: DisciplineEntry; currentP
 export function DisciplineTimeline({
   entries,
   currentPrice,
+  currency,
 }: {
   entries: readonly DisciplineEntry[];
   currentPrice: number;
+  currency: string;
 }) {
   if (entries.length === 0) {
     return (
@@ -92,7 +105,12 @@ export function DisciplineTimeline({
     <Card className="px-6 py-4">
       <div className="divide-y divide-hairline">
         {entries.map((entry) => (
-          <TimelineRow key={entry.id} entry={entry} currentPrice={currentPrice} />
+          <TimelineRow
+            key={entry.id}
+            entry={entry}
+            currentPrice={currentPrice}
+            currency={currency}
+          />
         ))}
       </div>
     </Card>

@@ -36,7 +36,7 @@ function ScenarioMetricHeader({
     <div>
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-reading font-semibold tracking-[-0.01em] text-ink-primary">{label}</h2>
-        <Badge variant={tone} className="font-mono tabular-nums">
+        <Badge variant={tone} className="font-figure tabular-nums">
           <RollingNumber
             value={result.returnPct}
             suffix="%"
@@ -53,7 +53,7 @@ function ScenarioMetricHeader({
           testId={targetTestId}
           className="min-w-0 truncate text-4xl font-light tracking-[-0.04em] text-ink-primary"
         />
-        <span className={`shrink-0 font-mono text-sm tabular-nums ${cagrTone}`}>
+        <span className={`shrink-0 font-figure text-sm tabular-nums ${cagrTone}`}>
           年化 <RollingNumber value={result.cagrPct} suffix="%" decimals={1} />
         </span>
       </div>

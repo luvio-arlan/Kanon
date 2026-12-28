@@ -22,8 +22,8 @@ function ContrastRow(p: {
       <th scope="row" className="w-24 py-3 font-medium text-ink-primary">
         {p.label}
       </th>
-      <td className="w-28 font-mono tabular-nums text-ink-muted">{p.period ?? "—"}</td>
-      <td className="hidden px-3 py-3 sm:table-cell">
+      <td className="w-28 font-figure tabular-nums text-ink-muted">{p.period ?? "—"}</td>
+      <td className="hidden px-3 py-3 @md:table-cell">
         {p.value !== null ? (
           <div className="h-1.5 w-full overflow-hidden rounded-pill bg-muted/85 shadow-input">
             <div
@@ -34,7 +34,7 @@ function ContrastRow(p: {
         ) : null}
       </td>
       <td
-        className={`w-20 py-3 text-right font-mono font-semibold tabular-nums ${p.accent ? "text-accent-coral" : "text-ink-primary"}`}
+        className={`w-20 py-3 text-right font-figure font-semibold tabular-nums ${p.accent ? "text-accent-coral" : "text-ink-primary"}`}
       >
         {p.value === null ? "—" : `${formatPct(p.value)}`}
       </td>

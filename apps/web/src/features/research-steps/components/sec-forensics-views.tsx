@@ -1,7 +1,7 @@
 "use client";
 
 import type { ForensicRedFlag, SecForensicReport, SecQuarterlyFinancial } from "@kanon/core";
-import { Badge, ProvenancePopover, ReadinessRing } from "@kanon/ui";
+import { Badge, formatMoney, ProvenancePopover, ReadinessRing } from "@kanon/ui";
 import { IconAlertTriangle, IconShieldCheck } from "@tabler/icons-react";
 import {
   buildForensicCells,
@@ -30,7 +30,7 @@ function MetricCell({
   return (
     <div className="px-4 py-3">
       <div className="text-xs text-ink-muted">{label}</div>
-      <div className={`mt-1 font-mono text-sm font-semibold tabular-nums ${toneMap[tone]}`}>
+      <div className={`mt-1 font-figure text-sm font-semibold tabular-nums ${toneMap[tone]}`}>
         <ProvenancePopover sourceLabel="SEC XBRL 法证" formula={formula ?? label}>
           <span>{value}</span>
         </ProvenancePopover>
@@ -108,12 +108,12 @@ export function SecForensicsView({ report }: { report: SecForensicReport }) {
           </div>
         </div>
         {report.rdIntensityPct !== null ? (
-          <span className="font-mono text-xs text-ink-secondary tabular-nums">
+          <span className="font-figure text-xs text-ink-secondary tabular-nums">
             研发强度 {formatPct(report.rdIntensityPct)}
           </span>
         ) : null}
       </div>
-      <div className="grid grid-cols-2 divide-x divide-y divide-hairline sm:grid-cols-3">
+      <div className="grid grid-cols-2 divide-x divide-y divide-hairline @md:grid-cols-3">
         {cells.map((c) => (
           <MetricCell key={c.label} label={c.label} value={c.value} tone={c.tone} />
         ))}
@@ -145,9 +145,7 @@ function QuarterlyRow({ q }: { q: SecQuarterlyFinancial }) {
       <td className="px-3 py-2.5 text-right text-ink-primary">{formatPct(q.grossMarginPct)}</td>
       <td className={`px-3 py-2.5 text-right ${gmClass}`}>{gmDelta}</td>
       <td className="px-5 py-2.5 text-right font-medium text-ink-primary">
-        {q.dilutedEps !== null
-          ? `${q.dilutedEps < 0 ? "-" : ""}$${Math.abs(q.dilutedEps).toFixed(2)}`
-          : "—"}
+        {formatMoney(q.dilutedEps, "USD")}
       </td>
     </tr>
   );
@@ -167,7 +165,7 @@ export function SecQuarterliesTable({
   }
   return (
     <div className="kanon-scroll-thin kanon-scroll-x overflow-x-auto">
-      <table className="w-full min-w-[580px] border-collapse font-mono text-xs tabular-nums">
+      <table className="w-full min-w-[580px] border-collapse font-figure text-xs tabular-nums">
         <thead>
           <tr className="bg-muted/45 font-sans text-ink-muted">
             <th className="px-5 py-2.5 text-left font-medium">季度</th>

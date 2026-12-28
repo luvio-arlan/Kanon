@@ -138,7 +138,7 @@ function IcApprovalMeta({ latest, isPersonal }: { latest?: IcApprovalRow; isPers
           <Tooltip
             variant="glass"
             content={
-              <span className="font-mono text-xs tabular-nums">
+              <span className="font-figure text-xs tabular-nums">
                 快照校验摘要：{latest.snapshotHash.slice(0, 16)}
               </span>
             }
@@ -150,7 +150,7 @@ function IcApprovalMeta({ latest, isPersonal }: { latest?: IcApprovalRow; isPers
         ) : null}
       </div>
       {metaLine ? (
-        <div className="font-mono text-xs text-ink-muted tabular-nums">{metaLine}</div>
+        <div className="font-figure text-xs text-ink-muted tabular-nums">{metaLine}</div>
       ) : null}
     </div>
   );

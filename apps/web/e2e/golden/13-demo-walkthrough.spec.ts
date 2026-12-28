@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { agentDock } from "../support/agent-dock";
 import { loginAsDemo } from "../support/demo-login";
 import { openStep, walkFalsificationGate } from "../support/thesis-steps";
 
@@ -23,9 +24,7 @@ async function walkEvidenceAndValuation(page: Page, thesisPath: string) {
 
 async function walkIcAndMemo(page: Page, thesisPath: string) {
   await page.getByRole("button", { name: "打开投研 Agent" }).click();
-  await expect(
-    page.getByRole("dialog", { name: /投委会审计/ }).getByText("重新审计"),
-  ).toBeVisible();
+  await expect(agentDock(page).getByText("重新审计")).toBeVisible();
   const question = page.getByLabel("投委会质询问题");
   await question.fill("现价隐含的核心假设是什么？");
   await question.press("Enter");
@@ -85,22 +84,21 @@ test("supports IC audit fullscreen toggle, clean audit progress, and history run
   await loginAsDemo(page);
   await page.getByRole("link", { name: "英伟达" }).click();
   await page.getByRole("button", { name: "打开投研 Agent" }).click();
-  const dialog = page.getByRole("dialog", { name: /投委会审计/ });
-  await expect(dialog.getByText("重新审计")).toBeVisible();
-  const initialBox = await dialog.boundingBox();
-  await dialog.getByRole("button", { name: "全屏展开" }).click();
+  const dock = agentDock(page);
+  await expect(dock.getByText("重新审计")).toBeVisible();
+  await dock.getByRole("button", { name: "全屏展开" }).click();
+  const dialog = page.getByRole("dialog", { name: /投研 Agent/ });
   await expect(dialog.getByRole("button", { name: "还原视图" })).toBeVisible();
   await expect.poll(async () => (await dialog.boundingBox())?.width ?? 0).toBeGreaterThan(1100);
   await dialog.getByRole("button", { name: "还原视图" }).click();
-  await expect
-    .poll(async () => (await dialog.boundingBox())?.width ?? 9999)
-    .toBeLessThan((initialBox?.width ?? 800) + 40);
-  await dialog.getByRole("button", { name: "重新审计" }).click();
-  await expect(dialog.getByText("2 条")).toBeVisible({ timeout: 15_000 });
-  await dialog.getByRole("button", { name: /2 条/ }).click();
-  await dialog.getByRole("button", { name: "删除该条审计记录" }).nth(1).click();
-  await dialog.getByRole("button", { name: "确认删除" }).click();
-  await expect(dialog.getByText("1 条")).toBeVisible();
+  await expect(dialog).toBeHidden();
+  await expect.poll(async () => (await dock.boundingBox())?.width ?? 0).toBeLessThan(440);
+  await dock.getByRole("button", { name: "重新审计" }).click();
+  await expect(dock.getByText("2 条")).toBeVisible({ timeout: 15_000 });
+  await dock.getByRole("button", { name: /2 条/ }).click();
+  await dock.getByRole("button", { name: "删除该条审计记录" }).nth(1).click();
+  await dock.getByRole("button", { name: "确认删除" }).click();
+  await expect(dock.getByText("1 条")).toBeVisible();
 });
 
 async function markBackupStale(page: Page) {

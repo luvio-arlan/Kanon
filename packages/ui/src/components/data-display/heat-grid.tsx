@@ -111,7 +111,7 @@ function HeadRow({
 export function HeatGrid(props: HeatGridProps) {
   return (
     <div className="kanon-scroll-thin kanon-scroll-x overflow-x-auto">
-      <table className="w-full min-w-[520px] border-separate border-spacing-1.5 font-mono text-xs tabular-nums">
+      <table className="w-full min-w-[520px] border-separate border-spacing-1.5 font-figure text-xs tabular-nums">
         <HeadRow corner={props.corner} colLabels={props.colLabels} activeCol={props.hovered?.c} />
         <tbody>
           {props.rowLabels.map((label, r) => (

@@ -98,11 +98,6 @@ export const KANON_STEP_VARIANTS: Variants = {
   }),
 };
 
-export const KANON_CARD_HOVER = {
-  y: -2,
-  transition: KANON_SPRING,
-} as const;
-
 export const KANON_DRAWER_SPRING = {
   type: "spring",
   stiffness: 420,

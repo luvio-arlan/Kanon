@@ -23,7 +23,7 @@ function OddsRangeLegend(p: {
 }) {
   const { summary, hurdle15, prefix } = p;
   return (
-    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 font-mono text-xs tabular-nums">
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 font-figure text-xs tabular-nums">
       <span className="text-ink-muted">
         悲观 <RollingNumber value={summary.bear.targetPrice} prefix={prefix} decimals={1} />（
         <RollingNumber
@@ -137,14 +137,14 @@ function BannerHeadline(p: { summary: ValuationScenarioSummary; prefix: string }
             signDisplay="exceptZero"
             className={upsideCls}
           />
-          <span className="font-mono text-sm text-ink-secondary tabular-nums">
+          <span className="font-figure text-sm text-ink-secondary tabular-nums">
             CAGR <RollingNumber value={summary.base.cagrPct} suffix="%" decimals={1} />
           </span>
         </div>
       </div>
       <div className="flex flex-col items-start gap-1.5">
         <OddsBadge summary={summary} />
-        <span className="font-mono text-xs text-ink-muted tabular-nums">
+        <span className="font-figure text-xs text-ink-muted tabular-nums">
           按参考价 {prefix}
           {formatPrice2(summary.currentPrice)} 计算
         </span>
@@ -165,7 +165,7 @@ export function LiveOddsBanner(p: {
     trailingEps: p.trailingEps,
   });
   return (
-    <Card spotlight className="p-6 sm:p-8">
+    <Card spotlight className="p-6 @md:p-8">
       <BannerHeadline summary={p.summary} prefix={prefix} />
       <OddsRangeTrack
         summary={p.summary}

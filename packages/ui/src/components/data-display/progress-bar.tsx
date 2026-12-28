@@ -49,7 +49,7 @@ function ProgressLabelRow({ label, valueLabel }: { label?: ReactNode; valueLabel
     <div className="flex items-baseline justify-between gap-2 text-xs">
       <span className="min-w-0 truncate text-ink-secondary">{label}</span>
       {valueLabel ? (
-        <span className="shrink-0 font-mono text-ink-muted tabular-nums">{valueLabel}</span>
+        <span className="shrink-0 font-figure text-ink-muted tabular-nums">{valueLabel}</span>
       ) : null}
     </div>
   );

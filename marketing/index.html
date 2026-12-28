@@ -201,15 +201,15 @@
             <svg class="vp-chart-svg" viewBox="0 0 1100 152" fill="none" aria-hidden="true">
               <defs>
                 <linearGradient id="vpArea" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#ea6b4a" stop-opacity="0.2" />
-                  <stop offset="100%" stop-color="#ea6b4a" stop-opacity="0" />
+                  <stop offset="0%" stop-color="var(--coral)" stop-opacity="0.2" />
+                  <stop offset="100%" stop-color="var(--coral)" stop-opacity="0" />
                 </linearGradient>
               </defs>
               <path d="M 10 118 C 260 114, 560 111, 1072 102" stroke="currentColor" stroke-opacity="0.66" stroke-width="2" stroke-dasharray="5 7" />
               <path id="vpAreaPath" class="vp-area-reveal" d="M 10 120 C 240 118, 520 96, 780 62 C 910 45, 1002 32, 1072 26 L 1072 142 L 10 142 Z" fill="url(#vpArea)" />
-              <path id="vpCurvePath" class="vp-curve-draw" pathLength="100" d="M 10 120 C 240 118, 520 96, 780 62 C 910 45, 1002 32, 1072 26" stroke="#ea6b4a" stroke-width="2" stroke-linecap="round" />
-              <circle id="vpBeaconRing" cx="1072" cy="26" r="6" fill="none" stroke="#ea6b4a" stroke-width="1.5" class="vp-beacon" />
-              <circle id="vpEndpointDot" cx="1072" cy="26" r="4" fill="#ea6b4a" stroke="var(--bg)" stroke-width="1.5" class="vp-dot" />
+              <path id="vpCurvePath" class="vp-curve-draw" pathLength="100" d="M 10 120 C 240 118, 520 96, 780 62 C 910 45, 1002 32, 1072 26" stroke="var(--coral)" stroke-width="2" stroke-linecap="round" />
+              <circle id="vpBeaconRing" cx="1072" cy="26" r="6" fill="none" stroke="var(--coral)" stroke-width="1.5" class="vp-beacon" />
+              <circle id="vpEndpointDot" cx="1072" cy="26" r="4" fill="var(--coral)" stroke="var(--bg)" stroke-width="1.5" class="vp-dot" />
             </svg>
             <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px 14px; font-size:12.5px; color:var(--ink-3); margin-top:6px;">
               <span>虚线：市场预期（示意）</span>
@@ -266,11 +266,11 @@
             <svg class="vault-rings-svg" id="vaultRingsSvg" viewBox="0 0 400 400" fill="none" aria-hidden="true">
               <g class="vault-ring-cw">
                 <circle cx="200" cy="200" r="184" stroke="currentColor" stroke-opacity="0.16" stroke-width="1" stroke-dasharray="3 9" />
-                <path d="M 200 16 A 184 184 0 0 1 285 37" stroke="#ea6b4a" stroke-width="2" stroke-linecap="round" />
+                <path d="M 200 16 A 184 184 0 0 1 285 37" stroke="var(--coral)" stroke-width="2" stroke-linecap="round" />
               </g>
               <g class="vault-ring-ccw">
                 <circle cx="200" cy="200" r="146" stroke="currentColor" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="1 11" />
-                <path d="M 110 315 A 146 146 0 0 1 65 256" stroke="#ea6b4a" stroke-opacity="0.7" stroke-width="1.6" stroke-linecap="round" />
+                <path d="M 110 315 A 146 146 0 0 1 65 256" stroke="var(--coral)" stroke-opacity="0.7" stroke-width="1.6" stroke-linecap="round" />
               </g>
             </svg>
             <div class="mech-wrap">

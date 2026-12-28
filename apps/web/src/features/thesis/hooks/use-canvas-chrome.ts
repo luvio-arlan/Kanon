@@ -151,7 +151,7 @@ export function useCanvasChromeState(
   );
 
   useCanvasShortcuts({
-    disabled: modals.cmd || modals.ai || modals.del || modals.agent,
+    disabled: modals.cmd || modals.ai || modals.del,
     onSelectStep: navCtrl.jumpToStep,
     onToggleFocus: toggleFocus,
     onToggleAgent: toggleAgent,

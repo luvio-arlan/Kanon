@@ -52,7 +52,7 @@ export function DriverNumInput(props: {
         onBlur={() => setEditing(false)}
         onChange={(e) => handleChange(e.target.value)}
         className={
-          props.compact ? "h-9 px-2.5 font-mono text-xs tabular-nums" : "font-mono tabular-nums"
+          props.compact ? "h-9 px-2.5 font-figure text-xs tabular-nums" : "font-figure tabular-nums"
         }
       />
     </div>
@@ -61,7 +61,7 @@ export function DriverNumInput(props: {
 
 function EvSummaryGrid({ ev, prefix }: { ev: EvOwnerFcfResult; prefix: string }) {
   return (
-    <div className="grid grid-cols-3 divide-x divide-hairline overflow-hidden rounded-panel border border-hairline bg-canvas/45 py-3 font-mono text-xs tabular-nums">
+    <div className="grid grid-cols-3 divide-x divide-hairline overflow-hidden rounded-panel border border-hairline bg-canvas/45 py-3 font-figure text-xs tabular-nums">
       <div className="px-3.5">
         <div className="font-sans text-ink-muted">EV 悲观锚</div>
         <div className="mt-1 text-sm font-semibold text-ink-secondary">
@@ -220,7 +220,7 @@ export function EvOwnerFcfCard(props: {
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-ink-primary">EV / Owner FCF 企业价值交叉锚</h3>
         {ev ? (
-          <Badge variant="default" className="font-mono tabular-nums">
+          <Badge variant="default" className="font-figure tabular-nums">
             EV{" "}
             {formatMoney(ev.currentEvB * 1e9, currency, { scale: "B", maximumFractionDigits: 1 })}
           </Badge>

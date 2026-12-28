@@ -22,7 +22,7 @@ const GAP_TITLE = {
 export function MissingMetric({ reason, className }: { reason: string; className?: string }) {
   return (
     <Tooltip content={reason}>
-      <span className={cn("font-mono tabular-nums text-ink-muted", className)}>
+      <span className={cn("font-figure tabular-nums text-ink-muted", className)}>
         <span aria-hidden="true">—</span>
         <span className="sr-only">缺失：{reason}</span>
       </span>
@@ -75,7 +75,7 @@ export function ValuationGapText({
         : undefined;
   return (
     <Tooltip content={GAP_TITLE[gap.kind]}>
-      <span className={cn("font-mono tabular-nums", tone, className)}>
+      <span className={cn("font-figure tabular-nums", tone, className)}>
         {label === "always" || (label === "premium" && gap.kind === "premium")
           ? `${gap.label} `
           : ""}

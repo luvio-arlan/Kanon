@@ -20,7 +20,7 @@ function ProbNumberInput(p: {
       value={p.value}
       onChange={(e) => p.onChange(e.target.value)}
       onKeyDown={(e) => e.key === "Escape" && p.onEscape?.()}
-      className="h-6 w-12 px-1.5 text-center font-mono text-xs tabular-nums"
+      className="h-6 w-12 px-1.5 text-center font-figure text-xs tabular-nums"
     />
   );
 }
@@ -55,7 +55,7 @@ function ProbInlineEditor(p: {
       <span className="text-xs text-ink-muted">/</span>
       <ProbNumberInput label="乐观概率" value={p.bull} onChange={p.onBull} onEscape={p.onCancel} />
       <span
-        className={`font-mono text-xs tabular-nums ${sum === 100 ? "text-ink-muted" : "text-status-warn"}`}
+        className={`font-figure text-xs tabular-nums ${sum === 100 ? "text-ink-muted" : "text-status-warn"}`}
       >
         ={Number.isFinite(sum) ? sum : "—"}%
       </span>

@@ -88,13 +88,13 @@ export function checkExpandOnlyMigrations(rootDir, errors) {
   walk(migDir);
 }
 
-function checkDocsLineScripts(line, lineNo, scripts, errors) {
+function checkDocsLineScripts(file, line, lineNo, scripts, errors) {
   for (const match of line.matchAll(/\bpnpm\s+([a-z][a-z0-9:_-]*)\b/g)) {
     const cmd = match[1];
     if (!cmd || BUILTIN_PNPM_SUBCOMMANDS.has(cmd) || scripts.has(cmd)) continue;
     addError(
       errors,
-      "AGENTS.md",
+      file,
       lineNo,
       "docs-entry-parity",
       `Referenced command "pnpm ${cmd}" does not exist in root package.json scripts.`,
@@ -102,32 +102,40 @@ function checkDocsLineScripts(line, lineNo, scripts, errors) {
   }
 }
 
-function checkDocsLineLinks(rootDir, line, lineNo, errors) {
+function checkDocsLineLinks(rootDir, file, line, lineNo, errors) {
   for (const match of line.matchAll(/\]\((?!https?:\/\/|#|mailto:)([^)]+)\)/g)) {
     const target = match[1]?.split("#")[0];
-    if (!target || fs.existsSync(path.resolve(rootDir, target))) continue;
+    if (!target || fs.existsSync(path.resolve(rootDir, path.dirname(file), target))) continue;
     addError(
       errors,
-      "AGENTS.md",
+      file,
       lineNo,
       "docs-entry-parity",
-      `Broken local link "${target}" in AGENTS.md. Update or remove stale reference.`,
+      `Broken local link "${target}" in ${file}. Update or remove stale reference.`,
     );
   }
 }
 
-export function checkDocsEntryParity(rootDir, errors) {
-  const agentsPath = path.join(rootDir, "AGENTS.md");
-  const pkgPath = path.join(rootDir, "package.json");
-  if (!fs.existsSync(agentsPath) || !fs.existsSync(pkgPath)) return;
-  const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
-  const scripts = new Set(Object.keys(pkg.scripts ?? {}));
-  const lines = fs.readFileSync(agentsPath, "utf8").split("\n");
+function listAgentGuides(rootDir) {
+  const guides = ["AGENTS.md"];
+  for (const group of ["apps", "packages"]) {
+    const dir = path.join(rootDir, group);
+    if (!fs.existsSync(dir)) continue;
+    for (const name of fs.readdirSync(dir)) guides.push(`${group}/${name}/AGENTS.md`);
+  }
+  return guides.filter((file) => fs.existsSync(path.join(rootDir, file)));
+}
 
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i] ?? "";
-    checkDocsLineScripts(line, i + 1, scripts, errors);
-    checkDocsLineLinks(rootDir, line, i + 1, errors);
+export function checkDocsEntryParity(rootDir, errors) {
+  const pkgPath = path.join(rootDir, "package.json");
+  if (!fs.existsSync(pkgPath)) return;
+  const scripts = new Set(Object.keys(JSON.parse(fs.readFileSync(pkgPath, "utf8")).scripts ?? {}));
+  for (const file of listAgentGuides(rootDir)) {
+    const lines = fs.readFileSync(path.join(rootDir, file), "utf8").split("\n");
+    lines.forEach((line, index) => {
+      checkDocsLineScripts(file, line, index + 1, scripts, errors);
+      checkDocsLineLinks(rootDir, file, line, index + 1, errors);
+    });
   }
 }
 
@@ -199,7 +207,7 @@ function checkCockpitPerfImport(relPath, sf, node, errors) {
       relPath,
       getLine(sf, node.getStart(sf)),
       "no-recharts-in-cockpit",
-      "Heavy Recharts imports are forbidden in Cockpit to preserve instant first paint. Use pure-SVG <ValuationSparkline> from @kanon/ui instead (.rules/editorial-craft.md §5).",
+      "Heavy Recharts imports are forbidden in Cockpit to preserve instant first paint. Draw with pure SVG and CSS as the score view does (.rules/editorial-craft.md §5).",
     );
     return;
   }
@@ -309,8 +317,7 @@ function tryWalkLiveGuardBranch(node, sf, insideLiveGuard, walk) {
   return false;
 }
 
-const CLIPPING_CONTAINER_RE =
-  /(?:^|[\s"'`])(?:overflow-hidden|overflow-y-hidden|overflow-clip|kanon-sparkline-reveal)\b/;
+const CLIPPING_CONTAINER_RE = /(?:^|[\s"'`])(?:overflow-hidden|overflow-y-hidden|overflow-clip)\b/;
 const FLOATING_OVERLAY_OFFSET_RE = /(?:^|[\s"'`])(?:-top-\d|bottom-full|-translate-y-full)\b/;
 const FLOATING_OVERLAY_ELEVATION_RE = /\b(?:shadow-dropdown|shadow-overlay|z-[1-5]0)\b/;
 

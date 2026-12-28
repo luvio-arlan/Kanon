@@ -17,7 +17,6 @@ import {
 import {
   currencyPrefix,
   formatMoney,
-  ReadinessRing,
   RollingNumber,
   SidebarNavItem,
   SidebarSection,
@@ -53,7 +52,7 @@ function AnchorHeadline({
     <>
       <div className="flex items-baseline justify-between gap-2 text-xs text-ink-muted">
         <span className="font-medium">中性目标价</span>
-        <span className="font-mono tabular-nums">{horizonYears}Y</span>
+        <span className="font-figure tabular-nums">{horizonYears}Y</span>
       </div>
       <div className="mt-1.5 flex items-baseline justify-between gap-2">
         <RollingNumber
@@ -62,7 +61,7 @@ function AnchorHeadline({
           decimals={1}
           className="text-2xl font-light tracking-[-0.035em] text-ink-primary"
         />
-        <span className="font-mono text-xs font-semibold text-accent-coral tabular-nums">
+        <span className="font-figure text-xs font-medium text-ink-primary tabular-nums">
           {ratio}
         </span>
       </div>
@@ -81,7 +80,7 @@ function ValuationAnchorCard({ thesis, livePrice }: { thesis: ThesisDetail; live
   const ratio = formatSummaryOdds(valuation);
 
   return (
-    <div className="kanon-surface-specular overflow-hidden rounded-control border border-hairline bg-surface p-3 shadow-card">
+    <div className="mx-2.5 border-t border-hairline pt-4">
       <AnchorHeadline
         horizonYears={valuation.horizonYears}
         targetPrice={valuation.base.targetPrice}
@@ -105,11 +104,11 @@ function AnchorMetrics({
   prefix: string;
 }) {
   return (
-    <div className="mt-2.5 space-y-1.5 border-t border-hairline pt-2 text-xs">
+    <div className="mt-3 space-y-2 text-xs">
       <AnchorMetricRow
         label="当前参考"
         value={
-          <span className="font-mono font-medium text-ink-primary tabular-nums">
+          <span className="font-figure font-medium text-ink-primary tabular-nums">
             {formatMoney(valuation.currentPrice, currency, { maximumFractionDigits: 1 })}
           </span>
         }
@@ -132,8 +131,8 @@ function AnchorMetrics({
 
 function HurdleEntryRow({ exp, prefix }: { exp: ImpliedExpectations; prefix: string }) {
   const hurdleCls = exp.isBelowHurdle15
-    ? "font-mono font-semibold text-status-pass tabular-nums"
-    : "font-mono text-ink-secondary tabular-nums";
+    ? "font-figure font-semibold text-status-pass tabular-nums"
+    : "font-figure text-ink-secondary tabular-nums";
   return (
     <AnchorMetricRow
       label="15% 安全买点"
@@ -151,21 +150,17 @@ function HurdleEntryRow({ exp, prefix }: { exp: ImpliedExpectations; prefix: str
   );
 }
 
-function StepProgressHeader({
-  completedCount,
-  scorePct,
-}: {
-  completedCount: number;
-  scorePct: number;
-}) {
-  return (
-    <div className="flex items-center justify-between px-1">
-      <span className="font-mono text-xs text-ink-muted tabular-nums">
-        进度 {completedCount} / 5
+function StepStatus({ complete, findings }: { complete: boolean; findings: number }) {
+  if (findings > 0) {
+    return (
+      <span className="font-figure text-xs font-medium text-status-warn tabular-nums">
+        {findings}
+        <span className="sr-only"> 项待核对</span>
       </span>
-      <ReadinessRing scorePct={scorePct} size={22} />
-    </div>
-  );
+    );
+  }
+  if (!complete) return null;
+  return <IconCheck size={14} stroke={1.5} className="text-ink-muted" />;
 }
 
 export function StepRail({
@@ -174,6 +169,7 @@ export function StepRail({
   livePrice,
   collapsed = false,
   layoutId = "research-step-tab",
+  openFindings,
   onSelect,
 }: {
   activeStep: StepId;
@@ -181,19 +177,17 @@ export function StepRail({
   livePrice?: number;
   collapsed?: boolean;
   layoutId?: string;
+  openFindings?: Partial<Record<StepId, number>>;
   onSelect: (step: StepId) => void;
 }) {
   const readiness = useMemo(() => calculateResearchReadiness(thesis), [thesis]);
 
   return (
-    <div className="space-y-3">
-      {!collapsed ? (
-        <StepProgressHeader
-          completedCount={readiness.completedCount}
-          scorePct={readiness.scorePct}
-        />
-      ) : null}
-      <SidebarSection title="研究步骤" collapsed={collapsed}>
+    <div className="space-y-5">
+      <SidebarSection
+        title={`研究步骤 ${readiness.completedCount}/${readiness.totalSteps}`}
+        collapsed={collapsed}
+      >
         {RESEARCH_STEP_META.map((step, idx) => (
           <SidebarNavItem
             key={step.step}
@@ -203,9 +197,10 @@ export function StepRail({
             collapsed={collapsed}
             layoutId={layoutId}
             trailing={
-              readiness.steps[idx]?.complete ? (
-                <IconCheck size={14} stroke={1.5} className="text-status-pass" />
-              ) : null
+              <StepStatus
+                complete={readiness.steps[idx]?.complete ?? false}
+                findings={openFindings?.[step.step] ?? 0}
+              />
             }
             onClick={() => onSelect(step.step)}
           />

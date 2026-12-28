@@ -107,8 +107,8 @@ function SourceMetaRow(p: {
   onNextBaseTarget: (v: string) => void;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-      <div className="space-y-1.5 sm:col-span-2">
+    <div className="grid grid-cols-1 gap-3 @md:grid-cols-3">
+      <div className="space-y-1.5 @md:col-span-2">
         <label htmlFor="ed-source" className="text-xs text-ink-muted">
           资料来源
         </label>

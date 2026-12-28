@@ -8,11 +8,6 @@ export {
   type SecFinancialChartProps,
 } from "./charts/sec-financial-chart";
 export {
-  ValuationSparkline,
-  type ValuationSparklinePoint,
-  type ValuationSparklineProps,
-} from "./charts/valuation-sparkline";
-export {
   AgentLogList,
   AgentLogRow,
   type AgentLogStepStatus,
@@ -72,6 +67,7 @@ export {
   type SidebarThemeSwitchProps,
 } from "./components/layout/sidebar-theme-switch";
 export {
+  SidebarIconButton,
   SidebarNavItem,
   type SidebarNavItemProps,
   SidebarSearchTrigger,
@@ -146,7 +142,6 @@ export {
 export { cn } from "./lib/cn";
 export { currencyPrefix, formatMoney, type MoneyScale } from "./lib/format-money";
 export {
-  KANON_CARD_HOVER,
   KANON_EDITORIAL_FADE,
   KANON_FADE_UP_ITEM,
   KANON_FLIP_SPRING,

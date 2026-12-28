@@ -86,7 +86,7 @@ function ActionMenuEntry({
     >
       <ActionMenuEntryLabel item={item} hasSelectable={hasSelectable} />
       {item.shortcut ? (
-        <kbd className="shrink-0 font-mono text-xs text-ink-muted tabular-nums">
+        <kbd className="shrink-0 font-figure text-xs text-ink-muted tabular-nums">
           {item.shortcut}
         </kbd>
       ) : null}

@@ -8,7 +8,7 @@ export interface CockpitViewState {
 }
 
 export const DEFAULT_COCKPIT_VIEW: CockpitViewState = {
-  viewMode: "cards",
+  viewMode: "score",
   filter: "all",
   sortBy: "index",
   query: "",
@@ -16,7 +16,7 @@ export const DEFAULT_COCKPIT_VIEW: CockpitViewState = {
 
 const MAX_QUERY_LENGTH = 80;
 
-const VIEW_MODES: readonly CockpitViewMode[] = ["cards", "table", "catalysts", "comps"];
+const VIEW_MODES: readonly CockpitViewMode[] = ["score", "table", "catalysts", "comps"];
 const FILTERS: readonly CockpitFilter[] = ["all", "attractive", "attention", "archived"];
 const SORTS: readonly CockpitSortBy[] = ["index", "odds", "cagr", "margin"];
 

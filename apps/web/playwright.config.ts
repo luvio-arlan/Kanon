@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { defineConfig } from "@playwright/test";
 
 const WEB_DIR = path.dirname(fileURLToPath(import.meta.url));
-const PORT = 3151;
+const PORT = Number(process.env.KANON_E2E_PORT ?? 3151);
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 const RUN_DIR =
   process.env.KANON_E2E_RUN_DIR ?? fs.mkdtempSync(path.join(os.tmpdir(), "kanon-e2e-"));

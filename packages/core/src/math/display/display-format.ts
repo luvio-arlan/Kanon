@@ -2,9 +2,17 @@ export const MISSING_VALUE = "—";
 
 const ODDS_DIGITS = 2;
 
+function toFixedDigits(value: number, decimals: number): string {
+  return value.toLocaleString("en-US", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+    useGrouping: false,
+  });
+}
+
 export function formatOdds(ratio: number | null | undefined): string {
   if (typeof ratio !== "number" || !Number.isFinite(ratio) || ratio <= 0) return MISSING_VALUE;
-  return `${ratio.toFixed(ODDS_DIGITS)}×`;
+  return `${toFixedDigits(ratio, ODDS_DIGITS)}×`;
 }
 
 function oddsSortValue(ratio: number | null | undefined): number {
@@ -92,7 +100,7 @@ export function formatFixedOrMissing(
   prefix = "",
 ): string {
   if (typeof value !== "number" || !Number.isFinite(value)) return MISSING_VALUE;
-  return `${prefix}${value.toFixed(decimals)}`;
+  return `${prefix}${toFixedDigits(value, decimals)}`;
 }
 
 export function formatPct(
@@ -102,5 +110,5 @@ export function formatPct(
 ): string {
   if (typeof value !== "number" || !Number.isFinite(value)) return MISSING_VALUE;
   const sign = options?.signed && value > 0 ? "+" : "";
-  return `${sign}${value.toFixed(decimals)}${options?.unit ?? "%"}`;
+  return `${sign}${toFixedDigits(value, decimals)}${options?.unit ?? "%"}`;
 }

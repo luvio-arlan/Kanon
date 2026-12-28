@@ -27,15 +27,3 @@ export function summarizeEquityCurve(
   const ret = (w: number) => `${w >= 1 ? "+" : ""}${((w - 1) * 100).toFixed(1)}%`;
   return `${labels.series} 净值曲线 ${first.date}–${last.date}：累计 ${ret(last.wealth)}，${labels.benchmark} ${ret(last.benchmarkWealth)}`;
 }
-
-export function summarizeSparkline(
-  data: readonly { price: number }[],
-  prefix: string,
-  targetPrice?: number,
-): string {
-  const first = data[0];
-  const last = data[data.length - 1];
-  if (!first || !last) return "价格趋势：暂无数据";
-  const target = targetPrice !== undefined ? `，中性目标 ${prefix}${targetPrice.toFixed(2)}` : "";
-  return `价格趋势 ${data.length} 个点：起点 ${prefix}${first.price.toFixed(2)}，最新 ${prefix}${last.price.toFixed(2)}${target}`;
-}

@@ -8,16 +8,15 @@ import {
   Button,
   ButtonGroup,
   ButtonGroupItem,
-  cn,
 } from "@kanon/ui";
 import { IconCheck, IconChevronDown, IconX } from "@tabler/icons-react";
 import type { ReactNode } from "react";
+import { IntakeCandidateRow } from "./intake-candidate-row";
 import {
   formatIntakeCandidateValue,
   formatIntakeLocation,
   INTAKE_BASIS_LABELS,
   INTAKE_METRIC_LABELS,
-  INTAKE_STATUS_META,
   INTAKE_TARGET_LABELS,
   INTAKE_TARGET_OPTIONS,
 } from "./intake-formatters";
@@ -46,7 +45,7 @@ function SourceDocBody(p: { doc: IntakeDocument; cand: IntakeCandidate | null })
       </div>
       {p.cand ? (
         <div className="space-y-1.5 rounded-item border border-accent-coral/25 bg-accent-coral-soft/40 p-3">
-          <div className="font-mono text-xs text-accent-coral tabular-nums">
+          <div className="font-figure text-xs text-accent-coral tabular-nums">
             {formatIntakeLocation(p.cand)}
           </div>
           <p className="text-xs leading-relaxed text-ink-primary">“{p.cand.quote}”</p>
@@ -103,42 +102,21 @@ export function IntakeCandidatesColumn(p: {
   onSelect: (id: string) => void;
 }) {
   const badge = (
-    <span className="font-mono text-xs text-ink-muted tabular-nums">{p.candidates.length} 条</span>
+    <span className="font-figure text-xs text-ink-muted tabular-nums">
+      {p.candidates.length} 条
+    </span>
   );
   return (
     <ColumnFrame title="候选差异" right={badge}>
       {p.candidates.length > 0 ? (
         <div className="kanon-scroll-thin max-h-[340px] flex-1 divide-y divide-hairline overflow-y-auto">
           {p.candidates.map((cand) => (
-            <button
+            <IntakeCandidateRow
               key={cand.id}
-              type="button"
-              aria-pressed={cand.id === p.selectedId}
-              onClick={() => p.onSelect(cand.id)}
-              className={cn(
-                "block w-full cursor-pointer px-5 py-3 text-left transition-colors",
-                cand.id === p.selectedId ? "bg-titanium/70" : "hover:bg-canvas/60",
-              )}
-            >
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="truncate font-medium text-ink-primary">
-                  {INTAKE_METRIC_LABELS[cand.metric]}
-                </span>
-                <span className="shrink-0 font-mono font-semibold text-ink-primary tabular-nums">
-                  {formatIntakeCandidateValue(cand)}
-                </span>
-              </div>
-              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                <Badge variant="mono">{cand.period}</Badge>
-                <Badge variant="default">{INTAKE_BASIS_LABELS[cand.basis]}</Badge>
-                <Badge variant={INTAKE_STATUS_META[cand.status].variant}>
-                  {INTAKE_STATUS_META[cand.status].label}
-                </Badge>
-              </div>
-              {cand.status === "ambiguous" && cand.reason ? (
-                <p className="mt-1.5 text-xs leading-snug text-status-warn">{cand.reason}</p>
-              ) : null}
-            </button>
+              candidate={cand}
+              selected={cand.id === p.selectedId}
+              onSelect={() => p.onSelect(cand.id)}
+            />
           ))}
         </div>
       ) : (
@@ -225,9 +203,9 @@ export function IntakeAdoptColumn(
           <div className="space-y-1">
             <div className="flex items-baseline justify-between gap-2 text-sm font-semibold text-ink-primary">
               <span>{INTAKE_METRIC_LABELS[c.metric]}</span>
-              <span className="font-mono tabular-nums">{formatIntakeCandidateValue(c)}</span>
+              <span className="font-figure tabular-nums">{formatIntakeCandidateValue(c)}</span>
             </div>
-            <div className="font-mono text-xs text-ink-muted tabular-nums">
+            <div className="font-figure text-xs text-ink-muted tabular-nums">
               {c.period} · {INTAKE_BASIS_LABELS[c.basis]} · P.{c.page}
             </div>
             <div className="truncate text-xs text-ink-secondary">{c.tableOrRow}</div>

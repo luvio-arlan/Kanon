@@ -28,11 +28,11 @@ function CredibilitySummaryBar(p: {
   onExtract: () => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-6 py-3 sm:px-7">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-6 py-3 @md:px-7">
       <div className="flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
         {p.credibility?.keptRatio ? (
           <>
-            <span className="font-mono font-medium text-ink-primary tabular-nums">
+            <span className="font-figure font-medium text-ink-primary tabular-nums">
               兑现率 {p.credibility.keptRatio}
             </span>
             {p.credibility.style ? (
@@ -68,7 +68,7 @@ function PendingDraftsSection(p: {
       <button
         type="button"
         onClick={p.onToggle}
-        className="flex w-full cursor-pointer items-center justify-between px-6 py-2.5 text-xs font-medium text-ink-secondary hover:text-ink-primary sm:px-7"
+        className="flex w-full cursor-pointer items-center justify-between px-6 py-2.5 text-xs font-medium text-ink-secondary hover:text-ink-primary @md:px-7"
       >
         <span>待确认 ({p.drafts.length})</span>
         <span>{p.open ? "收起" : "展开"}</span>
@@ -97,10 +97,10 @@ function ConfirmedGuidanceSection(p: {
   confirmed: readonly GuidanceCommitment[];
   busy: boolean;
 }) {
-  if (p.loading) return <p className="px-6 py-6 text-xs text-ink-muted sm:px-7">加载指引账本…</p>;
+  if (p.loading) return <p className="px-6 py-6 text-xs text-ink-muted @md:px-7">加载指引账本…</p>;
   if (p.confirmed.length === 0) {
     return (
-      <p className="px-6 py-6 text-xs text-ink-muted sm:px-7">
+      <p className="px-6 py-6 text-xs text-ink-muted @md:px-7">
         暂无已确认管理层指引。可从法说会纪要抽取并确认入账。
       </p>
     );
@@ -130,7 +130,7 @@ function PressCandidatesStrip(p: {
       {p.candidates.slice(0, 6).map((c) => (
         <div
           key={c.id}
-          className="flex flex-wrap items-center justify-between gap-2 px-6 py-2 sm:px-7"
+          className="flex flex-wrap items-center justify-between gap-2 px-6 py-2 @md:px-7"
         >
           <span className="min-w-0 flex-1 truncate text-ink-secondary">
             来自 8-K · {c.issuedOn} · FY{c.targetFiscalYear} {c.targetFiscalPeriod} · {c.quote}

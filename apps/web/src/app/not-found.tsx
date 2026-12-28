@@ -4,7 +4,7 @@ import Link from "next/link";
 
 export default function NotFoundPage() {
   return (
-    <main className="kanon-ambient-canvas flex min-h-dvh items-center justify-center bg-canvas px-5 py-12">
+    <main className="kanon-workbench flex min-h-dvh items-center justify-center bg-canvas px-5 py-12">
       <Card className="w-full max-w-md space-y-5 p-7 shadow-overlay">
         <div className="flex items-center justify-between">
           <div className="inline-flex items-center gap-2 text-ink-primary">

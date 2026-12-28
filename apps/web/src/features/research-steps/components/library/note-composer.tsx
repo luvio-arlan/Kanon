@@ -87,7 +87,7 @@ export function NewNoteComposer({
   onCancel: () => void;
 }) {
   return (
-    <div className="space-y-3 border-b border-hairline bg-canvas/35 px-6 py-5 sm:px-7">
+    <div className="space-y-3 border-b border-hairline bg-canvas/35 px-6 py-5 @md:px-7">
       <NoteMetaRow draft={draft} onPatch={onPatch} />
       <Textarea
         variant="editorial"
@@ -115,33 +115,31 @@ export function NewNoteComposer({
   );
 }
 
-export function NoteRowItem({
-  note,
-  active,
-  deleting,
-  onSelect,
-  onDelete,
-}: {
+interface NoteRowItemProps {
   note: ResearchNote;
   active: boolean;
   deleting: boolean;
   onSelect: () => void;
   onDelete: () => void;
-}) {
+}
+
+export function NoteRowItem({ note, active, deleting, onSelect, onDelete }: NoteRowItemProps) {
   return (
     <div
-      className={`group/note flex items-start justify-between gap-3 border-l-2 px-6 py-3.5 transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/55 sm:px-7 ${
+      className={`group/note flex items-start justify-between gap-3 border-l-2 px-6 py-3.5 transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/55 @md:px-7 ${
         active ? "border-l-accent-coral bg-muted/45" : "border-l-transparent"
       }`}
     >
       <button type="button" onClick={onSelect} className="min-w-0 flex-1 cursor-pointer text-left">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant={active ? "coral" : "titanium"}>{NOTE_KIND_LABELS[note.kind]}</Badge>
-          <span className="font-mono text-xs text-ink-muted tabular-nums">{note.periodLabel}</span>
+          <span className="font-figure text-xs text-ink-muted tabular-nums">
+            {note.periodLabel}
+          </span>
           <span className="truncate text-sm font-medium text-ink-primary">{note.title}</span>
         </div>
         {note.guidancePromised ? (
-          <div className="mt-1 font-mono text-xs text-ink-secondary tabular-nums">
+          <div className="mt-1 font-figure text-xs text-ink-secondary tabular-nums">
             {note.guidanceMetric || "指引"}：承诺 {note.guidancePromised} → 兑现{" "}
             {note.guidanceDelivered || "待验证"}
           </div>

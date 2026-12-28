@@ -123,14 +123,20 @@
     -apple-system, sans-serif;
   --font-serif:
     var(--font-kanon-serif), "Instrument Serif", "Songti SC", "Noto Serif SC", Georgia, serif;
-  --font-mono: var(--font-kanon-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-mono: var(--font-kanon-mono), "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-figure: var(--font-sans);
+  --radius-sheet: var(--radius-sheet);
   --radius-card: var(--radius-card);
   --radius-panel: var(--radius-panel);
   --radius-control: var(--radius-control);
   --radius-item: var(--radius-item);
   --radius-badge: var(--radius-badge);
   --radius-pill: var(--radius-pill);
+  --shadow-sheet: var(--shadow-sheet);
   --shadow-card: var(--shadow-card);
+  --color-range-track: var(--range-track);
+  --color-range-upside: var(--range-upside);
+  --color-range-downside: var(--range-downside);
   --shadow-card-hover: var(--shadow-card-hover);
   --shadow-sidebar: var(--shadow-sidebar);
   --shadow-input: var(--shadow-input);
@@ -200,25 +206,16 @@ a:focus:not(:focus-visible),
 }
 
 .kanon-micro-label {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   line-height: 1.125rem;
-  letter-spacing: 0.04em;
 }
 
 .kanon-topbar-glass {
   background-color: var(--glass-topbar);
   -webkit-backdrop-filter: blur(18px) saturate(150%);
   backdrop-filter: blur(18px) saturate(150%);
-}
-
-.kanon-ambient-canvas {
-  background-image: radial-gradient(
-    ellipse 85% 42% at 50% -6%,
-    var(--ambient-glow) 0%,
-    transparent 72%
-  );
 }
 
 .kanon-backdrop {

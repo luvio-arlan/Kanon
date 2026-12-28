@@ -39,13 +39,13 @@ function LibraryHeader(p: {
   onRunDigest: () => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-6 py-4 sm:px-7">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-6 py-4 @md:px-7">
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-2">
           <h3 className="text-reading font-semibold tracking-[-0.015em] text-ink-primary">
             一手资料与法说会纪要库
           </h3>
-          <span className="font-mono text-xs text-ink-muted tabular-nums">{p.count} 篇</span>
+          <span className="font-figure text-xs text-ink-muted tabular-nums">{p.count} 篇</span>
         </div>
         <LibraryTabSwitch tab={p.tab} onTab={p.onTab} />
       </div>
@@ -70,7 +70,7 @@ function LibraryHeader(p: {
 function NotesExpandToggle(p: { total: number; showAll: boolean; onToggle: () => void }) {
   if (p.total <= 6) return null;
   return (
-    <div className="px-6 py-2.5 text-center sm:px-7">
+    <div className="px-6 py-2.5 text-center @md:px-7">
       <button
         type="button"
         onClick={p.onToggle}
@@ -116,7 +116,7 @@ function NotesListSection(p: {
           />
         </div>
       ) : null}
-      <div className="space-y-3 px-6 py-4 transition-colors focus-within:bg-canvas/45 sm:px-7">
+      <div className="space-y-3 px-6 py-4 transition-colors focus-within:bg-canvas/45 @md:px-7">
         {p.digestLoading ? <AgentThinking variant="wave" label="正在提炼核心要点" /> : null}
         <Textarea
           variant="editorial"

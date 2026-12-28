@@ -17,10 +17,10 @@ function RedTeamChallengeRow({
   const label =
     ch.severity === "critical" ? "核心风险" : ch.severity === "high" ? "高关注" : "常规关注";
   return (
-    <div className="px-6 py-5 sm:px-7">
+    <div className="px-6 py-5 @md:px-7">
       <div className="flex items-start justify-between gap-3">
         <div className="text-sm font-semibold text-ink-primary">
-          <span className="mr-2 font-mono text-xs font-normal text-ink-muted tabular-nums">
+          <span className="mr-2 font-figure text-xs font-normal text-ink-muted tabular-nums">
             0{idx + 1}
           </span>
           {ch.question}
@@ -58,13 +58,13 @@ export function RedTeamResultCard({
 }) {
   return (
     <Card className="overflow-hidden">
-      <div className="border-b border-hairline px-6 py-4 sm:px-7">
+      <div className="border-b border-hairline px-6 py-4 @md:px-7">
         <h2 className="text-reading font-semibold tracking-[-0.015em] text-ink-primary">
           反向质询
         </h2>
         {generatedAt ? (
           <p className="mt-1 text-xs text-ink-muted">
-            生成于 <span className="font-mono tabular-nums">{generatedAt.slice(0, 10)}</span>
+            生成于 <span className="font-figure tabular-nums">{generatedAt.slice(0, 10)}</span>
             ，文中价格与跌幅按当时参考价计算；估值或价格变化后可重新质询。
           </p>
         ) : null}

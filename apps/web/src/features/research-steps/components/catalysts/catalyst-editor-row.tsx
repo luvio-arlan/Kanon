@@ -152,7 +152,7 @@ function CatalystMetaHeader({
   onRemove: () => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-5 py-3 sm:px-6">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-5 py-3 @md:px-6">
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <CatalystStatusPicker
           value={item.status}
@@ -192,8 +192,8 @@ export function CatalystEditorRow({
   return (
     <Card className="group/cat overflow-hidden">
       <CatalystMetaHeader item={item} onChange={onChange} onRemove={onRemove} />
-      <div className="grid grid-cols-1 divide-y divide-hairline bg-canvas/30 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-        <div className="px-5 py-3 transition-colors focus-within:bg-surface/85 sm:px-6">
+      <div className="grid grid-cols-1 divide-y divide-hairline bg-canvas/30 @md:grid-cols-2 @md:divide-x @md:divide-y-0">
+        <div className="px-5 py-3 transition-colors focus-within:bg-surface/85 @md:px-6">
           <div className="mb-1 text-xs text-ink-muted">验证口径</div>
           <Input
             variant="editorial"
@@ -204,7 +204,7 @@ export function CatalystEditorRow({
             className="font-mono text-xs"
           />
         </div>
-        <div className="px-5 py-3 transition-colors focus-within:bg-surface/85 sm:px-6">
+        <div className="px-5 py-3 transition-colors focus-within:bg-surface/85 @md:px-6">
           <div className="mb-1 text-xs text-ink-muted">备注</div>
           <Input
             variant="editorial"

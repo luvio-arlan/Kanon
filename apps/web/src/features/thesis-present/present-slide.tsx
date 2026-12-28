@@ -64,7 +64,7 @@ export function KpiStrip({ items }: { items: readonly KpiStripItem[] }) {
         <div key={item.label} className="px-4 py-3.5 sm:py-4 sm:first:pl-0">
           <div className="text-xs text-ink-muted">{item.label}</div>
           <div
-            className={`mt-1 font-mono text-2xl font-light tracking-[-0.03em] tabular-nums ${toneClass(item.tone)}`}
+            className={`mt-1 font-figure text-2xl font-light tracking-[-0.03em] tabular-nums ${toneClass(item.tone)}`}
           >
             {item.value}
           </div>
@@ -164,8 +164,8 @@ function buildValuationSummary(data: PresentSlideData): KpiStripItem[] {
     },
     {
       label: "悲观回撤",
-      value: fmtSignedPct(valuation.downsidePct),
-      tone: valuation.downsidePct < 0 ? "fail" : undefined,
+      value: fmtSignedPct(valuation.bear.returnPct),
+      tone: valuation.bear.returnPct < 0 ? "fail" : undefined,
     },
     {
       label: "非对称赔率",
@@ -191,7 +191,7 @@ export function SlideValuation({ data }: { data: PresentSlideData }) {
               <th className="px-2 py-3 text-right font-medium">年化复合</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-hairline font-mono tabular-nums">
+          <tbody className="divide-y divide-hairline font-figure tabular-nums">
             <ValuationCaseRow label="悲观情景" currency={data.currency} row={valuation.bear} />
             <ValuationCaseRow
               label="中性情景"
@@ -221,13 +221,13 @@ export function SlideHypotheses({ data }: { data: PresentSlideData }) {
           {data.thesis.hypotheses.map((h, idx) => (
             <div key={h.id} className="space-y-1.5 py-3.5">
               <div className="flex items-center gap-2.5">
-                <span className="font-mono text-xs tabular-nums text-ink-muted">
+                <span className="font-figure text-xs tabular-nums text-ink-muted">
                   {String(idx + 1).padStart(2, "0")}
                 </span>
                 <Badge variant={HYP_META[h.status].variant}>{HYP_META[h.status].label}</Badge>
                 <span className="text-sm font-semibold text-ink-primary">{h.title}</span>
               </div>
-              <div className="pl-7 font-mono text-xs tabular-nums text-ink-muted">
+              <div className="pl-7 font-figure text-xs tabular-nums text-ink-muted">
                 {h.metricLabel} · 阈值 {h.threshold}
               </div>
               {h.note ? <p className="pl-7 text-sm text-ink-secondary">{h.note}</p> : null}

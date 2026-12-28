@@ -68,7 +68,7 @@ function CatalystRow({ item }: { item: FlatCatalystItem }) {
   return (
     <motion.div
       variants={KANON_ROW_ITEM}
-      className="flex flex-col justify-between gap-4 px-5 py-4 transition-colors hover:bg-muted/35 sm:flex-row sm:items-center"
+      className="flex flex-col justify-between gap-4 px-5 py-4 transition-colors hover:bg-muted/35 @md:flex-row @md:items-center"
     >
       <div className="min-w-0 space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">

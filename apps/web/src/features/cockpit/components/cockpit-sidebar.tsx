@@ -4,6 +4,7 @@ import type { PublicUser, ThesisDetail } from "@kanon/core";
 import {
   cn,
   KanonMark,
+  SidebarIconButton,
   SidebarNavItem,
   SidebarSearchTrigger,
   SidebarSection,
@@ -99,7 +100,7 @@ const VIEW_DEFS: ReadonlyArray<{
   {
     id: "all",
     label: "研究总览",
-    mode: "cards",
+    mode: "score",
     filter: "all",
     countKey: "all",
     Icon: IconLayoutGrid,
@@ -107,7 +108,7 @@ const VIEW_DEFS: ReadonlyArray<{
   {
     id: "attractive",
     label: "高赔率机会",
-    mode: "cards",
+    mode: "score",
     filter: "attractive",
     countKey: "attractive",
     Icon: IconTargetArrow,
@@ -115,7 +116,7 @@ const VIEW_DEFS: ReadonlyArray<{
   {
     id: "attention",
     label: "假设预警",
-    mode: "cards",
+    mode: "score",
     filter: "attention",
     countKey: "attention",
     Icon: IconAlertTriangle,
@@ -132,7 +133,7 @@ const VIEW_DEFS: ReadonlyArray<{
   {
     id: "archived",
     label: "已归档观察",
-    mode: "cards",
+    mode: "score",
     filter: "archived",
     countKey: "archived",
     Icon: IconArchive,
@@ -148,7 +149,7 @@ function PrimaryViewsNav(p: CockpitSidebarProps) {
     <SidebarSection title="投研视图" collapsed={p.collapsed}>
       {visible.map(({ id, label, mode, filter, countKey, Icon }) => {
         const active =
-          mode === "cards" ? p.viewMode === "cards" && p.filter === filter : p.viewMode === mode;
+          mode === "score" ? p.viewMode === "score" && p.filter === filter : p.viewMode === mode;
         const badge =
           id === "catalysts"
             ? upcomingCatalysts || undefined
@@ -180,27 +181,28 @@ function SidebarFooterControls(props: CockpitSidebarProps) {
   return (
     <div
       className={cn(
-        "shrink-0 space-y-2 border-t border-hairline py-3",
-        props.collapsed ? "flex flex-col items-center px-2" : "px-3",
+        "flex shrink-0 items-center gap-1 py-3",
+        props.collapsed ? "flex-col px-2" : "px-3",
       )}
     >
-      <SidebarNavItem
+      <div className={props.collapsed ? "order-last" : "min-w-0 flex-1"}>
+        <AccountMenu
+          currentUser={props.currentUser}
+          collapsed={props.collapsed}
+          sidebar
+          onOpenAccountSettings={() => {
+            props.onCloseMobile();
+            props.onOpenAccountSettings?.();
+          }}
+        />
+      </div>
+      <SidebarThemeSwitch collapsed />
+      <SidebarIconButton
         label="工作台设置"
         icon={<IconSettings size={17} stroke={1.5} />}
-        collapsed={props.collapsed}
         onClick={() => {
           props.onCloseMobile();
           props.onOpenSettings();
-        }}
-      />
-      <SidebarThemeSwitch collapsed={props.collapsed} />
-      <AccountMenu
-        currentUser={props.currentUser}
-        collapsed={props.collapsed}
-        sidebar
-        onOpenAccountSettings={() => {
-          props.onCloseMobile();
-          props.onOpenAccountSettings?.();
         }}
       />
     </div>

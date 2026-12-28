@@ -23,7 +23,7 @@ function IbkrAccountMenu({
           <span className="max-w-[200px] truncate font-medium text-ink-primary">
             {active.name} · {active.baseCurrency}
           </span>
-          <span className="font-mono text-xs text-ink-muted tabular-nums">
+          <span className="font-figure text-xs text-ink-muted tabular-nums">
             {formatMoney(active.cashBalance, active.baseCurrency)}
           </span>
           <IconChevronDown
@@ -162,7 +162,7 @@ export function IbkrCommitControls(p: {
           value={p.expectedCash}
           onChange={(e) => p.onExpectedCash(e.target.value)}
           placeholder={`可选（${p.baseCurrency}）`}
-          className="h-8 font-mono text-xs tabular-nums"
+          className="h-8 font-figure text-xs tabular-nums"
         />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 border-y border-hairline py-2.5">

@@ -82,7 +82,7 @@ export function PhoneField(props: PhoneFieldProps) {
           errorMsg ? "border-status-fail/70" : "border-strong hover:border-ink-primary/40"
         }`}
       >
-        <span className="shrink-0 font-mono text-sm text-ink-secondary tabular-nums select-none">
+        <span className="shrink-0 font-figure text-sm text-ink-secondary tabular-nums select-none">
           +86
         </span>
         <span aria-hidden="true" className="mx-3 h-4 w-px shrink-0 bg-hairline" />
@@ -98,7 +98,7 @@ export function PhoneField(props: PhoneFieldProps) {
           placeholder="138 0013 8000"
           aria-invalid={Boolean(errorMsg || props.serverErrorId)}
           aria-describedby={errorMsg ? `${inputId}-error` : props.serverErrorId}
-          className="kanon-input-canvas h-full w-full min-w-0 bg-transparent font-mono text-base tracking-wider text-ink-primary tabular-nums placeholder:font-sans placeholder:text-sm placeholder:tracking-normal placeholder:text-ink-muted/70 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+          className="kanon-input-canvas h-full w-full min-w-0 bg-transparent font-figure text-base tracking-wider text-ink-primary tabular-nums placeholder:font-sans placeholder:text-sm placeholder:tracking-normal placeholder:text-ink-muted/70 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
         />
         <PhoneTrailingAction
           hasDigits={digits.length > 0}

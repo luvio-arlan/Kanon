@@ -38,7 +38,7 @@ export function LoginTotpField(p: TotpProps) {
             onChange={(e) => p.onChange(e.target.value.slice(0, 16))}
             placeholder={recovery ? "输入恢复码" : "输入 6 位动态验证码"}
             disabled={p.disabled}
-            className="kanon-input-canvas h-full w-full min-w-0 bg-transparent font-mono text-base tracking-[0.18em] text-ink-primary tabular-nums placeholder:font-sans placeholder:text-sm placeholder:tracking-normal placeholder:text-ink-muted/70 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+            className="kanon-input-canvas h-full w-full min-w-0 bg-transparent font-figure text-base tracking-[0.18em] text-ink-primary tabular-nums placeholder:font-sans placeholder:text-sm placeholder:tracking-normal placeholder:text-ink-muted/70 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
           />
           <span
             aria-hidden="true"

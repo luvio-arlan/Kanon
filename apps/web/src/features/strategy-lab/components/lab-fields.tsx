@@ -37,7 +37,7 @@ export function NumberField(p: {
           if (text.trim() === "" || !Number.isFinite(numberFieldValue(text)))
             setText(fmtNum(p.value));
         }}
-        className="font-mono tabular-nums"
+        className="font-figure tabular-nums"
       />
     </div>
   );
@@ -60,7 +60,7 @@ export function TextField(p: {
         placeholder={p.placeholder}
         value={p.value}
         onChange={(e) => p.onChange(e.target.value)}
-        className={p.type === "date" ? "px-2.5 font-mono text-xs tabular-nums" : "font-mono"}
+        className={p.type === "date" ? "px-2.5 font-figure text-xs tabular-nums" : "font-mono"}
       />
     </div>
   );

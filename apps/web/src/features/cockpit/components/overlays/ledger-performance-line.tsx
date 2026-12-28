@@ -104,7 +104,7 @@ function UnrecordedDividendAlert({
   const first = items[0];
   if (!first) return null;
   return (
-    <div className="rounded-control border border-status-warn/25 bg-status-warn-soft/45 px-3 py-2 font-mono text-xs text-status-warn tabular-nums">
+    <div className="rounded-control border border-status-warn/25 bg-status-warn-soft/45 px-3 py-2 font-figure text-xs text-status-warn tabular-nums">
       发现 {items.length} 笔未入账除息分红（最近：{first.ticker} {first.exDate} 约{" "}
       {formatMoney(first.estimatedTotal, currency)}）。
     </div>
@@ -135,7 +135,7 @@ function PerformanceMetricsRow({
 }) {
   const twr = costOnly ? null : (perf?.twrPct ?? null);
   return (
-    <div className="flex flex-wrap items-center gap-3 font-mono text-xs tabular-nums">
+    <div className="flex flex-wrap items-center gap-3 font-figure text-xs tabular-nums">
       <span className={cn("font-medium", resolveTwrTone(twr))}>TWR {fmtSignedPct(twr)}</span>
       <span className="text-ink-secondary">SPY 含息 {fmtSignedPct(perf?.spyTrPct ?? null)}</span>
       <span className="text-ink-muted">
@@ -173,11 +173,11 @@ export function LedgerPerformanceLine({
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="font-semibold text-ink-primary">{accountName}</span>
-          <span className="font-mono text-ink-muted tabular-nums">
+          <span className="font-figure text-ink-muted tabular-nums">
             现金 {formatMoney(cashBalance, baseCurrency, { maximumFractionDigits: 0 })}
           </span>
         </div>
-        <span className="font-mono text-sm font-semibold text-ink-primary tabular-nums">
+        <span className="font-figure text-sm font-semibold text-ink-primary tabular-nums">
           {costOnly ? "净值（按成本）" : "净值"}{" "}
           {formatMoney(nav, baseCurrency, { maximumFractionDigits: 0 })}
         </span>

@@ -15,20 +15,20 @@ function ComparisonNumericInputs(p: {
 }) {
   const { row, onChange } = p;
   return (
-    <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+    <div className="grid grid-cols-1 gap-2 @md:grid-cols-12">
       <Input
         value={row.metric}
         onChange={(e) => onChange({ ...row, metric: e.target.value })}
         aria-label="指标（如 营收 / EPS）"
         placeholder="指标（如 营收 / EPS）"
-        className="h-9 sm:col-span-3"
+        className="h-9 @md:col-span-3"
       />
       <Input
         value={row.unit}
         onChange={(e) => onChange({ ...row, unit: e.target.value })}
         aria-label="单位"
         placeholder="单位"
-        className="h-9 sm:col-span-2"
+        className="h-9 @md:col-span-2"
       />
       <Input
         type="text"
@@ -37,7 +37,7 @@ function ComparisonNumericInputs(p: {
         onChange={(e) => onChange({ ...row, actual: e.target.value })}
         aria-label="实际值"
         placeholder="实际值"
-        className="h-9 sm:col-span-2"
+        className="h-9 @md:col-span-2"
       />
       <Input
         type="text"
@@ -46,14 +46,14 @@ function ComparisonNumericInputs(p: {
         onChange={(e) => onChange({ ...row, teamForecast: e.target.value })}
         aria-label="团队预测"
         placeholder="团队预测"
-        className="h-9 sm:col-span-2"
+        className="h-9 @md:col-span-2"
       />
       <Input
         value={row.managementGuidance}
         onChange={(e) => onChange({ ...row, managementGuidance: e.target.value })}
         aria-label="管理层指引"
         placeholder="管理层指引"
-        className="h-9 sm:col-span-3"
+        className="h-9 @md:col-span-3"
       />
     </div>
   );

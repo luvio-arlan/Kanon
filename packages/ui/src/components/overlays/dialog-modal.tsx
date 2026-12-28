@@ -80,7 +80,9 @@ export function DialogModal({
             icon={icon}
             onClose={() => onOpenChange(false)}
           />
-          <Modal.Body className="py-1">{children}</Modal.Body>
+          <Modal.Body className="py-1">
+            <div className="@container">{children}</div>
+          </Modal.Body>
           {footer ? (
             <Modal.Footer className="mt-5 flex items-center justify-end gap-2.5 border-t border-hairline pt-4">
               {footer}

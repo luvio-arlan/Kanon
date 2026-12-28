@@ -44,7 +44,7 @@
 
 | Domain / Subdir | Path | Modules |
 | :--- | :--- | :--- |
-| `components` | `apps/web/src/shared/components/` | `alert-bell-toggle`, `decimal-input`, `editorial-caustic-field`, `recovery-panel`, `theme-orb-button`, `usage-beacon`, `valuation-signals` |
+| `components` | `apps/web/src/shared/components/` | `alert-bell-toggle`, `decimal-input`, `diagnosis-marks`, `diagnosis-state`, `editorial-caustic-field`, `odds-tone`, `recovery-panel`, `theme-orb-button`, `usage-beacon`, `valuation-signals` |
 | `hooks` | `apps/web/src/shared/hooks/` | `use-autosave-scheduler`, `use-dirty-guard`, `use-draft-state`, `use-has-opened`, `use-on-unmount`, `use-quote-refetch-triggers`, `use-save-reconnect`, `use-thesis-step-draft`, `use-usage-flush` |
 | `lib` | `apps/web/src/shared/lib/` | `account/account-local-data`, `account/safe-redirect`, `account/session-expiry`, `autosave/autosave-engine`, `autosave/autosave-refs`, `autosave/sign-out`, `client-provider-storage`, `cockpit-return`, `draft-storage`, `fetch-market-quotes`, `format-age`, `input-values`, `kanon-fetch`, `kanon-stream`, `network/abort-signals`, `network/poll-until-settled`, `network/save-failure`, `report-client-error`, `reveal-below-fold`, `shortcuts`, `usage-tracker` |
 
@@ -118,6 +118,7 @@ Total: **66** Drizzle `pgTable` tables (**54** RLS-protected), **54** expand-onl
 | `backtest` | `packages/core/src/math/backtest/` | `deflated-sharpe`, `engine`, `index`, `lab`, `leverage-mirror`, `metrics`, `pbo`, `sensitivity`, `stats`, `strategies`, `types`, `walk-forward` |
 | `calibration` | `packages/core/src/math/calibration/` | `forecast-scoring`, `index`, `performance-attribution` |
 | `dcf` | `packages/core/src/math/dcf/` | `equity-bridge`, `fcff-dcf`, `index`, `live-model-engine`, `live-model-sector`, `reverse-dcf-cap`, `sec-model-base`, `wacc` |
+| `diagnosis` | `packages/core/src/math/diagnosis/` | `accounting-rules`, `diagnose-portfolio`, `diagnose-thesis`, `diagnosis-dates`, `diagnosis-types`, `discipline-rules`, `evidence-rules`, `index`, `judgement-rules`, `scenario-axis`, `valuation-rules` |
 | `discipline` | `packages/core/src/math/discipline/` | `discipline-gate`, `index`, `irr-ladder-entry`, `kpi-falsified`, `position-limit`, `review-overdue` |
 | `display` | `packages/core/src/math/display/` | `display-format`, `price-history` |
 | `forensics` | `packages/core/src/math/forensics/` | `altman`, `beneish`, `dupont`, `index`, `piotroski` |
@@ -154,7 +155,7 @@ Total: **66** Drizzle `pgTable` tables (**54** RLS-protected), **54** expand-onl
 | Domain / Subdir | Path | Modules |
 | :--- | :--- | :--- |
 | `(root)` | `packages/ai/src/` | `index`, `parse-structured`, `research-review` |
-| `agent` | `packages/ai/src/agent/` | `ask-ic`, `ask/annual-answer`, `ask/ask-context`, `ask/ask-evidence`, `ask/local-answer-facts`, `autonomous-ic`, `autonomous/evidence-packets`, `autonomous/ic-synthesis-repair`, `deterministic-tools`, `drift-audit-tool`, `filing-search-tool`, `ic-context-packets`, `market-catalyst-tools`, `proposal-grounding`, `run-research-agent`, `tools/ai-sdk-adapter`, `tools/catalog`, `tools/evidence-tools`, `tools/memory-tools`, `tools/model-tools`, `tools/period-comparison`, `tools/pipeline-tools`, `tools/research-tool`, `trace-channel`, `types` |
+| `agent` | `packages/ai/src/agent/` | `ask-ic`, `ask/annual-answer`, `ask/ask-context`, `ask/ask-evidence`, `ask/local-answer-facts`, `autonomous-ic`, `autonomous/evidence-packets`, `autonomous/ic-synthesis-repair`, `deterministic-tools`, `drift-audit-tool`, `filing-search-tool`, `ic-context-packets`, `market-catalyst-tools`, `proposal-grounding`, `run-research-agent`, `tools/ai-sdk-adapter`, `tools/catalog`, `tools/diagnosis-tool`, `tools/evidence-tools`, `tools/memory-tools`, `tools/model-tools`, `tools/period-comparison`, `tools/pipeline-tools`, `tools/research-tool`, `trace-channel`, `types` |
 | `cli` | `packages/ai/src/cli/` | `demo-seed-cli` |
 | `copilot` | `packages/ai/src/copilot/` | `draft-starter-hypotheses`, `grounded-fallback`, `run-copilot`, `safe-provider-fetch` |
 | `demo` | `packages/ai/src/demo/` | `demo-intake`, `seed-demo` |
@@ -173,7 +174,7 @@ Total: **66** Drizzle `pgTable` tables (**54** RLS-protected), **54** expand-onl
 | Domain / Subdir | Path | Modules |
 | :--- | :--- | :--- |
 | `(root)` | `packages/ui/src/` | `index`, `theme` |
-| `charts` | `packages/ui/src/charts/` | `chart-summaries`, `equity-curve-chart`, `sec-financial-chart`, `valuation-sparkline` |
+| `charts` | `packages/ui/src/charts/` | `chart-summaries`, `equity-curve-chart`, `sec-financial-chart` |
 | `components` | `packages/ui/src/components/` | `agent/agent-log`, `agent/agent-thinking-indicators`, `agent/agent-thinking`, `agent/composer-loader`, `data-display/heat-grid`, `data-display/market-session-badge`, `data-display/progress-bar`, `data-display/range-position-bar`, `data-display/readiness-ring`, `data-display/rolling-number`, `data-display/stat-card`, `forms/discipline-switch`, `forms/input`, `forms/precision-slider`, `forms/search-field`, `forms/segmented-tabs`, `forms/textarea`, `layout/sidebar-theme-switch`, `layout/use-mobile-drawer-a11y`, `layout/use-workbench-collapse`, `layout/workbench-nav`, `layout/workbench-shell`, `overlays/action-menu`, `overlays/command-menu-parts`, `overlays/command-menu`, `overlays/dialog-modal`, `overlays/glossary-popover-card`, `overlays/provenance-popover`, `overlays/scroll-fade`, `overlays/settings-shell`, `overlays/sheet`, `overlays/toaster`, `overlays/tooltip`, `primitives/badge`, `primitives/button-group`, `primitives/button`, `primitives/card`, `primitives/kanon-mark`, `primitives/kbd`, `primitives/spinner`, `primitives/theme-provider` |
 | `lib` | `packages/ui/src/lib/` | `cn`, `format-money`, `motion`, `use-open-focus` |
 

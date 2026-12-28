@@ -1,14 +1,14 @@
 "use client";
 
 import type { AgentAskResponse } from "@kanon/core";
-import { cn, KANON_TRANSITION_FAST, Tooltip } from "@kanon/ui";
+import { cn, Tooltip } from "@kanon/ui";
 import {
   IconAlertTriangle,
   IconChevronDown,
   IconFileText,
   IconInfoCircle,
+  IconShieldCheck,
 } from "@tabler/icons-react";
-import { motion, useReducedMotion } from "framer-motion";
 import type { ReactNode } from "react";
 
 function VerificationGlassCard({
@@ -30,7 +30,7 @@ function VerificationGlassCard({
             原文核验提示
           </span>
         </div>
-        <span className="shrink-0 rounded-pill border border-status-warn/25 bg-status-warn-soft/75 px-2 py-0.5 font-mono text-xs font-medium text-status-warn tabular-nums">
+        <span className="shrink-0 rounded-pill border border-status-warn/25 bg-status-warn-soft/75 px-2 py-0.5 font-figure text-xs font-medium text-status-warn tabular-nums">
           {uniqueIssues.length} 项
         </span>
       </div>
@@ -114,7 +114,7 @@ function markUnverifiedSentences(answer: AgentAskResponse): ReactNode[] {
 function CitationList({ answer }: { answer: AgentAskResponse }) {
   if (answer.citations.length === 0) return null;
   return (
-    <div className="space-y-2 border-t border-hairline pt-3">
+    <div className="space-y-2">
       <div className="flex items-center gap-1.5 text-xs text-ink-muted">
         <IconFileText size={13} stroke={1.5} />
         <span>引用原文 · {answer.citations.length}</span>
@@ -153,70 +153,39 @@ function CitationList({ answer }: { answer: AgentAskResponse }) {
   );
 }
 
-export function AskThinkingState({ question }: { question: string }) {
-  const reduce = useReducedMotion() ?? false;
+function GroundingNotice({ answer }: { answer: AgentAskResponse }) {
+  const report = answer.groundingReport;
+  if (!report || report.totalClaims === 0) return null;
+  if (report.unverifiedClaims === 0) {
+    return (
+      <p className="inline-flex items-center gap-1.5 text-xs text-status-pass">
+        <IconShieldCheck size={13} stroke={1.5} className="shrink-0" />
+        {report.totalClaims} 句均已对上原文数字
+      </p>
+    );
+  }
   return (
-    <motion.div
-      role="status"
-      initial={reduce ? false : { opacity: 0, y: 4 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={KANON_TRANSITION_FAST}
-      className="space-y-3 border-t border-hairline px-5 py-4 sm:px-6"
-    >
-      {question ? <p className="truncate text-xs text-ink-muted">正在质询：{question}</p> : null}
-      <div className="space-y-2">
-        <div className="kanon-shimmer h-3.5 w-full rounded-badge" />
-        <div className="kanon-shimmer h-3.5 w-11/12 rounded-badge" />
-        <div className="kanon-shimmer h-3.5 w-7/12 rounded-badge" />
-      </div>
-    </motion.div>
+    <p className="inline-flex items-start gap-1.5 text-xs text-status-warn">
+      <IconAlertTriangle size={13} stroke={1.5} className="mt-px shrink-0" />
+      <span>{report.unverifiedClaims} 句没有对上原文数字，已用波浪线标出，悬停查看原因</span>
+    </p>
   );
 }
 
-export function AskAnswerBox({
-  answer,
-  askedQuestion,
-  currentQuestion,
-}: {
-  answer: AgentAskResponse;
-  askedQuestion: string;
-  currentQuestion: string;
-}) {
-  const reduce = useReducedMotion() ?? false;
-  const report = answer.groundingReport;
-  const unverifiedCount = report?.unverifiedClaims ?? 0;
-  const showEchoedQuestion = Boolean(askedQuestion) && askedQuestion !== currentQuestion.trim();
-
+export function AskAnswer({ answer }: { answer: AgentAskResponse }) {
   return (
-    <motion.div
-      role="status"
-      initial={reduce ? false : { opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={KANON_TRANSITION_FAST}
-      className="space-y-3.5 border-t border-hairline px-5 py-4 [overflow-wrap:anywhere] sm:px-6"
-    >
-      {showEchoedQuestion ? (
-        <p className="truncate text-xs text-ink-muted">上一次质询：{askedQuestion}</p>
-      ) : null}
+    <div className="space-y-3.5 [overflow-wrap:anywhere]">
       {answer.fallbackReason ? (
-        <div className="flex items-start gap-2 rounded-control border border-status-warn/25 bg-status-warn-soft/35 px-3 py-2 text-xs text-status-warn">
-          <IconInfoCircle size={14} stroke={1.5} className="mt-0.5 shrink-0" />
+        <p className="flex items-start gap-1.5 text-xs text-status-warn">
+          <IconInfoCircle size={13} stroke={1.5} className="mt-px shrink-0" />
           <span>{answer.fallbackReason}</span>
-        </div>
+        </p>
       ) : null}
       <div className="whitespace-pre-line text-sm leading-[1.8] text-ink-primary">
         {markUnverifiedSentences(answer)}
       </div>
-      {unverifiedCount > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-control border border-status-warn/25 bg-status-warn-soft/35 px-3 py-2 text-xs text-status-warn">
-          <span className="inline-flex items-center gap-1.5 font-medium">
-            <IconAlertTriangle size={14} stroke={1.5} className="shrink-0" />
-            <span>含 {unverifiedCount} 句未通过原文数值核验</span>
-          </span>
-          <span className="text-status-warn/80">悬停波浪线查看详情</span>
-        </div>
-      ) : null}
+      <GroundingNotice answer={answer} />
       <CitationList answer={answer} />
-    </motion.div>
+    </div>
   );
 }

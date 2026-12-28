@@ -1,8 +1,8 @@
 "use client";
 
 import type { SavedAgentRun } from "@kanon/core";
-import { cn, KANON_TRANSITION_FAST, Tooltip } from "@kanon/ui";
-import { IconChevronDown, IconHistory, IconTrash } from "@tabler/icons-react";
+import { Button, cn, KANON_TRANSITION_FAST, Tooltip } from "@kanon/ui";
+import { IconChevronDown, IconHistory, IconRefresh, IconTrash } from "@tabler/icons-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
 import { DeleteConfirmPill, formatLocalStamp, HistoryRunRow } from "./agent-history-row";
@@ -13,6 +13,7 @@ export interface AgentHistoryBarProps {
   canDelete?: boolean;
   onSelect: (runId: string) => void;
   onDelete: (runId: string) => Promise<boolean>;
+  onRerun?: () => Promise<void>;
 }
 
 function HistoryTrigger(p: {
@@ -30,7 +31,7 @@ function HistoryTrigger(p: {
       className="inline-flex min-w-0 cursor-pointer items-center gap-2 rounded-item px-1.5 py-0.5 text-xs transition-colors duration-150 hover:bg-muted/60"
     >
       <IconHistory size={14} stroke={1.5} className="shrink-0 text-ink-muted" />
-      <span className="font-mono font-medium text-ink-primary tabular-nums">
+      <span className="font-figure font-medium text-ink-primary tabular-nums">
         {formatLocalStamp(p.createdAt)}
       </span>
       <span
@@ -43,7 +44,7 @@ function HistoryTrigger(p: {
       >
         {p.isLatest ? "最新" : "历史"}
       </span>
-      <span className="font-mono text-ink-muted tabular-nums">{p.count} 条</span>
+      <span className="font-figure text-ink-muted tabular-nums">{p.count} 条</span>
       <IconChevronDown
         size={14}
         stroke={1.5}
@@ -66,9 +67,10 @@ function HistoryHeaderActions(p: {
   onAskDelete: () => void;
   onConfirmDelete: () => void;
   onCancelDelete: () => void;
+  onRerun?: () => Promise<void>;
 }) {
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1">
       {!p.isLatest ? (
         <button
           type="button"
@@ -96,6 +98,12 @@ function HistoryHeaderActions(p: {
           </button>
         </Tooltip>
       )}
+      {p.onRerun && !p.confirming ? (
+        <Button variant="ghost" size="xs" onClick={() => void p.onRerun?.()}>
+          <IconRefresh size={13} stroke={1.5} />
+          <span>重新审计</span>
+        </Button>
+      ) : null}
     </div>
   );
 }
@@ -117,7 +125,7 @@ function HistoryDropdownList(p: {
       animate={{ height: "auto", opacity: 1 }}
       exit={{ height: 0, opacity: 0 }}
       transition={KANON_TRANSITION_FAST}
-      className="overflow-hidden border-t border-hairline"
+      className="mt-2 overflow-hidden rounded-panel border border-hairline"
     >
       <div className="kanon-scroll-thin max-h-[260px] divide-y divide-hairline overflow-y-auto">
         <AnimatePresence initial={false}>
@@ -180,8 +188,8 @@ export function AgentHistoryBar(p: AgentHistoryBarProps) {
   const isLatest = latestRun?.id === activeRun.id;
 
   return (
-    <div className="kanon-surface-specular overflow-hidden rounded-panel border border-hairline bg-surface">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+    <div>
+      <div className="-ml-1.5 flex flex-wrap items-center justify-between gap-2">
         <HistoryTrigger
           createdAt={activeRun.createdAt}
           isLatest={isLatest}
@@ -197,6 +205,7 @@ export function AgentHistoryBar(p: AgentHistoryBarProps) {
           onAskDelete={() => s.setConfirmId(activeRun.id)}
           onConfirmDelete={() => void s.executeDelete(activeRun.id)}
           onCancelDelete={() => s.setConfirmId(null)}
+          onRerun={p.onRerun}
         />
       </div>
       <AnimatePresence initial={false}>

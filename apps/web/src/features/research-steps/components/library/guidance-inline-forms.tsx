@@ -32,7 +32,7 @@ type FormProps<T> = {
 function DraftRangeFields({ item, unit }: { item: GuidanceCommitment; unit: GuidanceUnit | null }) {
   const suffix = unitSuffix(unit);
   return (
-    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+    <div className="grid grid-cols-1 gap-2 @md:grid-cols-3">
       <FormField
         label="目标财年"
         name="year"
@@ -154,7 +154,7 @@ export function GuidanceManualActualForm({
       className="mt-2 grid w-full gap-2.5 rounded-panel border border-hairline bg-canvas/50 p-3"
       onSubmit={(e) => void submit(readForm(e))}
     >
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 @md:grid-cols-2">
         <FormField
           label={`实际值 (${unitSuffix(item.unit)})`}
           name="actual"

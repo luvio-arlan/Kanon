@@ -24,12 +24,12 @@ function SotpSegmentResultCell(p: {
 }) {
   const valLabel = p.baseValB !== null ? fmtCurB(p.baseValB, p.currency) : "—";
   return (
-    <div className="flex items-center justify-between sm:col-span-1 sm:flex-col sm:items-end sm:gap-1">
-      <span className="font-mono text-xs font-medium tabular-nums text-ink-primary">
+    <div className="flex items-center justify-between @md:col-span-1 @md:flex-col @md:items-end @md:gap-1">
+      <span className="font-figure text-xs font-medium tabular-nums text-ink-primary">
         {valLabel}
       </span>
       <div className="flex items-center gap-1">
-        <span className="font-mono text-xs tabular-nums text-ink-muted">
+        <span className="font-figure text-xs tabular-nums text-ink-muted">
           {p.sharePct !== null ? `${p.sharePct}%` : "—"}
         </span>
         <button
@@ -54,8 +54,8 @@ function SotpSegmentRow(p: {
   onRemove: () => void;
 }) {
   return (
-    <div className="grid grid-cols-2 items-end gap-2 py-3 sm:grid-cols-12">
-      <div className="col-span-2 space-y-1 sm:col-span-3">
+    <div className="grid grid-cols-2 items-end gap-2 py-3 @md:grid-cols-12">
+      <div className="col-span-2 space-y-1 @md:col-span-3">
         <span className="block text-xs text-ink-muted">业务分部</span>
         <Input
           aria-label="业务分部"
@@ -65,7 +65,7 @@ function SotpSegmentRow(p: {
         />
       </div>
       {SEG_NUM_FIELDS.map((f) => (
-        <div key={f.key} className="sm:col-span-2">
+        <div key={f.key} className="@md:col-span-2">
           <DriverNumInput
             compact
             label={f.label(p.seg.metricLabel)}
@@ -104,7 +104,7 @@ function SotpHeader(p: {
         <h3 className="text-sm font-semibold text-ink-primary">SOTP 分部加总估值</h3>
       </div>
       <div className="flex flex-wrap items-center gap-2.5">
-        <Badge variant="titanium" className="font-mono tabular-nums">
+        <Badge variant="titanium" className="font-figure tabular-nums">
           净现金 {fmtCurB(p.netCashB, p.currency)}
         </Badge>
         <div className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
@@ -116,7 +116,7 @@ function SotpHeader(p: {
             step={1}
             value={p.disc}
             onValue={p.onDisc}
-            className="h-8 w-16 px-2 text-right font-mono text-xs tabular-nums"
+            className="h-8 w-16 px-2 text-right font-figure text-xs tabular-nums"
           />
           <span className="font-mono">%</span>
         </div>
@@ -143,7 +143,7 @@ function SotpFooter(p: {
             <span>添加分部</span>
           </Button>
         ) : null}
-        <span className="font-mono text-xs text-ink-secondary tabular-nums">
+        <span className="font-figure text-xs text-ink-secondary tabular-nums">
           悲观 {fmtCur(bear, p.currency)} · 中性{" "}
           <strong className="text-accent-coral">{fmtCur(base, p.currency)}</strong> · 乐观{" "}
           {fmtCur(bull, p.currency)}

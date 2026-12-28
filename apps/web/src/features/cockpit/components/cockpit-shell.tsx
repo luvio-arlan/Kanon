@@ -2,9 +2,11 @@
 
 import {
   calculatePortfolioAnalytics,
+  diagnosePortfolio,
   type GlossaryTerm,
   type PublicUser,
   type ThesisDetail,
+  todayIsoUtc,
 } from "@kanon/core";
 import { Button, WorkbenchShell } from "@kanon/ui";
 import { IconPlus } from "@tabler/icons-react";
@@ -16,6 +18,7 @@ import { usePortfolioOverlayState } from "../lib/use-portfolio-overlays";
 import { CockpitHeader } from "./cockpit-header";
 import { CockpitSidebar } from "./cockpit-sidebar";
 import { CockpitOverlays } from "./overlays/cockpit-overlays";
+import { REVIEW_QUEUE_ID } from "./score/review-queue";
 import { type CockpitStageProps, ThesisCollectionView } from "./views/cockpit-collection-view";
 
 export interface CockpitShellProps {
@@ -26,8 +29,13 @@ export interface CockpitShellProps {
   initialUnreadInboxCount?: number;
 }
 
+function scrollToReviewQueue() {
+  const queue = document.getElementById(REVIEW_QUEUE_ID);
+  queue?.scrollIntoView({ block: "start", behavior: "smooth" });
+}
+
 function buildHeaderProps(
-  { ui, ext, analytics, market }: CockpitStageProps,
+  { ui, ext, analytics, market, diagnosis }: CockpitStageProps,
   sheets: {
     inboxOpen: boolean;
     onOpenInbox: () => void;
@@ -39,6 +47,7 @@ function buildHeaderProps(
 ) {
   return {
     analytics,
+    reviewCount: diagnosis.queue.length,
     quotes: {
       fetchedAt: market.fetchedAt,
       settled: market.settled,
@@ -56,12 +65,17 @@ function buildHeaderProps(
     onQueryChange: ui.setQuery,
     onNewThesis: () => ui.setModal("create", true),
     onFocusBuyZone: () => {
-      ui.setViewMode("cards");
+      ui.setViewMode("score");
       ui.setFilter("attractive");
       ui.setSortBy("margin");
     },
+    onFocusReview: () => {
+      ui.setViewMode("score");
+      ui.resetFilters();
+      requestAnimationFrame(scrollToReviewQueue);
+    },
     onFocusWarnings: () => {
-      ui.setViewMode("cards");
+      ui.setViewMode("score");
       ui.setFilter("attention");
     },
     onOpenStressTest: () => ext.setStressOpen(true),
@@ -91,6 +105,7 @@ function useCockpitRuntime(
     ledgerOpen ||
     inboxOpen;
   const analytics = useMemo(() => calculatePortfolioAnalytics(ui.theses), [ui.theses]);
+  const diagnosis = useMemo(() => diagnosePortfolio(ui.theses, todayIsoUtc()), [ui.theses]);
   return {
     ui,
     settingsTab,
@@ -102,6 +117,7 @@ function useCockpitRuntime(
     market,
     ext,
     analytics,
+    diagnosis,
   };
 }
 
@@ -183,7 +199,7 @@ export function CockpitShell({
         )}
       >
         <div
-          className="w-full space-y-5 px-5 pb-10 pt-5 sm:px-8 lg:px-9 lg:pt-5"
+          className="mx-auto w-full max-w-[1480px] space-y-5 px-5 pb-12 pt-5 sm:px-8 lg:px-10 lg:pt-7"
           data-quotes-pending={quotesPending}
           aria-busy={quotesPending !== undefined}
         >

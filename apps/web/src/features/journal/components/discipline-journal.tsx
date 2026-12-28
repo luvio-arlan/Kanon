@@ -1,16 +1,16 @@
 "use client";
-import type {
-  CreateDisciplineEntryInput,
-  CreateQuarterlyReviewInput,
-  InvestmentMemo,
-  QuarterlyReview,
-  ThesisDetail,
-  ThesisRevision,
+import {
+  type CreateDisciplineEntryInput,
+  type CreateQuarterlyReviewInput,
+  type InvestmentMemo,
+  type QuarterlyReview,
+  resolveThesisCurrency,
+  type ThesisDetail,
+  type ThesisRevision,
 } from "@kanon/core";
 import {
   Button,
   KANON_LENS_VARIANTS,
-  KANON_TRANSITION_FAST,
   SegmentedTabs,
   segmentedPanelProps,
   useFirstPaintInitial,
@@ -18,15 +18,13 @@ import {
 import { IconChevronUp, IconFileDiff, IconPlus } from "@tabler/icons-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
-import { PositionEditorPanel } from "@/features/portfolio";
 import { CognitiveCalibrationPanel } from "./cognitive-calibration-panel";
-import { DecisionComposerCard } from "./discipline-composer";
-import { DisciplineTimeline } from "./discipline-timeline";
 import { EarningsDeltaPanel } from "./earnings-delta";
 import { ForecastAndIcPanel } from "./forecast-and-ic-panel";
 import { InvestmentMemoCard } from "./investment-memo-card";
+import { LedgerPanel, STEP5_DRAWER_ANIM } from "./ledger-panel";
 import { QuarterlyReviewPanel } from "./quarterly-review-panel";
-import { RevisionTimeline } from "./revision-timeline";
+import { RevisionTimeline } from "./revisions/revision-timeline";
 
 export interface DisciplineJournalProps {
   thesis: ThesisDetail;
@@ -60,36 +58,6 @@ function buildStep5TabItems(props: DisciplineJournalProps) {
     { id: "memo" as const, label: "投研备忘录" },
     { id: "revisions" as const, label: "演进日志", count: props.revisions.length },
   ];
-}
-
-function LedgerPanel(props: Omit<Step5ContentProps, "tab">) {
-  const motionKey = props.promotedExitRule || "composer";
-  return (
-    <div className="space-y-5">
-      {props.onPositionUpdated ? (
-        <PositionEditorPanel thesis={props.thesis} onUpdated={props.onPositionUpdated} />
-      ) : null}
-      <AnimatePresence initial={false}>
-        {props.composerOpen ? (
-          <motion.div key={motionKey} {...STEP5_DRAWER_ANIM}>
-            <DecisionComposerCard
-              defaultPrice={props.livePrice ?? props.thesis.currentPrice}
-              initialExitRule={props.promotedExitRule}
-              submitting={props.submitting}
-              redTeamExitSuggestion={props.redTeamExitSuggestion}
-              canCollapse={props.thesis.disciplineEntries.length > 0}
-              onClose={props.onCloseComposer}
-              onSubmit={props.onSubmitDiscipline}
-            />
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
-      <DisciplineTimeline
-        entries={props.thesis.disciplineEntries}
-        currentPrice={props.livePrice ?? props.thesis.currentPrice}
-      />
-    </div>
-  );
 }
 
 function Step5TabContent(props: Step5ContentProps) {
@@ -127,7 +95,10 @@ function Step5TabContent(props: Step5ContentProps) {
           onGenerate={props.onGenerateMemo}
         />
       ) : props.tab === "revisions" ? (
-        <RevisionTimeline revisions={props.revisions} />
+        <RevisionTimeline
+          revisions={props.revisions}
+          currency={resolveThesisCurrency({ ticker: props.thesis.ticker })}
+        />
       ) : (
         <LedgerPanel {...props} />
       )}
@@ -180,13 +151,6 @@ function Step5Toolbar(p: {
     </>
   );
 }
-
-const STEP5_DRAWER_ANIM = {
-  initial: { opacity: 0, y: -6 },
-  animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: -6 },
-  transition: KANON_TRANSITION_FAST,
-};
 
 function Step5DeltaDrawer(p: {
   open: boolean;

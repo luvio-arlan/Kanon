@@ -24,7 +24,7 @@ function LiveConsensusGrid({ c, currency }: { c: StreetConsensus; currency: stri
     { label: "远期 P/E", val: c.impliedForwardPe ? `${c.impliedForwardPe}×` : "—", accent: true },
   ];
   return (
-    <div className="grid grid-cols-2 gap-3 border-t border-hairline pt-3 font-mono text-xs tabular-nums sm:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 border-t border-hairline pt-3 font-figure text-xs tabular-nums @md:grid-cols-4">
       {cells.map((cell) => (
         <div key={cell.label}>
           <div className="font-sans text-ink-muted">{cell.label}</div>
@@ -65,7 +65,7 @@ function HistoricalExtrapolationGrid({
     },
   ];
   return (
-    <div className="grid grid-cols-2 gap-3 border-t border-hairline pt-3 font-mono text-xs tabular-nums sm:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 border-t border-hairline pt-3 font-figure text-xs tabular-nums @md:grid-cols-4">
       {cells.map((cell) => (
         <div key={cell.label}>
           <div className="font-sans text-ink-muted">{cell.label}</div>
@@ -126,7 +126,7 @@ function HistoricalBandCard({ b, thesisId }: { b: ValuationBand; thesisId?: stri
           <h3 className="text-sm font-semibold text-ink-primary">历史估值分位带</h3>
         </div>
         <div className="flex items-center gap-2">
-          <span className="font-mono text-xs text-ink-muted tabular-nums">
+          <span className="font-figure text-xs text-ink-muted tabular-nums">
             当前 {b.current ? `${b.current}×` : "—"} · {rankLabel}
           </span>
           {thesisId ? (
@@ -151,7 +151,7 @@ function HistoricalBandCard({ b, thesisId }: { b: ValuationBand; thesisId?: stri
             />
           ) : null}
         </div>
-        <div className="flex justify-between font-mono text-xs text-ink-muted tabular-nums">
+        <div className="flex justify-between font-figure text-xs text-ink-muted tabular-nums">
           <span>P10 · {b.p10 ?? "—"}×</span>
           <span>P50 · {b.p50 ?? "—"}×</span>
           <span>P90 · {b.p90 ?? "—"}×</span>
@@ -163,7 +163,7 @@ function HistoricalBandCard({ b, thesisId }: { b: ValuationBand; thesisId?: stri
 
 function PeerMultipleRangeBody({ peerRange }: { peerRange: PeerMultipleRange }) {
   return (
-    <div className="space-y-2 border-t border-hairline pt-3 font-mono text-xs text-ink-muted tabular-nums">
+    <div className="space-y-2 border-t border-hairline pt-3 font-figure text-xs text-ink-muted tabular-nums">
       <div className="flex justify-between">
         <span>最低 · {peerRange.min ?? "—"}×</span>
         <span className="font-semibold text-ink-primary">中位 · {peerRange.median ?? "—"}×</span>

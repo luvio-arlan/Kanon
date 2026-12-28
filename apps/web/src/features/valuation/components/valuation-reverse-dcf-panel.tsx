@@ -43,7 +43,7 @@ function PillGroup(props: {
             size="sm"
             selected={props.value === opt}
             onClick={() => props.onSelect(opt)}
-            className="font-mono tabular-nums"
+            className="font-figure tabular-nums"
           >
             {opt}
             {props.suffix}
@@ -60,7 +60,7 @@ function ReverseDcfMetrics({ r }: { r: ReverseDcfResult }) {
   const gapTone = (r.expectationsGapPct ?? 0) >= 0 ? "text-status-pass" : "text-status-warn";
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-3 divide-x divide-hairline overflow-hidden rounded-panel border border-hairline bg-canvas/45 py-3 font-mono text-xs tabular-nums">
+      <div className="grid grid-cols-3 divide-x divide-hairline overflow-hidden rounded-panel border border-hairline bg-canvas/45 py-3 font-figure text-xs tabular-nums">
         <div className="px-3">
           <div className="font-sans text-ink-muted">隐含 EPS 年化</div>
           <div className="mt-1 text-lg font-semibold text-accent-coral">
@@ -83,7 +83,7 @@ function ReverseDcfMetrics({ r }: { r: ReverseDcfResult }) {
           </div>
         </div>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-2.5 font-mono text-xs text-ink-muted tabular-nums">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-2.5 font-figure text-xs text-ink-muted tabular-nums">
         <span>
           再投资率 (g/RONIC):{" "}
           <strong className="text-ink-primary">
@@ -186,7 +186,7 @@ export function ValuationReverseDcfPanel(props: ReversePanelInputs) {
   const { implied, quality, exp, controls } = useReverseDcf(props);
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2">
         {implied ? (
           <ReverseDcfCard baseMultiple={summary.base.peMultiple} result={implied} {...controls} />
         ) : (

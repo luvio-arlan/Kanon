@@ -31,7 +31,7 @@ function HorizonPills({ value, onChange }: { value: number; onChange: (y: number
             size="sm"
             selected={value === year}
             onClick={() => onChange(year)}
-            className="font-mono tabular-nums"
+            className="font-figure tabular-nums"
           >
             {year} 年
           </ButtonGroupItem>
@@ -85,7 +85,7 @@ function ProbabilityPresetRow(props: {
               size="sm"
               selected={props.activePreset === preset.id}
               onClick={() => props.onApplyPreset(preset)}
-              className="font-mono tabular-nums"
+              className="font-figure tabular-nums"
             >
               {preset.label}
             </ButtonGroupItem>
@@ -121,7 +121,7 @@ function PriceContextChips(p: {
         />
       ) : null}
       {p.latestSecEps && p.latestSecEps > 0 ? (
-        <span className="rounded-pill border border-hairline bg-titanium-subtle px-2.5 py-1 font-mono text-xs tabular-nums text-ink-secondary">
+        <span className="rounded-pill border border-hairline bg-titanium-subtle px-2.5 py-1 font-figure text-xs tabular-nums text-ink-secondary">
           年报 EPS {formatMoney(p.latestSecEps, p.currency)}
         </span>
       ) : null}
@@ -170,7 +170,7 @@ function CurrentPriceControl(p: {
           }}
           onBlur={() => setEditing(false)}
           onChange={(e) => handleChange(e.target.value)}
-          className={`h-9 font-mono tabular-nums ${prefix.trim().length > 1 ? "w-32 pl-11" : "w-28 pl-6.5"}`}
+          className={`h-9 font-figure tabular-nums ${prefix.trim().length > 1 ? "w-32 pl-11" : "w-28 pl-6.5"}`}
         />
       </div>
       <PriceContextChips {...p} />

@@ -32,7 +32,7 @@ export function LedgerPositionsList({
           className="flex items-center justify-between px-4 py-2.5 transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45"
         >
           <span className="font-mono font-semibold text-ink-primary">{pos.ticker}</span>
-          <span className="font-mono text-ink-secondary tabular-nums">
+          <span className="font-figure text-ink-secondary tabular-nums">
             {pos.shares} 股 · 均价 {formatMoney(pos.avgCostBasis, currency)}
           </span>
         </div>
@@ -84,7 +84,7 @@ export function EmptyLedgerState({
           onChange={(e) => setCashText(e.target.value)}
           aria-label="初始现金"
           placeholder={`初始现金 (${baseCurrency})`}
-          className="font-mono tabular-nums"
+          className="font-figure tabular-nums"
         />
       </div>
       <DisciplineSwitch

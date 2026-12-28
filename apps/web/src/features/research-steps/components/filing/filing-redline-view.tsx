@@ -94,7 +94,7 @@ function RedlineToolbar(p: {
         <button
           type="button"
           onClick={p.onToggleNumbers}
-          className="cursor-pointer font-mono text-xs text-ink-muted tabular-nums transition-colors duration-150 ease-[var(--ease-kanon)] hover:text-ink-primary"
+          className="cursor-pointer font-figure text-xs text-ink-muted tabular-nums transition-colors duration-150 ease-[var(--ease-kanon)] hover:text-ink-primary"
         >
           {p.showNumbersOnly ? "隐藏纯数字变动" : `含纯数字变动 (${p.numbersOnlyCount})`}
         </button>

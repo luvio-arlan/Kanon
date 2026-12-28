@@ -20,6 +20,7 @@ export interface WorkbenchShellProps {
   mobileTitle?: ReactNode;
   mobileActions?: ReactNode;
   hideSidebar?: boolean;
+  aside?: ReactNode;
   children: ReactNode;
   className?: string;
 }
@@ -68,7 +69,7 @@ function MobileDrawerPanel(p: {
       transition={p.reduced ? { duration: 0 } : KANON_DRAWER_SPRING}
       className="relative z-10 flex h-full w-[296px] max-w-[85vw] p-3"
     >
-      <div className="kanon-surface-specular relative flex h-full w-full flex-col overflow-hidden rounded-card border border-strong bg-sidebar shadow-overlay">
+      <div className="relative flex h-full w-full flex-col overflow-hidden rounded-card border border-strong bg-sidebar shadow-overlay">
         <button
           ref={p.closeBtnRef}
           type="button"
@@ -121,13 +122,11 @@ function DesktopSidebarFrame({ collapsed, content }: { collapsed: boolean; conte
   return (
     <aside
       className={cn(
-        "no-print hidden h-full shrink-0 p-4 pr-0 transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none lg:flex",
-        collapsed ? "w-[84px]" : "w-[276px]",
+        "no-print hidden h-full shrink-0 transition-[width] duration-200 ease-[var(--ease-kanon)] motion-reduce:transition-none lg:flex",
+        collapsed ? "w-[60px]" : "w-[236px]",
       )}
     >
-      <div className="kanon-surface-specular flex h-full w-full flex-col overflow-hidden rounded-card border border-hairline bg-sidebar shadow-sidebar">
-        {content}
-      </div>
+      <div className="flex h-full w-full flex-col overflow-hidden">{content}</div>
     </aside>
   );
 }
@@ -155,12 +154,7 @@ export function WorkbenchShell(p: WorkbenchShellProps) {
   const mobileBar = m.open ? p.sidebar({ ...ctx, collapsed: false, isMobile: true }) : null;
 
   return (
-    <div
-      className={cn(
-        "kanon-ambient-canvas flex h-dvh w-full overflow-hidden bg-canvas",
-        p.className,
-      )}
-    >
+    <div className={cn("kanon-workbench flex h-dvh w-full overflow-hidden bg-canvas", p.className)}>
       {!hide ? <DesktopSidebarFrame collapsed={collapsed} content={p.sidebar(ctx)} /> : null}
       {!hide ? (
         <MobileSidebarDrawer
@@ -179,9 +173,12 @@ export function WorkbenchShell(p: WorkbenchShellProps) {
             onOpenNav={() => m.setOpen(true)}
           />
         ) : null}
-        <main className="kanon-scroll-thin relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-          {p.children}
-        </main>
+        <div className={cn("flex min-h-0 flex-1 lg:gap-2 lg:p-2", !hide && "lg:pl-0")}>
+          <main className="@container kanon-scroll-thin relative min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-surface lg:rounded-sheet lg:shadow-sheet">
+            {p.children}
+          </main>
+          {p.aside}
+        </div>
       </div>
     </div>
   );

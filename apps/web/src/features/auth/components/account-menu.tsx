@@ -104,8 +104,8 @@ export function AccountMenu({
 
   const triggerCls = sidebar
     ? collapsed
-      ? "h-10 w-10 justify-center px-0"
-      : "h-11 w-full justify-between px-3"
+      ? "h-9 w-9 justify-center border-transparent bg-transparent px-0 shadow-none"
+      : "h-9 w-full justify-between border-transparent bg-transparent px-1.5 shadow-none hover:bg-surface/70"
     : "h-9 px-3";
 
   return (

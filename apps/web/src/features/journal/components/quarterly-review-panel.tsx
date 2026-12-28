@@ -1,7 +1,12 @@
 "use client";
 
-import type { CreateQuarterlyReviewInput, QuarterlyReview, ThesisDetail } from "@kanon/core";
-import { Badge, Button, Card, KANON_TRANSITION_FAST } from "@kanon/ui";
+import {
+  type CreateQuarterlyReviewInput,
+  type QuarterlyReview,
+  resolveThesisCurrency,
+  type ThesisDetail,
+} from "@kanon/core";
+import { Badge, Button, Card, formatMoney, KANON_TRANSITION_FAST } from "@kanon/ui";
 import { IconChevronUp, IconPlus } from "@tabler/icons-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useState } from "react";
@@ -14,18 +19,18 @@ export interface QuarterlyReviewPanelProps {
   onSubmitReview: (input: CreateQuarterlyReviewInput) => Promise<boolean>;
 }
 
-function ReviewHistoryItem({ review }: { review: QuarterlyReview }) {
+function ReviewHistoryItem({ review, currency }: { review: QuarterlyReview; currency: string }) {
   return (
     <article className="-mx-6 space-y-3 px-6 py-4 transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="titanium">{review.quarterLabel}</Badge>
-          <span className="font-mono text-ink-secondary tabular-nums">
-            复盘现价 ${review.priceAtReview.toFixed(2)} → 当期目标 $
-            {review.baseTargetAtReview.toFixed(1)}
+          <span className="font-figure text-ink-secondary tabular-nums">
+            复盘现价 {formatMoney(review.priceAtReview, currency)} → 当期目标{" "}
+            {formatMoney(review.baseTargetAtReview, currency, { maximumFractionDigits: 1 })}
           </span>
         </div>
-        <time className="font-mono text-ink-muted tabular-nums">
+        <time className="font-figure text-ink-muted tabular-nums">
           {review.createdAt.slice(0, 16).replace("T", " ")}
         </time>
       </div>
@@ -40,6 +45,33 @@ function ReviewHistoryItem({ review }: { review: QuarterlyReview }) {
         ))}
       </div>
     </article>
+  );
+}
+
+function ReviewHistory(p: {
+  thesis: ThesisDetail;
+  reviews: readonly QuarterlyReview[];
+  composerOpen: boolean;
+}) {
+  const currency = resolveThesisCurrency({ ticker: p.thesis.ticker });
+  if (p.reviews.length > 0) {
+    return (
+      <Card className="px-6 py-4">
+        <div className="divide-y divide-hairline">
+          {p.reviews.map((r) => (
+            <ReviewHistoryItem key={r.id} review={r} currency={currency} />
+          ))}
+        </div>
+      </Card>
+    );
+  }
+  if (p.composerOpen) return null;
+  return (
+    <Card className="p-8 text-center">
+      <p className="text-sm text-ink-secondary">
+        暂无季度复盘记录。点击右上角「记录季度复盘」追踪跨季度基本面演进。
+      </p>
+    </Card>
   );
 }
 
@@ -75,21 +107,7 @@ export function QuarterlyReviewPanel(props: QuarterlyReviewPanelProps) {
           </motion.div>
         ) : null}
       </AnimatePresence>
-      {props.reviews.length > 0 ? (
-        <Card className="px-6 py-4">
-          <div className="divide-y divide-hairline">
-            {props.reviews.map((r) => (
-              <ReviewHistoryItem key={r.id} review={r} />
-            ))}
-          </div>
-        </Card>
-      ) : !composerOpen ? (
-        <Card className="p-8 text-center">
-          <p className="text-sm text-ink-secondary">
-            暂无季度复盘记录。点击右上角「记录季度复盘」追踪跨季度基本面演进。
-          </p>
-        </Card>
-      ) : null}
+      <ReviewHistory thesis={props.thesis} reviews={props.reviews} composerOpen={composerOpen} />
     </div>
   );
 }

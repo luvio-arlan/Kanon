@@ -1,8 +1,8 @@
 import { formatPct } from "@kanon/core";
 import { formatMoney } from "@kanon/ui";
 
-export function formatRevisionUsd(value: number): string {
-  return formatMoney(value, "USD", { maximumFractionDigits: 1 });
+export function formatRevisionMoney(value: number, currency: string): string {
+  return formatMoney(value, currency, { maximumFractionDigits: 1 });
 }
 
 export function formatDeltaPct(before: number, after: number): string {

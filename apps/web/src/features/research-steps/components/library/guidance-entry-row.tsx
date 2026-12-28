@@ -124,18 +124,20 @@ export function GuidanceEntryRow(props: RowProps) {
       : null;
 
   return (
-    <div className="flex flex-wrap items-start justify-between gap-2 px-6 py-3 sm:px-7">
+    <div className="flex flex-wrap items-start justify-between gap-2 px-6 py-3 @md:px-7">
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-xs text-ink-muted">{periodText}</span>
           <span className="text-xs font-medium text-ink-primary">
             {item.customLabel || METRIC_LABELS[item.metric]}
           </span>
-          <span className="font-mono text-xs text-ink-primary tabular-nums">
+          <span className="font-figure text-xs text-ink-primary tabular-nums">
             {formatRange(item)}
           </span>
           {actualText ? (
-            <span className="font-mono text-xs text-ink-secondary tabular-nums">{actualText}</span>
+            <span className="font-figure text-xs text-ink-secondary tabular-nums">
+              {actualText}
+            </span>
           ) : null}
           {isDraft ? <Badge variant="warn">待确认</Badge> : renderOutcomeBadge(item)}
         </div>

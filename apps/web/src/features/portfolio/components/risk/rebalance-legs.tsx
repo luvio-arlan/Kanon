@@ -59,7 +59,7 @@ export function LegInputRow(p: {
         value={p.draft.weightPct}
         onChange={(e) => p.onChange({ ...p.draft, weightPct: e.target.value })}
         placeholder="权重 %"
-        className="h-8 font-mono text-xs tabular-nums"
+        className="h-8 font-figure text-xs tabular-nums"
       />
     </div>
   );

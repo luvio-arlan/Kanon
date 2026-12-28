@@ -10,7 +10,7 @@ async function fillAndVerifyRegistrationForm(page: Page, context: BrowserContext
 
   const inviteCode = readSignupInviteCode();
   await page.goto(`/register?invite=${encodeURIComponent(inviteCode)}`);
-  await expect(page.getByLabel("邀请码")).toHaveValue(inviteCode);
+  await expect(page.getByRole("textbox", { name: "邀请码" })).toHaveValue(inviteCode);
   await expect(page.getByText("仅限邀请")).toBeHidden();
 
   await page.getByLabel("手机号").fill(GOLDEN_ACTORS.owner.phone);

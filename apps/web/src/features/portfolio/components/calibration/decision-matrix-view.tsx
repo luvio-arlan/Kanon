@@ -37,14 +37,14 @@ function EpisodeRow({ ep }: { ep: DecisionEpisode }) {
     <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-xs transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45">
       <div className="flex items-center gap-2">
         <span className="font-mono font-semibold text-ink-primary">{ep.ticker}</span>
-        <span className="font-mono text-ink-muted tabular-nums">
+        <span className="font-figure text-ink-muted tabular-nums">
           {ep.openDate} → {ep.closeDate ?? "持仓中"}
         </span>
         {ep.snapshotHash ? (
           <Tooltip
             variant="glass"
             content={
-              <div className="px-3 py-2 font-mono text-xs text-ink-secondary tabular-nums">
+              <div className="px-3 py-2 font-figure text-xs text-ink-secondary tabular-nums">
                 <div className="font-sans font-medium text-ink-primary">买入快照已锁定</div>
                 <div className="mt-1 break-all text-ink-muted">{ep.snapshotHash}</div>
               </div>
@@ -56,7 +56,7 @@ function EpisodeRow({ ep }: { ep: DecisionEpisode }) {
           </Tooltip>
         ) : null}
       </div>
-      <div className="flex items-center gap-2.5 font-mono tabular-nums">
+      <div className="flex items-center gap-2.5 font-figure tabular-nums">
         {ep.markIsFallback ? (
           <Tooltip content="缺少最新收盘价，无法计算持仓回报">
             <span className="text-ink-muted">
@@ -106,7 +106,7 @@ export function DecisionMatrixView() {
     <section className="space-y-3">
       <div className="flex items-center justify-between">
         <h3 className="text-xs font-semibold text-ink-muted">判断 × 盈亏归因</h3>
-        <span className="font-mono text-xs text-ink-muted tabular-nums">
+        <span className="font-figure text-xs text-ink-muted tabular-nums">
           胜率 {data.skillRatePct !== null ? `${data.skillRatePct}%` : "样本不足"} · 待验证{" "}
           {data.counts.pending}
         </span>
@@ -115,7 +115,7 @@ export function DecisionMatrixView() {
         {QUADRANT_META.map((q) => (
           <div key={q.id} className="px-3.5 py-3">
             <div className="text-xs text-ink-muted">{q.label}</div>
-            <div className="mt-1 font-mono text-lg font-semibold text-ink-primary tabular-nums">
+            <div className="mt-1 font-figure text-lg font-semibold text-ink-primary tabular-nums">
               {data.counts[q.id]}
             </div>
           </div>

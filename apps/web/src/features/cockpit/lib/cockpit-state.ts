@@ -162,16 +162,16 @@ export function useCockpitState(
   const openThesis = useCallback((id: string) => router.push(`/thesis/${id}`), [router]);
   const resetKey = `${collection.filter}:${collection.query}`;
   const selection = useCardSelection(collection.visibleTheses, resetKey, openThesis);
-  const cards = collection.viewMode === "cards";
+  const inScore = collection.viewMode === "score";
   useCockpitShortcuts({
     disabled: modals.cmd || modals.create || modals.ai || collection.previewThesis !== null,
     pausedRef: externalOverlayOpenRef,
     onNewThesis: () => setModal("create", true),
-    onToggleView: () => collection.setViewMode((v) => (v === "cards" ? "table" : "cards")),
+    onToggleView: () => collection.setViewMode((v) => (v === "score" ? "table" : "score")),
     onToggleTheme: toggleTheme,
     onFocusSearch: () => searchInputRef.current?.focus(),
-    onMoveSelection: cards ? selection.moveSelection : undefined,
-    onOpenSelected: cards ? selection.openSelected : undefined,
+    onMoveSelection: inScore ? selection.moveSelection : undefined,
+    onOpenSelected: inScore ? selection.openSelected : undefined,
   });
   const commandGroups = useCockpitCommandGroups({
     theses: collection.theses,

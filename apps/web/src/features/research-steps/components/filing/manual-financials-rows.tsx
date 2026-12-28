@@ -68,7 +68,7 @@ export function CurrencyControlsRow(p: {
           aria-label="对 USD 汇率"
           value={p.fxToUsd}
           onChange={(e) => p.onFx(e.target.value)}
-          className="h-8 font-mono text-xs tabular-nums"
+          className="h-8 font-figure text-xs tabular-nums"
         />
       </div>
       <div className="space-y-1">
@@ -80,7 +80,7 @@ export function CurrencyControlsRow(p: {
           aria-label="ADR 换股比"
           value={p.adrRatio}
           onChange={(e) => p.onAdr(e.target.value)}
-          className="h-8 font-mono text-xs tabular-nums"
+          className="h-8 font-figure text-xs tabular-nums"
         />
       </div>
     </div>

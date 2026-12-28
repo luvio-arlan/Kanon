@@ -52,7 +52,7 @@ export function QuickPriceCalibrator(p: {
           value={cal.priceText}
           onChange={(e) => cal.setPriceText(e.target.value)}
           aria-label="校准当前参考价"
-          className="h-9 w-24 font-mono text-xs tabular-nums"
+          className="h-9 w-24 font-figure text-xs tabular-nums"
         />
         <Button
           type="submit"
@@ -78,11 +78,11 @@ export function LiveQuoteSnapshotPanel({ quote }: { quote?: MarketQuoteSnapshot 
           <MarketSessionBadge session={quote.sessionState} compact />
           <span className="font-mono text-xs text-ink-muted uppercase">{quote.source}</span>
         </div>
-        <span className="font-mono text-sm font-semibold text-ink-primary tabular-nums">
+        <span className="font-figure text-sm font-semibold text-ink-primary tabular-nums">
           {formatMoney(quote.effectivePrice, quote.currency ?? "USD")}
         </span>
       </div>
-      <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs text-ink-secondary tabular-nums">
+      <div className="flex flex-wrap gap-x-3 gap-y-1 font-figure text-xs text-ink-secondary tabular-nums">
         <span>常规 {formatMoney(quote.regularPrice, quote.currency ?? "USD")}</span>
         {quote.preMarketPrice !== null ? (
           <span>盘前 {formatMoney(quote.preMarketPrice, quote.currency ?? "USD")}</span>

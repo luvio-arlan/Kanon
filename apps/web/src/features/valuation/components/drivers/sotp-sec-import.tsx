@@ -56,7 +56,7 @@ function SegmentPreviewRows(p: {
       {p.lines.map((line) => (
         <div key={line.memberQname} className="flex items-center justify-between py-1.5">
           <span className="truncate pr-3 text-ink-primary">{line.label}</span>
-          <span className="shrink-0 font-mono text-ink-secondary tabular-nums">
+          <span className="shrink-0 font-figure text-ink-secondary tabular-nums">
             {formatMoney(p.metric === "revenue" ? line.revenue : line.operatingIncome, p.currency, {
               scale: "B",
             })}

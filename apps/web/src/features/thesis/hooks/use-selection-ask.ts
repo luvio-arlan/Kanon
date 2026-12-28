@@ -13,7 +13,9 @@ export interface SelectionAnchor {
 
 function isExcluded(node: Node | null): boolean {
   const el = node instanceof Element ? node : node?.parentElement;
-  return Boolean(el?.closest("input, textarea, [contenteditable='true'], [role='dialog']"));
+  return Boolean(
+    el?.closest("input, textarea, [contenteditable='true'], [role='dialog'], [data-agent-dock]"),
+  );
 }
 
 function readSelection(): SelectionAnchor | null {

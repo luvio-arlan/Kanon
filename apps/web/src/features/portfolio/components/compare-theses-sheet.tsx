@@ -12,6 +12,7 @@ import { Badge, Button, formatMoney, Sheet } from "@kanon/ui";
 import { IconArrowUpRight } from "@tabler/icons-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { oddsBadgeVariant } from "@/shared/components/odds-tone";
 import { ValuationGapText } from "@/shared/components/valuation-signals";
 
 export interface CompareThesesSheetProps {
@@ -51,7 +52,7 @@ function buildPriceAndReturnRows(theses: readonly ThesisDetail[]): CompareRowSpe
         return {
           id: t.id,
           content: (
-            <div className="font-mono tabular-nums">
+            <div className="font-figure tabular-nums">
               <div className="font-semibold">{formatMoney(t.valuation.currentPrice, cur)}</div>
               <div className={exp.isBelowHurdle15 ? "text-status-pass" : "text-ink-muted"}>
                 15%买点 {formatMoney(exp.hurdleEntry15, cur, { maximumFractionDigits: 1 })}
@@ -68,7 +69,7 @@ function buildPriceAndReturnRows(theses: readonly ThesisDetail[]): CompareRowSpe
         return {
           id: t.id,
           content: (
-            <div className="font-mono tabular-nums">
+            <div className="font-figure tabular-nums">
               <div className="font-semibold">
                 {formatMoney(t.valuation.base.targetPrice, cur, { maximumFractionDigits: 1 })}
               </div>
@@ -107,11 +108,9 @@ function buildRiskAndReadinessRows(theses: readonly ThesisDetail[]): CompareRowS
         return {
           id: t.id,
           content: (
-            <div className="flex flex-wrap items-center gap-1.5 font-mono tabular-nums">
+            <div className="flex flex-wrap items-center gap-1.5 font-figure tabular-nums">
               <ValuationGapText marginPct={exp.marginOfSafetyPct} />
-              <Badge variant={t.valuation.convictionZone === "attractive" ? "pass" : "titanium"}>
-                {ratio}
-              </Badge>
+              <Badge variant={oddsBadgeVariant(t.valuation.convictionZone)}>{ratio}</Badge>
             </div>
           ),
         };
@@ -124,7 +123,7 @@ function buildRiskAndReadinessRows(theses: readonly ThesisDetail[]): CompareRowS
         return {
           id: t.id,
           content: (
-            <div className="font-mono tabular-nums">
+            <div className="font-figure tabular-nums">
               <div>
                 成熟度 {r.completedCount}/5 ({r.scorePct}%)
               </div>
@@ -158,7 +157,7 @@ function CompareTable({ theses }: { theses: readonly ThesisDetail[] }) {
                   className="group inline-flex items-center gap-1 font-semibold text-ink-primary transition-colors duration-150 ease-[var(--ease-kanon)] hover:text-accent-coral"
                 >
                   <span>{t.companyName}</span>
-                  <span className="font-mono text-ink-muted tabular-nums">({t.ticker})</span>
+                  <span className="font-figure text-ink-muted tabular-nums">({t.ticker})</span>
                   <IconArrowUpRight
                     size={13}
                     stroke={1.5}

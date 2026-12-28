@@ -22,7 +22,7 @@ function HonestyFact(p: { label: string; value: string; tone?: "pass" | "fail" }
   return (
     <div className="space-y-1 px-4 py-3.5">
       <div className="text-xs text-ink-muted">{p.label}</div>
-      <div className={`font-mono text-xl font-semibold tracking-[-0.02em] tabular-nums ${tone}`}>
+      <div className={`font-figure text-xl font-semibold tracking-[-0.02em] tabular-nums ${tone}`}>
         {p.value}
       </div>
     </div>
@@ -96,7 +96,7 @@ export function HonestyPanel({ run }: { run: BacktestRun }) {
         />
       </div>
       <SensitivityHeat heat={h.sensitivity} hovered={hovered} onHover={setHovered} />
-      <p className="rounded-control border border-status-fail/20 bg-status-fail-soft/45 px-3.5 py-2.5 font-mono text-xs tabular-nums text-ink-secondary">
+      <p className="rounded-control border border-status-fail/20 bg-status-fail-soft/45 px-3.5 py-2.5 font-figure text-xs tabular-nums text-ink-secondary">
         <span className="font-semibold text-status-fail">{mirror.leverage}× 杠杆镜像</span> ·
         最大回撤{" "}
         <span className="font-semibold text-status-fail">{formatPct(mirror.maxDrawdownPct)}</span> ·{" "}

@@ -45,13 +45,28 @@
     }
   }
 
+  function hitBox(el) {
+    const r = el.getBoundingClientRect();
+    const after = getComputedStyle(el, "::after");
+    if (after.content === "none" || after.position !== "absolute") return r;
+    const stretched = {
+      width: Number.parseFloat(after.width),
+      height: Number.parseFloat(after.height),
+    };
+    return {
+      width: Math.max(r.width, stretched.width || 0),
+      height: Math.max(r.height, stretched.height || 0),
+    };
+  }
+
   function auditControl(el, min) {
     const name = (el.getAttribute("aria-label") ?? el.textContent ?? "").trim();
     if (!name && !el.getAttribute("aria-labelledby")) add("control-accessible-name", "P1", el);
-    const r = el.getBoundingClientRect();
+    const box = hitBox(el);
+    const r = { width: Math.round(box.width), height: Math.round(box.height) };
     const inline = getComputedStyle(el).display === "inline";
     if (!inline && (r.height < min || r.width < min)) {
-      add("target-size", "P1", el, ` ${Math.round(r.width)}×${Math.round(r.height)}`);
+      add("target-size", "P1", el, ` ${r.width}×${r.height}`);
     }
   }
 

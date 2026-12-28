@@ -55,7 +55,7 @@ function CurveTooltip({ active, payload, labels }: TooltipProps) {
   if (!active || !p) return null;
   const spread = p.wealth - p.benchmarkWealth;
   return (
-    <div className="kanon-glass-card rounded-panel px-3.5 py-2.5 font-mono text-xs tabular-nums">
+    <div className="kanon-glass-card rounded-panel px-3.5 py-2.5 font-figure text-xs tabular-nums">
       <div className="border-b border-hairline pb-1.5 font-semibold text-ink-primary">{p.date}</div>
       <div className="mt-1.5 space-y-1">
         <div className="flex items-center justify-between gap-4">

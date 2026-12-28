@@ -77,7 +77,7 @@ test("search matches ticker variants and hypothesis text", () => {
 
 test("the search query survives a reload through the URL", () => {
   const search = buildCockpitViewSearch({
-    viewMode: "cards",
+    viewMode: "score",
     filter: "all",
     sortBy: "index",
     query: "英伟达",

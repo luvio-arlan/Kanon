@@ -7,7 +7,7 @@ import type {
   SecInsiderSummary,
   SecSnapshot,
 } from "@kanon/core";
-import { Badge, Button, Card, Tooltip } from "@kanon/ui";
+import { Badge, Button, Card, formatMoney, Tooltip } from "@kanon/ui";
 import { IconEdit, IconExternalLink, IconRefresh } from "@tabler/icons-react";
 import { AlertBellToggle } from "@/shared/components/alert-bell-toggle";
 
@@ -25,13 +25,13 @@ export interface SecFactsPanelProps {
 function FactsGrid({ facts }: { facts: readonly SecFinancialFact[] }) {
   if (facts.length === 0) return null;
   return (
-    <div className="grid grid-cols-2 divide-x divide-y divide-hairline border-t border-hairline sm:grid-cols-3">
+    <div className="grid grid-cols-2 divide-x divide-y divide-hairline border-t border-hairline @md:grid-cols-3">
       {facts.map((fact) => (
         <div key={fact.metric} className="px-6 py-4">
           <div className="text-xs text-ink-muted">
             {fact.label} · {fact.period}
           </div>
-          <div className="mt-1.5 font-mono text-2xl font-light tracking-[-0.03em] text-ink-primary tabular-nums">
+          <div className="mt-1.5 font-figure text-2xl font-light tracking-[-0.03em] text-ink-primary tabular-nums">
             {fact.valueFormatted}
           </div>
         </div>
@@ -93,9 +93,10 @@ function InsiderSignalStrip({ summary }: { summary: SecInsiderSummary }) {
       >
         <Badge variant={meta.tone}>{meta.label}</Badge>
       </Tooltip>
-      <span className="font-mono text-ink-secondary tabular-nums">
-        买入 {summary.openMarketBuysCount} 笔 (${Math.round(summary.openMarketBuysUsd / 1e3)}K) ·
-        卖出 {summary.openMarketSalesCount} 笔 (10b5-1: {summary.routine10b51SalesCount})
+      <span className="font-figure text-ink-secondary tabular-nums">
+        买入 {summary.openMarketBuysCount} 笔 (
+        {formatMoney(summary.openMarketBuysUsd, "USD", { maximumFractionDigits: 0 })}) · 卖出{" "}
+        {summary.openMarketSalesCount} 笔 (10b5-1: {summary.routine10b51SalesCount})
       </span>
     </div>
   );
@@ -130,7 +131,7 @@ export function SecFactsPanel({
           <h2 className="text-reading font-semibold tracking-[-0.015em] text-ink-primary">
             财报与披露档案
           </h2>
-          <span className="font-mono text-xs text-ink-muted tabular-nums">
+          <span className="font-figure text-xs text-ink-muted tabular-nums">
             {snapshot ? `CIK ${snapshot.cik}` : ticker}
           </span>
           <Badge variant={srcBadge.variant}>{srcBadge.label}</Badge>
@@ -174,7 +175,7 @@ export function EarningsDigestPanel({ digest }: { digest: EarningsDigest }) {
       </div>
       <div className="space-y-5 px-6 py-5">
         <p className="text-sm leading-[1.7] text-ink-primary">{digest.guidanceSummary}</p>
-        <div className="grid grid-cols-1 gap-5 border-t border-hairline pt-5 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 border-t border-hairline pt-5 @3xl:grid-cols-2">
           {[
             { title: "资本开支与供给信号", items: digest.capexSignals },
             { title: "管理层措辞与关注点", items: digest.toneShifts },

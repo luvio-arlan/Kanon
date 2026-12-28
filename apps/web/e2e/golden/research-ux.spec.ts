@@ -8,7 +8,7 @@ test("sample clarifies assumptions, time horizon and evidence on narrow screens"
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/sample/NVDA");
   await expect(page.getByRole("columnheader", { name: /3 年年化/ })).toBeVisible();
-  await expect(page.getByText(/云 AI 收入占比.*35%/)).toBeVisible();
+  await expect(page.getByText("云 AI 收入占比 > 35%", { exact: true })).toBeVisible();
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/sample\/nvda$/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

@@ -43,7 +43,7 @@ function PresentHeader(p: { ticker: string; index: number; exitHref: string }) {
         <span
           role="status"
           aria-atomic="true"
-          className="font-mono text-xs tabular-nums text-ink-muted"
+          className="font-figure text-xs tabular-nums text-ink-muted"
         >
           {p.index + 1} / {SLIDE_TITLES.length} · {SLIDE_TITLES[p.index]}
         </span>
@@ -85,7 +85,7 @@ function SlideTabPill(p: { title: string; idx: number; active: boolean; onSelect
           className="absolute inset-0 rounded-item border border-hairline/80 bg-surface shadow-button"
         />
       ) : null}
-      <span className="relative z-[1] font-mono tabular-nums">
+      <span className="relative z-[1] font-figure tabular-nums">
         {p.idx + 1}. <span className="font-sans">{p.title}</span>
       </span>
     </button>
@@ -173,7 +173,7 @@ export function ThesisPresentDeck({ data, slide }: { data: PresentSlideData; sli
   const slides = buildDeckSlides(data);
 
   return (
-    <div className="kanon-ambient-canvas flex min-h-dvh flex-col text-ink-primary">
+    <div className="kanon-workbench flex min-h-dvh flex-col bg-surface text-ink-primary">
       <PresentHeader ticker={data.thesis.ticker} index={nav.index} exitHref={exitHref} />
       <main
         onTouchStart={(e) => {

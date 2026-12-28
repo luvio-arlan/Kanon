@@ -31,6 +31,8 @@ New entry: one line under the right heading — `**Rule** — cause in one claus
 - **Local fallback is labelled** — without a key, the deterministic engine runs and records `grounded-local`. Gate: `seed-demo.test.ts`.
 - **Meter AI usage through `meterAiUsage`; reserve hosted quota first** — concurrent requests overran quota; metering failures dropped results. Gate: G41, G45, `ai-quota.test.ts`.
 
+- **A model can finish with no text** — reasoning used the whole output budget, `res.output` threw and Ask returned 500. Read output inside the guard, fall back to local evidence and keep the usage record. Gate: `agent-usage.test.ts`.
+
 ## Security, RLS and the database
 
 - **Every table has forced RLS aligned with `ROLE_CAPABILITIES`** — policies drifted from RBAC. Gate: `repository.test.ts` (`rlsCoveredTables`), `rls-fail-closed.test.ts`, G51.
@@ -66,6 +68,11 @@ See [editorial craft](editorial-craft.md) for the standing rules.
 - **A placeholder is not a name; validation is inline** — 53 inputs had only placeholders and form errors lived in toasts that covered drawer titles. Gate: `ux-input-accessible-name`; errors render beside the action with `role="alert"`.
 - **Labels ≥ 12px, body ≥ 14px, ≤ 3 visual layers per card** — Gate: `min-readable-font-size`, `no-box-in-box-card`.
 - **Institutional copy, no DB jargon in UI** — Gate: `institutional-copy-hygiene`, `no-user-facing-db-jargon`.
+
+- **A currency guard only saw half the pattern** — `$` typed inside template strings escaped it in 20 places, so non-USD companies showed dollars. Gate: `ux-single-money-format` now covers template literals in features and shared.
+- **Server components cannot call functions exported from a client file** — the sample page returned 500. Keep pure helpers in their own module, as in `diagnosis-state.ts`.
+- **`sr-only` text widened the page** — it is absolutely positioned and escaped an unpositioned scroll parent. Give the parent `relative`. Gate: UX sweep horizontal overflow.
+- **Viewport breakpoints broke when the Agent docked** — the canvas lost 400px but kept its desktop columns. Use container breakpoints. Gate: `ux-container-breakpoints`.
 
 ## Tooling
 

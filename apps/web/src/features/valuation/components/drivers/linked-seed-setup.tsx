@@ -109,7 +109,7 @@ export function LinkedSeedSetup(p: {
 }) {
   return (
     <div className="space-y-4 border-t border-hairline pt-3">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 @md:grid-cols-5">
         {SEED_FIELDS.map((f) => (
           <DriverNumInput
             key={f.key}

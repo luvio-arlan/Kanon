@@ -94,7 +94,7 @@ function RunRowSummary(p: {
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-xs font-medium text-ink-primary tabular-nums">
+          <span className="font-figure text-xs font-medium text-ink-primary tabular-nums">
             {formatLocalStamp(p.run.createdAt)}
           </span>
           {p.isLatest ? (
@@ -102,7 +102,7 @@ function RunRowSummary(p: {
               最新
             </span>
           ) : null}
-          <span className="font-mono text-xs text-ink-muted tabular-nums">
+          <span className="font-figure text-xs text-ink-muted tabular-nums">
             完整度 {p.run.briefing.convictionScore}%
           </span>
         </span>

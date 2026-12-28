@@ -13,11 +13,11 @@ function HairlineCell(p: { label: string; primary: string; secondary?: string })
   return (
     <div className="min-w-0 px-3 py-2.5">
       <div className="text-xs text-ink-muted">{p.label}</div>
-      <div className="mt-1 font-mono text-sm font-semibold text-ink-primary tabular-nums">
+      <div className="mt-1 font-figure text-sm font-semibold text-ink-primary tabular-nums">
         {p.primary}
       </div>
       {p.secondary ? (
-        <div className="mt-0.5 font-mono text-xs text-ink-secondary tabular-nums">
+        <div className="mt-0.5 font-figure text-xs text-ink-secondary tabular-nums">
           {p.secondary}
         </div>
       ) : null}
@@ -45,7 +45,7 @@ function RebalanceSummaryStrip({ data }: { data: RebalancePreviewData }) {
     : "—";
 
   return (
-    <div className="grid grid-cols-1 divide-y divide-hairline border-y border-hairline sm:grid-cols-2 sm:divide-x">
+    <div className="grid grid-cols-1 divide-y divide-hairline border-y border-hairline @md:grid-cols-2 @md:divide-x">
       <HairlineCell
         label="现金缓冲（调仓前 → 调仓后）"
         primary={`${formatPct(cashBuffer.beforePct)} → ${formatPct(cashBuffer.afterPct)}`}
@@ -85,7 +85,7 @@ function FxExposureTable({ data }: { data: RebalancePreviewData }) {
               <th className="px-3 py-2 text-right font-medium">变动</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-hairline font-mono tabular-nums">
+          <tbody className="divide-y divide-hairline font-figure tabular-nums">
             {data.fxExposure.rows.map((r) => (
               <tr
                 key={r.currency}
@@ -128,7 +128,7 @@ function RiskDeltaRows({ rows }: { rows: RebalancePreviewData["riskDelta"]["rows
             <th className="px-3 py-2 text-right font-medium">PCR 变动</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-hairline font-mono tabular-nums">
+        <tbody className="divide-y divide-hairline font-figure tabular-nums">
           {rows.map((r) => (
             <tr
               key={r.ticker}
@@ -173,7 +173,7 @@ function RiskDeltaTable({ data }: { data: RebalancePreviewData["riskDelta"] }) {
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="font-semibold text-ink-muted">风险贡献 MCR / PCR 变化</span>
         {volLine ? (
-          <span className="font-mono text-ink-secondary tabular-nums">{volLine}</span>
+          <span className="font-figure text-ink-secondary tabular-nums">{volLine}</span>
         ) : null}
       </div>
       <RiskDeltaRows rows={data.rows} />
@@ -196,7 +196,7 @@ export function RebalancePreviewResult({ data }: { data: RebalancePreviewData })
           ) : null}
         </div>
         {data.totalNav > 0 ? (
-          <span className="font-mono text-xs text-ink-muted tabular-nums">
+          <span className="font-figure text-xs text-ink-muted tabular-nums">
             NAV {formatMoney(data.totalNav, data.baseCurrency)}
           </span>
         ) : null}

@@ -13,12 +13,12 @@ import {
 } from "@kanon/ui";
 import { motion, useReducedMotion } from "framer-motion";
 
-type DebateTone = "pass" | "warn" | "coral" | "muted";
+type DebateTone = "pass" | "warn" | "ink" | "muted";
 
 const DOT_TONE: Record<DebateTone, string> = {
   pass: "bg-status-pass",
   warn: "bg-status-warn",
-  coral: "bg-accent-coral",
+  ink: "bg-ink-primary",
   muted: "bg-ink-muted",
 };
 
@@ -40,7 +40,7 @@ function DebateDossierRow({
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={KANON_TRANSITION_FAST}
-        className="px-5 py-4 sm:px-6"
+        className="py-3.5"
       >
         <div className="flex items-center gap-2">
           <span aria-hidden="true" className={cn("h-1.5 w-1.5 rounded-pill", DOT_TONE[tone])} />
@@ -48,19 +48,19 @@ function DebateDossierRow({
             {roleLabel}
           </span>
         </div>
-        <p className="mt-2 text-sm leading-[1.75] text-ink-secondary">{body}</p>
+        <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">{body}</p>
       </motion.div>
     );
   }
   return (
-    <motion.div variants={KANON_ROW_ITEM} className="px-5 py-4 sm:px-6">
+    <motion.div variants={KANON_ROW_ITEM} className="py-3.5">
       <div className="flex items-center gap-2">
         <span aria-hidden="true" className={cn("h-1.5 w-1.5 rounded-pill", DOT_TONE[tone])} />
         <span className="text-xs font-semibold tracking-[0.02em] text-ink-primary">
           {roleLabel}
         </span>
       </div>
-      <p className="mt-2 text-sm leading-[1.75] text-ink-secondary">{body}</p>
+      <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">{body}</p>
     </motion.div>
   );
 }
@@ -81,7 +81,7 @@ function PriceBasisLine({
   return (
     <div
       className={cn(
-        "mt-3 border-t border-hairline pt-3 font-mono text-xs tabular-nums",
+        "mt-2 font-figure text-xs tabular-nums",
         stale ? "text-status-warn" : "text-ink-muted",
       )}
     >
@@ -103,31 +103,19 @@ function VerdictMonolith({
   currency?: string;
 }) {
   return (
-    <motion.section
-      variants={KANON_ROW_ITEM}
-      className="kanon-surface-specular rounded-panel border border-hairline bg-surface p-5 sm:p-6"
-    >
-      <div className="flex items-center justify-between gap-4">
-        <span className="text-xs font-medium text-ink-muted">投委会裁决</span>
-        <div className="inline-flex items-center gap-2.5">
-          <span className="text-xs text-ink-muted">材料完整度</span>
-          <span className="font-mono text-2xl font-light tracking-[-0.04em] text-ink-primary tabular-nums">
-            {briefing.convictionScore}
-            <span className="ml-0.5 text-xs font-normal text-ink-muted">%</span>
-          </span>
-          <ReadinessRing scorePct={briefing.convictionScore} size={28} strokeWidth={2.2} />
-        </div>
-      </div>
-      <p className="mt-3 text-base font-semibold leading-[1.6] tracking-[-0.015em] text-ink-primary">
+    <motion.section variants={KANON_ROW_ITEM}>
+      <p className="text-reading font-semibold leading-relaxed tracking-[-0.01em] text-ink-primary">
         {briefing.verdict}
+      </p>
+      <p className="mt-2 inline-flex items-center gap-2 font-figure text-xs text-ink-muted tabular-nums">
+        <ReadinessRing scorePct={briefing.convictionScore} size={14} />
+        材料完整度 {briefing.convictionScore}%
       </p>
       {briefing.priceBasis ? (
         <PriceBasisLine basis={briefing.priceBasis} livePrice={livePrice} currency={currency} />
       ) : null}
       {briefing.fallbackReason ? (
-        <div className="mt-3 border-t border-hairline pt-3 text-xs text-status-warn">
-          {briefing.fallbackReason}
-        </div>
+        <div className="mt-2 text-xs text-status-warn">{briefing.fallbackReason}</div>
       ) : null}
     </motion.section>
   );
@@ -153,12 +141,12 @@ export function AgentBriefingCard({
       <VerdictMonolith briefing={briefing} livePrice={livePrice} currency={currency} />
       <motion.section
         variants={KANON_ROW_STAGGER}
-        className="kanon-surface-specular divide-y divide-hairline overflow-hidden rounded-panel border border-hairline bg-surface"
+        className="divide-y divide-hairline border-y border-hairline"
       >
         <DebateDossierRow roleLabel="基本面多头" tone="pass" body={briefing.bullSynthesis} />
         <DebateDossierRow roleLabel="法证空头" tone="warn" body={briefing.bearCritique} />
         {briefing.bearRebuttal ? (
-          <DebateDossierRow roleLabel="反向质询" tone="coral" body={briefing.bearRebuttal} />
+          <DebateDossierRow roleLabel="反向质询" tone="ink" body={briefing.bearRebuttal} />
         ) : null}
         <DebateDossierRow roleLabel="财务法证" tone="muted" body={briefing.accountingCheck} />
       </motion.section>
@@ -173,13 +161,13 @@ export function AgentStreamingCard({ partial }: { partial: AgentPartialSynthesis
       initial={reduce ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={KANON_TRANSITION_FAST}
-      className="divide-y divide-hairline overflow-hidden rounded-panel border border-hairline bg-surface"
+      className="divide-y divide-hairline border-y border-hairline"
     >
-      <div className="px-5 py-3.5 sm:px-6">
+      <div className="py-3">
         <AgentThinking variant="wave" label="投委会辩论推演中" />
       </div>
       {partial.verdict ? (
-        <div className="px-5 py-4 text-reading font-semibold leading-snug text-ink-primary sm:px-6">
+        <div className="py-3.5 text-reading font-semibold leading-snug text-ink-primary">
           {partial.verdict}
         </div>
       ) : null}
@@ -195,7 +183,7 @@ export function AgentStreamingCard({ partial }: { partial: AgentPartialSynthesis
         <DebateDossierRow roleLabel="法证空头" tone="warn" body={partial.bearCritique} animated />
       ) : null}
       {partial.bearRebuttal ? (
-        <DebateDossierRow roleLabel="反向质询" tone="coral" body={partial.bearRebuttal} animated />
+        <DebateDossierRow roleLabel="反向质询" tone="ink" body={partial.bearRebuttal} animated />
       ) : null}
       {partial.accountingCheck ? (
         <DebateDossierRow

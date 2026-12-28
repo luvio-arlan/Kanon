@@ -36,7 +36,7 @@ export function SignedDecisionView({ delta }: { delta: EarningsDeltaRecord }) {
             <Tooltip
               variant="glass"
               content={
-                <span className="font-mono text-xs tabular-nums">
+                <span className="font-figure text-xs tabular-nums">
                   重放校验摘要：{delta.replayHash.slice(0, 16)}
                 </span>
               }
@@ -47,7 +47,7 @@ export function SignedDecisionView({ delta }: { delta: EarningsDeltaRecord }) {
             </Tooltip>
           ) : null}
         </div>
-        <span className="font-mono text-xs text-ink-muted tabular-nums">
+        <span className="font-figure text-xs text-ink-muted tabular-nums">
           签字 {formatIsoDate(delta.signedAt)}
         </span>
       </div>

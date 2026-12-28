@@ -90,7 +90,7 @@ interface ComposerHeaderFieldsProps {
 function ComposerHeaderFields(p: ComposerHeaderFieldsProps) {
   return (
     <>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[200px_1fr] sm:items-end">
+      <div className="grid grid-cols-1 gap-4 @md:grid-cols-[200px_1fr] @md:items-end">
         <div className="space-y-1.5">
           <label htmlFor="qrev-quarter" className="text-xs text-ink-muted">
             财报季度标签

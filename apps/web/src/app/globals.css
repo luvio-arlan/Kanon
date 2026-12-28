@@ -33,7 +33,7 @@
     display: flex;
   }
 
-  body .kanon-ambient-canvas,
+  body .kanon-workbench,
   body main {
     height: auto;
     min-height: auto;

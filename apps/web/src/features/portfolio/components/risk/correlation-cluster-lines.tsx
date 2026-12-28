@@ -25,7 +25,7 @@ export function CorrelationClusterLines({
             className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45"
           >
             <span className="font-mono font-medium text-ink-primary">{c.tickers.join(" · ")}</span>
-            <div className="flex items-center gap-2 font-mono tabular-nums">
+            <div className="flex items-center gap-2 font-figure tabular-nums">
               <span className="text-ink-muted">ρ={c.avgIntraCorr.toFixed(2)}</span>
               <span className="text-ink-primary">{formatPct(c.combinedWeightPct)}</span>
               {c.exceedsCap ? <Badge variant="warn">超限</Badge> : null}

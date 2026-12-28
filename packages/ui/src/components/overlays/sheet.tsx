@@ -117,7 +117,7 @@ function SheetBodyArea({
             isExpanded ? "px-6 py-6 sm:px-10 sm:py-7" : "px-6 py-5",
           )}
         >
-          {children}
+          <div className="@container">{children}</div>
         </div>
         <ScrollFade progress={fade.progress} surfaceClassName="from-surface-elevated" />
       </div>

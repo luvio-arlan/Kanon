@@ -40,9 +40,9 @@ function DimensionRow(props: {
   onSelect: (next: FilterVerdict) => void;
 }) {
   return (
-    <div className="-mx-6 flex flex-col justify-between gap-4 px-6 py-5 transition-colors duration-150 ease-[var(--ease-kanon)] first:pt-1 last:pb-1 hover:bg-canvas/40 sm:-mx-7 sm:px-7 lg:flex-row lg:items-center lg:gap-8">
+    <div className="-mx-6 flex flex-col justify-between gap-4 px-6 py-5 transition-colors duration-150 ease-[var(--ease-kanon)] first:pt-1 last:pb-1 hover:bg-canvas/40 @md:-mx-7 @md:px-7 @3xl:flex-row @3xl:items-center @3xl:gap-8">
       <div className="flex min-w-0 items-baseline gap-3.5">
-        <span className="w-5 shrink-0 font-mono text-xs text-ink-muted tabular-nums">
+        <span className="w-5 shrink-0 font-figure text-xs text-ink-muted tabular-nums">
           {props.code}
         </span>
         <div className="min-w-0">
@@ -58,7 +58,7 @@ function DimensionRow(props: {
       <ButtonGroup
         ariaLabel={`${props.title} 判定`}
         equalWidth
-        className="shrink-0 self-start lg:self-center"
+        className="shrink-0 self-start @3xl:self-center"
       >
         {VERDICTS.map((opt) => (
           <ButtonGroupItem
@@ -92,7 +92,7 @@ export function DimensionsCard({
     [filter, annuals],
   );
   return (
-    <Card className="divide-y divide-hairline px-6 py-4 sm:px-7">
+    <Card className="divide-y divide-hairline px-6 py-4 @md:px-7">
       {DIMENSIONS.map(({ key, code, title, prompt }) => (
         <DimensionRow
           key={key}

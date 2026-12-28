@@ -4,6 +4,7 @@ import {
   compareOddsDesc,
   describeMissingOdds,
   describeStaleModel,
+  formatFixedOrMissing,
   formatOdds,
   formatPct,
   formatPrice2,
@@ -123,6 +124,15 @@ describe("formatPct", () => {
     expect(formatPct(5, 0, { signed: true })).toBe("+5%");
     expect(formatPct(-5, 0, { signed: true })).toBe("-5%");
     expect(formatPct(1.25, 1, { signed: true, unit: "pct" })).toBe("+1.3pct");
+  });
+});
+
+describe("rounding matches the on-screen number format", () => {
+  it("rounds decimal halves away from zero instead of following binary drift", () => {
+    expect(formatFixedOrMissing(130.45, 1, "$")).toBe("$130.5");
+    expect(formatPct(1.005, 2)).toBe("1.01%");
+    expect(formatOdds(1.005)).toBe("1.01×");
+    expect(formatFixedOrMissing(12345.6, 1)).toBe("12345.6");
   });
 });
 

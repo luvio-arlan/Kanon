@@ -67,7 +67,7 @@ export function ForensicScorecardStrip({
   const items = buildAvailableItems(s);
   if (items.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-hairline bg-canvas/30 px-6 py-2.5 font-mono text-xs tabular-nums">
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-hairline bg-canvas/30 px-6 py-2.5 font-figure text-xs tabular-nums">
       {items.map((item) => (
         <span key={item.label} className="text-ink-muted">
           {item.label} <strong className={item.tone}>{item.value}</strong>

@@ -68,7 +68,7 @@ function PositionSummaryGrid(p: {
     { label: "半凯利建议", val: `${kelly.minPct}%–${kelly.maxPct}%`, cls: "text-status-pass" },
   ];
   return (
-    <div className="grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
+    <div className="grid grid-cols-3 gap-2 font-figure text-xs tabular-nums">
       {cells.map((c) => (
         <div key={c.label} className="rounded-control bg-muted/50 px-2.5 py-2">
           <div className="font-sans text-ink-muted">{c.label}</div>
@@ -110,7 +110,7 @@ function PositionNumericInputs(p: {
             value={p.draft[f.key]}
             onChange={(e) => p.onPatch({ [f.key]: e.target.value })}
             placeholder={f.ph}
-            className="h-8 font-mono text-xs tabular-nums"
+            className="h-8 font-figure text-xs tabular-nums"
           />
         </div>
       ))}

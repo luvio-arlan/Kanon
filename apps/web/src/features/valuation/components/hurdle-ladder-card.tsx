@@ -19,7 +19,7 @@ function HurdleRungCell({ rung, prefix }: { rung: HurdleRung; prefix: string }) 
       )}
     >
       <div className="flex items-center justify-between gap-2 text-xs">
-        <span className="font-mono font-semibold text-ink-primary tabular-nums">
+        <span className="font-figure font-semibold text-ink-primary tabular-nums">
           {rung.hurdlePct}% IRR 买点
         </span>
         {rung.met ? (
@@ -28,12 +28,12 @@ function HurdleRungCell({ rung, prefix }: { rung: HurdleRung; prefix: string }) 
           <IconClockHour4 size={14} stroke={1.5} className="text-ink-muted" />
         )}
       </div>
-      <div className="mt-1.5 font-mono text-lg font-semibold text-ink-primary tabular-nums">
+      <div className="mt-1.5 font-figure text-lg font-semibold text-ink-primary tabular-nums">
         <RollingNumber value={rung.entryPrice} prefix={prefix} decimals={1} />
       </div>
       <div
         className={cn(
-          "mt-1 whitespace-nowrap font-mono text-xs tabular-nums",
+          "mt-1 whitespace-nowrap font-figure text-xs tabular-nums",
           rung.met ? "text-status-pass" : "text-ink-muted",
         )}
       >
@@ -80,17 +80,17 @@ export function HurdleLadderCard({
           复利门槛买点阶梯
         </h3>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="titanium" className="font-mono tabular-nums">
+          <Badge variant="titanium" className="font-figure tabular-nums">
             期望回报 {ladder.expectedValueReturnPct >= 0 ? "+" : ""}
             {formatPct(ladder.expectedValueReturnPct)}
           </Badge>
-          <Badge variant="default" className="font-mono tabular-nums">
+          <Badge variant="default" className="font-figure tabular-nums">
             盈亏平衡胜率 {breakevenLabel}
           </Badge>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 @md:grid-cols-2 @3xl:grid-cols-4">
         {ladder.rungs.map((rung) => (
           <HurdleRungCell key={rung.hurdlePct} rung={rung} prefix={prefix} />
         ))}

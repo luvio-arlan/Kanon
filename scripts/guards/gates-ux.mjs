@@ -16,6 +16,7 @@ const RAW_ERR_TO_USER_RE =
   /(?:jsonError\(|toast\.\w+\(|setError\(|\berror:)\s*(\w+)\s+instanceof\s+Error\s*\?\s*\1\.message/g;
 const JSON_ERROR_LITERAL_RE = /jsonError\(\s*(["'`])((?:(?!\1).)*)\1/g;
 const CJK_RE = /[\u3400-\u9fff]/;
+const VIEWPORT_BREAKPOINT_RE = /["'`\s](?:max-)?(?:sm|md|lg|xl|2xl):[a-z[-]/;
 const SCROLL_TABLE_RE = /kanon-scroll-thin\b(?![^"]*kanon-scroll-x)[^"]*\boverflow-x-auto/;
 
 function lineOf(sf, node) {
@@ -73,7 +74,7 @@ function titleTooltipLines(relPath, source) {
 
 const UTC_DAY_SLICE_RE = /toISOString\(\)\.slice\(0,\s*10\)/;
 const ADHOC_PCT_RE = /\.toFixed\(\d\)\}?%/;
-const ADHOC_USD_RE = /`\$\$\{/;
+const ADHOC_USD_RE = /\$\$\{|^[^`]*[\s(>]\$\{\w/;
 const ARBITRARY_FONT_SIZE_RE = /\btext-\[\d+px\]/;
 const TRANSITION_ALL_RE = /\btransition-all\b/;
 
@@ -143,10 +144,18 @@ const LINE_RULES = [
   },
   {
     id: "ux-single-money-format",
-    applies: (p) => p.startsWith("apps/web/src/"),
+    applies: (p) => /^apps\/web\/src\/(?:features|shared)\//.test(p),
     test: (text) => ADHOC_USD_RE.test(text),
     message:
       "Format money through formatMoney(value, currency) from @kanon/ui; do not hard-code $.",
+  },
+  {
+    id: "ux-container-breakpoints",
+    applies: (p) =>
+      /^apps\/web\/src\/features\/(?:research-steps|valuation|journal|portfolio)\//.test(p),
+    test: (text) => VIEWPORT_BREAKPOINT_RE.test(text),
+    message:
+      "The docked Agent narrows this layout. Use container breakpoints (@md:, @3xl:, @5xl:), not viewport ones.",
   },
   {
     id: "ux-type-scale",

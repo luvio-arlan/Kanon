@@ -51,7 +51,9 @@ function DigestListCard(props: {
     <Card className="divide-y divide-hairline overflow-hidden">
       <div className="flex items-center justify-between px-4 py-2.5">
         <h3 className="text-xs font-semibold text-ink-primary">{props.title}</h3>
-        <span className="font-mono text-xs text-ink-muted tabular-nums">{props.items.length}</span>
+        <span className="font-figure text-xs text-ink-muted tabular-nums">
+          {props.items.length}
+        </span>
       </div>
       {props.items.length === 0 ? (
         <p className="px-4 py-3 text-xs text-ink-muted">{props.emptyText}</p>

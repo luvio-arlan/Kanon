@@ -2,23 +2,23 @@
 
 Re-measure with `pnpm perf` (local prod build, demo seed, median of 3 after warm-up, cache disabled; `KANON_PERF_THROTTLE=1` adds 4× CPU + 10 Mbps / 60 ms RTT). Output: `apps/web/test-results/perf.json`. Earlier baselines live in git history.
 
-## Local production build — KANON 1.5 (2026-12-16)
+## Local production build — KANON 2.0 (2026-12-27)
 
-Chrome, unthrottled. JS is transferred script bytes, not parsed size. Zero console errors on all routes.
+Chrome, unthrottled. JS is transferred script bytes, not parsed size. "Before 2.0" is commit `70fd742`, measured the same day on the same machine. Zero console errors on all routes.
 
-| Route        | JS (KiB) | Total (KiB) | LCP (ms) |   CLS | Mount API calls                                |
-| ------------ | -------: | ----------: | -------: | ----: | ---------------------------------------------- |
-| Login        |      303 |         452 |       32 |     0 | `/api/auth/me`                                 |
-| Cockpit      |      425 |         596 |       64 | 0.008 | `/api/market/quotes`                           |
-| Canvas 1     |      437 |         603 |       80 |     0 | `/api/market/quotes`                           |
-| Canvas 2     |      449 |         613 |      168 |     0 | `/api/market/quotes`                           |
-| Canvas 3     |      477 |         647 |       80 |     0 | `/api/market/quotes`, `/api/theses/.../intake` |
-| Canvas 4     |      490 |         657 |       84 | 0.001 | `/api/market/quotes`                           |
-| Canvas 5     |      477 |         639 |       68 |     0 | `/api/market/quotes`                           |
-| Presentation |      253 |         405 |       76 |     0 | none                                           |
-| Lab          |      333 |         480 |       48 |     0 | none                                           |
+| Route        | JS (KiB) | Before 2.0 | Total (KiB) | LCP (ms) |   CLS |
+| ------------ | -------: | ---------: | ----------: | -------: | ----: |
+| Login        |      345 |        344 |         479 |       36 |     0 |
+| Home         |      442 |        437 |         601 |       68 |     0 |
+| Canvas 1     |      464 |        450 |         613 |       84 |     0 |
+| Canvas 2     |      476 |        462 |         625 |      180 |     0 |
+| Canvas 3     |      505 |        490 |         656 |      184 |     0 |
+| Canvas 4     |      518 |        504 |         668 |      200 | 0.001 |
+| Canvas 5     |      503 |        490 |         649 |      164 |     0 |
+| Presentation |      327 |        329 |         462 |       52 |     0 |
+| Lab          |      352 |        351 |         481 |       36 |     0 |
 
-Single-run LCP differences under ~120 ms are local noise. Local SSR TTFB is 5–15 ms on every route.
+The five-dimension diagnosis and the Agent dock add 5–14 KiB to the home and canvas routes; the dock itself loads on first open. On mount, pages call `/api/market/quotes` once; login calls `/api/auth/me` and canvas step 3 also loads `intake`. Single-run LCP differences under ~120 ms are local noise.
 
 ## Production path
 

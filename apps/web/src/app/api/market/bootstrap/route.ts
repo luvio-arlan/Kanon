@@ -29,6 +29,8 @@ function displayCompanyName(secName: string | undefined, quoteName: string | und
     .replace(/(^|[\s(/-])([a-z])/g, (_, sep: string, c: string) => sep + c.toUpperCase());
 }
 
+const quotedAmount = (value: number, currency: string) => `${currency} ${value.toFixed(2)}`;
+
 function buildBootstrapNotice(
   years: number,
   latestEps: number | null,
@@ -36,15 +38,15 @@ function buildBootstrapNotice(
 ) {
   const parts: string[] = [];
   if (years > 0) parts.push(`已匹配 ${years} 年 SEC 财务`);
-  if (latestEps !== null) parts.push(`最新 EPS $${latestEps.toFixed(2)}`);
+  if (latestEps !== null) parts.push(`最新 EPS ${quotedAmount(latestEps, "USD")}`);
   if (quote) {
     const ext =
       quote.sessionState === "PRE" && quote.preMarketPrice
-        ? `（盘前 $${quote.preMarketPrice.toFixed(2)}）`
+        ? `（盘前 ${quotedAmount(quote.preMarketPrice, quote.currency)}）`
         : quote.sessionState === "POST" && quote.postMarketPrice
-          ? `（盘后 $${quote.postMarketPrice.toFixed(2)}）`
+          ? `（盘后 ${quotedAmount(quote.postMarketPrice, quote.currency)}）`
           : "";
-    parts.push(`现价 $${quote.regularPrice.toFixed(2)}${ext}`);
+    parts.push(`现价 ${quotedAmount(quote.regularPrice, quote.currency)}${ext}`);
   }
   return parts.length > 0
     ? parts.join(" · ")

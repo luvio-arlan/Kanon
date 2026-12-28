@@ -1,5 +1,6 @@
 import {
   calculateImpliedExpectations,
+  formatFixedOrMissing,
   type MarketQuoteSnapshot,
   MISSING_MARGIN_REASON,
   roundTo,
@@ -40,7 +41,7 @@ export function runLiveMarketRegimeTool(
   }
   if (!quote) {
     return {
-      finding: `当前基于档案参考价 $${thesis.currentPrice.toFixed(2)} 核算（距 15% 安全买点 $${hurdle15.toFixed(1)} 偏离 ${roundTo(((thesis.currentPrice - hurdle15) / hurdle15) * 100, 1)}%），实时盘前/盘后通道离线。`,
+      finding: `当前基于档案参考价 $${thesis.currentPrice.toFixed(2)} 核算（距 15% 安全买点 ${formatFixedOrMissing(hurdle15, 1, "$")} 偏离 ${roundTo(((thesis.currentPrice - hurdle15) / hurdle15) * 100, 1)}%），实时盘前/盘后通道离线。`,
       citation: `${thesis.ticker} 档案估值锚点`,
     };
   }

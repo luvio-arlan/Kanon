@@ -1,14 +1,13 @@
 "use client";
 
-import { formatOdds, type ThesisDetail, type ThesisSummary } from "@kanon/core";
-import { ActionMenu, type ActionMenuItem, cn, Tooltip } from "@kanon/ui";
 import {
-  IconChevronDown,
-  IconFocus2,
-  IconSearch,
-  IconSettings,
-  IconTrendingUp,
-} from "@tabler/icons-react";
+  formatOdds,
+  resolveThesisCurrency,
+  type ThesisDetail,
+  type ThesisSummary,
+} from "@kanon/core";
+import { ActionMenu, type ActionMenuItem, cn, formatMoney } from "@kanon/ui";
+import { IconChevronDown, IconTrendingUp } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
 
 function SwitcherTrigger({
@@ -31,8 +30,9 @@ function SwitcherTrigger({
         <span className="block truncate text-base font-semibold text-ink-primary">
           {thesis.companyName}
         </span>
-        <span className="mt-0.5 block font-mono text-xs text-ink-muted tabular-nums">
-          {thesis.ticker} · ${displayPrice.toFixed(1)}
+        <span className="mt-0.5 block font-figure text-xs text-ink-muted tabular-nums">
+          {thesis.ticker} ·{" "}
+          {formatMoney(displayPrice, resolveThesisCurrency({ ticker: thesis.ticker }))}
         </span>
       </span>
       <IconChevronDown
@@ -77,44 +77,12 @@ export function CompanySwitcherTile(p: {
         triggerClassName={cn(
           p.collapsed
             ? "h-10 w-10 justify-center px-0 font-mono text-xs font-semibold"
-            : "kanon-surface-specular h-auto w-full justify-between rounded-control bg-surface px-3 py-2.5 text-left shadow-card",
+            : "h-auto w-full justify-between rounded-control border-transparent bg-transparent px-2.5 py-2 text-left shadow-none hover:bg-surface/70",
         )}
         trigger={
           <SwitcherTrigger thesis={p.thesis} livePrice={p.livePrice} collapsed={p.collapsed} />
         }
       />
-    </div>
-  );
-}
-
-export function ResearchUtilityBar(p: {
-  onOpenCommand: () => void;
-  onToggleFocus: () => void;
-  onOpenSettings: () => void;
-}) {
-  const btnCls =
-    "flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-control border border-hairline bg-surface text-xs font-medium text-ink-secondary shadow-button transition-[border-color,background-color,color,box-shadow] duration-150 ease-[var(--ease-kanon)] hover:border-strong hover:bg-muted/50 hover:text-ink-primary focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70";
-
-  return (
-    <div className="flex items-center gap-1.5">
-      <Tooltip content="快捷检索 (⌘K)">
-        <button type="button" onClick={p.onOpenCommand} className={btnCls}>
-          <IconSearch size={15} stroke={1.5} />
-          <span>检索</span>
-        </button>
-      </Tooltip>
-      <Tooltip content="专注阅读 (F)">
-        <button type="button" onClick={p.onToggleFocus} className={btnCls}>
-          <IconFocus2 size={15} stroke={1.5} />
-          <span>专注</span>
-        </button>
-      </Tooltip>
-      <Tooltip content="工作台设置与归档">
-        <button type="button" onClick={p.onOpenSettings} className={btnCls}>
-          <IconSettings size={15} stroke={1.5} />
-          <span>设置</span>
-        </button>
-      </Tooltip>
     </div>
   );
 }

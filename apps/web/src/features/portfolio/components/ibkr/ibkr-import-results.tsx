@@ -24,7 +24,7 @@ function SummaryCell(p: { label: string; value: string }) {
   return (
     <div className="min-w-0 px-3 py-2.5">
       <div className="text-xs text-ink-muted">{p.label}</div>
-      <div className="mt-1 font-mono text-sm font-semibold text-ink-primary tabular-nums">
+      <div className="mt-1 font-figure text-sm font-semibold text-ink-primary tabular-nums">
         {p.value}
       </div>
     </div>
@@ -124,7 +124,7 @@ export function IbkrReverseSection(p: {
         </Button>
       </div>
       {p.reversed ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-y border-hairline py-2.5 font-mono text-xs text-ink-secondary tabular-nums">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-y border-hairline py-2.5 font-figure text-xs text-ink-secondary tabular-nums">
           <span>
             已冲销批次 {p.reversed.importBatchId}（{p.reversed.reversed} 笔）
           </span>

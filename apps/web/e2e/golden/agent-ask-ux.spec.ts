@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { agentDock } from "../support/agent-dock";
 import { readDemoAccount } from "../support/fixtures";
 
 const QUICK_PROMPT = "若毛利率下滑 3pct 对买点的影响？";
@@ -35,7 +36,7 @@ const MOCK_ASK_RESPONSE = {
   },
 };
 
-async function openNvdaAgentSheet(page: Page) {
+async function openNvdaAgent(page: Page) {
   const demo = readDemoAccount();
   await page.goto("/login");
   await page.getByLabel("手机号").fill(demo.phone.replace(/^\+86/, ""));
@@ -43,7 +44,7 @@ async function openNvdaAgentSheet(page: Page) {
   await page.getByRole("button", { name: "进入工作台" }).click();
   await page.getByRole("link", { name: "英伟达" }).click();
   await page.getByRole("button", { name: "打开投研 Agent" }).click();
-  return page.getByRole("dialog", { name: /投委会审计/ });
+  return agentDock(page);
 }
 
 test("stages recommended IC prompt without auto-submitting and shows glass verification hover card", async ({
@@ -56,9 +57,9 @@ test("stages recommended IC prompt without auto-submitting and shows glass verif
     await route.fulfill({ status: 200, json: MOCK_ASK_RESPONSE });
   });
 
-  const dialog = await openNvdaAgentSheet(page);
-  const chip = dialog.getByRole("button", { name: QUICK_PROMPT });
-  const input = dialog.getByLabel("投委会质询问题");
+  const dock = await openNvdaAgent(page);
+  const chip = dock.getByRole("button", { name: QUICK_PROMPT });
+  const input = dock.getByLabel("投委会质询问题");
   await chip.click();
   await expect(input).toHaveValue(QUICK_PROMPT);
   await expect(chip).toHaveAttribute("aria-pressed", "true");
@@ -67,10 +68,10 @@ test("stages recommended IC prompt without auto-submitting and shows glass verif
     .catch(() => undefined);
   expect(askRequests).toHaveLength(0);
 
-  await dialog.getByRole("button", { name: "质询", exact: true }).click();
+  await dock.getByRole("button", { name: "质询", exact: true }).click();
   await expect.poll(() => askRequests).toEqual([QUICK_PROMPT]);
 
-  const unverified = dialog.getByText(UNVERIFIED_SENTENCE);
+  const unverified = dock.getByText(UNVERIFIED_SENTENCE);
   await expect(unverified).toBeVisible();
   await unverified.hover();
   const card = page.locator(".kanon-glass-card");

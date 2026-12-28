@@ -18,7 +18,7 @@ function RiskHairlineMetric(p: { label: string; value: string }) {
   return (
     <div className="min-w-0 px-3 py-2.5">
       <div className="text-xs text-ink-muted">{p.label}</div>
-      <div className="mt-1 font-mono text-sm font-semibold text-ink-primary tabular-nums">
+      <div className="mt-1 font-figure text-sm font-semibold text-ink-primary tabular-nums">
         {p.value}
       </div>
     </div>
@@ -38,7 +38,7 @@ function RiskContribTable({ rows }: { rows: RiskBreakdownBlock["contributions"] 
             <th className="px-3 py-2 text-right font-medium">风险占比 PCR</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-hairline font-mono tabular-nums">
+        <tbody className="divide-y divide-hairline font-figure tabular-nums">
           {rows.map((r) => (
             <tr
               key={r.ticker}
@@ -70,12 +70,12 @@ function RiskHeaderMeta({ risk, windowDays }: { risk: PortfolioRiskResponse; win
         账本日频风险分解{windowDays > 0 ? `（近 ${windowDays} 交易日）` : ""}
       </h3>
       {risk.navCoveragePct !== null ? (
-        <span className="font-mono text-xs text-ink-muted tabular-nums">
+        <span className="font-figure text-xs text-ink-muted tabular-nums">
           NAV 覆盖率 {formatPct(risk.navCoveragePct)}
         </span>
       ) : null}
       {risk.cashWeightPct !== null ? (
-        <span className="font-mono text-xs text-ink-muted tabular-nums">
+        <span className="font-figure text-xs text-ink-muted tabular-nums">
           现金 {formatPct(risk.cashWeightPct)}
         </span>
       ) : null}
@@ -101,7 +101,7 @@ function RiskBlockBody({ block, capPct }: { block: RiskBreakdownBlock; capPct: n
   }
   return (
     <>
-      <div className="grid grid-cols-2 divide-x divide-y divide-hairline border-y border-hairline sm:grid-cols-4 sm:divide-y-0">
+      <div className="grid grid-cols-2 divide-x divide-y divide-hairline border-y border-hairline @md:grid-cols-4 @md:divide-y-0">
         <RiskHairlineMetric
           label="组合年化波动"
           value={block.annualizedVolPct !== null ? `${block.annualizedVolPct}%` : "—"}
@@ -183,7 +183,7 @@ function RiskStatusNotice({ risk }: { risk: PortfolioRiskResponse }) {
       className="flex flex-wrap items-center justify-between gap-2 rounded-panel bg-status-warn-soft px-3 py-2.5 text-sm text-ink-primary"
     >
       <span>{msg} 下方依赖日频行情的指标仅供参考。</span>
-      {covPct ? <span className="font-mono tabular-nums">NAV 覆盖率 {covPct}</span> : null}
+      {covPct ? <span className="font-figure tabular-nums">NAV 覆盖率 {covPct}</span> : null}
     </section>
   );
 }

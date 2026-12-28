@@ -1,6 +1,6 @@
 import { THEME_INIT_SCRIPT, ThemeProvider, Toaster } from "@kanon/ui/theme";
 import type { Metadata, Viewport } from "next";
-import { Geist, Instrument_Serif, JetBrains_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import { headers } from "next/headers";
 import { type ReactNode, Suspense } from "react";
 import { UsageBeacon } from "@/shared/components/usage-beacon";
@@ -21,7 +21,7 @@ const instrumentSerif = Instrument_Serif({
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const geistMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-kanon-mono",
   display: "swap",
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "floralwhite" },
+    { media: "(prefers-color-scheme: light)", color: "whitesmoke" },
     { media: "(prefers-color-scheme: dark)", color: "black" },
   ],
   colorScheme: "light dark",
@@ -49,7 +49,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html
       lang="zh-CN"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable}`}
+      className={`${geistSans.variable} ${instrumentSerif.variable} ${geistMono.variable}`}
     >
       <head>
         <script

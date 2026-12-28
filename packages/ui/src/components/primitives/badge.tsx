@@ -8,7 +8,7 @@ export const badgeVariants = tv({
     variant: {
       default: "border-hairline bg-muted/85 text-ink-secondary",
       titanium: "border-hairline bg-titanium text-ink-primary",
-      mono: "border-hairline bg-muted/85 text-ink-secondary font-mono tabular-nums",
+      mono: "border-hairline bg-muted/85 text-ink-secondary font-figure tabular-nums",
       pass: "border-status-pass/20 bg-status-pass-soft text-status-pass",
       warn: "border-status-warn/25 bg-status-warn-soft text-status-warn",
       fail: "border-status-fail/20 bg-status-fail-soft text-status-fail",

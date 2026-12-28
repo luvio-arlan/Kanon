@@ -199,7 +199,7 @@ export function IntakeUploadBar({ busy, onExtract, onCancel }: IntakeUploadBarPr
   };
 
   return (
-    <div className="space-y-3 border-b border-hairline bg-canvas/40 px-6 py-4 sm:px-7">
+    <div className="space-y-3 border-b border-hairline bg-canvas/40 px-6 py-4 @md:px-7">
       <input
         ref={fileInputRef}
         type="file"

@@ -116,7 +116,7 @@ function buildWorkspaceActions(p: CanvasCommandParams): CommandActionItem[] {
     },
     {
       id: "toggle-theme",
-      label: p.theme === "dark" ? "切换浅色纸面" : "切换暗夜黑曜石",
+      label: p.theme === "dark" ? "切换至浅色" : "切换至深色",
       icon: themeIcon,
       onSelect: p.onToggleTheme,
     },

@@ -1,7 +1,7 @@
 "use client";
 
 import type { EmotionState, TradeAction } from "@kanon/core";
-import { Button, ButtonGroup, ButtonGroupItem, DisciplineSwitch } from "@kanon/ui";
+import { Button, ButtonGroup, ButtonGroupItem, currencyPrefix, DisciplineSwitch } from "@kanon/ui";
 import { IconAlertCircle, IconShieldLock } from "@tabler/icons-react";
 import { DecimalInput } from "@/shared/components/decimal-input";
 
@@ -79,6 +79,7 @@ function EmotionButtons({
 export function EmotionAndPriceRow(props: {
   emotion: EmotionState | null;
   priceAnchor: number;
+  currency: string;
   onEmotion: (next: EmotionState) => void;
   onPrice: (next: number) => void;
 }) {
@@ -97,7 +98,7 @@ export function EmotionAndPriceRow(props: {
               aria-hidden="true"
               className="pointer-events-none absolute left-3 font-mono text-xs text-ink-muted"
             >
-              $
+              {currencyPrefix(props.currency)}
             </span>
             <DecimalInput
               id="disc-price"
@@ -105,7 +106,7 @@ export function EmotionAndPriceRow(props: {
               step={0.5}
               value={props.priceAnchor}
               onValue={props.onPrice}
-              className="h-9 pl-6.5 font-mono tabular-nums"
+              className="h-9 pl-10 font-figure tabular-nums"
             />
           </div>
         </div>

@@ -1,18 +1,21 @@
 "use client";
 
 import type { ThesisDetail, ThesisSummary } from "@kanon/core";
-import { Button, cn, KanonMark, Kbd, SidebarThemeSwitch, Tooltip } from "@kanon/ui";
+import { Button, cn, KanonMark, SidebarIconButton, SidebarThemeSwitch, Tooltip } from "@kanon/ui";
 import {
   IconArrowLeft,
+  IconFocus2,
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
+  IconSearch,
+  IconSettings,
   IconSparkles,
 } from "@tabler/icons-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { MouseEvent } from "react";
 import { resolveCockpitHref } from "@/shared/lib/cockpit-return";
-import { CompanySwitcherTile, ResearchUtilityBar } from "./research-sidebar-parts";
+import { CompanySwitcherTile } from "./research-sidebar-parts";
 import { type StepId, StepRail } from "./step-rail";
 
 export { type StepId, StepRail };
@@ -41,13 +44,13 @@ export interface ResearchSidebarProps {
   livePrice?: number;
   allTheses: readonly ThesisSummary[];
   activeStep: StepId;
+  openFindings?: Partial<Record<StepId, number>>;
   collapsed: boolean;
   isMobile?: boolean;
   onToggleCollapse: () => void;
   onCloseMobile: () => void;
   onBeforeSwitch?: () => Promise<void>;
   onSelectStep: (step: StepId) => void;
-  onOpenAgent: () => void;
   onOpenCommand: () => void;
   onOpenSettings: () => void;
   onToggleFocus: () => void;
@@ -120,39 +123,30 @@ function SidebarTopHeader(p: {
 }
 
 function SidebarBottomFooter(p: ResearchSidebarProps) {
+  const closeThen = (run: () => void) => () => {
+    p.onCloseMobile();
+    run();
+  };
   return (
     <div
-      className={cn(
-        "shrink-0 space-y-2.5 border-t border-hairline py-3",
-        p.collapsed ? "flex flex-col items-center px-2" : "px-3",
-      )}
+      className={cn("flex shrink-0 items-center gap-1 px-3 py-3", p.collapsed && "flex-col px-2")}
     >
-      <Button
-        variant="primary"
-        size="md"
-        onClick={() => {
-          p.onCloseMobile();
-          p.onOpenAgent();
-        }}
-        aria-label="打开投研 Agent"
-        className={p.collapsed ? "h-10 w-10 px-0" : "w-full justify-between px-3.5"}
-      >
-        <span className="inline-flex items-center gap-2">
-          <IconSparkles size={16} stroke={1.5} className="text-accent-coral" />
-          {!p.collapsed ? <span>投研 Agent</span> : null}
-        </span>
-        {!p.collapsed ? (
-          <Kbd className="border-ink-inverse/20 bg-transparent text-ink-inverse/80">⌘J</Kbd>
-        ) : null}
-      </Button>
-      {!p.collapsed ? (
-        <ResearchUtilityBar
-          onOpenCommand={p.onOpenCommand}
-          onToggleFocus={p.onToggleFocus}
-          onOpenSettings={p.onOpenSettings}
-        />
-      ) : null}
-      <SidebarThemeSwitch collapsed={p.collapsed} />
+      <SidebarIconButton
+        label="快捷检索 (⌘K)"
+        icon={<IconSearch size={17} stroke={1.5} />}
+        onClick={closeThen(p.onOpenCommand)}
+      />
+      <SidebarIconButton
+        label="专注阅读 (F)"
+        icon={<IconFocus2 size={17} stroke={1.5} />}
+        onClick={closeThen(p.onToggleFocus)}
+      />
+      <SidebarThemeSwitch collapsed />
+      <SidebarIconButton
+        label="工作台设置与归档"
+        icon={<IconSettings size={17} stroke={1.5} />}
+        onClick={closeThen(p.onOpenSettings)}
+      />
     </div>
   );
 }
@@ -179,6 +173,7 @@ export function ResearchSidebar(props: ResearchSidebarProps) {
             thesis={props.thesis}
             livePrice={props.livePrice}
             collapsed={props.collapsed}
+            openFindings={props.openFindings}
             layoutId={props.isMobile ? "research-step-tab-mobile" : "research-step-tab"}
             onSelect={(step) => {
               props.onSelectStep(step);

@@ -13,9 +13,9 @@ function NotesEditorialCell(p: {
   onChange: (next: string) => void;
 }) {
   return (
-    <div className="group/cell flex flex-col p-6 transition-colors duration-200 ease-[var(--ease-kanon)] focus-within:bg-canvas/45 sm:p-7">
+    <div className="group/cell flex flex-col p-6 transition-colors duration-200 ease-[var(--ease-kanon)] focus-within:bg-canvas/45 @md:p-7">
       <label htmlFor={p.id} className="mb-3 inline-flex items-center gap-2.5">
-        <span className="font-mono text-xs text-ink-muted tabular-nums">{p.code}</span>
+        <span className="font-figure text-xs text-ink-muted tabular-nums">{p.code}</span>
         <span className="text-sm font-semibold tracking-[-0.01em] text-ink-primary">{p.label}</span>
         <span
           aria-hidden="true"
@@ -40,7 +40,7 @@ function ArchiveFooterAction(props: {
   onToggleArchive: () => void;
 }) {
   return (
-    <div className="flex items-center justify-end border-t border-hairline px-6 py-3 sm:px-7">
+    <div className="flex items-center justify-end border-t border-hairline px-6 py-3 @md:px-7">
       <Button
         variant="ghost"
         size="xs"
@@ -79,7 +79,7 @@ export function BusinessFilterNotesCard(props: {
 }) {
   return (
     <Card className="overflow-hidden">
-      <div className="grid grid-cols-1 divide-y divide-hairline lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+      <div className="grid grid-cols-1 divide-y divide-hairline @3xl:grid-cols-2 @3xl:divide-x @3xl:divide-y-0">
         <NotesEditorialCell
           id="thesis-summary"
           code="01"

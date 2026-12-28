@@ -73,7 +73,7 @@ export function BufferedModelInput(p: BufferedModelInputProps) {
           setEditing(false);
         }}
         onChange={(e) => handleChange(e.target.value)}
-        className="font-mono tabular-nums"
+        className="font-figure tabular-nums"
       />
     </label>
   );
@@ -87,7 +87,7 @@ function ImplicitFieldsGrid({
   onChange: (k: keyof ImplicitAssumptions, next: number) => boolean;
 }) {
   return (
-    <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-hairline pt-3 sm:grid-cols-5">
+    <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-hairline pt-3 @md:grid-cols-5">
       {IMPLICIT_FIELDS.map(([key, label, step]) => (
         <BufferedModelInput
           key={key}
@@ -119,7 +119,7 @@ export function ImplicitAssumptionsBar({
         className="flex w-full cursor-pointer items-center justify-between text-left text-ink-secondary transition-colors duration-150 ease-[var(--ease-kanon)] hover:text-ink-primary"
         onClick={() => setOpen((v) => !v)}
       >
-        <span className="font-mono tabular-nums">
+        <span className="font-figure tabular-nums">
           隐含假设 · g {formatPct(vals.terminalGrowthPct)} · t{" "}
           {formatPct(vals.effectiveTaxRatePct, 0)} · RONIC {formatPct(vals.terminalRonicPct, 0)} ·
           EV/NOPAT {vals.exitMultiple.toFixed(0)}×
@@ -203,7 +203,7 @@ export function UnifiedValuationBand(p: UnifiedValuationBandProps) {
   return (
     <div className="space-y-3 rounded-panel border border-hairline bg-canvas/50 p-4 text-xs">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="flex flex-wrap items-baseline gap-4 font-mono tabular-nums">
+        <div className="flex flex-wrap items-baseline gap-4 font-figure tabular-nums">
           <span className="text-ink-primary">
             DCF 现值{" "}
             <strong className="text-sm">
@@ -216,7 +216,7 @@ export function UnifiedValuationBand(p: UnifiedValuationBandProps) {
             {formatMoney(p.mcP90, currency, { maximumFractionDigits: 0 })}
           </span>
         </div>
-        <span className="font-mono text-ink-secondary tabular-nums">
+        <span className="font-figure text-ink-secondary tabular-nums">
           高于现价 {formatPct(p.probAboveCurrent, 0)} · 隐含 CAP {p.impliedCapYears.toFixed(1)} 年
         </span>
       </div>
@@ -229,7 +229,7 @@ export function UnifiedValuationBand(p: UnifiedValuationBandProps) {
         currentPrice={p.currentPrice}
       />
       <div className="flex flex-wrap items-center justify-between gap-2 text-ink-muted">
-        <span className="font-mono tabular-nums">
+        <span className="font-figure tabular-nums">
           现价 {formatMoney(p.currentPrice, currency, { maximumFractionDigits: 1 })}（珊瑚标线） ·
           终值占比 {formatPct(p.terminalSharePct)}
         </span>

@@ -50,7 +50,7 @@ function CostRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between py-2 text-sm">
       <span className="text-ink-muted">{label}</span>
-      <span className="font-mono tabular-nums text-ink-primary">{value}</span>
+      <span className="font-figure tabular-nums text-ink-primary">{value}</span>
     </div>
   );
 }
@@ -68,7 +68,7 @@ function CostBreakdown({ run }: { run: BacktestRun }) {
         <CostRow label="成交笔数" value={String(t.trades)} />
         <CostRow label="期末净值" value={usd(run.result.metrics.finalNav)} />
       </div>
-      <p className="pt-3 font-mono text-xs tabular-nums text-ink-muted">
+      <p className="pt-3 font-figure text-xs tabular-nums text-ink-muted">
         {run.result.coverage.firstDate} → {run.result.coverage.lastDate} ·{" "}
         {run.result.coverage.bars} 日 · {run.priceSource}
       </p>

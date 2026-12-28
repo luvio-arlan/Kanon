@@ -1,13 +1,14 @@
 "use client";
 
-import type {
-  EarningsDeltaOpenOrUpdateInput,
-  EarningsDeltaRecord,
-  EarningsDeltaSignInput,
-  ThesisDetail,
+import {
+  type EarningsDeltaOpenOrUpdateInput,
+  type EarningsDeltaRecord,
+  type EarningsDeltaSignInput,
+  resolveThesisCurrency,
+  type ThesisDetail,
 } from "@kanon/core";
 import { Badge, Button, Card, cn, Spinner } from "@kanon/ui";
-import { IconFileDiff, IconPlus, IconX } from "@tabler/icons-react";
+import { EarningsDeltaHeader } from "./earnings-delta-header";
 import {
   FISCAL_PERIODS,
   formatQuarterCode,
@@ -23,43 +24,6 @@ export interface EarningsDeltaPanelProps {
   thesis: ThesisDetail;
   livePrice?: number | null;
   onClose?: () => void;
-}
-
-function PanelHeader(p: {
-  ticker: string;
-  livePrice?: number | null;
-  mode: PanelMode;
-  hasDeltas: boolean;
-  onNewQuarter: () => void;
-  onClose?: () => void;
-}) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-4">
-      <div className="flex flex-wrap items-center gap-2.5">
-        <IconFileDiff size={16} stroke={1.5} className="text-ink-muted" />
-        <h2 className="text-sm font-semibold text-ink-primary">财报更新变更单</h2>
-        <Badge variant="mono">{p.ticker}</Badge>
-        {p.livePrice != null && Number.isFinite(p.livePrice) ? (
-          <span className="font-mono text-xs text-ink-muted tabular-nums">
-            现价 ${p.livePrice.toFixed(2)}
-          </span>
-        ) : null}
-      </div>
-      <div className="flex items-center gap-2">
-        {p.hasDeltas && p.mode !== "create" ? (
-          <Button variant="outline" size="xs" onClick={p.onNewQuarter}>
-            <IconPlus size={14} stroke={1.5} />
-            <span>新建季度</span>
-          </Button>
-        ) : null}
-        {p.onClose ? (
-          <Button variant="ghost" size="icon-sm" onClick={p.onClose} aria-label="关闭财报变更单">
-            <IconX size={15} stroke={1.5} />
-          </Button>
-        ) : null}
-      </div>
-    </div>
-  );
 }
 
 function QuarterPillBar(p: {
@@ -86,7 +50,7 @@ function QuarterPillBar(p: {
                 : "border-hairline bg-surface text-ink-secondary hover:border-strong hover:text-ink-primary",
             )}
           >
-            <span className="font-mono tabular-nums">
+            <span className="font-figure tabular-nums">
               {formatQuarterCode(d.fiscalYear, d.fiscalPeriod)}
             </span>
             <span className="text-ink-muted">· {verdictLabel}</span>
@@ -99,6 +63,7 @@ function QuarterPillBar(p: {
 
 function ActiveDeltaView(p: {
   active: EarningsDeltaRecord;
+  currency: string;
   busy: boolean;
   onStartAppend: () => void;
   onSign: (input: EarningsDeltaSignInput) => Promise<boolean>;
@@ -107,18 +72,22 @@ function ActiveDeltaView(p: {
     <div className="space-y-0">
       <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
         <div className="flex items-center gap-2">
-          <span className="font-mono text-sm font-semibold text-ink-primary tabular-nums">
+          <span className="font-figure text-sm font-semibold text-ink-primary tabular-nums">
             {formatQuarterCode(p.active.fiscalYear, p.active.fiscalPeriod)}
           </span>
           <Badge variant={p.active.status === "signed" ? "pass" : "warn"}>
             {p.active.status === "signed" ? "已签字锁定" : "待签字"}
           </Badge>
         </div>
-        <span className="font-mono text-xs text-ink-muted tabular-nums">
+        <span className="font-figure text-xs text-ink-muted tabular-nums">
           {p.active.revisions.length} 次修订
         </span>
       </div>
-      <EarningsDeltaSummary delta={p.active} onAppendRevision={p.onStartAppend} />
+      <EarningsDeltaSummary
+        delta={p.active}
+        currency={p.currency}
+        onAppendRevision={p.onStartAppend}
+      />
       <EarningsDeltaSignSection
         key={`${p.active.id}-${p.active.updatedAt}`}
         delta={p.active}
@@ -149,6 +118,7 @@ function PanelStatusBlock(p: { loading: boolean; loadError: string | null; onRel
 }
 
 function PanelBody(p: {
+  currency: string;
   loading: boolean;
   loadError: string | null;
   mode: PanelMode;
@@ -190,6 +160,7 @@ function PanelBody(p: {
   return (
     <ActiveDeltaView
       active={p.active}
+      currency={p.currency}
       busy={p.busy}
       onStartAppend={p.onStartAppend}
       onSign={p.onSign}
@@ -212,7 +183,7 @@ export function EarningsDeltaPanel({ thesis, livePrice, onClose }: EarningsDelta
 
   return (
     <Card className="space-y-4 p-5">
-      <PanelHeader
+      <EarningsDeltaHeader
         ticker={thesis.ticker}
         livePrice={livePrice ?? thesis.currentPrice}
         mode={s.mode}
@@ -233,6 +204,7 @@ export function EarningsDeltaPanel({ thesis, livePrice, onClose }: EarningsDelta
         loadError={s.loadError}
         mode={s.mode}
         active={active}
+        currency={resolveThesisCurrency({ ticker: thesis.ticker })}
         latest={latestDelta(s.deltas)}
         hasDeltas={s.deltas.length > 0}
         busy={s.busy}

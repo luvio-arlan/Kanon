@@ -99,7 +99,7 @@ export function SlideRedline({ data }: { data: PresentSlideData }) {
       <div className="flex flex-wrap items-baseline justify-between gap-4">
         <h2 className="text-2xl font-semibold tracking-tight text-ink-primary">跨期披露关键变动</h2>
         {redline ? (
-          <span className="font-mono text-xs tabular-nums text-ink-muted">
+          <span className="font-figure text-xs tabular-nums text-ink-muted">
             {redline.form} · {redline.previousPeriod} → {redline.currentPeriod}
           </span>
         ) : null}
@@ -153,13 +153,13 @@ export function SlideGuidance({ data }: { data: PresentSlideData }) {
               className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
             >
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <span className="font-mono text-xs tabular-nums text-ink-muted">
+                <span className="font-figure text-xs tabular-nums text-ink-muted">
                   FY{item.targetFiscalYear ?? "—"} {item.targetFiscalPeriod ?? ""}
                 </span>
                 <span className="font-medium text-ink-primary">
                   {item.customLabel || GUIDANCE_METRIC_LABEL[item.metric]}
                 </span>
-                <span className="font-mono text-xs tabular-nums text-ink-secondary">
+                <span className="font-figure text-xs tabular-nums text-ink-secondary">
                   {formatGuidanceRange(item)}
                   {item.actualValue !== null
                     ? ` → 实际 ${formatGuidanceVal(item.actualValue, item.unit)}`
@@ -197,11 +197,11 @@ export function SlideExit({ data }: { data: PresentSlideData }) {
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Badge variant="titanium">{ACTION_LABEL[entry.action]}</Badge>
-                  <span className="font-mono text-xs tabular-nums text-ink-secondary">
+                  <span className="font-figure text-xs tabular-nums text-ink-secondary">
                     {formatMoney(entry.priceAnchor, data.currency)}
                   </span>
                 </div>
-                <span className="font-mono text-xs tabular-nums text-ink-muted">
+                <span className="font-figure text-xs tabular-nums text-ink-muted">
                   {entry.createdAt.slice(0, 10)}
                 </span>
               </div>

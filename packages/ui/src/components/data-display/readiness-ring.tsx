@@ -83,7 +83,7 @@ export function ReadinessRing({
           complete={clamped >= 85}
         />
         {label ? (
-          <span className="font-mono text-xs text-ink-secondary tabular-nums">{label}</span>
+          <span className="font-figure text-xs text-ink-secondary tabular-nums">{label}</span>
         ) : null}
       </span>
     </Tooltip>

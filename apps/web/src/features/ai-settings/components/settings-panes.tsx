@@ -27,7 +27,7 @@ export function GeneralSettingsPane(p: {
       <div>
         <SettingsSectionLabel>外观与阅读</SettingsSectionLabel>
         <SettingsCard>
-          <SettingsRow label="主题外观" description="在暖白纸面与暗夜黑曜石之间切换">
+          <SettingsRow label="主题外观" description="在浅色与深色之间切换">
             <SidebarThemeSwitch className="w-40" />
           </SettingsRow>
           {p.onRefreshPrices ? (

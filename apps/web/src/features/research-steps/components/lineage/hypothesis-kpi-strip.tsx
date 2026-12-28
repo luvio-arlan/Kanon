@@ -95,7 +95,7 @@ function KpiRuleEditor({
         aria-label="KPI 阈值"
         value={rule.targetValue}
         onValue={(targetValue) => onChange({ ...rule, targetValue })}
-        className="h-7 w-20 font-mono text-xs tabular-nums"
+        className="h-7 w-20 font-figure text-xs tabular-nums"
       />
       <span className="font-mono text-xs text-ink-muted">{unit}</span>
       <Tooltip content="解除自动核验">
@@ -154,7 +154,7 @@ export function HypothesisKpiStrip({
   const rule = item.kpiRule ?? null;
   if (!rule) {
     return (
-      <div className="flex items-center justify-between border-t border-hairline bg-canvas/25 px-6 py-2.5 sm:px-7">
+      <div className="flex items-center justify-between border-t border-hairline bg-canvas/25 px-6 py-2.5 @md:px-7">
         <button
           type="button"
           onClick={() =>
@@ -173,7 +173,7 @@ export function HypothesisKpiStrip({
   }
   const evaluation = evaluateHypothesisKpi(item, annuals, quarterlies);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-hairline bg-canvas/35 px-6 py-2.5 sm:px-7">
+    <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-hairline bg-canvas/35 px-6 py-2.5 @md:px-7">
       <KpiRuleEditor
         rule={rule}
         onChange={(nextRule) => onChange({ ...item, kpiRule: nextRule })}

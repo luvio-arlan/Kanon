@@ -5,8 +5,8 @@ import { motion } from "framer-motion";
 import type { MouseEvent } from "react";
 import { cn } from "../../lib/cn";
 import { KANON_TAB_TRANSITION } from "../../lib/motion";
-import { Tooltip } from "../overlays/tooltip";
 import { type ThemeMode, useTheme } from "../primitives/theme-provider";
+import { SidebarIconButton } from "./workbench-nav";
 
 export interface SidebarThemeSwitchProps {
   collapsed?: boolean;
@@ -21,31 +21,19 @@ const MODES: ReadonlyArray<{ id: ThemeMode; label: string }> = [
 function CollapsedThemeButton({
   active,
   onToggle,
-  className,
 }: {
   active: ThemeMode;
   onToggle: (e: MouseEvent<HTMLButtonElement>) => void;
-  className?: string;
 }) {
   const label = active === "dark" ? "切换浅色模式" : "切换深色模式";
   return (
-    <Tooltip content={label}>
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-label={label}
-        className={cn(
-          "flex h-10 w-10 cursor-pointer items-center justify-center rounded-control border border-hairline bg-surface text-ink-secondary shadow-button transition-[background-color,border-color,color,box-shadow] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none hover:border-strong hover:bg-muted/45 hover:text-ink-primary focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70",
-          className,
-        )}
-      >
-        {active === "dark" ? (
-          <IconSun size={17} stroke={1.5} />
-        ) : (
-          <IconMoon size={17} stroke={1.5} />
-        )}
-      </button>
-    </Tooltip>
+    <SidebarIconButton
+      label={label}
+      onClick={onToggle}
+      icon={
+        active === "dark" ? <IconSun size={17} stroke={1.5} /> : <IconMoon size={17} stroke={1.5} />
+      }
+    />
   );
 }
 
@@ -99,7 +87,6 @@ export function SidebarThemeSwitch({ collapsed = false, className }: SidebarThem
       <CollapsedThemeButton
         active={active}
         onToggle={(e) => toggleTheme({ x: e.clientX, y: e.clientY })}
-        className={className}
       />
     );
   }

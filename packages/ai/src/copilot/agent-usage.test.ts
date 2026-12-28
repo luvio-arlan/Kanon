@@ -219,6 +219,31 @@ it("records spent tokens when the Ask IC model returns an unparseable object", a
   }
 });
 
+it("falls back to local evidence when reasoning exhausts the output budget", async () => {
+  const thesis = await getThesisById(memory.db, "thesis-mu");
+  if (!thesis) throw new Error("Missing test thesis");
+  const model = new MockLanguageModelV3({
+    doGenerate: {
+      content: [],
+      finishReason: { unified: "length", raw: "length" },
+      warnings: [],
+      usage: {
+        inputTokens: { total: 7, noCache: 7, cacheRead: 0, cacheWrite: 0 },
+        outputTokens: { total: 1200, text: 1200, reasoning: 0 },
+      },
+    },
+  });
+  const resolve = vi.spyOn(copilot, "resolveByokModel").mockReturnValue(model);
+  try {
+    const result = await askResearchIc({ thesis, secSnapshot: null, question: "毛利率趋势？" });
+    expect(result.engine).toBe("grounded-local");
+    expect(result.fallbackReason).toContain("本地证据");
+    expect(result.usage).toEqual({ promptTokens: 7, completionTokens: 1200 });
+  } finally {
+    resolve.mockRestore();
+  }
+});
+
 it("verifies all 5 IC briefing fields and runs a single repair turn when synthesis fabricates a figure", async () => {
   const thesis = await getThesisById(memory.db, "thesis-mu");
   if (!thesis) throw new Error("Missing test thesis");

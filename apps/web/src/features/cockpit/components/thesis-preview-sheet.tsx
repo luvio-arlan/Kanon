@@ -38,7 +38,7 @@ function ScenarioRow(p: {
         : "text-ink-secondary";
   return (
     <div
-      className={`grid grid-cols-4 items-center px-2 py-2.5 font-mono text-sm tabular-nums transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/55 ${p.emphasized ? "bg-canvas/40" : ""}`}
+      className={`grid grid-cols-4 items-center px-2 py-2.5 font-figure text-sm tabular-nums transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/55 ${p.emphasized ? "bg-canvas/40" : ""}`}
     >
       <span className="font-sans font-medium text-ink-primary">{p.label}</span>
       <span className="text-ink-secondary">
@@ -69,7 +69,7 @@ function ExpectationsStrip({ thesis, currency }: { thesis: ThesisDetail; currenc
     { label: "20% 买点", val: fmt(exp.hurdleEntry20), cls: "text-ink-primary" },
   ];
   return (
-    <div className="grid grid-cols-3 divide-x divide-hairline rounded-control border border-hairline bg-muted/45 text-center font-mono tabular-nums">
+    <div className="grid grid-cols-3 divide-x divide-hairline rounded-control border border-hairline bg-muted/45 text-center font-figure tabular-nums">
       {cells.map((c) => (
         <div key={c.label} className="px-2.5 py-2.5">
           <div className="font-sans text-xs text-ink-muted">{c.label}</div>
@@ -106,7 +106,7 @@ function HypothesesSection({ thesis }: { thesis: ThesisDetail }) {
                 />
                 <span className="truncate">{item.title}</span>
               </span>
-              <span className="shrink-0 font-mono text-xs text-ink-secondary tabular-nums">
+              <span className="shrink-0 font-figure text-xs text-ink-secondary tabular-nums">
                 {item.threshold}
               </span>
             </div>
@@ -145,7 +145,7 @@ function SheetBody(p: {
           <h3 className="text-sm font-semibold text-ink-primary">
             三情景估值赔率表（{thesis.horizonYears} 年）
           </h3>
-          <Badge variant="titanium" className="font-mono tabular-nums">
+          <Badge variant="titanium" className="font-figure tabular-nums">
             期望目标价 {formatMoney(valuation.expectedTargetPrice, currency)}
           </Badge>
         </div>

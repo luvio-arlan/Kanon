@@ -64,7 +64,7 @@ function StressSheetBody({
       <RiskDecompositionSection open={open} />
       <section className="space-y-2.5">
         <h3 className="text-xs font-semibold text-ink-muted">情景压力测试</h3>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 @3xl:grid-cols-2">
           {report.scenarios.map((scenario) => (
             <StressScenarioRow key={scenario.id} scenario={scenario} />
           ))}
@@ -74,7 +74,7 @@ function StressSheetBody({
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-semibold text-ink-muted">资金配置阶梯</h3>
           {report.topSectorName ? (
-            <span className="font-mono text-xs text-ink-muted tabular-nums">
+            <span className="font-figure text-xs text-ink-muted tabular-nums">
               第一赛道：{report.topSectorName} ({report.topSectorWeightPct}%)
             </span>
           ) : null}

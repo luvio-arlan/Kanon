@@ -1,5 +1,6 @@
 import type { SecForensicReport } from "@kanon/core";
 import { formatPct as corePct } from "@kanon/core";
+import { formatMoney } from "@kanon/ui";
 
 export type ForensicCellTone = "primary" | "pass" | "warn" | "muted";
 
@@ -12,10 +13,9 @@ export interface ForensicCellSpec {
 export function formatCompact(value: number | null): string {
   if (value === null) return "—";
   const abs = Math.abs(value);
-  const sign = value < 0 ? "-" : "";
-  if (abs >= 1e9) return `${sign}$${(abs / 1e9).toFixed(1)}B`;
-  if (abs >= 1e6) return `${sign}$${(abs / 1e6).toFixed(0)}M`;
-  return `${sign}$${abs.toFixed(0)}`;
+  if (abs >= 1e9) return formatMoney(value, "USD", { scale: "B", maximumFractionDigits: 1 });
+  if (abs >= 1e6) return formatMoney(value, "USD", { scale: "M", maximumFractionDigits: 0 });
+  return formatMoney(value, "USD", { maximumFractionDigits: 0 });
 }
 
 export function formatPct(value: number | null, signed = false, suffix = "%"): string {

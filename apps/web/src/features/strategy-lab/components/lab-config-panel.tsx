@@ -1,7 +1,7 @@
 "use client";
 
 import type { BacktestConfig, BacktestStrategyKind } from "@kanon/core";
-import { Button, Card, cn, DisciplineSwitch, SegmentedTabs } from "@kanon/ui";
+import { Button, cn, DisciplineSwitch, SegmentedTabs } from "@kanon/ui";
 import { PARAM_FIELDS, STRATEGY_TABS } from "../lib/lab-defaults";
 import { NumberField, TextField } from "./lab-fields";
 
@@ -155,7 +155,7 @@ export function LabConfigPanel(p: {
   onRun: () => void;
 }) {
   return (
-    <Card className="p-5">
+    <div className="p-1 [&_input]:bg-surface">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -186,6 +186,6 @@ export function LabConfigPanel(p: {
           运行回测
         </Button>
       </form>
-    </Card>
+    </div>
   );
 }

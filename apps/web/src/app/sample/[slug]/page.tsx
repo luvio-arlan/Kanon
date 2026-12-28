@@ -5,10 +5,11 @@ import {
   SAMPLE_DOSSIER_SLUGS,
   type StaticSampleDossier,
 } from "@kanon/core";
-import { Badge, Card, cn, formatMoney } from "@kanon/ui";
+import { Badge, cn, formatMoney } from "@kanon/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { SampleKpiStrip, SampleTopBar } from "./sample-sections";
+import { SampleDiagnosis } from "./sample-diagnosis";
+import { SAMPLE_SECTION, SampleKpiStrip, SampleTopBar } from "./sample-sections";
 
 export const dynamic = "force-static";
 
@@ -46,12 +47,12 @@ const HYP_META = {
 
 function SampleHypothesesSection({ sample }: { sample: StaticSampleDossier }) {
   return (
-    <Card className="p-4 sm:p-6">
+    <section className={SAMPLE_SECTION}>
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-ink-primary">
+        <h2 className="text-base font-semibold text-ink-primary">
           核心假设 · {sample.thesis.horizonYears} 年视角
         </h2>
-        <span className="font-mono text-xs text-ink-muted tabular-nums">
+        <span className="font-figure text-xs text-ink-muted tabular-nums">
           {sample.thesis.hypotheses.length} 项
         </span>
       </div>
@@ -62,7 +63,7 @@ function SampleHypothesesSection({ sample }: { sample: StaticSampleDossier }) {
             className="flex flex-wrap items-baseline justify-between gap-3 py-3.5 text-xs hover:bg-canvas/45"
           >
             <div className="flex min-w-0 basis-full items-baseline sm:flex-1 gap-2.5">
-              <span className="shrink-0 font-mono text-ink-muted tabular-nums">
+              <span className="shrink-0 font-figure text-ink-muted tabular-nums">
                 {String(idx + 1).padStart(2, "0")}
               </span>
               <div className="min-w-0 space-y-0.5">
@@ -70,7 +71,7 @@ function SampleHypothesesSection({ sample }: { sample: StaticSampleDossier }) {
                 <p className="leading-relaxed text-ink-secondary">{h.note}</p>
               </div>
             </div>
-            <div className="flex items-center gap-2 font-mono tabular-nums">
+            <div className="flex items-center gap-2 font-figure tabular-nums">
               <span className="text-ink-muted">
                 {h.metricLabel} {h.threshold}
               </span>
@@ -79,7 +80,7 @@ function SampleHypothesesSection({ sample }: { sample: StaticSampleDossier }) {
           </div>
         ))}
       </div>
-    </Card>
+    </section>
   );
 }
 
@@ -92,8 +93,8 @@ function SampleValuationCard({ sample, currency }: SampleProps) {
     { label: "乐观", row: valuation.bull, base: false },
   ];
   return (
-    <Card className="p-4 sm:p-6">
-      <h2 className="mb-3 text-sm font-semibold text-ink-primary">三情景估值</h2>
+    <section className={SAMPLE_SECTION}>
+      <h2 className="mb-3 text-base font-semibold text-ink-primary">三情景估值</h2>
       <table className="w-full text-right text-xs tabular-nums">
         <caption className="pb-3 text-left text-ink-muted">模型测算 · 以快照参考价为基准</caption>
         <thead className="text-ink-secondary">
@@ -107,7 +108,7 @@ function SampleValuationCard({ sample, currency }: SampleProps) {
             <th scope="col">{sample.thesis.horizonYears} 年年化</th>
           </tr>
         </thead>
-        <tbody className="font-mono">
+        <tbody className="font-figure">
           {cases.map(({ label, row, base }) => (
             <tr
               key={label}
@@ -129,7 +130,7 @@ function SampleValuationCard({ sample, currency }: SampleProps) {
           ))}
         </tbody>
       </table>
-    </Card>
+    </section>
   );
 }
 
@@ -139,11 +140,11 @@ function SampleValuationAndSec(p: { sample: StaticSampleDossier; currency: strin
   const amount = (v: number | null) =>
     v == null ? "— 缺数据" : formatMoney(v, secCurrency, { scale: "B", maximumFractionDigits: 1 });
   return (
-    <section className="grid gap-5 md:grid-cols-2">
+    <div className="grid divide-y divide-hairline md:grid-cols-2 md:divide-x md:divide-y-0">
       <SampleValuationCard sample={p.sample} currency={p.currency} />
       {annuals.length > 0 ? (
-        <Card className="p-4 sm:p-6">
-          <h2 className="mb-3 text-sm font-semibold text-ink-primary">年度财报 · 示例快照</h2>
+        <section className={SAMPLE_SECTION}>
+          <h2 className="mb-3 text-base font-semibold text-ink-primary">年度财报 · 示例快照</h2>
           <table className="w-full text-right text-xs tabular-nums">
             <caption className="pb-3 text-left text-ink-muted">
               SEC 样例 · 十亿 {secCurrency} · 自由现金流为 FCF
@@ -158,7 +159,7 @@ function SampleValuationAndSec(p: { sample: StaticSampleDossier; currency: strin
                 <th scope="col">FCF</th>
               </tr>
             </thead>
-            <tbody className="font-mono">
+            <tbody className="font-figure">
               {annuals.map((a) => (
                 <tr key={a.fiscalYear} className="border-t border-hairline">
                   <th scope="row" className="py-2 text-left font-normal text-ink-secondary">
@@ -171,9 +172,9 @@ function SampleValuationAndSec(p: { sample: StaticSampleDossier; currency: strin
               ))}
             </tbody>
           </table>
-        </Card>
+        </section>
       ) : null}
-    </section>
+    </div>
   );
 }
 
@@ -187,31 +188,32 @@ export default async function PublicSampleDossierPage(p: { params: Promise<{ slu
     secReportingCurrency: sample.secSnapshot?.reportingCurrency,
   });
   return (
-    <div className="kanon-ambient-canvas min-h-dvh bg-canvas">
+    <div className="kanon-workbench min-h-dvh bg-canvas">
       <SampleTopBar activeSlug={slug} />
-      <main className="mx-auto max-w-4xl space-y-6 px-6 py-8 sm:py-10">
-        <div className="space-y-1.5">
+      <main className="mx-auto max-w-5xl divide-y divide-hairline bg-surface sm:my-3 sm:rounded-sheet">
+        <div className={cn(SAMPLE_SECTION, "space-y-1.5 sm:pt-12")}>
           <div className="flex flex-wrap items-baseline gap-2.5">
-            <h1 className="text-2xl font-semibold tracking-[-0.025em] text-ink-primary">
+            <h1 className="text-3xl font-semibold tracking-[-0.03em] text-ink-primary">
               {thesis.companyName}
             </h1>
-            <span className="font-mono text-sm font-medium text-ink-secondary tabular-nums">
+            <span className="font-figure text-sm font-medium text-ink-secondary tabular-nums">
               {thesis.ticker}
             </span>
           </div>
-          <div className="font-mono text-xs text-ink-muted tabular-nums">
+          <div className="font-figure text-xs text-ink-muted tabular-nums">
             {thesis.sectorTag} · 数据截止 {sample.asOfDate}
           </div>
         </div>
         <SampleKpiStrip sample={sample} currency={currency} />
-        <Card className="space-y-2.5 p-6">
+        <section className={cn(SAMPLE_SECTION, "space-y-2.5")}>
           <p className="text-sm leading-relaxed text-ink-primary">{thesis.convictionSummary}</p>
           {thesis.businessFilter.variantPerception ? (
             <p className="border-t border-hairline pt-2.5 text-xs leading-relaxed text-ink-secondary">
               {thesis.businessFilter.variantPerception}
             </p>
           ) : null}
-        </Card>
+        </section>
+        <SampleDiagnosis sample={sample} />
         <SampleHypothesesSection sample={sample} />
         <SampleValuationAndSec sample={sample} currency={currency} />
       </main>

@@ -89,7 +89,7 @@ function SecQualityStrip({
     },
   ];
   return (
-    <div className="grid grid-cols-2 divide-x divide-hairline border-b border-hairline bg-canvas/45 font-mono text-xs tabular-nums sm:grid-cols-4">
+    <div className="grid grid-cols-2 divide-x divide-hairline border-b border-hairline bg-canvas/45 font-figure text-xs tabular-nums @md:grid-cols-4">
       {cells.map((c) => (
         <div key={c.label} className="px-6 py-4">
           <Tooltip content={c.title}>

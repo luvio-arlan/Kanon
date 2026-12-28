@@ -5,11 +5,13 @@ import {
   type DisciplineAlphaRow,
   formatPct,
   type QuarterlyReview,
+  resolveThesisCurrency,
   type ThesisDetail,
 } from "@kanon/core";
 import {
   Badge,
   Card,
+  formatMoney,
   KANON_FADE_UP_ITEM,
   KANON_STAGGER_CONTAINER,
   RollingNumber,
@@ -27,7 +29,13 @@ const ACTION_LABEL: Record<DisciplineAlphaRow["action"], string> = {
   pass: "果断放弃",
 };
 
-function AlphaAuditTable({ rows }: { rows: readonly DisciplineAlphaRow[] }) {
+function AlphaAuditTable({
+  rows,
+  currency,
+}: {
+  rows: readonly DisciplineAlphaRow[];
+  currency: string;
+}) {
   if (rows.length === 0) {
     return (
       <Card className="p-6 text-center text-sm text-ink-muted">
@@ -49,11 +57,12 @@ function AlphaAuditTable({ rows }: { rows: readonly DisciplineAlphaRow[] }) {
           >
             <div className="flex items-center gap-2.5">
               <Badge variant="titanium">{ACTION_LABEL[row.action]}</Badge>
-              <span className="font-mono text-xs text-ink-secondary tabular-nums">
-                锚点 ${row.priceAnchor.toFixed(2)} → 现价 ${row.currentPrice.toFixed(2)}
+              <span className="font-figure text-xs text-ink-secondary tabular-nums">
+                锚点 {formatMoney(row.priceAnchor, currency)} → 现价{" "}
+                {formatMoney(row.currentPrice, currency)}
               </span>
             </div>
-            <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
+            <div className="flex items-center gap-2 font-figure text-xs tabular-nums">
               <span className={row.deltaPct >= 0 ? "text-status-pass" : "text-accent-coral"}>
                 {row.deltaPct > 0 ? "+" : ""}
                 {formatPct(row.deltaPct)}
@@ -167,7 +176,7 @@ function CalibrationStatsGrid({
       variants={KANON_STAGGER_CONTAINER}
       initial={reduced ? false : "hidden"}
       animate="visible"
-      className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      className="grid grid-cols-1 gap-4 @md:grid-cols-2 @5xl:grid-cols-4"
     >
       {items.map((item) => (
         <motion.div key={item.label} variants={KANON_FADE_UP_ITEM}>
@@ -194,7 +203,10 @@ export function CognitiveCalibrationPanel({
   return (
     <div className="space-y-5">
       <CalibrationStatsGrid report={report} />
-      <AlphaAuditTable rows={report.entryAlphaRows} />
+      <AlphaAuditTable
+        rows={report.entryAlphaRows}
+        currency={resolveThesisCurrency({ ticker: thesis.ticker })}
+      />
     </div>
   );
 }

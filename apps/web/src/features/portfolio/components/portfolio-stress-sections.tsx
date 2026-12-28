@@ -44,7 +44,7 @@ export function StressKpiStrip({ report }: { report: PortfolioStressReport }) {
   const pnl = formatStressPnl(report.weightedUnrealizedPnlPct);
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 @md:grid-cols-4">
       <StatCard
         label="已配仓位"
         value={<RollingNumber value={report.allocatedWeightPct} suffix="%" decimals={1} />}
@@ -99,7 +99,7 @@ export function StressScenarioRow({ scenario }: { scenario: PortfolioStressScena
             {scenario.assumption}
           </div>
         </div>
-        <div className="shrink-0 text-right font-mono tabular-nums">
+        <div className="shrink-0 text-right font-figure tabular-nums">
           <div
             className={cn(
               "text-base font-semibold whitespace-nowrap",
@@ -136,7 +136,7 @@ function SizingProgressBar({
         size="md"
         className="flex-1"
       />
-      <span className="shrink-0 font-mono text-xs text-ink-secondary tabular-nums">
+      <span className="shrink-0 font-figure text-xs text-ink-secondary tabular-nums">
         {current}% / 上限 {cap}%
       </span>
     </div>
@@ -171,7 +171,7 @@ export function SizingLadderRow({
           cap={row.targetMaxWeightPct}
           overCap={row.overCap}
         />
-        <div className="mt-1.5 flex flex-wrap items-center gap-3 font-mono text-xs text-ink-muted tabular-nums">
+        <div className="mt-1.5 flex flex-wrap items-center gap-3 font-figure text-xs text-ink-muted tabular-nums">
           <span>
             半凯利 {row.kellyMinPct}%–{row.kellyMaxPct}%
           </span>

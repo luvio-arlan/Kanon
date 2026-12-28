@@ -15,7 +15,7 @@ import {
 import { IconCheck, IconChevronDown } from "@tabler/icons-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
-import { type AuditStageItem, buildAuditStages } from "./agent/agent-stage-model";
+import { type AuditStageItem, buildAuditStages } from "./agent-stage-model";
 
 const REVEAL_STEP_MS = 165;
 
@@ -65,7 +65,7 @@ function LiveStageRow(p: { stage: AuditStageItem; status: AgentLogStepStatus; re
       ) : null}
       <span
         className={cn(
-          "relative font-mono text-xs tabular-nums transition-colors duration-200",
+          "relative font-figure text-xs tabular-nums transition-colors duration-200",
           isDone ? "text-status-pass/80" : isActive ? "text-accent-coral" : "text-ink-muted/65",
         )}
       >
@@ -92,11 +92,11 @@ function LiveAuditCard(p: { stages: readonly AuditStageItem[]; revealedDone: num
   const total = p.stages.length;
   const pct = Math.round((p.revealedDone / Math.max(1, total)) * 100);
   return (
-    <ComposerLoader active radius={14}>
-      <div className="kanon-surface-specular rounded-panel border border-hairline bg-surface p-5 sm:p-6">
+    <ComposerLoader active radius={10}>
+      <div className="rounded-panel border border-hairline bg-surface p-4">
         <div className="flex items-center justify-between gap-3">
           <AgentThinking variant="wave" label="投委会深度审计中" />
-          <span className="font-mono text-xs text-ink-muted tabular-nums">
+          <span className="font-figure text-xs text-ink-muted tabular-nums">
             {p.revealedDone} / {total}
           </span>
         </div>
@@ -139,7 +139,7 @@ function CompletedStageList({ stages }: { stages: readonly AuditStageItem[] }) {
         >
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-sm">
-              <span className="font-mono text-xs text-ink-muted tabular-nums">{stage.code}</span>
+              <span className="font-figure text-xs text-ink-muted tabular-nums">{stage.code}</span>
               <span className="font-medium text-ink-primary">{stage.title}</span>
             </div>
             {stage.summary ? (
@@ -158,14 +158,14 @@ function TraceDisclosureHeader(p: { doneCount: number; expanded: boolean; onTogg
       type="button"
       onClick={p.onToggle}
       aria-expanded={p.expanded}
-      className="flex w-full cursor-pointer items-center justify-between gap-3 px-5 py-3.5 text-left transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-muted/35"
+      className="-mx-2 flex min-h-9 w-[calc(100%+16px)] cursor-pointer items-center justify-between gap-3 rounded-control px-2 text-left transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-muted/60"
     >
       <span className="inline-flex items-center gap-2.5 text-xs font-medium text-ink-primary">
         <span className="flex h-4 w-4 items-center justify-center rounded-pill bg-status-pass-soft text-status-pass">
           <IconCheck size={11} stroke={1.5} />
         </span>
         <span>审计核验轨迹</span>
-        <span className="font-mono text-ink-muted tabular-nums">{p.doneCount} 步</span>
+        <span className="font-figure text-ink-muted tabular-nums">{p.doneCount} 步</span>
       </span>
       <IconChevronDown
         size={15}
@@ -203,7 +203,7 @@ export function AgentTraceLogSection({
   if (running) return <LiveAuditCard stages={stages} revealedDone={revealedDone} />;
 
   return (
-    <div className="kanon-surface-specular overflow-hidden rounded-panel border border-hairline bg-surface">
+    <div>
       <TraceDisclosureHeader
         doneCount={doneCount}
         expanded={expanded}
@@ -216,9 +216,9 @@ export function AgentTraceLogSection({
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={KANON_TRANSITION_FAST}
-            className="overflow-hidden border-t border-hairline"
+            className="overflow-hidden"
           >
-            <div className="px-5 py-4">
+            <div className="pt-3">
               <CompletedStageList stages={stages} />
             </div>
           </motion.div>

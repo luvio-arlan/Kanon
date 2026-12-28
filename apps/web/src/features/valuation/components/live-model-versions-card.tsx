@@ -88,7 +88,7 @@ function SnapshotRow({ version: v, model }: { version: SavedModelVersion; model:
         <span className="font-medium text-ink-primary">
           v{v.versionNum} · {v.label}
         </span>
-        <time className="font-mono text-ink-muted tabular-nums">{v.createdAt.slice(0, 10)}</time>
+        <time className="font-figure text-ink-muted tabular-nums">{v.createdAt.slice(0, 10)}</time>
         {isAligned ? (
           <Badge variant="pass">当前快照 · 数值一致</Badge>
         ) : !isVerified ? (
@@ -96,7 +96,7 @@ function SnapshotRow({ version: v, model }: { version: SavedModelVersion; model:
         ) : null}
       </div>
       <div className="flex items-center gap-2">
-        <span className="font-mono text-ink-secondary tabular-nums">
+        <span className="font-figure text-ink-secondary tabular-nums">
           {isVerified
             ? `DCF ${fmt(v.outputs.fairValuePerShare)} · 加权 ${fmt(v.outputs.weightedTargetPrice)}`
             : `记录值 ${fmt(v.outputs.fairValuePerShare)}`}

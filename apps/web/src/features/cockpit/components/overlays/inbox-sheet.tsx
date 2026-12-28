@@ -29,7 +29,7 @@ function InboxAge({ createdAt }: { createdAt: string }) {
   if (!age) return null;
   const stale = isOlderThan(createdAt, STALE_ALERT_MS);
   return (
-    <span className="shrink-0 font-mono font-normal text-ink-muted tabular-nums">
+    <span className="shrink-0 font-figure font-normal text-ink-muted tabular-nums">
       {age}
       {stale ? " · 价格可能已变化" : ""}
     </span>
@@ -115,7 +115,7 @@ function InboxHeaderBar({
 }) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <div className="font-mono text-xs text-ink-muted tabular-nums">
+      <div className="font-figure text-xs text-ink-muted tabular-nums">
         {unreadCount > 0 ? `${unreadCount} 条未读` : "全部已读"}
       </div>
       <div className="flex items-center gap-1.5">

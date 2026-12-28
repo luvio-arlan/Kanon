@@ -1,5 +1,5 @@
-import type { GlossaryTerm, ThesisDetail } from "@kanon/core";
-import type { CommandActionGroup, CommandActionItem } from "@kanon/ui";
+import { type GlossaryTerm, resolveThesisCurrency, type ThesisDetail } from "@kanon/core";
+import { type CommandActionGroup, type CommandActionItem, formatMoney } from "@kanon/ui";
 import {
   IconActivityHeartbeat,
   IconMoon,
@@ -67,7 +67,7 @@ function buildWorkspaceActionItems(params: {
     },
     {
       id: "toggle-theme",
-      label: theme === "dark" ? "切换至浅色纸面" : "切换至暗夜黑曜石",
+      label: theme === "dark" ? "切换至浅色" : "切换至深色",
       shortcut: "T",
       icon:
         theme === "dark" ? <IconSun size={16} stroke={1.5} /> : <IconMoon size={16} stroke={1.5} />,
@@ -95,7 +95,11 @@ export function buildCockpitCommandGroups(params: {
       items: params.theses.map((thesis) => ({
         id: `open-${thesis.id}`,
         label: `${thesis.companyName}`,
-        description: `目标 $${thesis.valuation.base.targetPrice.toFixed(1)}`,
+        description: `目标 ${formatMoney(
+          thesis.valuation.base.targetPrice,
+          resolveThesisCurrency({ ticker: thesis.ticker }),
+          { maximumFractionDigits: 1 },
+        )}`,
         shortcut: thesis.ticker,
         keywords: [thesis.ticker, thesis.companyName, thesis.sectorTag],
         icon: <IconTrendingUp size={16} stroke={1.5} />,

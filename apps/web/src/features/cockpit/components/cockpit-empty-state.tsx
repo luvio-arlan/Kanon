@@ -54,7 +54,7 @@ function BenchmarkPresetCard({
       className="kanon-surface-specular group flex cursor-pointer flex-col justify-between rounded-panel border border-hairline bg-canvas/70 p-4 text-left transition-[border-color,background-color,box-shadow] duration-150 ease-[var(--ease-kanon)] hover:border-strong hover:bg-surface hover:shadow-card disabled:cursor-not-allowed disabled:opacity-55"
     >
       <div>
-        <span className="inline-flex rounded-badge border border-hairline bg-titanium px-2 py-0.5 font-mono text-xs font-semibold text-ink-primary tabular-nums">
+        <span className="inline-flex rounded-badge border border-hairline bg-titanium px-2 py-0.5 font-figure text-xs font-semibold text-ink-primary tabular-nums">
           {preset.ticker}
         </span>
         <div className="mt-3 text-base font-semibold text-ink-primary transition-colors duration-150 ease-[var(--ease-kanon)] group-hover:text-accent-coral">

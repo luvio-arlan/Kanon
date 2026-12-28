@@ -22,6 +22,7 @@ import {
 import { IconCheck, IconSparkles } from "@tabler/icons-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useMemo } from "react";
+import { oddsBadgeVariant } from "@/shared/components/odds-tone";
 import type { AutoSaveStatus } from "@/shared/hooks/use-thesis-step-draft";
 import {
   describeSaveFailure,
@@ -47,10 +48,14 @@ function RibbonPriceTelemetry({
     resolveThesisCurrency({ ticker: thesis.ticker, liveQuoteCurrency: quote?.currency }),
   );
   const ratioText = formatSummaryOdds(valuation);
+  const tone = below15 ? "pass" : oddsBadgeVariant(valuation.convictionZone);
 
   return (
-    <div className="flex shrink-0 items-center gap-2 whitespace-nowrap font-mono text-xs tabular-nums">
-      <span className="font-semibold text-ink-primary">{thesis.ticker}</span>
+    <div className="flex shrink-0 items-center gap-2 whitespace-nowrap font-figure text-xs tabular-nums">
+      <span className="hidden font-sans text-sm font-semibold text-ink-primary lg:inline">
+        {thesis.companyName}
+      </span>
+      <span className="font-mono text-ink-muted">{thesis.ticker}</span>
       {quote ? <MarketSessionBadge session={quote.sessionState} compact /> : null}
       <RollingNumber
         value={live}
@@ -62,7 +67,7 @@ function RibbonPriceTelemetry({
         <span>→</span>
         <RollingNumber value={valuation.base.targetPrice} prefix={prefix} decimals={1} />
       </span>
-      <Badge variant={below15 ? "pass" : "titanium"}>
+      <Badge key={tone} variant={tone}>
         {below15 ? "买点内" : `赔率 ${ratioText}`}
       </Badge>
     </div>
@@ -141,12 +146,31 @@ function QuietSyncIndicator({
   );
 }
 
+function OpenAgentButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Button
+      variant="primary"
+      size="xs"
+      onClick={onClick}
+      onPointerEnter={preloadAgentPanel}
+      onFocus={preloadAgentPanel}
+      aria-label="打开投研 Agent"
+      className="hidden lg:inline-flex"
+    >
+      <IconSparkles size={13} stroke={1.5} />
+      <span>Agent</span>
+      <Kbd className="ml-0.5 border-ink-inverse/20 bg-transparent text-ink-inverse/80">⌘J</Kbd>
+    </Button>
+  );
+}
+
 export function CanvasContextRibbon({
   thesis,
   liveQuote,
   syncStatus = "idle",
   syncFailure = null,
   readOnly = false,
+  agentDocked = false,
   onRetrySave,
   onOpenAgent,
 }: {
@@ -155,12 +179,13 @@ export function CanvasContextRibbon({
   syncStatus?: AutoSaveStatus;
   syncFailure?: SaveFailure | null;
   readOnly?: boolean;
+  agentDocked?: boolean;
   onRetrySave?: () => void;
   onOpenAgent: () => void;
 }) {
   return (
-    <div className="no-print kanon-glass-ribbon z-20 mb-6 lg:sticky lg:top-3 rounded-card border border-hairline">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5">
+    <div className="no-print kanon-glass-ribbon z-20 border-b border-hairline @3xl:sticky @3xl:top-0">
+      <div className="mx-auto flex min-h-13 w-full max-w-[1440px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-5 py-2 sm:px-8 lg:px-10">
         <RibbonPriceTelemetry thesis={thesis} quote={liveQuote} />
         <div className="flex shrink-0 items-center gap-2">
           {readOnly ? (
@@ -172,24 +197,13 @@ export function CanvasContextRibbon({
               onRetry={onRetrySave ?? (() => undefined)}
             />
           )}
-          <Button
-            variant="outline"
-            size="xs"
-            onClick={onOpenAgent}
-            onPointerEnter={preloadAgentSheet}
-            onFocus={preloadAgentSheet}
-            className="hidden lg:inline-flex"
-          >
-            <IconSparkles size={13} stroke={1.5} className="text-accent-coral" />
-            <span>IC Agent</span>
-            <Kbd className="ml-0.5">⌘J</Kbd>
-          </Button>
+          {agentDocked ? null : <OpenAgentButton onClick={onOpenAgent} />}
         </div>
       </div>
     </div>
   );
 }
 
-function preloadAgentSheet() {
-  void import("./agent-research-sheet");
+function preloadAgentPanel() {
+  void import("./agent/dock/agent-panel");
 }

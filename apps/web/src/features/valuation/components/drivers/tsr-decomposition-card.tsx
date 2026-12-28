@@ -13,7 +13,7 @@ function TsrBarRow({ label, value, tone }: { label: string; value: number; tone:
     <div className="space-y-1.5">
       <div className="flex items-center justify-between text-xs">
         <span className="text-ink-secondary">{label}</span>
-        <span className={`font-mono font-semibold tabular-nums ${valTone}`}>
+        <span className={`font-figure font-semibold tabular-nums ${valTone}`}>
           {value > 0 ? "+" : ""}
           {formatPct(value)}
         </span>
@@ -42,7 +42,7 @@ function CapitalReturnPills({ value, onSelect }: { value: number; onSelect: (v: 
             size="sm"
             selected={value === opt}
             onClick={() => onSelect(opt)}
-            className="font-mono tabular-nums"
+            className="font-figure tabular-nums"
           >
             {opt}%
           </ButtonGroupItem>
@@ -69,7 +69,7 @@ export function TsrDecompositionCard(props: {
     <Card className="space-y-4 p-5">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-ink-primary">TSR 股东回报三因子归因（中性）</h3>
-        <Badge variant="titanium" className="shrink-0 whitespace-nowrap font-mono tabular-nums">
+        <Badge variant="titanium" className="shrink-0 whitespace-nowrap font-figure tabular-nums">
           合计 {formatPct(tsr.totalAnnualizedTsrPct)}/yr
         </Badge>
       </div>

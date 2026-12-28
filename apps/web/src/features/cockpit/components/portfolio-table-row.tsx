@@ -3,21 +3,16 @@
 import {
   calculateImpliedExpectations,
   calculateResearchReadiness,
-  formatFixedOrMissing,
   formatPct,
   formatSummaryOdds,
+  resolveThesisCurrency,
   type ThesisDetail,
 } from "@kanon/core";
-import { Badge, Button, buttonVariants, cn, ReadinessRing } from "@kanon/ui";
+import { Badge, Button, buttonVariants, cn, formatMoney, ReadinessRing } from "@kanon/ui";
 import { IconArrowUpRight, IconCheck } from "@tabler/icons-react";
 import Link from "next/link";
+import { oddsBadgeVariant } from "@/shared/components/odds-tone";
 import { ValuationGapText } from "@/shared/components/valuation-signals";
-
-function zoneBadgeVariant(zone: ThesisDetail["valuation"]["convictionZone"]) {
-  if (zone === "attractive") return "pass" as const;
-  if (zone === "balanced") return "titanium" as const;
-  return "warn" as const;
-}
 
 function IdentityCell({
   thesis,
@@ -56,7 +51,7 @@ function IdentityCell({
               {thesis.companyName}
             </Link>
             {thesis.currentWeightPct > 0 ? (
-              <span className="font-mono text-xs text-ink-muted tabular-nums">
+              <span className="font-figure text-xs text-ink-muted tabular-nums">
                 {thesis.currentWeightPct}%
               </span>
             ) : null}
@@ -73,17 +68,19 @@ function IdentityCell({
 function ValuationMetricCells({ thesis }: { thesis: ThesisDetail }) {
   const { valuation } = thesis;
   const exp = calculateImpliedExpectations({ summary: valuation });
+  const currency = resolveThesisCurrency({ ticker: thesis.ticker });
+  const target = { maximumFractionDigits: 1 };
   return (
     <>
-      <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-sm text-ink-primary tabular-nums">
-        <div>${valuation.currentPrice.toFixed(2)}</div>
+      <td className="whitespace-nowrap px-3 py-3.5 text-right font-figure text-sm text-ink-primary tabular-nums">
+        <div>{formatMoney(valuation.currentPrice, currency)}</div>
         <div className="text-xs text-ink-muted">
-          买点 {formatFixedOrMissing(exp.hurdleEntry15, 1, "$")}
+          买点 {formatMoney(exp.hurdleEntry15, currency, target)}
         </div>
       </td>
-      <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-sm tabular-nums">
+      <td className="whitespace-nowrap px-3 py-3.5 text-right font-figure text-sm tabular-nums">
         <div className="font-semibold text-ink-primary">
-          ${valuation.base.targetPrice.toFixed(1)}
+          {formatMoney(valuation.base.targetPrice, currency, target)}
         </div>
         <div
           className={
@@ -94,10 +91,10 @@ function ValuationMetricCells({ thesis }: { thesis: ThesisDetail }) {
           {formatPct(valuation.upsidePct)}
         </div>
       </td>
-      <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-sm text-ink-primary tabular-nums">
+      <td className="whitespace-nowrap px-3 py-3.5 text-right font-figure text-sm text-ink-primary tabular-nums">
         {formatPct(valuation.base.cagrPct)}
       </td>
-      <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-sm tabular-nums">
+      <td className="whitespace-nowrap px-3 py-3.5 text-right font-figure text-sm tabular-nums">
         <ValuationGapText
           marginPct={exp.marginOfSafetyPct}
           label="premium"
@@ -105,7 +102,7 @@ function ValuationMetricCells({ thesis }: { thesis: ThesisDetail }) {
           className="text-ink-primary"
         />
       </td>
-      <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-sm text-ink-secondary tabular-nums">
+      <td className="whitespace-nowrap px-3 py-3.5 text-right font-figure text-sm text-ink-secondary tabular-nums">
         {valuation.bear.returnPct > 0 ? "+" : ""}
         {formatPct(valuation.bear.returnPct)}
       </td>
@@ -168,8 +165,8 @@ export function PortfolioComparisonRow(p: {
       <ValuationMetricCells thesis={p.thesis} />
       <td className="whitespace-nowrap px-3 py-3.5 text-right">
         <Badge
-          variant={zoneBadgeVariant(valuation.convictionZone)}
-          className="font-mono tabular-nums"
+          variant={oddsBadgeVariant(valuation.convictionZone)}
+          className="font-figure tabular-nums"
         >
           {ratioText}
         </Badge>

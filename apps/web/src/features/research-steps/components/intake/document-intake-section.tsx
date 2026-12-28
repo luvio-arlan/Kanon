@@ -138,10 +138,10 @@ function IntakeSectionHeader(p: {
   onToggleUpload: () => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-6 py-4 sm:px-7">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-6 py-4 @md:px-7">
       <div className="flex items-center gap-2.5">
         <h3 className="text-reading font-semibold tracking-tight text-ink-primary">文档核验</h3>
-        <span className="font-mono text-xs text-ink-muted tabular-nums">
+        <span className="font-figure text-xs text-ink-muted tabular-nums">
           {p.docCount} 份 · {p.candCount} 候选
         </span>
       </div>
@@ -175,7 +175,7 @@ function IntakeWorkbenchGrid(p: {
   const selectedCand = docCands.find((c) => c.id === state.selectedCandId) ?? docCands[0] ?? null;
 
   return (
-    <div className="grid grid-cols-1 divide-y divide-hairline lg:grid-cols-3 lg:divide-x lg:divide-y-0">
+    <div className="grid grid-cols-1 divide-y divide-hairline @3xl:grid-cols-3 @3xl:divide-x @3xl:divide-y-0">
       <IntakeSourceColumn
         documents={state.documents}
         activeDoc={activeDoc}
@@ -225,9 +225,9 @@ export function DocumentIntakeSection({
         </div>
       ) : null}
       {s.state.loading ? (
-        <p className="px-6 py-6 text-xs text-ink-muted sm:px-7">加载文档核验工作台…</p>
+        <p className="px-6 py-6 text-xs text-ink-muted @md:px-7">加载文档核验工作台…</p>
       ) : s.state.loadError ? (
-        <p className="px-6 py-6 text-xs text-status-warn sm:px-7">{s.state.loadError}</p>
+        <p className="px-6 py-6 text-xs text-status-warn @md:px-7">{s.state.loadError}</p>
       ) : s.state.documents.length === 0 ? (
         <p className="px-6 py-5 text-xs text-ink-muted">导入财报、纪要或研报，核验其中数字。</p>
       ) : (

@@ -27,7 +27,7 @@ function DecisionStamp({ decision }: { decision: Decision }) {
       ) : (
         text
       )}
-      <time className="block font-mono tabular-nums" dateTime={decision.createdAt}>
+      <time className="block font-figure tabular-nums" dateTime={decision.createdAt}>
         {Number.isFinite(time.getTime())
           ? time.toLocaleString("zh-CN", { dateStyle: "short", timeStyle: "short" })
           : "— 未记录时间"}

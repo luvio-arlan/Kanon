@@ -1,0 +1,95 @@
+/* 卡农总谱 — one shared price axis, voices entering one after another; opacity/transform only */
+
+@keyframes kanon-voice-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes kanon-range-extend {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes kanon-axis-drop {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes kanon-tick-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.kanon-voice {
+  animation: kanon-voice-enter 420ms var(--ease-kanon) both;
+  animation-delay: calc(var(--voice, 0) * var(--voice-stagger));
+}
+
+.kanon-voice .kanon-range-bar {
+  animation: kanon-range-extend var(--duration-voice) var(--ease-kanon) both;
+  animation-delay: calc(140ms + var(--voice, 0) * var(--voice-stagger));
+}
+
+.kanon-voice .kanon-range-tick {
+  animation: kanon-tick-appear 240ms linear both;
+  animation-delay: calc(480ms + var(--voice, 0) * var(--voice-stagger));
+}
+
+.kanon-axis-line {
+  transform-origin: top;
+  animation: kanon-axis-drop 520ms var(--ease-overlay) both;
+}
+
+.kanon-range-segment {
+  transition:
+    left 420ms var(--ease-kanon),
+    width 420ms var(--ease-kanon),
+    background-color var(--duration-tactile) var(--ease-kanon);
+}
+
+@keyframes kanon-dock-slide {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.kanon-dock-enter {
+  animation: kanon-dock-slide 280ms var(--ease-overlay) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kanon-voice,
+  .kanon-voice .kanon-range-bar,
+  .kanon-voice .kanon-range-tick,
+  .kanon-axis-line,
+  .kanon-dock-enter {
+    animation: none;
+  }
+
+  .kanon-range-segment {
+    transition: none;
+  }
+}

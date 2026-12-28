@@ -15,7 +15,7 @@ function KpiCell(props: { label: string; value: string; tone?: string }) {
       <div className="text-xs text-ink-muted">{props.label}</div>
       <div
         className={cn(
-          "mt-1 font-mono text-lg font-semibold tabular-nums",
+          "mt-1 font-figure text-lg font-semibold tabular-nums",
           props.tone ?? "text-ink-primary",
         )}
       >
@@ -32,7 +32,7 @@ function VerdictTrackCard({ report }: { report: PortfolioCalibrationReport }) {
       <div className="text-xs font-medium text-ink-secondary tabular-nums">
         季度复盘裁决轨迹（共 {v.totalVerdicts} 条假设裁决）
       </div>
-      <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">
+      <div className="flex flex-wrap items-center gap-2 font-figure text-xs tabular-nums">
         <Badge variant="pass">强化 {v.strengthenedCount}</Badge>
         <Badge variant="titanium">持平 {v.unchangedCount}</Badge>
         <Badge variant="warn">转弱 {v.weakenedCount}</Badge>
@@ -83,7 +83,7 @@ function PositionEfficiencyTable({ report }: { report: PortfolioCalibrationRepor
               <th className="px-4 py-2.5 text-right font-medium">校准分</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-hairline font-mono tabular-nums">
+          <tbody className="divide-y divide-hairline font-figure tabular-nums">
             {report.positionRows.map((row) => (
               <PositionRowCells key={row.thesisId} row={row} />
             ))}
@@ -100,7 +100,7 @@ export function CalibrationMetricsView({ report }: { report: PortfolioCalibratio
   return (
     <div className="space-y-5">
       {hasSample ? null : <p className="text-sm text-ink-muted">样本不足：签字入账的决策为 0 笔</p>}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 @md:grid-cols-4">
         <KpiCell
           label="加权认知校准分"
           value={hasSample ? `${report.weightedCalibrationScore}` : MISSING_VALUE}

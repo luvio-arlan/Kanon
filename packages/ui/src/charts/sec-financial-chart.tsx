@@ -40,7 +40,7 @@ function SecTooltipCard({ active, payload }: ChartTooltipProps) {
       <div className="border-b border-hairline pb-1 font-mono text-xs font-semibold text-ink-primary">
         {item.fiscalYear}
       </div>
-      <div className="mt-1.5 space-y-1 font-mono text-xs tabular-nums">
+      <div className="mt-1.5 space-y-1 font-figure text-xs tabular-nums">
         <div className="flex items-center justify-between gap-4">
           <span className="font-sans text-ink-muted">营业收入</span>
           <span className="font-medium text-ink-primary">

@@ -70,7 +70,7 @@ export function ForecastRowCard({
       <div className="min-w-0 space-y-1">
         <div className="font-medium text-ink-primary">{row.question}</div>
         <Tooltip content={`锁定指纹 ${row.lockedHash}`} triggerClassName="flex">
-          <div className="flex flex-wrap items-center gap-2 font-mono text-ink-muted tabular-nums">
+          <div className="flex flex-wrap items-center gap-2 font-figure text-ink-muted tabular-nums">
             <span>概率 {yesPct}%</span>
             <span>· 到期 {row.resolveBy}</span>
           </div>
@@ -100,7 +100,7 @@ export function ForecastComposerRow({
   const [probPct, setProbPct] = useState("70");
   const [resolveBy, setResolveBy] = useState(defaultResolveByDate);
   return (
-    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[1fr_92px_132px_auto]">
+    <div className="grid grid-cols-1 gap-2.5 @md:grid-cols-[1fr_92px_132px_auto]">
       <Input
         value={question}
         onChange={(e) => setQuestion(e.target.value)}

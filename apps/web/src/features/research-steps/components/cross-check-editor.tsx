@@ -28,7 +28,7 @@ function RoleAndAlignPicker({
   onPatch: (p: Partial<NewCheckDraft>) => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-6 py-3.5 sm:px-7">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-6 py-3.5 @md:px-7">
       <ButtonGroup ariaLabel="上下游角色">
         {ROLE_OPTIONS.map((opt) => (
           <ButtonGroupItem
@@ -65,7 +65,7 @@ function DraftInputsGrid(p: {
 }) {
   return (
     <div className="divide-y divide-hairline">
-      <div className="grid grid-cols-1 divide-y divide-hairline sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+      <div className="grid grid-cols-1 divide-y divide-hairline @md:grid-cols-3 @md:divide-x @md:divide-y-0">
         {TOP_CHECK_FIELDS.map((f) => (
           <div key={f.key} className="px-6 py-3.5 transition-colors focus-within:bg-canvas/45">
             <Input
@@ -78,7 +78,7 @@ function DraftInputsGrid(p: {
           </div>
         ))}
       </div>
-      <div className="grid grid-cols-1 divide-y divide-hairline sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+      <div className="grid grid-cols-1 divide-y divide-hairline @md:grid-cols-2 @md:divide-x @md:divide-y-0">
         {BOTTOM_CHECK_FIELDS.map((f) => (
           <div key={f.key} className="px-6 py-3.5 transition-colors focus-within:bg-canvas/45">
             <Input
@@ -102,7 +102,7 @@ function AddCheckFormHeader(p: {
   onPatch: (v: Partial<NewCheckDraft>) => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-6 py-3.5 sm:px-7">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-6 py-3.5 @md:px-7">
       <span className="text-sm font-semibold text-ink-primary">新增上下游交叉印证</span>
       <div className="flex items-center gap-2">
         <HypothesisLinkPicker
@@ -131,7 +131,7 @@ function AddCheckFormHeader(p: {
 
 function AddCheckFooter(p: { canAdd: boolean; onCancel: () => void; onSubmit: () => void }) {
   return (
-    <div className="flex items-center justify-end gap-2 border-t border-hairline px-6 py-3 sm:px-7">
+    <div className="flex items-center justify-end gap-2 border-t border-hairline px-6 py-3 @md:px-7">
       <Button variant="ghost" size="xs" onClick={p.onCancel}>
         取消
       </Button>

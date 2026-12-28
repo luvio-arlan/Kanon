@@ -1,15 +1,15 @@
 "use client";
 
-import type { calculatePortfolioAnalytics } from "@kanon/core";
-import { cn, KANON_FADE_UP_ITEM, KANON_STAGGER_CONTAINER, KANON_TRANSITION_FAST } from "@kanon/ui";
+import type { calculatePortfolioAnalytics, PortfolioDiagnosis } from "@kanon/core";
+import { KANON_TRANSITION_FAST } from "@kanon/ui";
 import { motion, useReducedMotion } from "framer-motion";
 import dynamic from "next/dynamic";
-import { useEffect, useRef } from "react";
 import type { useCockpitState } from "../../lib/cockpit-state";
 import type { LiveMarketQuotesState } from "../../lib/use-live-market-quotes";
 import type { usePortfolioOverlayState } from "../../lib/use-portfolio-overlays";
 import { CockpitEmptyState } from "../cockpit-empty-state";
-import { ThesisBentoCard } from "../thesis-bento-card";
+import { ReviewQueue } from "../score/review-queue";
+import { ScoreView } from "../score/score-view";
 
 const ViewSkeleton = () => (
   <div
@@ -35,47 +35,11 @@ export interface CockpitStageProps {
   ext: ReturnType<typeof usePortfolioOverlayState>;
   market: LiveMarketQuotesState;
   analytics: ReturnType<typeof calculatePortfolioAnalytics>;
+  diagnosis: PortfolioDiagnosis;
   onOpenMarketSettings: () => void;
 }
 
-function ThesisCardsGrid({ ui, market }: Pick<CockpitStageProps, "ui" | "market">) {
-  const gridRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (ui.selectedIndex < 0) return;
-    const card = gridRef.current?.children[ui.selectedIndex];
-    if (card instanceof HTMLElement) card.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [ui.selectedIndex]);
-  return (
-    <motion.section
-      ref={gridRef}
-      aria-label="跟踪标的列表"
-      variants={KANON_STAGGER_CONTAINER}
-      initial={false}
-      animate="visible"
-      className="grid grid-cols-1 items-stretch gap-x-5 gap-y-0 xl:grid-cols-2 2xl:grid-cols-3"
-    >
-      {ui.visibleTheses.map((thesis, idx) => (
-        <motion.div
-          key={thesis.id}
-          variants={KANON_FADE_UP_ITEM}
-          className={cn(
-            "row-span-4 mb-5 grid grid-rows-subgrid rounded-card transition-shadow duration-150 ease-[var(--ease-kanon)]",
-            idx === ui.selectedIndex &&
-              "ring-[1.5px] ring-accent-coral/75 ring-offset-2 ring-offset-canvas",
-          )}
-        >
-          <ThesisBentoCard
-            thesis={thesis}
-            liveQuote={market.quotes[thesis.ticker]}
-            onQuickInspect={ui.setPreviewThesis}
-          />
-        </motion.div>
-      ))}
-    </motion.section>
-  );
-}
-
-function renderCollectionBody({ ui, ext, market, analytics }: CockpitStageProps) {
+function renderCollectionBody({ ui, ext, market, analytics, diagnosis }: CockpitStageProps) {
   const activeTheses = ui.theses.filter((t) => t.status !== "archived_veto");
   const searched = ui.query.trim() ? ui.visibleTheses : activeTheses;
   if (ui.viewMode === "catalysts") return <CatalystCalendarBoard theses={searched} />;
@@ -105,7 +69,18 @@ function renderCollectionBody({ ui, ext, market, analytics }: CockpitStageProps)
       />
     );
   }
-  return <ThesisCardsGrid ui={ui} market={market} />;
+  return (
+    <>
+      <ScoreView
+        theses={ui.visibleTheses}
+        quotes={market.quotes}
+        diagnosis={diagnosis}
+        selectedIndex={ui.selectedIndex}
+        onQuickInspect={ui.setPreviewThesis}
+      />
+      {ui.filter === "all" && !ui.query.trim() ? <ReviewQueue queue={diagnosis.queue} /> : null}
+    </>
+  );
 }
 
 export function ThesisCollectionView(p: CockpitStageProps) {

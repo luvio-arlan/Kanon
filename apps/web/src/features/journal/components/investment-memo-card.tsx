@@ -43,7 +43,7 @@ function MemoBulletColumn({
   return (
     <div>
       <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-ink-muted">
-        <span className="font-mono tabular-nums text-accent-coral">{index}</span>
+        <span className="font-figure tabular-nums text-accent-coral">{index}</span>
         <span>{title}</span>
       </div>
       <ul className="mt-2.5 space-y-2 text-sm leading-relaxed text-ink-secondary">
@@ -68,7 +68,7 @@ function MemoArticleBody({ memo }: { memo: InvestmentMemo }) {
           {memo.moatAndQuality}
         </p>
       </div>
-      <div className="grid grid-cols-1 gap-6 border-t border-hairline pt-6 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 border-t border-hairline pt-6 @3xl:grid-cols-2">
         <MemoBulletColumn index="01" title="证据与缺口" items={memo.keyEvidence} />
         <MemoBulletColumn
           index="02"
@@ -142,7 +142,7 @@ export function InvestmentMemoCard({
   }
 
   return (
-    <Card className="p-6 sm:p-8">
+    <Card className="p-6 @md:p-8">
       <div className="print-only-flex mb-4 items-center justify-between border-b border-hairline pb-2 font-mono text-xs tracking-wider text-ink-muted">
         <span>KANON · IC RESEARCH MEMORANDUM</span>
         <span>{localToday()}</span>

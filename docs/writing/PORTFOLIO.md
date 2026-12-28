@@ -16,7 +16,7 @@
 
 ## 10 分钟演示
 
-一条主线讲完一个标的：建档 → 预期差 → 财务法证 → Reverse-DCF → IC 质询 → 纪律与 IC Memo。脚本见 [DEMO_SCRIPT.md](../demo/DEMO_SCRIPT.md)，`pnpm demo:seed` 在干净数据库上一键生成演示数据。
+一条主线讲完一个标的：建档 → 预期差 → 财务法证 → Reverse-DCF → 诊断与 Agent → 纪律与 IC Memo。脚本见 [DEMO_SCRIPT.md](../demo/DEMO_SCRIPT.md)，`pnpm demo:seed` 在干净数据库上一键生成演示数据。
 
 ## 不做什么
 

@@ -109,8 +109,8 @@ function MetricStrip({
   onChange: (next: Hypothesis) => void;
 }) {
   return (
-    <div className="grid grid-cols-1 divide-y divide-hairline border-b border-hairline bg-canvas/35 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-      <div className="px-6 py-3.5 transition-colors duration-200 ease-[var(--ease-kanon)] focus-within:bg-surface/85 sm:px-7">
+    <div className="grid grid-cols-1 divide-y divide-hairline border-b border-hairline bg-canvas/35 @md:grid-cols-2 @md:divide-x @md:divide-y-0">
+      <div className="px-6 py-3.5 transition-colors duration-200 ease-[var(--ease-kanon)] focus-within:bg-surface/85 @md:px-7">
         <div className="mb-1 text-xs text-ink-muted">观测指标</div>
         <Input
           variant="editorial"
@@ -120,7 +120,7 @@ function MetricStrip({
           placeholder="例如：数据中心营收增速"
         />
       </div>
-      <div className="px-6 py-3.5 transition-colors duration-200 ease-[var(--ease-kanon)] focus-within:bg-surface/85 sm:px-7">
+      <div className="px-6 py-3.5 transition-colors duration-200 ease-[var(--ease-kanon)] focus-within:bg-surface/85 @md:px-7">
         <div className="mb-1 text-xs text-ink-muted">证伪阈值</div>
         <Input
           variant="editorial"
@@ -128,7 +128,7 @@ function MetricStrip({
           onChange={(e) => onChange({ ...item, threshold: e.target.value })}
           aria-label="连续两季低于 20%"
           placeholder="例如：连续两季低于 20%"
-          className="font-mono tabular-nums"
+          className="font-figure tabular-nums"
         />
       </div>
     </div>
@@ -146,9 +146,9 @@ function HypothesisHeaderRow(p: {
   const gate = useFalsificationGate(p.item, p.onChange);
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-6 py-4 transition-colors duration-200 ease-[var(--ease-kanon)] focus-within:bg-canvas/35 sm:px-7">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-6 py-4 transition-colors duration-200 ease-[var(--ease-kanon)] focus-within:bg-canvas/35 @md:px-7">
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          <span className="shrink-0 font-mono text-xs text-ink-muted tabular-nums transition-colors duration-200 group-focus-within/hyp:text-accent-coral">
+          <span className="shrink-0 font-figure text-xs text-ink-muted tabular-nums transition-colors duration-200 group-focus-within/hyp:text-accent-coral">
             {String(p.index + 1).padStart(2, "0")}
           </span>
           <Textarea
@@ -161,7 +161,7 @@ function HypothesisHeaderRow(p: {
             className="min-h-0 text-reading font-semibold leading-snug tracking-[-0.01em] [field-sizing:content]"
           />
         </div>
-        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">
+        <div className="flex w-full flex-wrap items-center gap-2 @md:w-auto @md:shrink-0">
           <ReorderActions index={p.index} total={p.total} onMove={p.onMove} onRemove={p.onRemove} />
           <StatusButtonGroup status={p.item.status} onSelect={gate.selectStatus} />
         </div>
@@ -188,7 +188,7 @@ export function HypothesisEditorCard(props: {
     <Card className="group/hyp overflow-hidden">
       <HypothesisHeaderRow {...props} />
       <MetricStrip item={item} onChange={onChange} />
-      <div className="space-y-3 px-6 py-4 transition-colors duration-200 ease-[var(--ease-kanon)] focus-within:bg-canvas/35 sm:px-7">
+      <div className="space-y-3 px-6 py-4 transition-colors duration-200 ease-[var(--ease-kanon)] focus-within:bg-canvas/35 @md:px-7">
         <Textarea
           variant="editorial"
           value={item.note}

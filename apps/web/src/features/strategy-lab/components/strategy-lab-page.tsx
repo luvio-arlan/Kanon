@@ -1,7 +1,7 @@
 "use client";
 
 import type { BacktestRunSummary } from "@kanon/core";
-import { Button, buttonVariants, Card, cn } from "@kanon/ui";
+import { Button, buttonVariants, cn } from "@kanon/ui";
 import { IconArrowLeft } from "@tabler/icons-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -43,7 +43,7 @@ function RunHistory(p: {
 }) {
   if (p.runs.length === 0) return null;
   return (
-    <Card className="kanon-scroll-thin max-h-64 space-y-0.5 overflow-y-auto p-2.5">
+    <div className="kanon-scroll-thin max-h-64 space-y-0.5 overflow-y-auto border-t border-hairline pt-3">
       {p.runs.slice(0, 12).map((r) => {
         const active = r.id === p.activeId;
         return (
@@ -70,13 +70,13 @@ function RunHistory(p: {
                 {KIND_LABEL.get(r.strategyKind) ?? r.strategyKind}
               </span>
             </span>
-            <span className="font-mono text-xs tabular-nums text-ink-muted">
+            <span className="font-figure text-xs tabular-nums text-ink-muted">
               {r.sharpe === null ? "—" : r.sharpe.toFixed(2)}
             </span>
           </button>
         );
       })}
-    </Card>
+    </div>
   );
 }
 
@@ -84,7 +84,7 @@ function LabHeader(p: { experimentId: string | null; onNewExperiment: () => void
   const [cockpitHref, setCockpitHref] = useState("/");
   useEffect(() => setCockpitHref(resolveCockpitHref()), []);
   return (
-    <header className="kanon-topbar-glass sticky top-0 z-10 flex h-14 items-center justify-between gap-4 border-b border-hairline px-6">
+    <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-4 bg-canvas px-4 lg:px-5">
       <div className="flex items-center gap-3">
         <Link
           href={cockpitHref}
@@ -115,12 +115,12 @@ export function StrategyLabPage(p: { initialRuns: BacktestRunSummary[]; initialT
   const lab = useStrategyLab({ runs: p.initialRuns, ticker: p.initialTicker });
   const { state } = lab;
   return (
-    <div className="kanon-ambient-canvas min-h-dvh text-ink-primary">
+    <div className="kanon-workbench min-h-dvh text-ink-primary">
       <LabHeader
         experimentId={state.pending ? null : state.experimentId}
         onNewExperiment={lab.newExperiment}
       />
-      <main className="mx-auto grid w-full max-w-[1440px] gap-5 px-6 py-6 lg:grid-cols-[340px_minmax(0,1fr)]">
+      <main className="grid w-full gap-5 px-4 pb-4 lg:grid-cols-[320px_minmax(0,1fr)] lg:pr-2 lg:pb-2">
         <aside className="min-w-0">
           <fieldset disabled={state.pending} className="min-w-0 space-y-4">
             <LabConfigPanel
@@ -137,7 +137,7 @@ export function StrategyLabPage(p: { initialRuns: BacktestRunSummary[]; initialT
         </aside>
         <section
           className={cn(
-            "min-w-0 space-y-5 transition-opacity duration-200 ease-[var(--ease-kanon)]",
+            "min-w-0 space-y-5 rounded-sheet bg-surface p-5 transition-opacity lg:min-h-[calc(100dvh-4rem)] lg:p-8 duration-200 ease-[var(--ease-kanon)]",
             state.pending && state.run ? "pointer-events-none opacity-60" : "",
           )}
           aria-live="polite"
@@ -150,7 +150,7 @@ export function StrategyLabPage(p: { initialRuns: BacktestRunSummary[]; initialT
           ) : state.pending ? (
             <LabResultsSkeleton />
           ) : (
-            <div className="flex min-h-[420px] items-center justify-center rounded-card border border-dashed border-hairline bg-surface/50 text-sm text-ink-muted">
+            <div className="flex min-h-[420px] items-center justify-center text-sm text-ink-muted">
               配置策略后运行回测
             </div>
           )}

@@ -5,7 +5,13 @@ import {
   formatFixedOrMissing,
   formatPct,
 } from "@kanon/core";
-import { generateText, type LanguageModelUsage, NoObjectGeneratedError, Output } from "ai";
+import {
+  generateText,
+  type LanguageModelUsage,
+  NoObjectGeneratedError,
+  NoOutputGeneratedError,
+  Output,
+} from "ai";
 import { z } from "zod";
 import { resolveByokModel } from "../copilot/run-copilot";
 import { wrapUntrustedEvidence } from "../copilot/safe-provider-fetch";
@@ -105,7 +111,7 @@ async function generateAnswer(
   return generateText({
     model,
     output: Output.object({ schema: AskLlmSchema }),
-    maxOutputTokens: 1200,
+    maxOutputTokens: 2400,
     maxRetries: repairHint ? 0 : 1,
     abortSignal: p.abortSignal ? AbortSignal.any([p.abortSignal, deadline]) : deadline,
     system:
@@ -142,6 +148,26 @@ function resolveAskModel(p: AskInput) {
   return resolveByokModel(p.byok, p.sourceText, p.question, keyDebate, preMortem, history);
 }
 
+async function draftAnswer(
+  p: AskInput,
+  model: NonNullable<ReturnType<typeof resolveByokModel>>,
+  evidence: Map<string, string>,
+) {
+  let spent: ReturnType<typeof usageMeta> | undefined;
+  try {
+    const res = await generateAnswer(p, model, evidence);
+    spent = usageMeta(res.response.modelId, res.usage);
+    return { meta: spent, output: res.output };
+  } catch (error) {
+    if (NoObjectGeneratedError.isInstance(error))
+      spent = usageMeta(error.response?.modelId, error.usage);
+    const reason = NoOutputGeneratedError.isInstance(error)
+      ? "模型未给出完整回答，已切换至本地证据。"
+      : "模型暂不可用，已切换至本地证据。";
+    return { meta: spent, output: undefined, reason };
+  }
+}
+
 const refusal: AskResearchIcResult = {
   engine: "grounded-local",
   answer:
@@ -162,19 +188,12 @@ export async function askResearchIc(p: AskInput): Promise<AskResearchIcResult> {
   });
   const model = resolveAskModel(p);
   if (!model) return local;
-  let res: Awaited<ReturnType<typeof generateAnswer>>;
-  try {
-    res = await generateAnswer(p, model, evidence);
-  } catch (error) {
-    const spent = NoObjectGeneratedError.isInstance(error)
-      ? usageMeta(error.response?.modelId, error.usage)
-      : {};
-    return { ...local, ...spent, fallbackReason: "模型暂不可用，已切换至本地证据。" };
-  }
-  const meta = usageMeta(res.response.modelId, res.usage);
+  const draft = await draftAnswer(p, model, evidence);
+  if (!draft.output) return { ...local, ...draft.meta, fallbackReason: draft.reason };
+  const { meta, output } = draft;
   const checked = await verifyOrRepairAskOutput({
     evidence,
-    output: res.output,
+    output,
     resolveCitations,
     repair: (hint) => generateAnswer(p, model, evidence, hint),
     meta,

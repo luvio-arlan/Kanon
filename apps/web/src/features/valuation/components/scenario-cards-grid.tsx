@@ -52,7 +52,7 @@ export function ScenarioCardsGrid({
   onPatch: (key: CaseKey, next: Partial<CasePair>) => void;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-3">
       {CASE_META.map((meta) => (
         <ScenarioEditorCard
           key={meta.key}

@@ -1,82 +1,90 @@
 "use client";
 
-import {
-  type AgentAskResponse,
-  ASK_HISTORY_ANSWER_MAX_LENGTH,
-  ASK_HISTORY_MAX_TURNS,
-  type AskTurn,
-} from "@kanon/core";
 import { useCallback, useRef, useState } from "react";
 import { useOnUnmount } from "@/shared/hooks/use-on-unmount";
+import { type AskExchange, buildAskHistory, MIN_QUESTION_LENGTH } from "../lib/ask-history";
 import { apiAskResearchIc } from "./canvas-api";
 
 export interface AskIcThread {
+  exchanges: readonly AskExchange[];
   asking: boolean;
-  answer: AgentAskResponse | null;
-  error: string | null;
-  thread: readonly AskTurn[];
-  onAsk: (question: string) => Promise<boolean>;
+  draft: string;
+  focusToken: number;
+  onDraftChange: (next: string) => void;
+  onStage: (question: string) => void;
+  onAsk: (question: string) => Promise<void>;
   onCancel: () => void;
   onReset: () => void;
-  prefill: string | null;
-  onPrefill: (question: string) => void;
-  onPrefillConsumed: () => void;
 }
 
-function toTurn(question: string, response: AgentAskResponse): AskTurn {
-  return { question, answer: response.answer.slice(0, ASK_HISTORY_ANSWER_MAX_LENGTH) };
+function useAskDraft() {
+  const [draft, setDraft] = useState("");
+  const [focusToken, setFocusToken] = useState(0);
+  const onStage = useCallback((question: string) => {
+    setDraft(question);
+    setFocusToken((n) => n + 1);
+  }, []);
+  return { draft, focusToken, setDraft, onStage };
 }
 
-function usePrefill() {
-  const [prefill, setPrefill] = useState<string | null>(null);
-  const onPrefillConsumed = useCallback(() => setPrefill(null), []);
-  return { prefill, onPrefill: setPrefill, onPrefillConsumed };
+function useExchangeLog() {
+  const [exchanges, setExchanges] = useState<AskExchange[]>([]);
+  const pending = useRef<{ id: number; ctrl: AbortController } | null>(null);
+  const nextId = useRef(1);
+  useOnUnmount(() => pending.current?.ctrl.abort());
+  const settle = useCallback((id: number, patch: Partial<AskExchange>) => {
+    pending.current = null;
+    setExchanges((prev) => prev.map((e) => (e.id === id ? { ...e, ...patch } : e)));
+  }, []);
+  const open = useCallback((question: string) => {
+    const active = { id: nextId.current++, ctrl: new AbortController() };
+    pending.current = active;
+    setExchanges((prev) => [
+      ...prev.filter((e) => e.status !== "failed" || e.question !== question),
+      { id: active.id, question, status: "asking", response: null, error: null },
+    ]);
+    return active;
+  }, []);
+  const onCancel = useCallback(() => {
+    const active = pending.current;
+    if (!active) return;
+    active.ctrl.abort();
+    settle(active.id, { status: "cancelled" });
+  }, [settle]);
+  const onReset = useCallback(() => {
+    pending.current?.ctrl.abort();
+    pending.current = null;
+    setExchanges([]);
+  }, []);
+  return { exchanges, pending, open, settle, onCancel, onReset };
 }
 
 export function useAskIcThread(thesisId: string): AskIcThread {
-  const [asking, setAsking] = useState(false);
-  const [answer, setAnswer] = useState<AgentAskResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [thread, setThread] = useState<AskTurn[]>([]);
-  const currentTurn = useRef<AskTurn | null>(null);
-  const pending = useRef<AbortController | null>(null);
-  useOnUnmount(() => pending.current?.abort());
-
-  const onCancel = useCallback(() => {
-    pending.current?.abort();
-    pending.current = null;
-    setAsking(false);
-  }, []);
-  const onReset = useCallback(() => {
-    onCancel();
-    currentTurn.current = null;
-    setThread([]);
-    setAnswer(null);
-    setError(null);
-  }, [onCancel]);
+  const { exchanges, pending, open, settle, onCancel, onReset } = useExchangeLog();
+  const { draft, focusToken, setDraft, onStage } = useAskDraft();
   const onAsk = useCallback(
-    async (question: string) => {
-      pending.current?.abort();
-      const ctrl = new AbortController();
-      pending.current = ctrl;
-      const history = [...thread, ...(currentTurn.current ? [currentTurn.current] : [])].slice(
-        -ASK_HISTORY_MAX_TURNS,
-      );
-      currentTurn.current = null;
-      setThread(history);
-      setAnswer(null);
-      setError(null);
-      setAsking(true);
+    async (raw: string) => {
+      const question = raw.trim();
+      if (question.length < MIN_QUESTION_LENGTH || pending.current) return;
+      const { id, ctrl } = open(question);
+      setDraft("");
+      const history = buildAskHistory(exchanges);
       const res = await apiAskResearchIc(thesisId, question, history, ctrl.signal);
-      if (ctrl.signal.aborted) return false;
-      pending.current = null;
-      setAsking(false);
-      if (res.ok) currentTurn.current = toTurn(question, res.data);
-      setAnswer(res.ok ? res.data : null);
-      setError(res.ok ? null : res.error);
-      return res.ok;
+      if (ctrl.signal.aborted) return;
+      if (res.ok) settle(id, { status: "answered", response: res.data });
+      else settle(id, { status: "failed", error: res.error });
     },
-    [thesisId, thread],
+    [exchanges, open, pending, setDraft, settle, thesisId],
   );
-  return { asking, answer, error, thread, onAsk, onCancel, onReset, ...usePrefill() };
+  return {
+    exchanges,
+    asking: exchanges.at(-1)?.status === "asking",
+    draft,
+    focusToken,
+    onDraftChange: setDraft,
+    onStage,
+    onAsk,
+    onCancel,
+    onReset,
+  };
 }

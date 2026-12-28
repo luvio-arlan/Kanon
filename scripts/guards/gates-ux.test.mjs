@@ -59,6 +59,16 @@ for (const [file, bad, rule] of [
     "ux-single-money-format",
   ],
   [
+    "apps/web/src/features/x/e2.tsx",
+    `const cell = <div>$\{price.toFixed(1)}</div>;`,
+    "ux-single-money-format",
+  ],
+  [
+    "apps/web/src/features/x/e3.tsx",
+    "const label = `目标 $${price.toFixed(1)}`;",
+    "ux-single-money-format",
+  ],
+  [
     "apps/web/src/features/x/f.tsx",
     `export const F = () => <p className="text-[15px]">x</p>;`,
     "ux-type-scale",
@@ -136,3 +146,16 @@ for (const [bad, rule] of [
     rule,
   );
 }
+
+assert.ok(
+  run({
+    "apps/web/src/features/valuation/x.tsx": '<div className="grid md:grid-cols-2" />',
+  }).some((e) => e.includes("ux-container-breakpoints")),
+);
+assert.equal(
+  run({
+    "apps/web/src/features/valuation/x.tsx": '<div className="grid @3xl:grid-cols-2" />',
+    "apps/web/src/features/cockpit/x.tsx": '<div className="grid md:grid-cols-2" />',
+  }).length,
+  0,
+);

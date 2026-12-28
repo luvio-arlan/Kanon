@@ -56,7 +56,7 @@ function QuadrantHeader({
   return (
     <div className="mb-3 flex items-center justify-between gap-2">
       <label htmlFor={`vp-${cfg.key}`} className="inline-flex items-center gap-2.5">
-        <span className="font-mono text-xs text-ink-muted tabular-nums transition-colors duration-200 ease-[var(--ease-kanon)] group-focus-within/cell:text-accent-coral">
+        <span className="font-figure text-xs text-ink-muted tabular-nums transition-colors duration-200 ease-[var(--ease-kanon)] group-focus-within/cell:text-accent-coral">
           {cfg.code}
         </span>
         <span className="text-sm font-semibold tracking-[-0.01em] text-ink-primary">
@@ -94,9 +94,9 @@ function EditorialQuadrantCell({
   return (
     <div
       className={cn(
-        "group/cell relative flex flex-col p-6 transition-colors duration-200 ease-[var(--ease-kanon)] focus-within:bg-canvas/45 sm:p-7",
-        index % 2 === 1 && "lg:border-l lg:border-hairline",
-        index >= 2 && "lg:border-t lg:border-hairline",
+        "group/cell relative flex flex-col p-6 transition-colors duration-200 ease-[var(--ease-kanon)] focus-within:bg-canvas/45 @md:p-7",
+        index % 2 === 1 && "@3xl:border-l @3xl:border-hairline",
+        index >= 2 && "@3xl:border-t @3xl:border-hairline",
       )}
     >
       <QuadrantHeader cfg={cfg} empty={!value.trim()} onFill={() => onChange(cfg.starter)} />
@@ -131,7 +131,7 @@ function CompletionDots({ filter }: { filter: BusinessFilter }) {
           );
         })}
       </div>
-      <span className="font-mono text-xs text-ink-muted tabular-nums">
+      <span className="font-figure text-xs text-ink-muted tabular-nums">
         {filledCount}/{BUY_SIDE_FIELDS.length}
       </span>
     </div>
@@ -147,13 +147,13 @@ export function VariantPerceptionCard({
 }) {
   return (
     <Card className="overflow-hidden">
-      <div className="flex items-center justify-between gap-3 border-b border-hairline px-6 py-4 sm:px-7">
+      <div className="flex items-center justify-between gap-3 border-b border-hairline px-6 py-4 @md:px-7">
         <h2 className="text-reading font-semibold tracking-[-0.015em] text-ink-primary">
           预期差与逆向推演
         </h2>
         <CompletionDots filter={filter} />
       </div>
-      <div className="grid grid-cols-1 divide-y divide-hairline lg:grid-cols-2 lg:divide-y-0">
+      <div className="grid grid-cols-1 divide-y divide-hairline @3xl:grid-cols-2 @3xl:divide-y-0">
         {BUY_SIDE_FIELDS.map((cfg, idx) => (
           <EditorialQuadrantCell
             key={cfg.key}

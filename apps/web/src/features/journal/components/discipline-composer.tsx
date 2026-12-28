@@ -117,6 +117,7 @@ function ExitRuleFields(props: {
 
 export interface DecisionComposerCardProps {
   defaultPrice: number;
+  currency: string;
   initialExitRule?: string | null;
   submitting: boolean;
   redTeamExitSuggestion?: string;
@@ -153,7 +154,7 @@ function WeightSyncRow({
           onChange={(e) => onDelta(e.target.value)}
           aria-label={`本次${action === "trim" ? "减仓" : "增仓"}比例`}
           placeholder="如 3.0"
-          className="h-8 w-24 font-mono text-xs tabular-nums"
+          className="h-8 w-24 font-figure text-xs tabular-nums"
         />
       </div>
       <DisciplineSwitch
@@ -184,6 +185,7 @@ export function DecisionComposerCard(props: DecisionComposerCardProps) {
       <EmotionAndPriceRow
         emotion={form.emotion}
         priceAnchor={form.priceAnchor}
+        currency={props.currency}
         onEmotion={(emotion) => patch({ emotion })}
         onPrice={(priceAnchor) => patch({ priceAnchor })}
       />

@@ -43,14 +43,14 @@ function CaseDriverRow(p: {
   onPatch: (next: Partial<OperatingCaseDrivers>) => void;
 }) {
   return (
-    <div className="grid grid-cols-2 items-end gap-2.5 py-3 md:grid-cols-3 xl:grid-cols-7">
-      <div className="col-span-2 flex items-center justify-between md:col-span-3 xl:col-span-1 xl:block">
+    <div className="grid grid-cols-2 items-end gap-2.5 py-3 @3xl:grid-cols-3 @5xl:grid-cols-7">
+      <div className="col-span-2 flex items-center justify-between @3xl:col-span-3 @5xl:col-span-1 @5xl:block">
         <span className="text-xs font-semibold text-ink-primary">{p.label}</span>
-        <div className="font-mono text-xs text-accent-coral tabular-nums">
+        <div className="font-figure text-xs text-accent-coral tabular-nums">
           {formatMoney(p.targetPrice, p.currency, { maximumFractionDigits: 1 })} · EPS{" "}
           {formatMoney(p.eps, p.currency, { maximumFractionDigits: 1 })}
         </div>
-        <div className="font-mono text-xs text-ink-muted tabular-nums">
+        <div className="font-figure text-xs text-ink-muted tabular-nums">
           FCF {fmtCurB(p.ownerFcfB, p.currency)}
           {p.growthCapexB > 0 ? ` · 增长CapEx ${fmtCurB(p.growthCapexB, p.currency)}` : ""}
         </div>
@@ -84,7 +84,7 @@ function LinkedModelFooter(p: {
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3.5">
-      <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-ink-secondary tabular-nums">
+      <div className="flex flex-wrap items-center gap-3 font-figure text-xs text-ink-secondary tabular-nums">
         <span>
           中性远期营收{" "}
           <strong className="text-ink-primary">{fmtCurB(p.base.endingRevenueB, p.currency)}</strong>{" "}

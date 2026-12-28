@@ -79,7 +79,7 @@ function SegmentedTabButton<T extends string>({
         {item.icon}
         <span>{item.label}</span>
         {typeof item.count === "number" ? (
-          <span className="font-mono text-xs text-ink-muted tabular-nums">{item.count}</span>
+          <span className="font-figure text-xs text-ink-muted tabular-nums">{item.count}</span>
         ) : null}
       </span>
     </button>

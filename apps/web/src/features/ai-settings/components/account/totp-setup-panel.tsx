@@ -98,7 +98,7 @@ export function TotpEnrollPanel({
               onChange={(e) => onCode(e.target.value)}
               aria-label="6 位验证码"
               placeholder="6 位验证码"
-              className="h-9 w-36 font-mono tracking-[0.18em] tabular-nums"
+              className="h-9 w-36 font-figure tracking-[0.18em] tabular-nums"
             />
             <Button variant="primary" size="sm" onClick={onConfirm}>
               <span>验证并启用</span>
@@ -130,7 +130,7 @@ export function TotpRecoveryCodesPanel({
   return (
     <div className="space-y-3 border-t border-hairline bg-canvas/50 px-4 py-3 text-xs">
       <div className="font-medium text-ink-primary">请妥善保存以下一次性恢复码（仅展示一次）</div>
-      <div className="grid grid-cols-2 gap-1.5 font-mono text-ink-primary tabular-nums sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-1.5 font-figure text-ink-primary tabular-nums sm:grid-cols-4">
         {codes.map((c) => (
           <span
             key={c}
@@ -183,7 +183,7 @@ export function TotpDisableRow({
         onChange={(e) => onCode(e.target.value)}
         aria-label="输入 6 位验证码或恢复码"
         placeholder="输入 6 位验证码或恢复码"
-        className="h-9 w-48 font-mono tracking-[0.14em] tabular-nums"
+        className="h-9 w-48 font-figure tracking-[0.14em] tabular-nums"
       />
       <Button variant="danger" size="sm" onClick={onDisable}>
         <span>确认停用</span>

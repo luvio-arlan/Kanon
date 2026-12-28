@@ -30,7 +30,7 @@ export function OrgInviteForm({
           onChange={(e) => setPhone(e.target.value)}
           aria-label="成员 +86 手机号"
           placeholder="成员 +86 手机号"
-          className="h-9 flex-1 font-mono tabular-nums"
+          className="h-9 flex-1 font-figure tabular-nums"
         />
         <Button
           variant="outline"
@@ -109,7 +109,7 @@ export function AuditLogStrip({ logs }: { logs: OrgsWorkspaceSnapshot["recentAud
         {logs.slice(0, 6).map((log) => (
           <div
             key={log.id}
-            className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 font-mono text-xs tabular-nums transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-surface/65"
+            className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 font-figure text-xs tabular-nums transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-surface/65"
           >
             <div className="flex items-center gap-2 text-ink-primary">
               <Badge variant="mono">{log.action}</Badge>

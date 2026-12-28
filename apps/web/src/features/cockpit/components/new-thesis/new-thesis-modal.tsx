@@ -88,7 +88,7 @@ function PriceField({
         value={value}
         placeholder={loading ? "正在获取实时报价…" : "识别后自动填入"}
         onChange={(e) => onChange(e.target.value)}
-        className="font-mono tabular-nums"
+        className="font-figure tabular-nums"
       />
     </div>
   );

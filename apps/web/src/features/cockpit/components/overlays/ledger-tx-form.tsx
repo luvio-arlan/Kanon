@@ -35,7 +35,7 @@ function NumberField({
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
       aria-label={placeholder}
-      className="font-mono tabular-nums"
+      className="font-figure tabular-nums"
     />
   );
 }
@@ -98,7 +98,7 @@ function TxInputs(p: {
         max={todayDateInput()}
         aria-label="成交日期"
         onChange={(e) => onPatch({ tradeDate: e.target.value })}
-        className="font-mono tabular-nums"
+        className="font-figure tabular-nums"
       />
     </div>
   );

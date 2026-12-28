@@ -39,7 +39,7 @@ function TxHistoryRow({
     <div className="flex items-center justify-between gap-3 px-4 py-2 transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45">
       <span
         className={cn(
-          "min-w-0 truncate font-mono tabular-nums",
+          "min-w-0 truncate font-figure tabular-nums",
           reversed ? "text-ink-muted line-through" : "text-ink-secondary",
         )}
       >

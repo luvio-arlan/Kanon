@@ -50,7 +50,7 @@ export function RangePositionBar({
         />
       </div>
       {lowLabel || highLabel ? (
-        <div className="mt-1 flex items-center justify-between font-mono text-xs text-ink-muted tabular-nums">
+        <div className="mt-1 flex items-center justify-between font-figure text-xs text-ink-muted tabular-nums">
           <span>{lowLabel ?? ""}</span>
           <span>{highLabel ?? ""}</span>
         </div>

@@ -177,11 +177,11 @@
     const g1 = ctx.createRadialGradient(lx1, ly1, 0, lx1, ly1, r1);
     if (light) {
 
-      g1.addColorStop(0, "rgba(234, 107, 74, 0.115)");
+      g1.addColorStop(0, "rgba(255, 116, 70, 0.115)");
       g1.addColorStop(0.42, "rgba(218, 198, 174, 0.075)");
-      g1.addColorStop(1, "rgba(246, 245, 241, 0)");
+      g1.addColorStop(1, "rgba(238, 241, 241, 0)");
     } else {
-      g1.addColorStop(0, "rgba(234, 107, 74, 0.14)");
+      g1.addColorStop(0, "rgba(255, 116, 70, 0.14)");
       g1.addColorStop(0.45, "rgba(229, 227, 221, 0.045)");
       g1.addColorStop(1, "rgba(7, 8, 10, 0)");
     }
@@ -195,7 +195,7 @@
     if (light) {
       g2.addColorStop(0, "rgba(196, 189, 176, 0.14)");
       g2.addColorStop(0.5, "rgba(215, 210, 200, 0.05)");
-      g2.addColorStop(1, "rgba(246, 245, 241, 0)");
+      g2.addColorStop(1, "rgba(238, 241, 241, 0)");
     } else {
       g2.addColorStop(0, "rgba(229, 227, 221, 0.09)");
       g2.addColorStop(0.5, "rgba(229, 227, 221, 0.025)");
@@ -214,11 +214,11 @@
       const sg = ctx.createLinearGradient(-sw, 0, sw, 0);
       if (light) {
         sg.addColorStop(0, "rgba(255, 255, 255, 0)");
-        sg.addColorStop(0.5, i === 0 ? "rgba(255, 252, 246, 0.42)" : "rgba(234, 107, 74, 0.055)");
+        sg.addColorStop(0.5, i === 0 ? "rgba(255, 252, 246, 0.42)" : "rgba(255, 116, 70, 0.055)");
         sg.addColorStop(1, "rgba(255, 255, 255, 0)");
       } else {
         sg.addColorStop(0, "rgba(243, 241, 235, 0)");
-        sg.addColorStop(0.5, i === 0 ? "rgba(243, 241, 235, 0.052)" : "rgba(234, 107, 74, 0.048)");
+        sg.addColorStop(0.5, i === 0 ? "rgba(243, 241, 235, 0.052)" : "rgba(255, 116, 70, 0.048)");
         sg.addColorStop(1, "rgba(243, 241, 235, 0)");
       }
       ctx.fillStyle = sg;
