@@ -16,9 +16,10 @@ export const GROWTH_STRETCH_PCT = 10;
 export const RERATING_DOMINANCE = 0.5;
 
 const BASE = { dimension: "valuation", source: "三情景估值", step: 4 } as const;
-const price = (value: number) => value.toFixed(2);
+const price = (value: number) => ({ value: value.toFixed(2), amount: value });
 
 function priceFinding(v: ValuationScenarioSummary): DiagnosisFinding | null {
+  if (isUntouchedScenarioSet(v)) return null;
   const breach = detectScenarioBreach(v);
   if (breach.kind === "within") return null;
   const above = breach.kind === "above_bull";
@@ -29,9 +30,9 @@ function priceFinding(v: ValuationScenarioSummary): DiagnosisFinding | null {
     severity: "breach",
     title: `现价已${above ? "高于" : "低于"}${bound} ${formatPct(breach.distancePct, 0)}`,
     basis: [
-      { label: "现价", value: price(v.currentPrice) },
-      { label: bound, value: price(breach.boundPrice) },
-      ...(v.modelPrice ? [{ label: "建模时价格", value: price(v.modelPrice) }] : []),
+      { label: "现价", ...price(v.currentPrice) },
+      { label: bound, ...price(breach.boundPrice) },
+      ...(v.modelPrice ? [{ label: "建模时价格", ...price(v.modelPrice) }] : []),
     ],
     nextCheck: above ? "逐项重估 EPS 与倍数，找出被低估的输入" : "先排查未纳入情景的风险",
     question: above
@@ -47,7 +48,7 @@ function structureFinding(v: ValuationScenarioSummary): DiagnosisFinding | null 
       id: "scenario-untouched",
       severity: "gap",
       title: "三情景还没有设定",
-      basis: [{ label: "目标价", value: "与现价相同" }],
+      basis: [{ label: "三个目标价", ...price(v.base.targetPrice) }],
       nextCheck: "分别写下三种情景的 EPS 与倍数",
       question: "悲观、中性、乐观三种情景，分别由哪个经营变量决定？",
     };
@@ -63,9 +64,9 @@ function structureFinding(v: ValuationScenarioSummary): DiagnosisFinding | null 
       severity: "breach",
       title: "三情景目标价次序颠倒",
       basis: [
-        { label: "悲观", value: price(v.bear.targetPrice) },
-        { label: "中性", value: price(v.base.targetPrice) },
-        { label: "乐观", value: price(v.bull.targetPrice) },
+        { label: "悲观", ...price(v.bear.targetPrice) },
+        { label: "中性", ...price(v.base.targetPrice) },
+        { label: "乐观", ...price(v.bull.targetPrice) },
       ],
       nextCheck: "修正情景输入，使目标价依次递增",
       question: "三种情景的 EPS 与倍数有没有相互矛盾？",
@@ -79,7 +80,7 @@ function structureFinding(v: ValuationScenarioSummary): DiagnosisFinding | null 
     severity: "watch",
     title: downside > 0 ? `悲观情景只下跌 ${formatPct(downside, 0)}` : "悲观情景没有下跌",
     basis: [
-      { label: "悲观目标", value: price(v.bear.targetPrice) },
+      { label: "悲观目标", ...price(v.bear.targetPrice) },
       { label: "悲观倍数", value: `${v.bear.peMultiple}×` },
     ],
     nextCheck: "同时下调盈利与倍数，重算下行",

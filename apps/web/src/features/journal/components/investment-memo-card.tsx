@@ -80,7 +80,7 @@ function MemoArticleBody({ memo }: { memo: InvestmentMemo }) {
         <span className="font-medium text-ink-muted">离场执行纪律：</span>
         {memo.exitDiscipline}
       </div>
-      <div className="print-only border-t border-hairline pt-4 font-mono text-xs text-ink-muted">
+      <div className="print-only border-t border-hairline pt-4 font-figure tabular-nums text-xs text-ink-muted">
         零杠杆风控原则确认 · 决策留痕归档 · 打印于 ({localToday()})
       </div>
     </article>
@@ -143,7 +143,7 @@ export function InvestmentMemoCard({
 
   return (
     <Card className="p-6 @md:p-8">
-      <div className="print-only-flex mb-4 items-center justify-between border-b border-hairline pb-2 font-mono text-xs tracking-wider text-ink-muted">
+      <div className="print-only-flex mb-4 items-center justify-between border-b border-hairline pb-2 font-figure tabular-nums text-xs tracking-wider text-ink-muted">
         <span>KANON · IC RESEARCH MEMORANDUM</span>
         <span>{localToday()}</span>
       </div>

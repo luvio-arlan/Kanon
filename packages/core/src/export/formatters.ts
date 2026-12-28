@@ -1,4 +1,5 @@
 import { formatFixedOrMissing, formatPct, formatSummaryOdds } from "../math/display/display-format";
+import { tickerPricePrefix } from "../math/display/price-prefix";
 import { calculateImpliedExpectations, MISSING_MARGIN_REASON } from "../math/implied-expectations";
 import { calculateResearchReadiness } from "../math/research-readiness";
 import { analyzeSecQuality } from "../math/sec-analytics";
@@ -30,11 +31,12 @@ function formatExpectationsSection(thesis: ThesisDetail, extras?: ThesisExportEx
     summary: thesis.valuation,
     trailingEps: quality?.latestEps,
   });
+  const cur = tickerPricePrefix(thesis.ticker);
   const lines = [
     "## 五、反向估值预期与买点标尺（Expectations Investing）",
     `- **相对中性目标安全边际**：${formatPct(exp.marginOfSafetyPct)}（相对概率期望：${formatPct(exp.expectedMarginOfSafetyPct)}）${exp.marginOfSafetyPct === null ? `（${MISSING_MARGIN_REASON}）` : ""}`,
-    `- **15% 年化回报安全买点**：${formatFixedOrMissing(exp.hurdleEntry15, 2, "$")} ｜ **20% 年化回报安全买点**：${formatFixedOrMissing(exp.hurdleEntry20, 2, "$")}`,
-    `- **现价隐含远期 EPS（按中性 PE）**：${formatFixedOrMissing(exp.impliedEpsAtBasePe, 2, "$")}${exp.impliedEpsCagrPct !== null ? `（隐含复合增速 ${exp.impliedEpsCagrPct}%）` : ""}`,
+    `- **15% 年化回报安全买点**：${formatFixedOrMissing(exp.hurdleEntry15, 2, cur)} ｜ **20% 年化回报安全买点**：${formatFixedOrMissing(exp.hurdleEntry20, 2, cur)}`,
+    `- **现价隐含远期 EPS（按中性 PE）**：${formatFixedOrMissing(exp.impliedEpsAtBasePe, 2, cur)}${exp.impliedEpsCagrPct !== null ? `（隐含复合增速 ${exp.impliedEpsCagrPct}%）` : ""}`,
   ];
   if (quality) {
     lines.push(
@@ -90,6 +92,7 @@ export function formatThesisMarkdown(thesis: ThesisDetail, extras?: ThesisExport
   const ratio = formatSummaryOdds(valuation);
   const readiness = calculateResearchReadiness(thesis);
   const { hypothesisLines, crossCheckLines } = formatResearchBullets(thesis);
+  const cur = tickerPricePrefix(thesis.ticker);
   const valuationLines = incomplete
     ? [
         `## 四、三情景估值赔率表（${thesis.horizonYears} 年）`,
@@ -99,17 +102,17 @@ export function formatThesisMarkdown(thesis: ThesisDetail, extras?: ThesisExport
         `## 四、三情景估值赔率表（${thesis.horizonYears} 年）`,
         "| 情景 | EPS | 合理 PE | 权重 | 目标价 | 总空间 | 年化 CAGR |",
         "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
-        `| 悲观 | $${valuation.bear.eps} | ${valuation.bear.peMultiple}x | ${Math.round(valuation.bear.probability * 100)}% | $${valuation.bear.targetPrice.toFixed(2)} | ${valuation.bear.returnPct}% | ${valuation.bear.cagrPct}% |`,
-        `| 中性 | $${valuation.base.eps} | ${valuation.base.peMultiple}x | ${Math.round(valuation.base.probability * 100)}% | $${valuation.base.targetPrice.toFixed(2)} | ${valuation.base.returnPct}% | ${valuation.base.cagrPct}% |`,
-        `| 乐观 | $${valuation.bull.eps} | ${valuation.bull.peMultiple}x | ${Math.round(valuation.bull.probability * 100)}% | $${valuation.bull.targetPrice.toFixed(2)} | ${valuation.bull.returnPct}% | ${valuation.bull.cagrPct}% |`,
+        `| 悲观 | ${cur}${valuation.bear.eps} | ${valuation.bear.peMultiple}x | ${Math.round(valuation.bear.probability * 100)}% | ${cur}${valuation.bear.targetPrice.toFixed(2)} | ${valuation.bear.returnPct}% | ${valuation.bear.cagrPct}% |`,
+        `| 中性 | ${cur}${valuation.base.eps} | ${valuation.base.peMultiple}x | ${Math.round(valuation.base.probability * 100)}% | ${cur}${valuation.base.targetPrice.toFixed(2)} | ${valuation.base.returnPct}% | ${valuation.base.cagrPct}% |`,
+        `| 乐观 | ${cur}${valuation.bull.eps} | ${valuation.bull.peMultiple}x | ${Math.round(valuation.bull.probability * 100)}% | ${cur}${valuation.bull.targetPrice.toFixed(2)} | ${valuation.bull.returnPct}% | ${valuation.bull.cagrPct}% |`,
         "",
-        `- **赔率比（Upside / Downside）**：${ratio} ｜ **概率期望目标价**：$${valuation.expectedTargetPrice.toFixed(2)}`,
+        `- **赔率比（Upside / Downside）**：${ratio} ｜ **概率期望目标价**：${cur}${valuation.expectedTargetPrice.toFixed(2)}`,
       ];
 
   return [
     `# ${thesis.indexLabel} · ${thesis.companyName} (${thesis.ticker}) — KANON 深度研究档案`,
     "",
-    `> 赛道：${thesis.sectorTag} | 当前参考价：$${thesis.currentPrice.toFixed(2)} | 研究成熟度：${readiness.completedCount}/5 (${readiness.scorePct}%) | 最近复盘：${thesis.lastReviewedAt}`,
+    `> 赛道：${thesis.sectorTag} | 当前参考价：${cur}${thesis.currentPrice.toFixed(2)} | 研究成熟度：${readiness.completedCount}/5 (${readiness.scorePct}%) | 最近复盘：${thesis.lastReviewedAt}`,
     "",
     "## 一、核心投资论点",
     thesis.convictionSummary,
@@ -165,15 +168,15 @@ const PORTFOLIO_CSV_HEADER = [
   "仓位角色",
   "当前权重(%)",
   "单票上限(%)",
-  "持仓成本($)",
+  "持仓成本",
   "参考浮盈(%)",
-  "当前参考价($)",
-  "悲观目标($)",
-  "中性目标($)",
-  "乐观目标($)",
+  "当前参考价",
+  "悲观目标",
+  "中性目标",
+  "乐观目标",
   "中性空间(%)",
   "安全边际(%)",
-  "15%买点($)",
+  "15%买点",
   "年化CAGR(%)",
   "赔率比",
   "已验证假设",
@@ -186,7 +189,7 @@ function formatValuationCsvCells(t: ThesisDetail): string[] {
   if (hasInvalidValuationInput(t)) {
     return ["估值输入待完善", "估值输入待完善", "估值输入待完善", "", "", "", "", ""];
   }
-  const ratio = t.valuation.riskRewardRatio !== null ? `${t.valuation.riskRewardRatio}x` : "INF";
+  const ratio = formatSummaryOdds(t.valuation);
   const exp = calculateImpliedExpectations({ summary: t.valuation });
   return [
     t.valuation.bear.targetPrice.toFixed(2),

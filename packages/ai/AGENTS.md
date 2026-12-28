@@ -7,6 +7,7 @@ Server-only: SEC ingestion, retrieval, research tools, the investment committee 
 | `src/agent/tools`                 | One tool catalog shared by the in-app Agent and MCP (`ic_*`).                              |
 | `src/agent/ask-ic.ts`             | Question answering with sentence-level citation checks.                                    |
 | `src/agent/run-research-agent.ts` | The committee run: deterministic tools first, then the model.                              |
+| `src/models`                      | Model registry and vendor adapters: JSON mode, thinking switches, readable errors.         |
 | `src/verification`                | Number and claim checks against the cited source.                                          |
 | `src/sec`, `src/retrieval`        | EDGAR parsing, chunking and bilingual search.                                              |
 | `evals`                           | Offline golden set (`pnpm eval`) and live runs (`pnpm eval:live`, costs money: ask first). |

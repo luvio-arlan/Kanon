@@ -104,7 +104,11 @@ function ModelResults({
           <span key={label} className={highlight ? "text-ink-primary" : "text-ink-secondary"}>
             {label}{" "}
             <strong
-              className={highlight ? "font-mono text-accent-coral" : "font-mono text-ink-primary"}
+              className={
+                highlight
+                  ? "font-figure tabular-nums text-accent-coral"
+                  : "font-figure text-ink-primary"
+              }
             >
               {formatMoney(value, live.currency, { maximumFractionDigits: 1 })}
             </strong>

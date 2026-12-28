@@ -97,15 +97,15 @@ function MastheadActions(
   props: CockpitHeaderProps & { unreadCount: number; onOpenInbox: () => void },
 ) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div className="flex items-center">
+    <div className="flex items-center gap-2">
+      <div className="flex min-w-0 flex-1 items-center xl:flex-none">
         <SearchField
           value={props.query}
           onChange={props.onQueryChange}
           inputRef={props.searchInputRef}
           placeholder="筛选代码或公司"
           ariaLabel="筛选标的"
-          className={props.viewMode === "score" ? "w-44 sm:w-48" : "w-full sm:w-52"}
+          className={`min-w-0 flex-1 xl:flex-none ${props.viewMode === "score" ? "xl:w-48" : "xl:w-52"}`}
           inputClassName={props.viewMode === "score" ? "rounded-r-none" : undefined}
         />
         {props.viewMode === "score" ? (

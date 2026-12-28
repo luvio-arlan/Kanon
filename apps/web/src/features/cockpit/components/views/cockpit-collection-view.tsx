@@ -2,7 +2,7 @@
 
 import type { calculatePortfolioAnalytics, PortfolioDiagnosis } from "@kanon/core";
 import { KANON_TRANSITION_FAST } from "@kanon/ui";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import dynamic from "next/dynamic";
 import type { useCockpitState } from "../../lib/cockpit-state";
 import type { LiveMarketQuotesState } from "../../lib/use-live-market-quotes";
@@ -84,7 +84,6 @@ function renderCollectionBody({ ui, ext, market, analytics, diagnosis }: Cockpit
 }
 
 export function ThesisCollectionView(p: CockpitStageProps) {
-  const reducedMotion = useReducedMotion();
   const emptyTag = p.ui.visibleTheses.length === 0 ? "empty" : "list";
   const key =
     p.ui.viewMode === "table" ? `table:${emptyTag}` : `${p.ui.viewMode}:${p.ui.filter}:${emptyTag}`;
@@ -92,7 +91,7 @@ export function ThesisCollectionView(p: CockpitStageProps) {
     <div className="min-h-[340px]">
       <motion.div
         key={key}
-        initial={reducedMotion ? false : { opacity: 0.78 }}
+        initial={{ opacity: 0.78 }}
         animate={{ opacity: 1 }}
         transition={KANON_TRANSITION_FAST}
       >

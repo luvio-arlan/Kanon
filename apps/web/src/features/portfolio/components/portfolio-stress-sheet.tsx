@@ -1,6 +1,6 @@
 "use client";
 
-import { calculatePortfolioStress, type ThesisDetail } from "@kanon/core";
+import { calculatePortfolioStress, formatWeightPct, type ThesisDetail } from "@kanon/core";
 import { Button, KANON_LENS_VARIANTS, SegmentedTabs, Sheet, segmentedPanelProps } from "@kanon/ui";
 import { IconAlertTriangle } from "@tabler/icons-react";
 import { motion } from "framer-motion";
@@ -75,7 +75,7 @@ function StressSheetBody({
           <h3 className="text-xs font-semibold text-ink-muted">资金配置阶梯</h3>
           {report.topSectorName ? (
             <span className="font-figure text-xs text-ink-muted tabular-nums">
-              第一赛道：{report.topSectorName} ({report.topSectorWeightPct}%)
+              第一赛道：{report.topSectorName} ({formatWeightPct(report.topSectorWeightPct)})
             </span>
           ) : null}
         </div>
@@ -133,9 +133,11 @@ export function PortfolioStressSheet(p: PortfolioStressSheetProps) {
         >
           {tab === "stress" ? (
             <StressSheetBody open={p.open} report={report} onInspectId={handleInspect} />
-          ) : null}
-          {tab === "rebalance" ? <RebalancePreviewPanel open={p.open} theses={p.theses} /> : null}
-          {tab === "ibkr" ? <IbkrImportPanel open={p.open} /> : null}
+          ) : tab === "rebalance" ? (
+            <RebalancePreviewPanel open={p.open} theses={p.theses} />
+          ) : (
+            <IbkrImportPanel open={p.open} />
+          )}
         </motion.div>
       </div>
     </Sheet>

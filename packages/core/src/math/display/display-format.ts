@@ -55,15 +55,57 @@ export function describeStaleModel(
   return `三情景按参考价 ${modelPrice} 设定，现价已偏离 ${pct > 0 ? "+" : ""}${pct}%，请复核`;
 }
 
-export function describeMissingOdds(summary: OddsInputs): string | null {
-  const stale = describeStaleModel(summary);
-  if (stale) return stale;
-  const { currentPrice, bear, base, bull } = summary;
-  const flat = [bear, base, bull].every((c) => Math.abs(c.targetPrice - currentPrice) < 0.005);
-  if (flat) return "尚未设定三情景";
-  if (base.targetPrice <= currentPrice) return "现价已高于中性目标";
-  if (bear.targetPrice >= currentPrice) return "悲观目标不低于现价，下行未定义";
+export type MissingOddsKind = "untouched" | "stale" | "no_upside" | "no_downside";
+
+export const MISSING_ODDS_LABEL: Record<MissingOddsKind, string> = {
+  untouched: "未设情景",
+  stale: "待重估",
+  no_upside: "高于中性",
+  no_downside: "下行未定义",
+};
+
+export function isUntouchedScenarioSet(summary: Pick<OddsInputs, "bear" | "base" | "bull">) {
+  const { bear, base, bull } = summary;
+  return [bear, bull].every((c) => Math.abs(c.targetPrice - base.targetPrice) < 0.005);
+}
+
+export function classifyMissingOdds(summary: OddsInputs): MissingOddsKind | null {
+  if (isUntouchedScenarioSet(summary)) return "untouched";
+  if (describeStaleModel(summary)) return "stale";
+  if (summary.base.targetPrice <= summary.currentPrice) return "no_upside";
+  if (summary.bear.targetPrice >= summary.currentPrice) return "no_downside";
   return null;
+}
+
+export function describeMissingOdds(summary: OddsInputs): string | null {
+  const kind = classifyMissingOdds(summary);
+  if (kind === "untouched") return "尚未设定三情景";
+  if (kind === "stale") return describeStaleModel(summary);
+  if (kind === "no_upside") return "现价已高于中性目标";
+  if (kind === "no_downside") return "悲观目标不低于现价，下行未定义";
+  return null;
+}
+
+export function comparableOdds(
+  summary: OddsInputs & { riskRewardRatio: number | null },
+): number | undefined {
+  return classifyMissingOdds(summary) === null ? (summary.riskRewardRatio ?? undefined) : undefined;
+}
+
+export function summarizeScenarioTargets(
+  summary: (OddsInputs & { riskRewardRatio: number | null }) | null,
+): { baseTargetPrice: number | null; riskRewardRatio: number | null } {
+  if (!summary || isUntouchedScenarioSet(summary)) {
+    return { baseTargetPrice: null, riskRewardRatio: null };
+  }
+  return {
+    baseTargetPrice: summary.base.targetPrice,
+    riskRewardRatio: comparableOdds(summary) ?? null,
+  };
+}
+
+export function isAttractiveOdds(summary: OddsInputs & { convictionZone: string }): boolean {
+  return summary.convictionZone === "attractive" && classifyMissingOdds(summary) === null;
 }
 
 export function formatSummaryOdds(
@@ -72,10 +114,6 @@ export function formatSummaryOdds(
   return describeMissingOdds(summary) === null
     ? formatOdds(summary.riskRewardRatio)
     : MISSING_VALUE;
-}
-
-export function isUntouchedScenarioSet(summary: OddsInputs): boolean {
-  return describeMissingOdds(summary) === "尚未设定三情景";
 }
 
 export function formatSampleRate(rate: number | null | undefined, sampleSize: number): string {
@@ -101,6 +139,10 @@ export function formatFixedOrMissing(
 ): string {
   if (typeof value !== "number" || !Number.isFinite(value)) return MISSING_VALUE;
   return `${prefix}${toFixedDigits(value, decimals)}`;
+}
+
+export function formatWeightPct(value: number | null | undefined): string {
+  return formatPct(value, typeof value === "number" && Number.isInteger(value) ? 0 : 1);
 }
 
 export function formatPct(

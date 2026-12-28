@@ -1,15 +1,17 @@
 import type { SavedAgentRun } from "@kanon/core";
+import { tickerPricePrefix } from "@kanon/core";
 import { z } from "zod";
 import { defineResearchTool, type ResearchContext, type ResearchToolResult } from "./research-tool";
 
 const VERDICT_PREVIEW_LENGTH = 120;
 const PENDING_TITLES_SHOWN = 3;
 
-function priceDriftLine(run: SavedAgentRun, currentPrice: number): string {
+function priceDriftLine(run: SavedAgentRun, ticker: string, currentPrice: number): string {
+  const cur = tickerPricePrefix(ticker);
   const basis = run.briefing.priceBasis;
   if (!basis) return "";
   const pct = ((currentPrice - basis) / basis) * 100;
-  return `价格 $${basis.toFixed(2)} → $${currentPrice.toFixed(2)}（${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%）。`;
+  return `价格 ${cur}${basis.toFixed(2)} → ${cur}${currentPrice.toFixed(2)}（${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%）。`;
 }
 
 function proposalLine(run: SavedAgentRun): string {
@@ -36,7 +38,7 @@ export function priorReviewFinding(ctx: ResearchContext): ResearchToolResult {
   const verdict = run.briefing.verdict.slice(0, VERDICT_PREVIEW_LENGTH);
   const revisionsSince = (ctx.revisions ?? []).filter((r) => r.createdAt > run.createdAt).length;
   return {
-    finding: `上次审阅（${date}）结论：${verdict}${proposalLine(run)}此后档案修订 ${revisionsSince} 次。${priceDriftLine(run, ctx.thesis.currentPrice)}`,
+    finding: `上次审阅（${date}）结论：${verdict}${proposalLine(run)}此后档案修订 ${revisionsSince} 次。${priceDriftLine(run, ctx.thesis.ticker, ctx.thesis.currentPrice)}`,
     citation: `KANON 审阅记录 · ${date}`,
     factual: true,
   };

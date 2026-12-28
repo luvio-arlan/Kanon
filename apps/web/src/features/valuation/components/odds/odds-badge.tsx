@@ -24,7 +24,7 @@ export function OddsBadge({ summary }: { summary: ValuationScenarioSummary }) {
   const ratio = summary.riskRewardRatio;
   return (
     <Badge
-      variant={oddsBadgeVariant(zone)}
+      variant={oddsBadgeVariant(summary)}
       className="px-3.5 py-2 font-figure text-sm tabular-nums"
     >
       <span>赔率</span>

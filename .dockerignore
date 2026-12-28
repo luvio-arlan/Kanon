@@ -10,7 +10,10 @@
 !.env.example
 **/.env.local
 .vercel
-marketing
+marketing/*
+!marketing/swarm.js
+!marketing/swarm.d.ts
+!marketing/shapes.js
 film
 apps/web/playwright-report
 apps/web/test-results

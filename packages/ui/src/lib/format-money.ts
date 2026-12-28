@@ -1,9 +1,8 @@
-const KNOWN_CURRENCIES = new Set(["USD", "HKD", "CNY", "EUR", "GBP", "JPY"]);
 const CURRENCY_PREFIXES: Record<string, string> = {
   USD: "$",
   HKD: "HK$",
   CNY: "¥",
-  JPY: "¥",
+  JPY: "JP¥",
   EUR: "€",
   GBP: "£",
   CAD: "CA$",
@@ -33,25 +32,56 @@ function resolveFractionDigits(iso: string, scale?: MoneyScale, explicit?: numbe
   return iso === "JPY" ? 0 : 2;
 }
 
+function resolveMinimumDigits(scaled: number, digits: number, scale?: MoneyScale): number {
+  if (scale) return Math.min(2, digits);
+  return Number.isInteger(Number(scaled.toFixed(digits))) ? 0 : digits;
+}
+
+export function targetPriceDecimals(value: number): number {
+  const magnitude = Math.abs(value);
+  if (magnitude >= 100) return 0;
+  return magnitude >= 10 ? 1 : 2;
+}
+
+export function formatTargetPrice(
+  value: number | null | undefined,
+  currency: string | null | undefined = "USD",
+): string {
+  return formatMoney(value, currency, { maximumFractionDigits: targetPriceDecimals(value ?? 0) });
+}
+
+export function formatQuotePrice(
+  value: number | null | undefined,
+  currency: string | null | undefined = "USD",
+): string {
+  return formatMoney(value, currency, { fixed: true });
+}
+
 export function formatMoney(
   value: number | null | undefined,
   currency: string | null | undefined = "USD",
-  options?: { scale?: MoneyScale; maximumFractionDigits?: number; compact?: boolean },
+  options?: {
+    scale?: MoneyScale;
+    maximumFractionDigits?: number;
+    compact?: boolean;
+    fixed?: boolean;
+  },
 ): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return "—";
   const iso = (currency ?? "USD").trim().toUpperCase();
   const { scaled, suffix } = resolveMoneyScale(value, options?.scale);
   const digits = resolveFractionDigits(iso, options?.scale, options?.maximumFractionDigits);
-  if (!KNOWN_CURRENCIES.has(iso)) {
-    return `${iso} ${scaled.toLocaleString("en-US", { maximumFractionDigits: digits })}${suffix}`;
-  }
-  const formatted = new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: iso,
-    currencyDisplay: "symbol",
-    notation: !options?.scale && options?.compact ? "compact" : "standard",
+  const compact = !options?.scale && options?.compact;
+  const minimumFractionDigits = compact
+    ? 0
+    : options?.fixed
+      ? digits
+      : resolveMinimumDigits(scaled, digits, options?.scale);
+  const magnitude = Math.abs(scaled).toLocaleString("en-US", {
+    notation: compact ? "compact" : "standard",
     maximumFractionDigits: digits,
-    minimumFractionDigits: options?.scale ? Math.min(2, digits) : 0,
-  }).format(scaled);
-  return `${formatted}${suffix}`;
+    minimumFractionDigits,
+  });
+  const negative = scaled < 0 && Number(scaled.toFixed(digits)) !== 0;
+  return `${negative ? "-" : ""}${currencyPrefix(iso)}${magnitude}${suffix}`;
 }

@@ -83,6 +83,21 @@ for (const [file, bad, rule] of [
     `export const B = () => <div className="transition-all duration-150" />;`,
     "ux-no-transition-all",
   ],
+  [
+    "packages/ui/src/components/data-display/m.tsx",
+    `export const M = () => <p className="m-0 text-xs">x</p>;`,
+    "ux-no-margin-reset",
+  ],
+  [
+    "packages/ui/src/components/forms/n.tsx",
+    `const cls = "rounded-badge bg-surface shadow-pill-active";`,
+    "ux-dark-selection",
+  ],
+  [
+    "packages/ai/src/agent/n.ts",
+    "const line = `目标价 $${r.baseTargetAtReview}`;",
+    "ux-price-in-own-currency",
+  ],
   ["packages/core/src/math/s.ts", "const r = a.riskRewardRatio ?? 99;", "ux-explicit-infinity"],
   [
     "packages/core/src/db/repositories/x.ts",

@@ -24,13 +24,15 @@ function thesis(
       currentPrice: over.price ?? 100,
       expectedTargetPrice: over.base ?? 150,
       horizonYears: 3,
+      bear: { targetPrice: over.rr === null ? 110 : 60 },
+      bull: { targetPrice: 260 },
       base: { targetPrice: over.base ?? 150, peMultiple: 20, eps: 7.5, cagrPct: 10 },
       convictionZone: "balanced",
     },
   } as unknown as ThesisDetail;
 }
 
-test("unbounded odds sort first and a real 120x beats a fake 99", () => {
+test("a real 120x sorts first and odds without a downside sort last", () => {
   const sorted = sortTheses(
     [
       thesis("a", { rr: 2 }),
@@ -42,7 +44,7 @@ test("unbounded odds sort first and a real 120x beats a fake 99", () => {
   );
   assert.deepEqual(
     sorted.map((t) => t.id),
-    ["c", "b", "a", "d"],
+    ["b", "a", "d", "c"],
   );
 });
 

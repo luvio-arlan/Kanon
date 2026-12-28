@@ -12,13 +12,14 @@ import {
   Badge,
   Card,
   formatMoney,
+  formatQuotePrice,
   KANON_FADE_UP_ITEM,
   KANON_STAGGER_CONTAINER,
   RollingNumber,
   StatCard,
 } from "@kanon/ui";
 import { IconBrain, IconChartDots3, IconMoodSmile, IconShieldCheck } from "@tabler/icons-react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import { useMemo } from "react";
 
 const ACTION_LABEL: Record<DisciplineAlphaRow["action"], string> = {
@@ -47,7 +48,7 @@ function AlphaAuditTable({
     <Card className="overflow-hidden">
       <div className="flex items-center justify-between border-b border-hairline px-5 py-3.5">
         <span className="text-sm font-semibold text-ink-primary">历史决策锚点 Alpha 回测</span>
-        <span className="font-mono text-xs text-ink-muted">对照最新参考价</span>
+        <span className="font-figure tabular-nums text-xs text-ink-muted">对照最新参考价</span>
       </div>
       <div className="divide-y divide-hairline">
         {rows.map((row) => (
@@ -59,7 +60,7 @@ function AlphaAuditTable({
               <Badge variant="titanium">{ACTION_LABEL[row.action]}</Badge>
               <span className="font-figure text-xs text-ink-secondary tabular-nums">
                 锚点 {formatMoney(row.priceAnchor, currency)} → 现价{" "}
-                {formatMoney(row.currentPrice, currency)}
+                {formatQuotePrice(row.currentPrice, currency)}
               </span>
             </div>
             <div className="flex items-center gap-2 font-figure text-xs tabular-nums">
@@ -169,12 +170,11 @@ function CalibrationStatsGrid({
 }: {
   report: ReturnType<typeof calculateCognitiveCalibration>;
 }) {
-  const reduced = useReducedMotion();
   const items = buildCalibrationCards(report);
   return (
     <motion.div
       variants={KANON_STAGGER_CONTAINER}
-      initial={reduced ? false : "hidden"}
+      initial="hidden"
       animate="visible"
       className="grid grid-cols-1 gap-4 @md:grid-cols-2 @5xl:grid-cols-4"
     >

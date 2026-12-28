@@ -17,6 +17,7 @@ function resolveSummary(stepCount: number, total: number): string {
 
 function FindingList(p: {
   findings: readonly DiagnosisFinding[];
+  ticker: string;
   activeStep: StepId;
   detailed: boolean;
   onAsk: (question: string) => void;
@@ -28,6 +29,7 @@ function FindingList(p: {
         <FindingRow
           key={finding.id}
           finding={finding}
+          ticker={p.ticker}
           severityLabel={DIAGNOSIS_SEVERITY_LABEL[finding.severity]}
           detailed={p.detailed}
           onAsk={() => p.onAsk(finding.question)}
@@ -69,6 +71,7 @@ function DiagnosisToggle(p: {
 
 export function StepDiagnosis(p: {
   diagnosis: ThesisDiagnosis;
+  ticker: string;
   activeStep: StepId;
   onAsk: (question: string) => void;
   onSelectStep: (step: StepId) => void;

@@ -6,10 +6,12 @@ import {
   detectScenarioBreach,
   formatPct,
   MISSING_MARGIN_REASON,
+  MISSING_ODDS_LABEL,
+  type MissingOddsKind,
   scenarioBreachMessage,
   type ValuationScenarioSummary,
 } from "@kanon/core";
-import { cn, RollingNumber, Tooltip } from "@kanon/ui";
+import { Badge, type BadgeProps, cn, RollingNumber, Tooltip } from "@kanon/ui";
 import { IconAlertTriangle, IconArrowRight } from "@tabler/icons-react";
 import Link from "next/link";
 import type { ComponentProps } from "react";
@@ -40,6 +42,27 @@ export function NullableRollingNumber({
 }) {
   if (value === null || !Number.isFinite(value)) return <MissingMetric reason={reason} />;
   return <RollingNumber value={value} {...rest} />;
+}
+
+export function OddsTag(p: {
+  text: string;
+  missing: MissingOddsKind | null;
+  variant: BadgeProps["variant"];
+}) {
+  if (p.missing === null) {
+    return (
+      <Badge variant={p.variant} className="font-figure tabular-nums">
+        {p.text}
+      </Badge>
+    );
+  }
+  const tone = p.missing === "untouched" ? "text-ink-muted" : "text-status-warn";
+  return (
+    <span className="inline-flex flex-col items-end">
+      <span className="font-figure text-sm text-ink-muted">—</span>
+      <span className={cn("font-sans text-xs", tone)}>{MISSING_ODDS_LABEL[p.missing]}</span>
+    </span>
+  );
 }
 
 export function ScenarioOrderWarning() {

@@ -11,7 +11,7 @@ export const INVESTIGATION_BUDGET = {
   followUpSteps: 3,
   timeoutMs: 25_000,
   followUpMinRemainingMs: 8_000,
-  maxOutputTokens: 1000,
+  maxOutputTokens: 2400,
   minDistinctTools: 2,
 } as const;
 

@@ -1,11 +1,13 @@
 import {
   calculateImpliedExpectations,
   formatFixedOrMissing,
+  isoPricePrefix,
   type MarketQuoteSnapshot,
   MISSING_MARGIN_REASON,
   roundTo,
   type SecSnapshot,
   type ThesisDetail,
+  tickerPricePrefix,
 } from "@kanon/core";
 import { reviewHypotheses } from "../research-review";
 import type { ResearchToolOutput } from "./types";
@@ -18,13 +20,14 @@ const SESSION_CN = {
 } as const;
 
 function sessionPriceNote(quote: MarketQuoteSnapshot): string {
+  const cur = isoPricePrefix(quote.currency);
   if (quote.sessionState === "PRE" && quote.preMarketPrice !== null) {
-    return `盘前 $${quote.preMarketPrice.toFixed(2)} (${quote.preMarketChangePct ?? 0}%)`;
+    return `盘前 ${cur}${quote.preMarketPrice.toFixed(2)} (${quote.preMarketChangePct ?? 0}%)`;
   }
   if (quote.sessionState === "POST" && quote.postMarketPrice !== null) {
-    return `盘后 $${quote.postMarketPrice.toFixed(2)} (${quote.postMarketChangePct ?? 0}%)`;
+    return `盘后 ${cur}${quote.postMarketPrice.toFixed(2)} (${quote.postMarketChangePct ?? 0}%)`;
   }
-  return `${SESSION_CN[quote.sessionState]} $${quote.regularPrice.toFixed(2)}`;
+  return `${SESSION_CN[quote.sessionState]} ${cur}${quote.regularPrice.toFixed(2)}`;
 }
 
 export function runLiveMarketRegimeTool(
@@ -33,6 +36,7 @@ export function runLiveMarketRegimeTool(
 ): ResearchToolOutput {
   const exp = calculateImpliedExpectations({ summary: thesis.valuation });
   const hurdle15 = exp.hurdleEntry15;
+  const cur = tickerPricePrefix(thesis.ticker);
   if (hurdle15 === null) {
     return {
       finding: `15% 安全买点无法计算：${MISSING_MARGIN_REASON}。`,
@@ -41,7 +45,7 @@ export function runLiveMarketRegimeTool(
   }
   if (!quote) {
     return {
-      finding: `当前基于档案参考价 $${thesis.currentPrice.toFixed(2)} 核算（距 15% 安全买点 ${formatFixedOrMissing(hurdle15, 1, "$")} 偏离 ${roundTo(((thesis.currentPrice - hurdle15) / hurdle15) * 100, 1)}%），实时盘前/盘后通道离线。`,
+      finding: `当前基于档案参考价 ${cur}${thesis.currentPrice.toFixed(2)} 核算（距 15% 安全买点 ${formatFixedOrMissing(hurdle15, 1, cur)} 偏离 ${roundTo(((thesis.currentPrice - hurdle15) / hurdle15) * 100, 1)}%），实时盘前/盘后通道离线。`,
       citation: `${thesis.ticker} 档案估值锚点`,
     };
   }
@@ -58,7 +62,7 @@ export function runLiveMarketRegimeTool(
       : `高于 15% 安全买点 ${dist15Pct > 0 ? `+${dist15Pct}` : dist15Pct}%`;
 
   return {
-    finding: `实时行情（${quote.source.toUpperCase()}）${extNote}${range52}；相对 15% 买点 $${hurdle15.toFixed(1)}，${zoneCue}。`,
+    finding: `实时行情（${quote.source.toUpperCase()}）${extNote}${range52}；相对 15% 买点 ${cur}${hurdle15.toFixed(1)}，${zoneCue}。`,
     citation: `${quote.source.toUpperCase()} ${SESSION_CN[quote.sessionState]} · ${thesis.ticker}`,
   };
 }

@@ -1,5 +1,10 @@
-import { type GlossaryTerm, resolveThesisCurrency, type ThesisDetail } from "@kanon/core";
-import { type CommandActionGroup, type CommandActionItem, formatMoney } from "@kanon/ui";
+import {
+  type GlossaryTerm,
+  resolveThesisCurrency,
+  summarizeScenarioTargets,
+  type ThesisDetail,
+} from "@kanon/core";
+import { type CommandActionGroup, type CommandActionItem, formatTargetPrice } from "@kanon/ui";
 import {
   IconActivityHeartbeat,
   IconMoon,
@@ -7,10 +12,10 @@ import {
   IconScale,
   IconSettings,
   IconSun,
-  IconTrendingUp,
 } from "@tabler/icons-react";
 import { buildFrictionNoteCommandItem } from "@/features/feedback";
 import { buildGlossaryGroup } from "@/features/glossary";
+import { CompanyMark } from "@/shared/components/company/company-mark";
 
 function buildOverlayTriggers(params: {
   onOpenStressTest?: () => void;
@@ -95,14 +100,13 @@ export function buildCockpitCommandGroups(params: {
       items: params.theses.map((thesis) => ({
         id: `open-${thesis.id}`,
         label: `${thesis.companyName}`,
-        description: `目标 ${formatMoney(
-          thesis.valuation.base.targetPrice,
+        description: `中性目标 ${formatTargetPrice(
+          summarizeScenarioTargets(thesis.valuation).baseTargetPrice,
           resolveThesisCurrency({ ticker: thesis.ticker }),
-          { maximumFractionDigits: 1 },
         )}`,
         shortcut: thesis.ticker,
         keywords: [thesis.ticker, thesis.companyName, thesis.sectorTag],
-        icon: <IconTrendingUp size={16} stroke={1.5} />,
+        icon: <CompanyMark ticker={thesis.ticker} size={20} />,
         onSelect: () => params.onOpenThesis(thesis),
       })),
     });

@@ -1,7 +1,9 @@
 import type { QuarterlyReview, ThesisDetail, ThesisRevision } from "@kanon/core";
+import { tickerPricePrefix } from "@kanon/core";
 import type { AgentProposal } from "./types";
 
-function computeTargetDrift(revisions: readonly ThesisRevision[]): string {
+function computeTargetDrift(ticker: string, revisions: readonly ThesisRevision[]): string {
+  const cur = tickerPricePrefix(ticker);
   if (revisions.length < 2) return "尚无跨期目标价漂移记录";
   const latest = revisions[0];
   const earliest = revisions[revisions.length - 1];
@@ -9,7 +11,7 @@ function computeTargetDrift(revisions: readonly ThesisRevision[]): string {
   const pct =
     ((latest.baseTargetPrice - earliest.baseTargetPrice) / earliest.baseTargetPrice) * 100;
   const sign = pct >= 0 ? "+" : "";
-  return `中性目标价跨期变动 ${sign}${pct.toFixed(1)}%（$${earliest.baseTargetPrice.toFixed(1)} → $${latest.baseTargetPrice.toFixed(1)}）`;
+  return `中性目标价跨期变动 ${sign}${pct.toFixed(1)}%（${cur}${earliest.baseTargetPrice.toFixed(1)} → ${cur}${latest.baseTargetPrice.toFixed(1)}）`;
 }
 
 function findWeakenedProposal(
@@ -70,7 +72,7 @@ export function runQuarterlyDriftTool(params: {
   revisions: readonly ThesisRevision[];
 }): { finding: string; citation: string; proposal?: AgentProposal } {
   const { thesis, reviews, revisions } = params;
-  const driftNote = computeTargetDrift(revisions);
+  const driftNote = computeTargetDrift(thesis.ticker, revisions);
   const citation = `${thesis.ticker} 季度复盘 (${reviews.length}次) & 演进日志 (${revisions.length}条)`;
   const latest = reviews[0];
   if (!latest) {

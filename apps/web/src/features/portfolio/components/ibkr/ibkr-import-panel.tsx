@@ -1,14 +1,13 @@
 "use client";
 
-import { Textarea } from "@kanon/ui";
+import { cn, Textarea } from "@kanon/ui";
 import { toast } from "sonner";
 import type { LedgerAccountSummary } from "../../lib/portfolio-w2-api";
-
-const MAX_IBKR_FILE_BYTES = 2_000_000;
-
 import { IbkrAccountBar, IbkrCommitControls } from "./ibkr-import-controls";
 import { IbkrCommitSummary, IbkrPreviewSummary, IbkrReverseSection } from "./ibkr-import-results";
 import { useIbkrAccounts, useIbkrWorkflow } from "./use-ibkr-import";
+
+const MAX_IBKR_FILE_BYTES = 2_000_000;
 
 export interface IbkrImportPanelProps {
   open: boolean;
@@ -65,7 +64,7 @@ function IbkrImportWorkspace({
 }) {
   const wf = useIbkrWorkflow(active, updateCash);
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <IbkrAccountBar
         accounts={accounts}
         active={active}
@@ -76,8 +75,8 @@ function IbkrImportWorkspace({
         aria-label="IBKR Flex Query 成交明细原文"
         value={wf.payload}
         onChange={(e) => wf.setPayload(e.target.value)}
-        placeholder="粘贴 IBKR Flex Query XML 或 CSV 成交明细..."
-        className="min-h-[132px] font-mono text-xs"
+        placeholder="粘贴 IBKR Flex Query XML 或 CSV 成交明细…"
+        className={cn("min-h-[132px] text-xs", wf.payload && "font-mono")}
       />
       <IbkrCommitControls
         expectedCash={wf.expectedCash}
@@ -104,9 +103,7 @@ export function IbkrImportPanel({ open }: IbkrImportPanelProps) {
 
   if (!loaded) {
     return (
-      <div className="border-y border-hairline py-4 text-xs text-ink-muted">
-        正在加载账本账户...
-      </div>
+      <div className="border-y border-hairline py-4 text-xs text-ink-muted">正在加载账本账户…</div>
     );
   }
   if (loadError && accounts.length === 0) {

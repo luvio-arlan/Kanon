@@ -1,4 +1,5 @@
 import type { SecSnapshot, ThesisDetail } from "@kanon/core";
+import { tickerPricePrefix } from "@kanon/core";
 import { computeIcExpectations } from "../deterministic-tools";
 import { marginWhatIf } from "../tools/model-tools";
 
@@ -57,6 +58,7 @@ export function marginWhatIfFact(
   const result = marginWhatIf(thesis, sec, deltaPts);
   if (typeof result === "string") return `${metric}情景测算不可用：${result}`;
   const base = thesis.valuation.base.targetPrice;
+  const cur = tickerPricePrefix(thesis.ticker);
   const scaled = Math.round(base * (1 + result.deltaPct / 100) * 10) / 10;
-  return `${metric}${down ? "下降" : "提升"} ${Math.abs(deltaPts)} 个百分点的测算口径：假设全额传导至 EBIT 利润率（基期 ${result.marginPct}% → ${result.scenarioMarginPct}%），其余 FCFF 默认假设不变，每股价值相对变动 ${result.deltaPct}%。按同比例折算，中性情景目标价 $${base.toFixed(1)} 约变为 $${scaled}。这是敏感度测算，不是新的目标价；毛利率变化是否全额传导至经营利润需另行核对费用率。`;
+  return `${metric}${down ? "下降" : "提升"} ${Math.abs(deltaPts)} 个百分点的测算口径：假设全额传导至 EBIT 利润率（基期 ${result.marginPct}% → ${result.scenarioMarginPct}%），其余 FCFF 默认假设不变，每股价值相对变动 ${result.deltaPct}%。按同比例折算，中性情景目标价 ${cur}${base.toFixed(1)} 约变为 ${cur}${scaled}。这是敏感度测算，不是新的目标价；毛利率变化是否全额传导至经营利润需另行核对费用率。`;
 }

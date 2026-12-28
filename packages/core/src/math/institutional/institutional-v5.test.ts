@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MarketQuoteSnapshot } from "../../contracts/market-contracts";
 import type { QuarterlyReview, ThesisDetail } from "../../schemas/research";
-import { calculateValuationScenarios } from "../valuation-scenarios";
+import { calculateValuationScenarios, repriceValuationSummary } from "../valuation-scenarios";
 import { calculateCognitiveCalibration } from "./cognitive-calibration";
 import { calculatePeerCompsTable } from "./peer-comps";
 
@@ -178,5 +178,17 @@ describe("Institutional v5 Math: Cognitive Calibration & Peer Comps", () => {
     expect(comps.rows[0]?.upcomingCatalysts).toBe(1);
     expect(comps.rows[0]?.upsidePct).toBe(71.4);
     expect(comps.medians.upsidePct).toBe(75.7);
+  });
+
+  it("leaves the odds median empty when most dossiers have no comparable odds", () => {
+    const priced = makeThesis({ id: "t-a", ticker: "MU" });
+    const rich = (id: string) => {
+      const base = makeThesis({ id, ticker: id });
+      return { ...base, valuation: repriceValuationSummary(base.valuation, 1e6) };
+    };
+    const comps = calculatePeerCompsTable([priced, rich("B"), rich("C")]);
+    expect(comps.rows.filter((r) => r.missingOdds === null)).toHaveLength(1);
+    expect(comps.medians.riskRewardRatio).toBeNull();
+    expect(comps.medians.upsidePct).not.toBeNull();
   });
 });

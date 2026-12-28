@@ -4,7 +4,7 @@ import {
   type SamplePoint,
   type StaticSampleDossier,
 } from "@kanon/core";
-import { cn, formatMoney } from "@kanon/ui";
+import { cn, formatMoney, formatQuotePrice } from "@kanon/ui";
 import { IconArrowUpRight } from "@tabler/icons-react";
 import { CompanyMark } from "@/shared/components/company/company-mark";
 import { SAMPLE_BODY, SAMPLE_ITEM_TITLE, SAMPLE_META, SAMPLE_SECTION } from "./sample-layout";
@@ -39,7 +39,7 @@ export function SampleKpiStrip({ sample, currency }: SampleProps) {
   const { currentPrice, horizonYears, valuation } = sample.thesis;
   const trailingPe = sample.trailingEps ? currentPrice / sample.trailingEps : null;
   const cells = [
-    { label: "参考价", value: formatMoney(currentPrice, currency), note: "当日收盘" },
+    { label: "参考价", value: formatQuotePrice(currentPrice, currency), note: "当日收盘" },
     {
       label: "市盈率",
       value: trailingPe === null ? "—" : `${trailingPe.toFixed(1)}×`,

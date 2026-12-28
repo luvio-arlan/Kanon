@@ -5,6 +5,7 @@ import { formatPct } from "@kanon/core";
 import {
   Card,
   formatMoney,
+  formatTargetPrice,
   HeatGrid,
   type HeatGridCell,
   type HeatGridCoord,
@@ -107,7 +108,7 @@ export function SensitivityMatrixCard({
   const [flashKey, setFlashKey] = useTimedFlash();
   const activeCell = hovered ? matrix.rows[hovered.r]?.[hovered.c] : null;
   const caption = activeCell
-    ? `EPS ${formatMoney(activeCell.eps, currency)} × ${activeCell.pe}x → ${formatMoney(activeCell.targetPrice, currency, { maximumFractionDigits: 1 })} · CAGR ${formatPct(activeCell.cagrPct)}`
+    ? `EPS ${formatMoney(activeCell.eps, currency)} × ${activeCell.pe}x → ${formatTargetPrice(activeCell.targetPrice, currency)} · CAGR ${formatPct(activeCell.cagrPct)}`
     : null;
   const handleSelect = onSelectBaseCell
     ? ({ r, c }: HeatGridCoord) => {

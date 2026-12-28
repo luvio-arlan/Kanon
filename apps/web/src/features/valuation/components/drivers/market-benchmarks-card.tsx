@@ -5,10 +5,12 @@ import {
   type MarketBenchmarkResponse,
   MarketBenchmarkResponseSchema,
   resolveThesisCurrency,
+  shortCompanyName,
 } from "@kanon/core";
-import { Button, Card, formatMoney } from "@kanon/ui";
+import { Button, Card, formatMoney, formatQuotePrice } from "@kanon/ui";
 import { IconRefresh } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
+import { TickerTag } from "@/shared/components/company/ticker-tag";
 import { buildMarketHeaders } from "@/shared/lib/client-provider-storage";
 import { kanonFetch } from "@/shared/lib/kanon-fetch";
 import { benchmarkRequestUrl, isBenchmarkPriceStale } from "../../lib/benchmark-price-basis";
@@ -28,15 +30,10 @@ function PeerTableRow({ p }: { p: IndustryPeerRow }) {
   return (
     <tr className="transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/55">
       <td className="px-4 py-3 font-sans">
-        <span className="font-mono font-semibold text-ink-primary">{p.ticker}</span>{" "}
-        <span className="text-ink-muted">{p.companyName}</span>
+        <TickerTag ticker={p.ticker} name={shortCompanyName(p.companyName)} />
       </td>
       <td className="px-3 py-3 text-right text-ink-primary">
-        {p.price
-          ? formatMoney(p.price, resolveThesisCurrency({ ticker: p.ticker }), {
-              maximumFractionDigits: 1,
-            })
-          : "—"}
+        {formatQuotePrice(p.price || null, resolveThesisCurrency({ ticker: p.ticker }))}
       </td>
       <td className="px-3 py-3 text-right text-ink-primary">{fmtPct(p.revenueGrowthPct)}</td>
       <td className="px-3 py-3 text-right text-ink-primary">{fmtPct(p.grossMarginPct)}</td>
@@ -70,7 +67,7 @@ function PeerBenchmarksTable({
         <h3 className="text-sm font-semibold text-ink-primary">行业可比矩阵 · {sectorLabel}</h3>
         {spyPrice ? (
           <span className="font-figure text-xs text-ink-muted tabular-nums">
-            SPY {formatMoney(spyPrice, "USD", { maximumFractionDigits: 1 })}
+            SPY {formatMoney(spyPrice, "USD")}
           </span>
         ) : null}
       </div>

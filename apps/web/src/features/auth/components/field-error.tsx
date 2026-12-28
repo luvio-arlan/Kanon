@@ -1,7 +1,7 @@
 export function FieldError({ id, message }: { id: string; message: string | null }) {
   return message ? (
-    <p id={`${id}-error`} className="text-xs text-status-fail">
+    <span id={`${id}-error`} role="alert" className="min-w-0 truncate text-xs text-status-fail">
       {message}
-    </p>
+    </span>
   ) : null;
 }

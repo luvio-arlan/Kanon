@@ -1,20 +1,17 @@
 "use client";
 
 import {
+  isUntouchedScenarioSet,
   placeOnScenarioAxis,
   type ScenarioAxis,
   type ScenarioAxisRow,
   type ValuationScenarioSummary,
 } from "@kanon/core";
-import { cn, formatMoney } from "@kanon/ui";
+import { cn, formatMoney, formatQuotePrice, formatTargetPrice } from "@kanon/ui";
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 
 const LABEL_GAP = "3.25rem";
 export const SCORE_PLOT_INSET = "absolute inset-y-0 left-16 right-16";
-
-function compactMoney(value: number, currency: string): string {
-  return formatMoney(value, currency, { maximumFractionDigits: value >= 100 ? 0 : 1 });
-}
 
 export function ScoreGuides({ axis }: { axis: ScenarioAxis }) {
   return (
@@ -60,7 +57,7 @@ function RangeBar({ row }: { row: ScenarioAxisRow }) {
         style={{ left: `${row.base}%`, width: `${row.bull - row.base}%` }}
       />
       <span
-        className="kanon-range-tick absolute top-1/2 h-6 w-1 -translate-x-1/2 -translate-y-1/2 rounded-pill bg-ink-primary ring-2 ring-surface"
+        className="kanon-range-tick absolute top-1/2 h-6 w-1 -translate-x-1/2 -translate-y-1/2 rounded-pill bg-ink-primary ring-2 ring-(--score-row)"
         style={{ left: `${row.base}%` }}
       />
     </>
@@ -74,24 +71,24 @@ function RangeLabels(p: {
 }) {
   const { row, valuation, currency } = p;
   const label =
-    "kanon-range-tick absolute top-1/2 inline-flex -translate-y-1/2 items-center whitespace-nowrap font-figure text-xs tabular-nums";
+    "kanon-range-tick absolute top-1/2 inline-flex h-5 -translate-y-1/2 items-center whitespace-nowrap bg-(--score-row) px-1.5 font-figure text-xs tabular-nums transition-colors duration-150 ease-[var(--ease-kanon)]";
   return (
     <>
       <span
-        className={cn(label, "justify-end pr-2 text-ink-muted")}
+        className={cn(label, "mr-1 justify-end text-ink-muted")}
         style={{ right: `${100 - row.bear}%` }}
       >
         {row.clippedLeft ? <IconChevronLeft size={12} stroke={1.5} /> : null}
-        {compactMoney(valuation.bear.targetPrice, currency)}
+        {formatTargetPrice(valuation.bear.targetPrice, currency)}
       </span>
       <span
-        className="kanon-range-tick absolute bottom-1/2 mb-3.5 -translate-x-1/2 whitespace-nowrap bg-surface px-1 font-figure text-xs font-medium text-ink-primary tabular-nums group-hover/row:bg-transparent"
+        className="kanon-range-tick absolute bottom-1/2 mb-3.5 -translate-x-1/2 whitespace-nowrap bg-(--score-row) px-1.5 font-figure text-xs font-semibold text-ink-primary tabular-nums transition-colors duration-150 ease-[var(--ease-kanon)]"
         style={{ left: `${row.base}%` }}
       >
-        {compactMoney(valuation.base.targetPrice, currency)}
+        {formatTargetPrice(valuation.base.targetPrice, currency)}
       </span>
-      <span className={cn(label, "pl-2 text-ink-secondary")} style={{ left: `${row.bull}%` }}>
-        {compactMoney(valuation.bull.targetPrice, currency)}
+      <span className={cn(label, "ml-1 text-ink-secondary")} style={{ left: `${row.bull}%` }}>
+        {formatTargetPrice(valuation.bull.targetPrice, currency)}
         {row.clippedRight ? <IconChevronRight size={12} stroke={1.5} /> : null}
       </span>
     </>
@@ -100,7 +97,26 @@ function RangeLabels(p: {
 
 function describeRange(valuation: ValuationScenarioSummary, currency: string): string {
   const { bear, base, bull, currentPrice } = valuation;
-  return `现价 ${formatMoney(currentPrice, currency)}；悲观 ${formatMoney(bear.targetPrice, currency)}，中性 ${formatMoney(base.targetPrice, currency)}，乐观 ${formatMoney(bull.targetPrice, currency)}`;
+  return `现价 ${formatQuotePrice(currentPrice, currency)}；悲观 ${formatMoney(bear.targetPrice, currency)}，中性 ${formatMoney(base.targetPrice, currency)}，乐观 ${formatMoney(bull.targetPrice, currency)}`;
+}
+
+function UnsetRange({ axis }: { axis: ScenarioAxis }) {
+  return (
+    <div className="relative h-full min-h-16 w-full">
+      <div className={SCORE_PLOT_INSET}>
+        <div aria-hidden="true" className="absolute inset-0 @4xl:hidden">
+          <ScoreGuides axis={axis} />
+        </div>
+        <span
+          aria-hidden="true"
+          className="absolute left-1/2 top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-pill border-[1.5px] border-accent-coral bg-(--score-row)"
+        />
+        <span className="absolute left-1/2 top-1/2 ml-3 -translate-y-1/2 whitespace-nowrap bg-(--score-row) px-1.5 text-xs text-ink-muted">
+          尚未设定三情景
+        </span>
+      </div>
+    </div>
+  );
 }
 
 export function ScoreRange(p: {
@@ -108,6 +124,7 @@ export function ScoreRange(p: {
   axis: ScenarioAxis;
   currency: string;
 }) {
+  if (isUntouchedScenarioSet(p.valuation)) return <UnsetRange axis={p.axis} />;
   const row = placeOnScenarioAxis(p.valuation, p.axis);
   if (!row) {
     return (

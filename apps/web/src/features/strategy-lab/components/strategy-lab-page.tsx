@@ -6,6 +6,7 @@ import { IconArrowLeft } from "@tabler/icons-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { CompanyMark } from "@/shared/components/company/company-mark";
 import { ThemeOrbButton } from "@/shared/components/theme-orb-button";
 import { resolveCockpitHref } from "@/shared/lib/cockpit-return";
 import { STRATEGY_TABS } from "../lib/lab-defaults";
@@ -80,6 +81,7 @@ function RunHistory(p: {
           <button
             key={r.id}
             type="button"
+            aria-current={active || undefined}
             onClick={() => p.onOpen(r.id)}
             className={cn(
               "flex w-full cursor-pointer items-center justify-between gap-3 rounded-control border px-3 py-2 text-left text-sm transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-150 ease-[var(--ease-kanon)]",
@@ -89,12 +91,7 @@ function RunHistory(p: {
             )}
           >
             <span className="flex min-w-0 items-center gap-2 truncate">
-              <span
-                className={cn(
-                  "h-1.5 w-1.5 shrink-0 rounded-pill",
-                  active ? "bg-accent-coral" : "bg-transparent",
-                )}
-              />
+              <CompanyMark ticker={r.ticker} size={22} />
               <span className="truncate">
                 <span className="font-mono font-medium">{r.ticker}</span> ·{" "}
                 {KIND_LABEL.get(r.strategyKind) ?? r.strategyKind}

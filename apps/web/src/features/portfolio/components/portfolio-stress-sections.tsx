@@ -3,12 +3,15 @@
 import {
   formatOdds,
   formatPct,
+  formatWeightPct,
   type PortfolioStressReport,
   type PortfolioStressScenario,
   type PositionSizingRow,
+  shortCompanyName,
 } from "@kanon/core";
 import { Badge, Button, cn, ProgressBar, RollingNumber, StatCard } from "@kanon/ui";
 import { IconAdjustmentsHorizontal } from "@tabler/icons-react";
+import { CompanyMark } from "@/shared/components/company/company-mark";
 
 const ROLE_LABELS: Record<PositionSizingRow["portfolioRole"], string> = {
   watchlist: "观察",
@@ -48,18 +51,18 @@ export function StressKpiStrip({ report }: { report: PortfolioStressReport }) {
       <StatCard
         label="已配仓位"
         value={<RollingNumber value={report.allocatedWeightPct} suffix="%" decimals={1} />}
-        caption={report.overAllocatedPct > 0 ? "超配" : "现金缓冲"}
+        caption={report.overAllocatedPct > 0 ? "超出满仓" : "现金"}
         delta={
           report.overAllocatedPct > 0
-            ? `${report.overAllocatedPct}%（总仓位超 100%）`
-            : `${report.cashBufferPct}%`
+            ? formatWeightPct(report.overAllocatedPct)
+            : formatWeightPct(report.cashBufferPct)
         }
         deltaTone={report.overAllocatedPct > 0 ? "warn" : "neutral"}
       />
       <StatCard
         label="加权赔率"
         value={rrText}
-        caption="组合期望"
+        caption="按仓位"
         delta={describeStressOdds(report.allocatedWeightPct, report.portfolioRiskReward)}
         deltaTone={
           report.allocatedWeightPct > 0 && (report.portfolioRiskReward ?? 0) >= 2
@@ -70,13 +73,13 @@ export function StressKpiStrip({ report }: { report: PortfolioStressReport }) {
       <StatCard
         label="集中度 HHI"
         value={report.hhiConcentration}
-        caption="分散度"
+        caption="含现金"
         delta={report.diversificationLabel}
       />
       <StatCard
         label="加权浮盈"
         value={pnl.text}
-        caption="持仓成本"
+        caption="对比成本"
         delta={pnl.delta}
         deltaTone={pnl.tone}
       />
@@ -137,7 +140,7 @@ function SizingProgressBar({
         className="flex-1"
       />
       <span className="shrink-0 font-figure text-xs text-ink-secondary tabular-nums">
-        {current}% / 上限 {cap}%
+        {formatWeightPct(current)} / 上限 {formatWeightPct(cap)}
       </span>
     </div>
   );
@@ -156,11 +159,14 @@ export function SizingLadderRow({
       : "未录成本";
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-1 last:pb-1">
+    <div className="flex items-start gap-3.5 py-4 first:pt-1 last:pb-1">
+      <CompanyMark ticker={row.ticker} size={36} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-xs font-semibold text-ink-primary">{row.ticker}</span>
-          <span className="truncate text-sm font-medium text-ink-primary">{row.companyName}</span>
+          <span className="truncate text-sm font-semibold text-ink-primary">
+            {shortCompanyName(row.companyName)}
+          </span>
+          <span className="font-mono text-xs text-ink-muted">{row.ticker}</span>
           <Badge variant={row.overCap ? "fail" : "titanium"}>
             {ROLE_LABELS[row.portfolioRole]}
           </Badge>
@@ -173,7 +179,8 @@ export function SizingLadderRow({
         />
         <div className="mt-1.5 flex flex-wrap items-center gap-3 font-figure text-xs text-ink-muted tabular-nums">
           <span>
-            半凯利 {row.kellyMinPct}%–{row.kellyMaxPct}%
+            半凯利{" "}
+            {row.kellyMaxPct === null ? "— 暂不测算" : `${row.kellyMinPct}%–${row.kellyMaxPct}%`}
           </span>
           <span>·</span>
           <span>CAGR {formatPct(row.baseCagrPct)}</span>
@@ -181,7 +188,7 @@ export function SizingLadderRow({
           <span>浮盈 {pnlLabel}</span>
         </div>
       </div>
-      <Button variant="outline" size="sm" onClick={onInspect}>
+      <Button variant="outline" size="xs" onClick={onInspect}>
         <IconAdjustmentsHorizontal size={13} stroke={1.5} />
         <span>调仓</span>
       </Button>

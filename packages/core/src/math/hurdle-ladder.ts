@@ -1,4 +1,5 @@
 import type { ValuationScenarioSummary } from "../schemas/thesis";
+import { classifyMissingOdds } from "./display/display-format";
 import { roundTo } from "./valuation-scenarios";
 
 export interface HurdleRung {
@@ -70,7 +71,8 @@ export function calculateHurdleLadder(
     horizonYears: years,
     impliedBaseIrrPct: summary.base.cagrPct,
     expectedValueReturnPct,
-    breakevenWinRatePct: breakevenWinRatePct(summary.riskRewardRatio),
+    breakevenWinRatePct:
+      classifyMissingOdds(summary) === null ? breakevenWinRatePct(summary.riskRewardRatio) : null,
     rungs,
   };
 }

@@ -102,3 +102,9 @@ See [editorial craft](editorial-craft.md) for the standing rules.
 - **A quote test passed only outside US pre-market hours** — any assertion about `sessionState` or after-hours prices runs under `vi.setSystemTime`. Covered by `market-adapters.test.ts`.
 - **Beads sank into each other between film shots** — after changing a shape or a shot, run `node tools/overlap.mjs` in `film/`; it fails on any overlap once a shot has settled.
 - **The public sample showed invented figures labelled as SEC data** — seed figures come from filings with a real accession number, and scenario drivers must reproduce the stated EPS. Covered by `sample-dossiers.test.ts`.
+- **Odds with no downside read as attractive, conflicting or infinite in different places** — classify them once with `classifyMissingOdds` and compare only `comparableOdds`; a median needs a value for more than half of the rows. Covered by `institutional-v5.test.ts`.
+- **Portfolio calibration mixed live quotes with stored valuations** — reprice the summary with the same reference price before ranking. Covered by `portfolio-calibration.test.ts`.
+- **Non-US prices reached exports and Agent prompts with a dollar sign** — use `tickerPricePrefix`; `ux-price-in-own-currency` blocks the rest.
+- **Switching the model provider kept the previous provider's key and model** — a provider switch starts from its own saved draft or an empty one. Covered by `research-ux.spec.ts`.
+- **`m-0` on shared primitives cancelled the parent's spacing, and selected tabs vanished in dark mode** — blocked by `ux-no-margin-reset` and `ux-dark-selection`.
+- **The sign-up form was taller than the window, so the page scrolled its headline away** — the stage stays fixed and field notes live in the label row. Covered by `research-ux.spec.ts`.

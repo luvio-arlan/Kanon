@@ -13,6 +13,21 @@ test("sample clarifies assumptions, time horizon and evidence on narrow screens"
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/sample\/nvda$/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+test("sign-up fits one screen and its field notes never move the layout", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 680 });
+  await page.goto("/register");
+  const submit = page.getByRole("button", { name: /创建独立空间/ });
+  await expect(submit).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(
+    true,
+  );
+  const before = await submit.boundingBox();
+  await page.getByLabel("设置密码", { exact: true }).fill("weak123");
+  await page.getByLabel("确认密码", { exact: true }).fill("other");
+  await expect(page.getByText("两次输入的密码不一致")).toBeVisible();
+  expect((await submit.boundingBox())?.y).toBeCloseTo(before?.y ?? 0, 0);
+});
+
 test("login explains blocked submission and supports keyboard controls", async ({ page }) => {
   await page.goto("/login");
   const submit = page.getByRole("button", { name: "进入工作台" });
@@ -100,7 +115,7 @@ test("Escape keeps an unsubmitted note and new dossier in the current cockpit", 
   await expect(note).toBeHidden();
   const open = page.getByRole("button", { name: "新建标的" }).first();
   await open.click();
-  const price = page.getByLabel("当前参考价 ($)");
+  const price = page.getByLabel("当前参考价", { exact: true });
   await price.fill("１２．５");
   await page.keyboard.press("Escape");
   await expect(price).toBeHidden();
@@ -120,4 +135,15 @@ test("Escape keeps initial ledger cash without confirming the pledge", async ({ 
   await open.click();
   await expect(cash).toHaveValue("３，２００", { timeout: 2000 });
   await expect(page.getByRole("button", { name: "创建账本" })).toBeDisabled();
+});
+
+test("switching the model provider never carries over the previous key", async ({ page }) => {
+  await loginAsDemo(page);
+  await page.getByRole("button", { name: "工作台设置" }).click();
+  await page.getByRole("button", { name: "投研引擎" }).click();
+  await page.getByRole("button", { name: "接入" }).click();
+  const key = page.getByLabel("API Key", { exact: true });
+  await key.fill("key-for-the-first-provider");
+  await page.getByRole("button", { name: "Claude", exact: true }).click();
+  await expect(key).toHaveValue("");
 });

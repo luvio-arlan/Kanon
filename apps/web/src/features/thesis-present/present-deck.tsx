@@ -9,7 +9,7 @@ import {
   Kbd,
 } from "@kanon/ui";
 import { IconArrowLeft, IconArrowRight, IconPrinter, IconX } from "@tabler/icons-react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
@@ -146,9 +146,9 @@ function buildDeckSlides(data: PresentSlideData) {
 
 function useDeckNavigation(exitHref: string, slide: number) {
   const router = useRouter();
-  const [nav, setNav] = useState<{ index: number; dir: 1 | -1 }>({
+  const [nav, setNav] = useState<{ index: number; dir: 1 | -1 | 0 }>({
     index: Number.isInteger(slide) && slide >= 1 && slide <= SLIDE_TITLES.length ? slide - 1 : 0,
-    dir: 1,
+    dir: 0,
   });
   const goTo = useCallback(
     (next: number) => {
@@ -167,7 +167,6 @@ function useDeckNavigation(exitHref: string, slide: number) {
 }
 
 export function ThesisPresentDeck({ data, slide }: { data: PresentSlideData; slide: number }) {
-  const reduced = useReducedMotion();
   const exitHref = `/thesis/${data.thesis.id}`;
   const { nav, goTo, goPrev, goNext } = useDeckNavigation(exitHref, slide);
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -196,7 +195,7 @@ export function ThesisPresentDeck({ data, slide }: { data: PresentSlideData; sli
           key={nav.index}
           custom={nav.dir}
           variants={KANON_STEP_VARIANTS}
-          initial={reduced ? false : "enter"}
+          initial={nav.dir === 0 ? false : "enter"}
           animate="center"
           className="no-print"
         >

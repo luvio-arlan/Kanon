@@ -1,7 +1,12 @@
 "use client";
 
 import { checkScenarioMonotonicity, type SecAnnualFinancial } from "@kanon/core";
-import { formatMoney, KANON_LENS_VARIANTS, useFirstPaintInitial } from "@kanon/ui";
+import {
+  formatMoney,
+  formatTargetPrice,
+  KANON_LENS_VARIANTS,
+  useFirstPaintInitial,
+} from "@kanon/ui";
 import { IconAlertTriangle } from "@tabler/icons-react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
@@ -101,9 +106,7 @@ function applyEvAnchor(
   onExpandCeiling(maxImplied);
   d.applyEvTargetPrices(targets);
   onSwitchToScenarios();
-  toast.success(
-    `已联动锚定三情景（中性 ${formatMoney(targets.base, currency, { maximumFractionDigits: 1 })}）`,
-  );
+  toast.success(`已联动锚定三情景（中性 ${formatTargetPrice(targets.base, currency)}）`);
 }
 
 function renderModelOrBenchmarks(p: ValuationLensBodyProps) {

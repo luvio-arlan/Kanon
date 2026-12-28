@@ -34,6 +34,14 @@ export function inferCurrencyFromTicker(ticker: string): CurrencyCode | null {
   return "USD";
 }
 
+const UNSUPPORTED_REPORTING_CURRENCY: ReadonlyArray<readonly [RegExp, string]> = [
+  [/\.TWO?$/i, "TWD"],
+  [/\.K[SQ]$/i, "KRW"],
+  [/\.AX$/i, "AUD"],
+  [/\.SW$/i, "CHF"],
+  [/\.TO$/i, "CAD"],
+];
+
 export function resolveThesisCurrency(params: {
   ticker: string;
   liveQuoteCurrency?: string | null;
@@ -45,5 +53,6 @@ export function resolveThesisCurrency(params: {
   if (inferred) return inferred;
   const sec = params.secReportingCurrency?.trim().toUpperCase();
   if (sec && /^[A-Z]{3}$/.test(sec)) return sec;
-  return "USD";
+  const ticker = params.ticker.trim();
+  return UNSUPPORTED_REPORTING_CURRENCY.find(([re]) => re.test(ticker))?.[1] ?? "USD";
 }

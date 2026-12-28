@@ -6,7 +6,7 @@ import {
   type ThesisDetail,
   type ThesisSummary,
 } from "@kanon/core";
-import { ActionMenu, type ActionMenuItem, cn, formatMoney } from "@kanon/ui";
+import { ActionMenu, type ActionMenuItem, cn, formatQuotePrice } from "@kanon/ui";
 import { IconChevronDown } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
 import { CompanyMark } from "@/shared/components/company/company-mark";
@@ -34,7 +34,7 @@ function SwitcherTrigger({
         </span>
         <span className="mt-0.5 block font-figure text-xs text-ink-muted tabular-nums">
           {thesis.ticker} ·{" "}
-          {formatMoney(displayPrice, resolveThesisCurrency({ ticker: thesis.ticker }))}
+          {formatQuotePrice(displayPrice, resolveThesisCurrency({ ticker: thesis.ticker }))}
         </span>
       </span>
       <IconChevronDown

@@ -55,7 +55,7 @@ const DEFAULT_MODEL_BY_PROVIDER: Readonly<Record<ByokProvider, string>> = {
   gemini: "gemini-3.8-flash",
   anthropic: "claude-sonnet-5-5",
   openai: "gpt-5-mini",
-  openai_compatible: "deepseek-chat",
+  openai_compatible: "deepseek-flash",
 };
 
 export function getDefaultModelId(provider: ByokProvider): string {

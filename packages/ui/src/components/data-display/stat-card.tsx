@@ -87,7 +87,7 @@ function StatCardBody(
           p.compact ? "px-4 pb-3.5 pt-2.5 text-2xl" : "px-5 pb-4 pt-3 text-display",
         )}
       >
-        {p.value}
+        <span className="flex h-[1em] items-center whitespace-nowrap">{p.value}</span>
       </span>
       <StatFooterBand
         caption={p.caption}

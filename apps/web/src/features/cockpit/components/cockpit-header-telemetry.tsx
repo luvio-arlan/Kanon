@@ -67,7 +67,7 @@ function buildSignals(p: TelemetryProps): Signal[] {
     {
       label: "买点内",
       value: `${analytics.inBuyZoneCount}`,
-      note: `估值有效 ${analytics.valuedCount}/${analytics.activeCount}`,
+      note: `已设情景 ${analytics.valuedCount}/${analytics.activeCount}`,
       hint: "只看买点内标的",
       voice: 4,
       quiet: analytics.inBuyZoneCount === 0,
@@ -87,7 +87,7 @@ function buildSignals(p: TelemetryProps): Signal[] {
     {
       label: "待复核",
       value: `${p.reviewCount}`,
-      note: p.reviewCount > 0 ? "先看冲突，再看缺依据" : "没有待核对的判断",
+      note: p.reviewCount > 0 ? "冲突优先核对" : "没有待核对的判断",
       hint: "查看待复核清单",
       voice: 5,
       quiet: p.reviewCount === 0,

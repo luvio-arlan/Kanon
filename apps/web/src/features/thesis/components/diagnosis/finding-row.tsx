@@ -3,9 +3,9 @@
 import { type DiagnosisFinding, getResearchStepMeta } from "@kanon/core";
 import { AgentStaves, Button, cn } from "@kanon/ui";
 import { IconArrowRight } from "@tabler/icons-react";
-import { diagnosisStateTone } from "@/shared/components/diagnosis-state";
+import { diagnosisStateTone, formatBasisValue } from "@/shared/components/diagnosis-state";
 
-function FindingDetail({ finding }: { finding: DiagnosisFinding }) {
+function FindingDetail({ finding, ticker }: { finding: DiagnosisFinding; ticker: string }) {
   return (
     <dl className="mt-2.5 grid gap-x-8 gap-y-2 text-xs @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div>
@@ -13,7 +13,10 @@ function FindingDetail({ finding }: { finding: DiagnosisFinding }) {
         <dd className="mt-0.5 space-y-0.5 text-ink-secondary">
           {finding.basis.map((b) => (
             <div key={b.label}>
-              {b.label} <span className="font-figure text-ink-primary tabular-nums">{b.value}</span>
+              {b.label}{" "}
+              <span className="font-figure text-ink-primary tabular-nums">
+                {formatBasisValue(b, ticker)}
+              </span>
             </div>
           ))}
           <div className="text-ink-muted">来源：{finding.source}</div>
@@ -29,6 +32,7 @@ function FindingDetail({ finding }: { finding: DiagnosisFinding }) {
 
 export function FindingRow(p: {
   finding: DiagnosisFinding;
+  ticker: string;
   severityLabel: string;
   detailed: boolean;
   onAsk: () => void;
@@ -46,7 +50,7 @@ export function FindingRow(p: {
       </span>
       <div className="min-w-0 flex-1 pt-1">
         <p className="text-sm text-ink-primary">{p.finding.title}</p>
-        {p.detailed ? <FindingDetail finding={p.finding} /> : null}
+        {p.detailed ? <FindingDetail finding={p.finding} ticker={p.ticker} /> : null}
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {p.onJump ? (

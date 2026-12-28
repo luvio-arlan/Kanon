@@ -1,9 +1,14 @@
 "use client";
 
-import type { BacktestConfig, BacktestStrategyKind } from "@kanon/core";
-import { Button, cn, DisciplineSwitch, SegmentedTabs } from "@kanon/ui";
-import { PARAM_FIELDS, STRATEGY_TABS } from "../lib/lab-defaults";
+import { type BacktestConfig, type BacktestStrategyKind, resolveThesisCurrency } from "@kanon/core";
+import { Button, cn, currencyPrefix, DisciplineSwitch, SegmentedTabs } from "@kanon/ui";
+import { MONEY_SUFFIX, PARAM_FIELDS, STRATEGY_TABS } from "../lib/lab-defaults";
 import { NumberField, TextField } from "./lab-fields";
+
+function resolveSuffix(suffix: string | undefined, ticker: string) {
+  if (suffix !== MONEY_SUFFIX) return suffix;
+  return currencyPrefix(resolveThesisCurrency({ ticker })).trim();
+}
 
 function StrategyKindGrid(p: {
   value: BacktestStrategyKind;
@@ -27,7 +32,7 @@ function StrategyKindGrid(p: {
             className={cn(
               "cursor-pointer truncate rounded-item border px-2 py-1.5 text-xs font-medium transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-150 ease-[var(--ease-kanon)]",
               active
-                ? "border-hairline/80 bg-surface text-ink-primary shadow-button"
+                ? "border-hairline/80 bg-surface text-ink-primary shadow-button dark:bg-titanium"
                 : "border-transparent text-ink-muted hover:bg-surface/45 hover:text-ink-primary",
             )}
           >
@@ -65,7 +70,7 @@ function StrategyParams(p: {
           key={f.key}
           label={f.label}
           step={f.step}
-          suffix={f.suffix}
+          suffix={resolveSuffix(f.suffix, p.config.ticker)}
           value={Number(Reflect.get(s, f.key))}
           onChange={(v) => p.onStrategy({ [f.key]: v })}
         />
@@ -91,7 +96,7 @@ const COMMON_NUMBERS: ReadonlyArray<{
   suffix: string;
   step: number;
 }> = [
-  { key: "initialCapital", label: "初始资金", suffix: "$", step: 1000 },
+  { key: "initialCapital", label: "初始资金", suffix: MONEY_SUFFIX, step: 1000 },
   { key: "riskFreeRatePct", label: "无风险利率", suffix: "%", step: 0.25 },
   { key: "commissionBps", label: "佣金", suffix: "bps", step: 1 },
   { key: "slippageBps", label: "滑点", suffix: "bps", step: 1 },
@@ -128,7 +133,7 @@ function CommonFields(p: {
         <NumberField
           key={f.key}
           label={f.label}
-          suffix={f.suffix}
+          suffix={resolveSuffix(f.suffix, c.ticker)}
           step={f.step}
           value={c[f.key]}
           onChange={(v) => p.onConfig({ [f.key]: v })}

@@ -9,7 +9,7 @@ import {
   type ThesisDetail,
   ThesisMutationResponseSchema,
 } from "@kanon/core";
-import { formatMoney } from "@kanon/ui";
+import { formatQuotePrice } from "@kanon/ui";
 import { toast } from "sonner";
 import { buildMarketHeaders } from "@/shared/lib/client-provider-storage";
 import { numberFieldValue } from "@/shared/lib/input-values";
@@ -182,7 +182,7 @@ export async function apiCalibratePriceAnchor(
     return null;
   }
   toast.success(
-    `已将 ${res.data.thesis.ticker} 参考价校准至 ${formatMoney(res.data.thesis.currentPrice, resolveThesisCurrency({ ticker: res.data.thesis.ticker }))}`,
+    `已将 ${res.data.thesis.ticker} 参考价校准至 ${formatQuotePrice(res.data.thesis.currentPrice, resolveThesisCurrency({ ticker: res.data.thesis.ticker }))}`,
   );
   return res.data.thesis;
 }

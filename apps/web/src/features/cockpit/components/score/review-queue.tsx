@@ -10,7 +10,7 @@ import { IconArrowRight } from "@tabler/icons-react";
 import Link from "next/link";
 import { type CSSProperties, useState } from "react";
 import { CompanyMark } from "@/shared/components/company/company-mark";
-import { diagnosisStateTone } from "@/shared/components/diagnosis-state";
+import { diagnosisStateTone, formatBasisValue } from "@/shared/components/diagnosis-state";
 
 const INITIAL_ROWS = 5;
 export const REVIEW_QUEUE_ID = "review-queue";
@@ -20,7 +20,7 @@ function QueueBasis({ item }: { item: ReviewQueueItem }) {
   if (basis.length === 0) return null;
   return (
     <span className="font-figure text-xs text-ink-muted tabular-nums">
-      {basis.map((b) => `${b.label} ${b.value}`).join(" · ")}
+      {basis.map((b) => `${b.label} ${formatBasisValue(b, item.ticker)}`).join(" · ")}
     </span>
   );
 }

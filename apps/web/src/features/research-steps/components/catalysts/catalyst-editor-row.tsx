@@ -201,7 +201,7 @@ export function CatalystEditorRow({
             onChange={(e) => onChange({ ...item, verificationMetric: e.target.value })}
             aria-label="毛利率 > 45%"
             placeholder="例如：毛利率 > 45%"
-            className="font-mono text-xs"
+            className="text-xs"
           />
         </div>
         <div className="px-5 py-3 transition-colors focus-within:bg-surface/85 @md:px-6">

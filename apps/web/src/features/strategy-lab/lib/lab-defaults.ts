@@ -68,14 +68,16 @@ export interface ParamField {
   suffix?: string;
 }
 
+export const MONEY_SUFFIX = "money";
+
 export const PARAM_FIELDS: Record<BacktestStrategyKind, readonly ParamField[]> = {
   dca: [
-    { key: "contribution", label: "每期投入", step: 100, suffix: "$" },
+    { key: "contribution", label: "每期投入", step: 100, suffix: MONEY_SUFFIX },
     { key: "everyDays", label: "间隔交易日", step: 1 },
     { key: "initialInvestPct", label: "首日投入初始资金", step: 5, suffix: "%" },
   ],
   value_averaging: [
-    { key: "contribution", label: "每期目标增量", step: 100, suffix: "$" },
+    { key: "contribution", label: "每期目标增量", step: 100, suffix: MONEY_SUFFIX },
     { key: "everyDays", label: "间隔交易日", step: 1 },
     { key: "targetGrowthPct", label: "目标年增长", step: 0.5, suffix: "%" },
   ],

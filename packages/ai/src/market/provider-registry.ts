@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import {
   getDataSourceLicenseClass,
   inferCurrencyFromTicker,
+  isoPricePrefix,
   type MarketDataSource,
   type MarketProviderPreference,
   type MarketProviderTestResponse,
@@ -165,11 +166,12 @@ export async function testMarketProviderConnection(params: {
       message: res.reason,
     };
   }
+  const cur = isoPricePrefix(res.quote.currency);
   const sessionNote =
     res.quote.sessionState === "PRE" && res.quote.preMarketPrice
-      ? ` · 盘前 $${res.quote.preMarketPrice.toFixed(2)}`
+      ? ` · 盘前 ${cur}${res.quote.preMarketPrice.toFixed(2)}`
       : res.quote.sessionState === "POST" && res.quote.postMarketPrice
-        ? ` · 盘后 $${res.quote.postMarketPrice.toFixed(2)}`
+        ? ` · 盘后 ${cur}${res.quote.postMarketPrice.toFixed(2)}`
         : "";
   return {
     ok: true,
@@ -177,6 +179,6 @@ export async function testMarketProviderConnection(params: {
     tier: res.quote.tier,
     latencyMs: res.quote.latencyMs,
     quote: res.quote,
-    message: `${res.quote.source.toUpperCase()} 连通正常 · ${ticker} $${res.quote.regularPrice.toFixed(2)}${sessionNote}`,
+    message: `${res.quote.source.toUpperCase()} 连通正常 · ${ticker} ${cur}${res.quote.regularPrice.toFixed(2)}${sessionNote}`,
   };
 }

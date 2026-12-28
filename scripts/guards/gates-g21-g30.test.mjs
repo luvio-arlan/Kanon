@@ -213,7 +213,7 @@ expectCaught(
 expectCaught(
   (e) =>
     checkG29MoneyCurrencyExplicitAst(
-      "apps/web/src/features/cockpit/components/overlays/ledger-sheet-parts.tsx",
+      "apps/web/src/features/cockpit/components/overlays/ledger/sheet-parts.tsx",
       'const lbl = "成本 ($)";',
       e,
     ),

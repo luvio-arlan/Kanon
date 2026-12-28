@@ -26,7 +26,7 @@ export const PositionEfficiencyRowSchema = z.object({
   portfolioRole: PortfolioRoleSchema,
   currentWeightPct: z.number(),
   targetMaxWeightPct: z.number(),
-  kellyCappedWeightPct: z.number(),
+  kellyCappedWeightPct: z.number().nullable(),
   avgCostBasis: z.number().nullable(),
   refPrice: z.number(),
   unrealisedReturnPct: z.number().nullable(),

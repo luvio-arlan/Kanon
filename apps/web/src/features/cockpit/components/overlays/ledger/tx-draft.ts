@@ -1,6 +1,6 @@
 import type { LedgerPrefill } from "@kanon/core";
 import { localToday, numberFieldValue } from "@/shared/lib/input-values";
-import type { LedgerTxInput } from "../../lib/inbox-ledger-api";
+import type { LedgerTxInput } from "../../../lib/inbox-ledger-api";
 
 export type LedgerAction = LedgerTxInput["action"];
 

@@ -1,30 +1,17 @@
-import {
-  AgentPartialSynthesisSchema,
-  type MarketQuoteSnapshot,
-  type SavedAgentRun,
-  type ThesisRevision,
-} from "@kanon/core";
-import { type LanguageModel, Output, streamText } from "ai";
+import type { MarketQuoteSnapshot, SavedAgentRun, ThesisRevision } from "@kanon/core";
+import type { LanguageModel } from "ai";
 import { type ByokCredentials, resolveByokModel } from "../copilot/run-copilot";
 import {
-  addTokenUsage,
-  collectStreamUsage,
-  type IcSynthesisResult,
-  IcSynthesisSchema,
-  repairSynthesisIfNeeded,
-  SYNTHESIS_MAX_OUTPUT_TOKENS,
-  SYNTHESIS_SYSTEM,
-  SYNTHESIS_TIMEOUT_MS,
-  synthesisFallbackReason,
-  type TokenUsage,
-} from "./autonomous/ic-synthesis-repair";
+  type ReportUsage,
+  type SynthesisOutcome,
+  streamLlmSynthesis,
+} from "./autonomous/stream-synthesis";
 import { runAutonomousIcInvestigation } from "./autonomous-ic";
 import {
   type AutonomousIcContext,
   buildFullDossierContext,
   buildLocalSynthesis,
   computeConvictionScore,
-  synthesisPrompt,
 } from "./ic-context-packets";
 import {
   mergeGroundedProposals,
@@ -41,79 +28,6 @@ import {
   type AgentStreamEvent,
   type AgentTraceStep,
 } from "./types";
-
-type ReportUsage = (usage: TokenUsage) => void;
-
-type SynthesisOutcome = {
-  engine: "vercel-ai-sdk" | "grounded-local";
-  fallbackReason?: string;
-  synth: IcSynthesisResult;
-  dossier?: string;
-  rawFindingsByStep?: ReadonlyMap<number, string>;
-};
-
-function startSynthesisStream(model: LanguageModel, prompt: string, abortSignal?: AbortSignal) {
-  return streamText({
-    model,
-    output: Output.object({ schema: IcSynthesisSchema }),
-    maxOutputTokens: SYNTHESIS_MAX_OUTPUT_TOKENS,
-    maxRetries: 1,
-    abortSignal: abortSignal
-      ? AbortSignal.any([abortSignal, AbortSignal.timeout(SYNTHESIS_TIMEOUT_MS)])
-      : AbortSignal.timeout(SYNTHESIS_TIMEOUT_MS),
-    system: SYNTHESIS_SYSTEM,
-    prompt,
-  });
-}
-
-async function* streamLlmSynthesis(
-  model: LanguageModel,
-  ctx: AutonomousIcContext,
-  traces: readonly AgentTraceStep[],
-  investigationSummary: string,
-  rawFindingsByStep: ReadonlyMap<number, string>,
-  report: ReportUsage,
-  abortSignal?: AbortSignal,
-): AsyncGenerator<AgentStreamEvent, SynthesisOutcome> {
-  const dossier = buildFullDossierContext(ctx, { wrapLeafPackets: false });
-  const prompt = synthesisPrompt(dossier, traces, investigationSummary, rawFindingsByStep);
-  try {
-    const stream = startSynthesisStream(model, prompt, abortSignal);
-    for await (const partial of stream.partialOutputStream) {
-      if (abortSignal?.aborted) break;
-      yield {
-        type: "synthesis_partial",
-        partial: AgentPartialSynthesisSchema.parse({ ...partial, engine: "vercel-ai-sdk" }),
-      };
-    }
-    const baseUsage = await collectStreamUsage(stream.usage);
-    if (baseUsage.promptTokens + baseUsage.completionTokens > 0) report(baseUsage);
-    if (abortSignal?.aborted) {
-      return {
-        engine: "grounded-local",
-        synth: buildLocalSynthesis(ctx.thesis, traces, ctx.secSnapshot),
-      };
-    }
-    const sources = proposalSources(dossier, traces, rawFindingsByStep);
-    const fixed = await repairSynthesisIfNeeded({
-      model,
-      synth: await stream.output,
-      prompt,
-      sources,
-      abortSignal,
-    });
-    if (fixed.usage.promptTokens + fixed.usage.completionTokens > 0) {
-      report(addTokenUsage(baseUsage, fixed.usage));
-    }
-    return { engine: "vercel-ai-sdk", synth: fixed.synth, dossier, rawFindingsByStep };
-  } catch (err) {
-    return {
-      engine: "grounded-local",
-      fallbackReason: synthesisFallbackReason(err),
-      synth: buildLocalSynthesis(ctx.thesis, traces, ctx.secSnapshot),
-    };
-  }
-}
 
 async function executeToolStep(tool: ResearchTool, stepIndex: number, ctx: ResearchContext) {
   const started = performance.now();
@@ -187,19 +101,19 @@ async function* resolveSynthesisOutcome(
   }
   const inv = await investigation;
   if (inv.usage.promptTokens + inv.usage.completionTokens > 0) params.onUsage?.(inv.usage);
-  return yield* streamLlmSynthesis(
+  return yield* streamLlmSynthesis({
     model,
-    params,
+    ctx: params,
     traces,
-    inv.investigationSummary,
-    inv.rawFindingsByStep,
-    (usage) =>
+    investigationSummary: inv.investigationSummary,
+    rawFindingsByStep: inv.rawFindingsByStep,
+    report: (usage) =>
       params.onUsage?.({
         promptTokens: inv.usage.promptTokens + usage.promptTokens,
         completionTokens: inv.usage.completionTokens + usage.completionTokens,
       }),
     abortSignal,
-  );
+  });
 }
 
 export async function* streamResearchAgent(

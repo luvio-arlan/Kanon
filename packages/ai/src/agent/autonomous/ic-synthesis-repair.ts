@@ -1,5 +1,6 @@
-import { generateText, type LanguageModel, NoObjectGeneratedError, Output } from "ai";
+import { generateText, type LanguageModel, Output } from "ai";
 import { z } from "zod";
+import { describeModelFailure } from "../../models/provider-error";
 import { hasUnsupportedAmount } from "../../verification";
 import {
   LlmProposalDraftSchema,
@@ -44,12 +45,7 @@ export function addTokenUsage(a: TokenUsage, b: TokenUsage): TokenUsage {
 }
 
 export function synthesisFallbackReason(err: unknown): string {
-  if (!NoObjectGeneratedError.isInstance(err)) {
-    return "BYOK 投委会综合超时或不可达，已自动降级为本地确定性引擎";
-  }
-  return err.finishReason === "length"
-    ? "BYOK 投委会综合输出超出长度上限，已自动降级为本地确定性引擎"
-    : "BYOK 投委会综合输出未通过结构校验，已自动降级为本地确定性引擎";
+  return `${describeModelFailure(err)}，已切换至本地确定性引擎`;
 }
 
 export async function repairSynthesisIfNeeded(params: {

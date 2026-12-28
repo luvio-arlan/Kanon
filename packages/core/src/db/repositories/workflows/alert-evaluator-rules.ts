@@ -1,4 +1,5 @@
 import { and, asc, eq, gt, isNull, lte } from "drizzle-orm";
+import { tickerPricePrefix } from "../../../math/display/price-prefix";
 import type { ValuationBand } from "../../../schemas/v7-research-os";
 import type { KanonDb } from "../../bootstrap";
 import { alertRulesTable, forecastsTable, thesesTable } from "../../schema";
@@ -68,6 +69,7 @@ async function evalPriceHurdleRule(
   const target = Number(rule.configJson.targetPrice);
   if (!Number.isFinite(target) || target <= 0) return false;
   const direction = rule.configJson.direction === "above" ? "above" : "below";
+  const cur = tickerPricePrefix(thesis.ticker);
   const price = await resolveLatestPrice(db, thesis, cache);
   const hit = direction === "above" ? price >= target : price <= target;
   if (!hit) {
@@ -80,8 +82,8 @@ async function evalPriceHurdleRule(
     thesisId: thesis.id,
     kind: "price_hurdle",
     severity: "warn",
-    title: `${thesis.ticker} 触发价格阈值 ($${price.toFixed(2)})`,
-    body: `最新价已${direction === "above" ? "高于" : "触及/低于"}预设阈值 $${target.toFixed(2)}。`,
+    title: `${thesis.ticker} 触发价格阈值 (${cur}${price.toFixed(2)})`,
+    body: `最新价已${direction === "above" ? "高于" : "触及/低于"}预设阈值 ${cur}${target.toFixed(2)}。`,
     sourceUrl: `alert:${rule.id}:${day}`,
   });
   await updateRuleState(db, rule.id, rule.userId, "breach", now);

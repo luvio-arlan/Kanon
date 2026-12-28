@@ -1,4 +1,5 @@
 import type { SavedAgentRun } from "../contracts/api-contracts";
+import { tickerPricePrefix } from "../math/display/price-prefix";
 import { analyzeSecForensics } from "../math/sec-forensics";
 import type {
   QuarterlyReview,
@@ -58,7 +59,7 @@ function formatDisciplineMd(thesis: ThesisDetail): string[] {
       .slice(0, 5)
       .map(
         (d) =>
-          `- \`${d.createdAt.slice(0, 10)}\` **${d.action.toUpperCase()} @ $${d.priceAnchor.toFixed(2)}**（零杠杆确认：${d.noLeverageConfirmed ? "是" : "否"}）— 离场：${d.exitRule}`,
+          `- \`${d.createdAt.slice(0, 10)}\` **${d.action.toUpperCase()} @ ${tickerPricePrefix(thesis.ticker)}${d.priceAnchor.toFixed(2)}**（零杠杆确认：${d.noLeverageConfirmed ? "是" : "否"}）— 离场：${d.exitRule}`,
       ),
     ...(omitted > 0 ? [`- *（其余 ${omitted} 条历史记录已归档至 JSON 备份）*`] : []),
   ];

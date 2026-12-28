@@ -1,15 +1,16 @@
 import {
-  formatOdds,
+  comparableOdds,
   formatPct,
   formatSummaryOdds,
   type GuidanceCommitment,
   type GuidanceCredibility,
+  isOddsAtLeast,
   type RedlineChange,
   type RedlineSection,
   type RedlineStats,
   type ThesisDetail,
 } from "@kanon/core";
-import { Badge, formatMoney } from "@kanon/ui";
+import { Badge, formatMoney, formatQuotePrice } from "@kanon/ui";
 import { CompanyMark } from "@/shared/components/company/company-mark";
 
 export interface PresentRedlineSummary {
@@ -89,7 +90,7 @@ export function SlideConclusion({ data }: { data: PresentSlideData }) {
   const kpis: KpiStripItem[] = [
     {
       label: `参考价 · ${thesis.updatedAt.slice(0, 10)} 保存`,
-      value: formatMoney(thesis.currentPrice, currency),
+      value: formatQuotePrice(thesis.currentPrice, currency),
     },
     {
       label: "期望回报",
@@ -99,17 +100,14 @@ export function SlideConclusion({ data }: { data: PresentSlideData }) {
     {
       label: "赔率",
       value: formatSummaryOdds(thesis.valuation),
-      tone:
-        thesis.valuation.riskRewardRatio !== null && thesis.valuation.riskRewardRatio >= 2
-          ? "pass"
-          : undefined,
+      tone: isOddsAtLeast(comparableOdds(thesis.valuation), 2) ? "pass" : undefined,
     },
     { label: "期限", value: thesis.horizonLabel },
   ];
   return (
     <section className="space-y-6">
       <div className="space-y-2.5">
-        <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-ink-muted">
+        <div className="flex flex-wrap items-center gap-2 font-figure tabular-nums text-xs text-ink-muted">
           <span className="font-semibold text-ink-primary">{thesis.ticker}</span>
           <span>·</span>
           <span>{thesis.sectorTag}</span>
@@ -162,7 +160,7 @@ function ValuationCaseRow(p: {
 
 function buildValuationSummary(data: PresentSlideData): KpiStripItem[] {
   const { valuation } = data.thesis;
-  const rr = valuation.riskRewardRatio;
+  const rr = comparableOdds(valuation) ?? null;
   return [
     { label: "期望目标价", value: formatMoney(valuation.expectedTargetPrice, data.currency) },
     {
@@ -177,8 +175,8 @@ function buildValuationSummary(data: PresentSlideData): KpiStripItem[] {
     },
     {
       label: "非对称赔率",
-      value: formatOdds(rr),
-      tone: rr !== null && rr >= 2 ? "pass" : undefined,
+      value: formatSummaryOdds(valuation),
+      tone: isOddsAtLeast(rr, 2) ? "pass" : undefined,
     },
   ];
 }

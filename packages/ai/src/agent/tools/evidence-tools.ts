@@ -70,7 +70,11 @@ export const EVIDENCE_TOOLS = [
     description: "比对管理层多季法说会承诺、指引兑现记录与历史季度复盘",
     input: focusInput,
     run: (ctx) => ({
-      finding: buildGuidanceAuditPacket(ctx.researchNotes ?? [], ctx.reviews ?? []),
+      finding: buildGuidanceAuditPacket(
+        ctx.thesis.ticker,
+        ctx.researchNotes ?? [],
+        ctx.reviews ?? [],
+      ),
       citation: `${ctx.thesis.ticker} 多季纪要库`,
     }),
   }),

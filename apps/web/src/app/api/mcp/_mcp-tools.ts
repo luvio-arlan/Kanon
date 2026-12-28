@@ -3,12 +3,12 @@ import {
   type ApiTokenScope,
   analyzeSecForensics,
   analyzeSecQuality,
-  buildWeeklyIcDigest,
   calculateImpliedExpectations,
   calculatePortfolioAnalytics,
-  calculatePortfolioCalibration,
   calculateResearchReadiness,
-  type QuarterlyReview,
+  resolveThesisCurrency,
+  summarizeScenarioTargets,
+  type ThesisDetail,
   TickerSymbolSchema,
 } from "@kanon/core";
 import {
@@ -20,10 +20,10 @@ import {
   listCachedSecFilingDocsByTicker,
   listInboundCrossChecks,
   listQuarterlyReviews,
-  listQuarterlyReviewsByThesisIds,
   listTheses,
 } from "@kanon/core/db";
 import { z } from "zod";
+import { buildCalibrationPayload, loadCalibrationInputs } from "../portfolio/_calibration";
 import { type LiveQuotes, priceTheses, priceThesis } from "./_mcp-pricing";
 import { handleDiffThesisVersions, handleReadDossierAsOf } from "./_mcp-v3-tools";
 import { executeMcpWriteToolCall, isMcpWriteTool } from "./_mcp-write-tools";
@@ -92,8 +92,7 @@ async function handlePortfolioSummary(db: KanonDb, userId: string, quotes: LiveQ
       portfolioRole: t.portfolioRole,
       currentWeightPct: t.currentWeightPct,
       ...price,
-      baseTargetPrice: t.valuation.base.targetPrice,
-      riskRewardRatio: t.valuation.riskRewardRatio,
+      ...summarizeScenarioTargets(t.valuation),
       baseCagrPct: t.valuation.base.cagrPct,
       readinessScorePct: calculateResearchReadiness(t).scorePct,
       upcomingCatalystsCount: t.catalysts.filter((c) => c.status === "upcoming").length,
@@ -167,21 +166,9 @@ async function handleSearchFilingExcerpts(
   };
 }
 
-async function handlePortfolioCalibration(db: KanonDb, userId: string) {
-  const theses = await listTheses(db, userId);
-  const reviews = await listQuarterlyReviewsByThesisIds(
-    db,
-    theses.map((t) => t.id),
-  );
-  const reviewsMap = new Map<string, QuarterlyReview[]>();
-  for (const r of reviews) {
-    const bucket = reviewsMap.get(r.thesisId);
-    if (bucket) bucket.push(r);
-    else reviewsMap.set(r.thesisId, [r]);
-  }
-  const calibration = calculatePortfolioCalibration(theses, reviewsMap);
-  const digest = buildWeeklyIcDigest(theses, calibration);
-  return { calibration, digest };
+async function handlePortfolioCalibration(db: KanonDb, userId: string, quotes: LiveQuotes) {
+  const { theses, reviews } = await loadCalibrationInputs(db, userId);
+  return buildCalibrationPayload(theses, reviews, quotes);
 }
 
 export async function executeMcpToolCall(
@@ -198,7 +185,7 @@ export async function executeMcpToolCall(
   if (name === "list_portfolio_theses")
     return { payload: await handlePortfolioSummary(db, userId, quotes) };
   if (name === "get_portfolio_calibration") {
-    return { payload: await handlePortfolioCalibration(db, userId) };
+    return { payload: await handlePortfolioCalibration(db, userId, quotes) };
   }
   if (name === "list_upcoming_catalysts")
     return { payload: await handleCatalystsList(db, userId, args) };
@@ -208,6 +195,15 @@ export async function executeMcpToolCall(
   if (name === "get_thesis_dossier") return handleThesisDossier(db, userId, ticker, quotes);
   if (name === "get_sec_forensics") return handleSecForensics(db, userId, ticker);
   return { isError: true, payload: { error: `Unknown MCP tool: ${name}` } };
+}
+
+function describeThesisResource(thesis: ThesisDetail): string {
+  const { baseTargetPrice } = summarizeScenarioTargets(thesis.valuation);
+  const target =
+    baseTargetPrice === null
+      ? "scenarios not set"
+      : `Base target ${resolveThesisCurrency({ ticker: thesis.ticker })} ${baseTargetPrice}`;
+  return `${thesis.sectorTag} · ${target}`;
 }
 
 export async function listMcpResources(db: KanonDb, userId: string) {
@@ -222,7 +218,7 @@ export async function listMcpResources(db: KanonDb, userId: string) {
     ...theses.map((t) => ({
       uri: `kanon://thesis/${t.ticker}`,
       name: `${t.companyName} (${t.ticker}) Investment Dossier`,
-      description: `${t.sectorTag} · Base target $${t.valuation.base.targetPrice}`,
+      description: describeThesisResource(t),
       mimeType: "application/json",
     })),
   ];

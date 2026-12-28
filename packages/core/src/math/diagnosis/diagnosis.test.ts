@@ -111,7 +111,7 @@ describe("diagnoseThesis", () => {
     const report = diagnoseThesis({ thesis: sample({ valuation }), today: TODAY });
     const hit = report.findings.find((f) => f.id === "price-above_bull");
     expect(hit?.severity).toBe("breach");
-    expect(hit?.basis).toContainEqual({ label: "建模时价格", value: "108.00" });
+    expect(hit?.basis).toContainEqual({ label: "建模时价格", value: "108.00", amount: 108 });
   });
 
   it("separates earnings growth from multiple expansion", () => {

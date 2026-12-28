@@ -18,6 +18,7 @@ import {
   Kbd,
   RollingNumber,
   Spinner,
+  targetPriceDecimals,
 } from "@kanon/ui";
 import { IconCheck } from "@tabler/icons-react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -50,7 +51,7 @@ function RibbonPriceTelemetry({
     resolveThesisCurrency({ ticker: thesis.ticker, liveQuoteCurrency: quote?.currency }),
   );
   const ratioText = formatSummaryOdds(valuation);
-  const tone = below15 ? "pass" : oddsBadgeVariant(valuation.convictionZone);
+  const tone = below15 ? "pass" : oddsBadgeVariant(valuation);
 
   return (
     <div className="flex shrink-0 items-center gap-3 whitespace-nowrap font-figure text-sm tabular-nums">
@@ -68,7 +69,11 @@ function RibbonPriceTelemetry({
       />
       <span className="inline-flex items-center gap-1 text-ink-muted">
         <span>→</span>
-        <RollingNumber value={valuation.base.targetPrice} prefix={prefix} decimals={1} />
+        <RollingNumber
+          value={valuation.base.targetPrice}
+          prefix={prefix}
+          decimals={targetPriceDecimals(valuation.base.targetPrice)}
+        />
       </span>
       <Badge key={tone} variant={tone}>
         {below15 ? "买点内" : `赔率 ${ratioText}`}

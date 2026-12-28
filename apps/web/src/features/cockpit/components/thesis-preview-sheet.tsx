@@ -7,13 +7,23 @@ import {
   isStarterConviction,
   type MarketQuoteSnapshot,
   resolveThesisCurrency,
+  shortCompanyName,
   type ThesisDetail,
   type ValuationCaseResult,
 } from "@kanon/core";
-import { Badge, Button, buttonVariants, formatMoney, Sheet } from "@kanon/ui";
+import {
+  Badge,
+  Button,
+  buttonVariants,
+  formatMoney,
+  formatQuotePrice,
+  formatTargetPrice,
+  Sheet,
+} from "@kanon/ui";
 import { IconArrowUpRight } from "@tabler/icons-react";
 import Link from "next/link";
 import { PositionEditorPanel } from "@/features/portfolio";
+import { CompanyMark } from "@/shared/components/company/company-mark";
 import { LiveQuoteSnapshotPanel, QuickPriceCalibrator } from "./overlays/live-quote-panel";
 
 export interface ThesisPreviewSheetProps {
@@ -60,7 +70,7 @@ const GAP_TONE = { margin: "text-ink-primary", premium: "text-status-warn" } as 
 function ExpectationsStrip({ thesis, currency }: { thesis: ThesisDetail; currency: string }) {
   const exp = calculateImpliedExpectations({ summary: thesis.valuation });
   const gap = describeValuationGap(exp.marginOfSafetyPct);
-  const fmt = (v: number | null) => formatMoney(v, currency, { maximumFractionDigits: 1 });
+  const fmt = (v: number | null) => formatTargetPrice(v, currency);
   const cells = [
     gap
       ? { label: gap.label, val: formatPct(gap.magnitudePct), cls: GAP_TONE[gap.kind] }
@@ -186,10 +196,11 @@ export function ThesisPreviewSheet(p: ThesisPreviewSheetProps) {
     <Sheet
       open={thesis !== null}
       onOpenChange={(open) => !open && onClose()}
-      title={thesis ? `${thesis.companyName} · ${thesis.ticker}` : ""}
+      icon={thesis ? <CompanyMark ticker={thesis.ticker} size={28} /> : undefined}
+      title={thesis ? `${shortCompanyName(thesis.companyName)} · ${thesis.ticker}` : ""}
       subtitle={
         thesis
-          ? `${thesis.sectorTag} · 当前参考价 ${formatMoney(thesis.currentPrice, currency)}`
+          ? `${thesis.sectorTag} · 当前参考价 ${formatQuotePrice(thesis.currentPrice, currency)}`
           : ""
       }
       footer={thesis ? <SheetFooterActions thesis={thesis} onClose={onClose} /> : undefined}

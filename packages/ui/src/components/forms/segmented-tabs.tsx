@@ -72,7 +72,7 @@ function SegmentedTabButton<T extends string>({
           layoutId={layoutId}
           transition={KANON_TAB_TRANSITION}
           style={{ borderRadius: 6 }}
-          className="pointer-events-none absolute inset-0 rounded-badge border border-hairline bg-surface shadow-pill-active"
+          className="pointer-events-none absolute inset-0 rounded-badge border border-hairline bg-surface shadow-pill-active dark:bg-titanium"
         />
       ) : null}
       <span className="relative z-10 inline-flex items-center gap-1.5">

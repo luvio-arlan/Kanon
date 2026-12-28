@@ -1,12 +1,8 @@
-import {
-  buildWeeklyIcDigest,
-  calculatePortfolioCalibration,
-  type QuarterlyReview,
-} from "@kanon/core";
-import { listQuarterlyReviewsByThesisIds, listTheses } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
 import { jsonOk } from "../../_lib/http";
 import { checkReadRateLimit } from "../../_lib/request-guards";
+import { loadLiveQuotes } from "../../mcp/_mcp-pricing";
+import { buildCalibrationPayload, loadCalibrationInputs } from "../_calibration";
 
 export const dynamic = "force-dynamic";
 
@@ -17,21 +13,12 @@ export async function GET() {
   const rateErr = await checkReadRateLimit(auth.user.id, "portfolio_calibration", startedAt);
   if (rateErr) return rateErr;
 
-  const { theses, reviews } = await auth.withDb(async (tx) => {
-    const list = await listTheses(tx, auth.user.id);
-    const revs = await listQuarterlyReviewsByThesisIds(
-      tx,
-      list.map((t) => t.id),
-    );
-    return { theses: list, reviews: revs };
-  });
-  const reviewsByThesis = new Map<string, QuarterlyReview[]>();
-  for (const rev of reviews) {
-    const existing = reviewsByThesis.get(rev.thesisId);
-    if (existing) existing.push(rev);
-    else reviewsByThesis.set(rev.thesisId, [rev]);
-  }
-  const calibration = calculatePortfolioCalibration(theses, reviewsByThesis);
-  const digest = buildWeeklyIcDigest(theses, calibration);
-  return jsonOk({ calibration, digest }, startedAt);
+  const { theses, reviews } = await auth.withDb((tx) => loadCalibrationInputs(tx, auth.user.id));
+  const quotes = await loadLiveQuotes(
+    auth.withDb,
+    auth.user.id,
+    undefined,
+    theses.filter((t) => t.status === "active").map((t) => t.ticker),
+  );
+  return jsonOk(buildCalibrationPayload(theses, reviews, quotes), startedAt);
 }

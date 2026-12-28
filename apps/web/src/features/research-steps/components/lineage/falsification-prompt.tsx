@@ -32,7 +32,7 @@ export function FalsificationPrompt(p: {
   const [evidence, setEvidence] = useState("");
   const ready = evidence.trim().length > 0;
   return (
-    <fieldset className="m-0 min-w-0 space-y-2.5 border-0 border-b border-hairline bg-status-fail-soft/40 px-6 py-4 @md:px-7">
+    <fieldset className="min-w-0 space-y-2.5 border-0 border-b border-hairline bg-status-fail-soft/40 px-6 py-4 @md:px-7">
       <legend className="float-left mb-2.5 w-full p-0 text-xs text-status-fail">
         标记为证伪预警前，写下触发它的证据：数据、出处或日期。
       </legend>

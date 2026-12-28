@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
+import { tickerPricePrefix } from "../../math/display/price-prefix";
 import {
   type CreateDisciplineEntryInput,
   CreateDisciplineEntrySchema,
@@ -109,7 +110,7 @@ export async function addDisciplineEntry(
         tx,
         updated,
         "discipline",
-        `签署「${ACTION_CN[parsed.action]}」零杠杆纪律卡（参考价 $${parsed.priceAnchor.toFixed(2)}）`,
+        `签署「${ACTION_CN[parsed.action]}」零杠杆纪律卡（参考价 ${tickerPricePrefix(updated.ticker)}${parsed.priceAnchor.toFixed(2)}）`,
       );
     }
     return updated;

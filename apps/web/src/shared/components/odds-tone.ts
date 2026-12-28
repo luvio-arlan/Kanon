@@ -1,4 +1,4 @@
-import type { ValuationScenarioSummary } from "@kanon/core";
+import { classifyMissingOdds, type ValuationScenarioSummary } from "@kanon/core";
 
 const ZONE_VARIANT = {
   attractive: "pass",
@@ -6,16 +6,18 @@ const ZONE_VARIANT = {
   stretched: "warn",
 } as const;
 
-export function oddsBadgeVariant(zone: ValuationScenarioSummary["convictionZone"]) {
-  return ZONE_VARIANT[zone];
-}
-
-const ZONE_TEXT = {
-  attractive: "text-status-pass",
-  balanced: "text-ink-secondary",
-  stretched: "text-status-warn",
+const VARIANT_TEXT = {
+  pass: "text-status-pass",
+  titanium: "text-ink-secondary",
+  warn: "text-status-warn",
 } as const;
 
-export function oddsTextTone(zone: ValuationScenarioSummary["convictionZone"]) {
-  return ZONE_TEXT[zone];
+export function oddsBadgeVariant(summary: ValuationScenarioSummary) {
+  const missing = classifyMissingOdds(summary);
+  if (missing === "untouched") return "titanium" as const;
+  return missing ? ("warn" as const) : ZONE_VARIANT[summary.convictionZone];
+}
+
+export function oddsTextTone(summary: ValuationScenarioSummary) {
+  return VARIANT_TEXT[oddsBadgeVariant(summary)];
 }

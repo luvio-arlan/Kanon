@@ -1,4 +1,5 @@
 import type { ThesisDetail } from "../schemas/research";
+import { isAttractiveOdds, isUntouchedScenarioSet } from "./display/display-format";
 import { calculateImpliedExpectations } from "./implied-expectations";
 import { classifyEconomicFactor } from "./models/factor-clusters";
 import { calculateResearchReadiness } from "./research-readiness";
@@ -92,13 +93,14 @@ function computePositionMetrics(active: readonly ThesisDetail[], valued: readonl
     active.reduce((sum, item) => sum + Math.max(0, item.currentWeightPct), 0),
     1,
   );
+  const valuedWeightPct = valued.reduce((sum, item) => sum + Math.max(0, item.currentWeightPct), 0);
   const weightedBaseCagrPct =
-    totalWeightPct > 0
+    valuedWeightPct > 0
       ? roundTo(
-          active.reduce(
+          valued.reduce(
             (sum, item) => sum + Math.max(0, item.currentWeightPct) * item.valuation.base.cagrPct,
             0,
-          ) / totalWeightPct,
+          ) / valuedWeightPct,
           1,
         )
       : null;
@@ -126,7 +128,9 @@ function computePositionMetrics(active: readonly ThesisDetail[], valued: readonl
 
 export function calculatePortfolioAnalytics(theses: readonly ThesisDetail[]): PortfolioAnalytics {
   const active = theses.filter((t) => t.status === "active");
-  const validVal = active.filter((t) => !hasInvalidValuationInput(t));
+  const validVal = active.filter(
+    (t) => !hasInvalidValuationInput(t) && !isUntouchedScenarioSet(t.valuation),
+  );
   const hyp = tallyHypotheses(active);
   const readinessScores = active.map((t) => calculateResearchReadiness(t).scorePct);
   const margins = validVal
@@ -147,7 +151,7 @@ export function calculatePortfolioAnalytics(theses: readonly ThesisDetail[]): Po
     averageMarginOfSafetyPct: averageFinite(margins),
     averageReadinessPct: roundOrNull(averageFinite(readinessScores)),
     valuedCount: validVal.length,
-    attractiveCount: validVal.filter((t) => t.valuation.convictionZone === "attractive").length,
+    attractiveCount: validVal.filter((t) => isAttractiveOdds(t.valuation)).length,
     balancedCount: validVal.filter((t) => t.valuation.convictionZone === "balanced").length,
     stretchedCount: validVal.filter((t) => t.valuation.convictionZone === "stretched").length,
     ...pos,

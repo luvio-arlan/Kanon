@@ -147,7 +147,7 @@ function RedlineBody(p: {
 function RedlineComparisonMeta({ data }: { data: FilingRedlineResponse | null }) {
   if (!data?.current || !data.previous) return null;
   return (
-    <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-ink-muted">
+    <div className="flex flex-wrap items-center gap-2 font-figure tabular-nums text-xs text-ink-muted">
       <span>
         {data.current.form} ({data.current.filedAt}) 对比 {data.previous.form} (
         {data.previous.filedAt})

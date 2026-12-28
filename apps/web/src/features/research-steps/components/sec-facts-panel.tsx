@@ -25,9 +25,9 @@ export interface SecFactsPanelProps {
 function FactsGrid({ facts }: { facts: readonly SecFinancialFact[] }) {
   if (facts.length === 0) return null;
   return (
-    <div className="grid grid-cols-2 divide-x divide-y divide-hairline border-t border-hairline @md:grid-cols-3">
+    <div className="grid grid-cols-2 gap-px border-t border-hairline bg-hairline @3xl:grid-cols-4">
       {facts.map((fact) => (
-        <div key={fact.metric} className="px-6 py-4">
+        <div key={fact.metric} className="bg-surface px-6 py-4 odd:last:col-span-2">
           <div className="text-xs text-ink-muted">
             {fact.label} · {fact.period}
           </div>

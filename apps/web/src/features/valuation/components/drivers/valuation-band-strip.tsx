@@ -1,7 +1,7 @@
 "use client";
 
 import { formatPct } from "@kanon/core";
-import { formatMoney, Input } from "@kanon/ui";
+import { formatMoney, formatQuotePrice, formatTargetPrice, Input } from "@kanon/ui";
 import { IconChevronRight } from "@tabler/icons-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -164,19 +164,19 @@ function BandAxisTrack({
       />
       <div
         role="img"
-        aria-label={`蒙特卡洛 P50 现值 ${formatMoney(mcP50, currency, { maximumFractionDigits: 1 })}`}
+        aria-label={`蒙特卡洛 P50 现值 ${formatTargetPrice(mcP50, currency)}`}
         className="absolute top-1.5 h-3.5 w-0.5 -translate-x-1/2 rounded-pill bg-ink-secondary transition-[left] duration-200 ease-[var(--ease-kanon)] motion-reduce:transition-none"
         style={{ left: `${pct(mcP50)}%` }}
       />
       <div
         role="img"
-        aria-label={`FCFF DCF 现值 ${formatMoney(dcfFairValue, currency, { maximumFractionDigits: 1 })}`}
+        aria-label={`FCFF DCF 现值 ${formatTargetPrice(dcfFairValue, currency)}`}
         className="absolute top-1 h-4 w-1 -translate-x-1/2 rounded-pill bg-ink-primary transition-[left] duration-200 ease-[var(--ease-kanon)] motion-reduce:transition-none"
         style={{ left: `${pct(dcfFairValue)}%` }}
       />
       <div
         role="img"
-        aria-label={`当前价格 ${formatMoney(currentPrice, currency, { maximumFractionDigits: 1 })}`}
+        aria-label={`当前价格 ${formatQuotePrice(currentPrice, currency)}`}
         className="absolute top-0.5 h-5 w-1.5 -translate-x-1/2 rounded-pill bg-accent-coral shadow-button transition-[left] duration-200 ease-[var(--ease-kanon)] motion-reduce:transition-none"
         style={{ left: `${pct(currentPrice)}%` }}
       />
@@ -206,13 +206,11 @@ export function UnifiedValuationBand(p: UnifiedValuationBandProps) {
         <div className="flex flex-wrap items-baseline gap-4 font-figure tabular-nums">
           <span className="text-ink-primary">
             DCF 现值{" "}
-            <strong className="text-sm">
-              {formatMoney(p.dcfFairValue, currency, { maximumFractionDigits: 1 })}
-            </strong>
+            <strong className="text-sm">{formatTargetPrice(p.dcfFairValue, currency)}</strong>
           </span>
           <span className="text-ink-secondary">
             分布现值 P10 {formatMoney(p.mcP10, currency, { maximumFractionDigits: 0 })} · P50{" "}
-            {formatMoney(p.mcP50, currency, { maximumFractionDigits: 1 })} · P90{" "}
+            {formatTargetPrice(p.mcP50, currency)} · P90{" "}
             {formatMoney(p.mcP90, currency, { maximumFractionDigits: 0 })}
           </span>
         </div>
@@ -230,8 +228,8 @@ export function UnifiedValuationBand(p: UnifiedValuationBandProps) {
       />
       <div className="flex flex-wrap items-center justify-between gap-2 text-ink-muted">
         <span className="font-figure tabular-nums">
-          现价 {formatMoney(p.currentPrice, currency, { maximumFractionDigits: 1 })}（珊瑚标线） ·
-          终值占比 {formatPct(p.terminalSharePct)}
+          现价 {formatQuotePrice(p.currentPrice, currency)}（珊瑚标线） · 终值占比{" "}
+          {formatPct(p.terminalSharePct)}
         </span>
         {p.valueDestroyingGrowth ? (
           <span className="text-status-warn">注意：终值 RONIC 低于 WACC，增长将稀释价值</span>

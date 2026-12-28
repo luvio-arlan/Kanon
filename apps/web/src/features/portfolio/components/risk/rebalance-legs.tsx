@@ -1,7 +1,8 @@
 "use client";
 
-import type { ThesisDetail } from "@kanon/core";
+import { shortCompanyName, type ThesisDetail } from "@kanon/core";
 import { Input } from "@kanon/ui";
+import { CompanyMark } from "@/shared/components/company/company-mark";
 import { numberFieldValue } from "@/shared/lib/input-values";
 import type { RebalancePreviewRequest } from "../../lib/portfolio-w2-api";
 
@@ -33,34 +34,40 @@ export function buildTrades(
 export function LegInputRow(p: {
   idPrefix: string;
   label: string;
+  weightLabel: string;
   draft: LegDraft;
   onChange: (next: LegDraft) => void;
 }) {
+  const labelClass = "mb-1.5 block text-xs font-medium text-ink-secondary";
   return (
-    <div className="grid grid-cols-[84px_minmax(0,1fr)_116px] items-center gap-2.5">
-      <label htmlFor={`${p.idPrefix}-ticker`} className="text-xs font-medium text-ink-secondary">
-        {p.label}
-      </label>
-      <Input
-        id={`${p.idPrefix}-ticker`}
-        value={p.draft.ticker}
-        onChange={(e) => p.onChange({ ...p.draft, ticker: e.target.value.toUpperCase() })}
-        placeholder="如 AAPL / 0700.HK"
-        className="h-8 font-mono text-xs uppercase"
-      />
-      <Input
-        id={`${p.idPrefix}-weight`}
-        aria-label={`${p.label}目标权重百分比`}
-        type="text"
-        inputMode="decimal"
-        min={0.1}
-        max={100}
-        step={0.5}
-        value={p.draft.weightPct}
-        onChange={(e) => p.onChange({ ...p.draft, weightPct: e.target.value })}
-        placeholder="权重 %"
-        className="h-8 font-figure text-xs tabular-nums"
-      />
+    <div className="grid grid-cols-[minmax(0,1fr)_144px] gap-3">
+      <div>
+        <label htmlFor={`${p.idPrefix}-ticker`} className={labelClass}>
+          {p.label}
+        </label>
+        <Input
+          id={`${p.idPrefix}-ticker`}
+          value={p.draft.ticker}
+          autoComplete="off"
+          spellCheck={false}
+          onChange={(e) => p.onChange({ ...p.draft, ticker: e.target.value.toUpperCase() })}
+          placeholder="代码，如 AAPL"
+        />
+      </div>
+      <div>
+        <label htmlFor={`${p.idPrefix}-weight`} className={labelClass}>
+          {p.weightLabel}
+        </label>
+        <Input
+          id={`${p.idPrefix}-weight`}
+          inputMode="decimal"
+          autoComplete="off"
+          value={p.draft.weightPct}
+          onChange={(e) => p.onChange({ ...p.draft, weightPct: e.target.value })}
+          placeholder="如 3"
+          className="font-figure tabular-nums"
+        />
+      </div>
     </div>
   );
 }
@@ -77,8 +84,8 @@ export function QuickTickerPills({
   const candidates = theses.slice(0, 8);
   if (candidates.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-1.5 text-xs">
-      <span className="text-ink-muted">快捷填入：</span>
+    <div className="flex flex-wrap items-center gap-2 text-xs">
+      <span className="text-ink-muted">快捷填入</span>
       {candidates.map((t) => {
         const held = t.currentWeightPct > 0;
         return (
@@ -86,9 +93,11 @@ export function QuickTickerPills({
             key={t.id}
             type="button"
             onClick={() => (held ? onPickTrim(t.ticker) : onPickAdd(t.ticker))}
-            className="cursor-pointer rounded-pill border border-hairline bg-surface px-2.5 py-0.5 font-mono text-xs text-ink-secondary transition-[border-color,background-color,color,box-shadow] duration-150 ease-[var(--ease-kanon)] hover:border-strong hover:text-ink-primary hover:shadow-button active:bg-muted"
+            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-control border border-hairline bg-surface pl-1.5 pr-2.5 text-xs text-ink-secondary transition-[border-color,background-color,color,box-shadow] duration-150 ease-[var(--ease-kanon)] hover:border-strong hover:text-ink-primary hover:shadow-button active:bg-muted"
           >
-            {held ? "减" : "加"} {t.ticker}
+            <CompanyMark ticker={t.ticker} size={20} />
+            {held ? "减" : "加"}
+            {shortCompanyName(t.companyName)}
           </button>
         );
       })}

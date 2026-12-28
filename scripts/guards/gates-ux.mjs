@@ -76,6 +76,10 @@ const UTC_DAY_SLICE_RE = /toISOString\(\)\.slice\(0,\s*10\)/;
 const ADHOC_PCT_RE = /\.toFixed\(\d\)\}?%/;
 const ADHOC_USD_RE = /\$\$\{|^[^`]*[\s(>]\$\{\w/;
 const ARBITRARY_FONT_SIZE_RE = /\btext-\[\d+px\]/;
+const MARGIN_RESET_RE = /["\s]m-0["\s]/;
+const DARK_BLIND_SELECTION_RE = /^(?!.*\bdark:bg-).*(?:\bbg-surface\b.*\bshadow-pill-active\b)/;
+const CURRENCY_BLIND_PRICE_RE =
+  /\$\$\{[^}]*(?:currentPrice|priceAt\w*|baseTarget\w*|targetPrice|avgCost\w*)\b/;
 const TRANSITION_ALL_RE = /\btransition-all\b/;
 
 function isUiSource(relPath) {
@@ -170,6 +174,28 @@ const LINE_RULES = [
     test: (text) => TRANSITION_ALL_RE.test(text),
     message:
       "List the transitioned properties (transition-colors, transition-[…]) instead of transition-all.",
+  },
+  {
+    id: "ux-no-margin-reset",
+    applies: (p) => /^packages\/ui\/src\/components\/.*\.tsx$/.test(p),
+    test: (text) => MARGIN_RESET_RE.test(text),
+    message: "m-0 on a primitive cancels the parent's space-y-*; preflight already resets margins.",
+  },
+  {
+    id: "ux-dark-selection",
+    applies: (p) =>
+      /^packages\/ui\/src\/components\/(?:primitives|forms)\/.*\.tsx$/.test(p) ||
+      p.startsWith("apps/web/src/features/auth/"),
+    test: (text) => DARK_BLIND_SELECTION_RE.test(text),
+    message:
+      "In dark mode bg-surface is darker than the bg-muted track; add dark:bg-titanium so the selected item stands out.",
+  },
+  {
+    id: "ux-price-in-own-currency",
+    applies: (p) => /^packages\/(?:ai|core)\/src\//.test(p),
+    test: (text) => CURRENCY_BLIND_PRICE_RE.test(text),
+    message:
+      "Dossier prices are in the listing's currency; prefix them with tickerPricePrefix(ticker).",
   },
 ];
 

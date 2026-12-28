@@ -1,4 +1,5 @@
 import type { ThesisDetail } from "../../schemas/research";
+import { classifyMissingOdds, describeMissingOdds } from "../display/display-format";
 import { calculateResearchReadiness } from "../research-readiness";
 import { hasInvalidValuationInput, roundTo } from "../valuation-scenarios";
 import {
@@ -17,6 +18,7 @@ export interface KellyWeightSuggestion {
   minPct: number;
   maxPct: number;
   rationale: string;
+  unsized?: boolean;
   fullKellyPct?: number;
   expectedLogGrowth?: number;
   probabilityOfLoss?: number;
@@ -105,10 +107,19 @@ export function suggestKellyCappedWeight(
   const cap = Math.max(1, Math.min(MAX_SINGLE_POSITION_PCT, thesis.targetMaxWeightPct));
   const fraction = options?.fraction ?? 0.5;
   if (hasInvalidValuationInput(thesis)) {
-    return { minPct: 0, maxPct: 0, rationale: "估值输入待完善，暂不测算凯利仓位。" };
+    return { minPct: 0, maxPct: 0, rationale: "估值输入待完善，暂不测算凯利仓位。", unsized: true };
   }
-  if (thesis.status === "archived_veto" || thesis.valuation.upsidePct <= 0) {
+  const missing = classifyMissingOdds(thesis.valuation);
+  if (thesis.status === "archived_veto" || missing === "no_upside") {
     return { minPct: 0, maxPct: 0, rationale: "当前已否决或中性空间不足，建议保持 0% 观察。" };
+  }
+  if (missing) {
+    return {
+      minPct: 0,
+      maxPct: 0,
+      rationale: `${describeMissingOdds(thesis.valuation)}，暂不测算凯利仓位。`,
+      unsized: true,
+    };
   }
   const readiness = calculateResearchReadiness(thesis).scorePct;
   const hasWarning = thesis.hypotheses.some((h) => h.status === "warning");

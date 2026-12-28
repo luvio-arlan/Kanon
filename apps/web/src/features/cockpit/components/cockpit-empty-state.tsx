@@ -4,6 +4,7 @@ import type { ThesisDetail } from "@kanon/core";
 import { Button, Card, Spinner } from "@kanon/ui";
 import { IconArrowUpRight, IconPlus, IconRotate2 } from "@tabler/icons-react";
 import { useState } from "react";
+import { CompanyMark } from "@/shared/components/company/company-mark";
 import {
   apiBootstrapTicker,
   apiCreateThesis,
@@ -54,8 +55,9 @@ function BenchmarkPresetCard({
       className="kanon-surface-specular group flex cursor-pointer flex-col justify-between rounded-panel border border-hairline bg-canvas/70 p-4 text-left transition-[border-color,background-color,box-shadow] duration-150 ease-[var(--ease-kanon)] hover:border-strong hover:bg-surface hover:shadow-card disabled:cursor-not-allowed disabled:opacity-55"
     >
       <div>
-        <span className="inline-flex rounded-badge border border-hairline bg-titanium px-2 py-0.5 font-figure text-xs font-semibold text-ink-primary tabular-nums">
-          {preset.ticker}
+        <span className="flex items-center justify-between gap-2">
+          <CompanyMark ticker={preset.ticker} size={36} />
+          <span className="font-mono text-xs font-medium text-ink-muted">{preset.ticker}</span>
         </span>
         <div className="mt-3 text-base font-semibold text-ink-primary transition-colors duration-150 ease-[var(--ease-kanon)] group-hover:text-accent-coral">
           {preset.companyName}

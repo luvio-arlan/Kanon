@@ -13,6 +13,7 @@ export type DiagnosisSeverity = "breach" | "gap" | "watch";
 export interface DiagnosisBasis {
   label: string;
   value: string;
+  amount?: number;
 }
 
 export interface DiagnosisFinding {

@@ -1,7 +1,7 @@
 "use client";
 
-import type { ThesisDetail } from "@kanon/core";
-import { Button, DialogModal, Input, Textarea } from "@kanon/ui";
+import { resolveThesisCurrency, type ThesisDetail } from "@kanon/core";
+import { Button, currencyPrefix, DialogModal, Field, Input, Textarea } from "@kanon/ui";
 import { IconSparkles } from "@tabler/icons-react";
 import Link from "next/link";
 import type { NewThesisDraft } from "../../lib/cockpit-api";
@@ -25,72 +25,64 @@ function CompanyMetaFields({
 }) {
   return (
     <>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div>
-          <label htmlFor="new-name" className="mb-1.5 block text-xs font-medium text-ink-muted">
-            公司名称
-          </label>
-          <Input
-            id="new-name"
-            value={draft.companyName}
-            onChange={(e) => onPatch({ companyName: e.target.value })}
-            placeholder="例如 台积电"
-          />
-        </div>
-        <div>
-          <label htmlFor="new-sector" className="mb-1.5 block text-xs font-medium text-ink-muted">
-            核心赛道标签
-          </label>
-          <Input
-            id="new-sector"
-            value={draft.sectorTag}
-            onChange={(e) => onPatch({ sectorTag: e.target.value })}
-            placeholder="例如 晶圆代工 · 先进封装"
-          />
-        </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field label="公司名称">
+          {(control) => (
+            <Input
+              {...control}
+              value={draft.companyName}
+              onChange={(e) => onPatch({ companyName: e.target.value })}
+              placeholder="例如 台积电"
+            />
+          )}
+        </Field>
+        <Field label="核心赛道标签">
+          {(control) => (
+            <Input
+              {...control}
+              value={draft.sectorTag}
+              onChange={(e) => onPatch({ sectorTag: e.target.value })}
+              placeholder="例如 晶圆代工 · 先进封装"
+            />
+          )}
+        </Field>
       </div>
-      <div>
-        <label htmlFor="new-summary" className="mb-1.5 block text-xs font-medium text-ink-muted">
-          核心投资逻辑
-        </label>
-        <Textarea
-          id="new-summary"
-          value={draft.convictionSummary}
-          onChange={(e) => onPatch({ convictionSummary: e.target.value })}
-          placeholder="记录初步判断…"
-          className="min-h-[76px]"
-        />
-      </div>
+      <Field label="核心投资逻辑">
+        {(control) => (
+          <Textarea
+            {...control}
+            value={draft.convictionSummary}
+            onChange={(e) => onPatch({ convictionSummary: e.target.value })}
+            placeholder="记录初步判断…"
+            className="min-h-[76px]"
+          />
+        )}
+      </Field>
     </>
   );
 }
 
-function PriceField({
-  value,
-  loading,
-  onChange,
-}: {
+function PriceField(p: {
+  ticker: string;
   value: string;
   loading: boolean;
   onChange: (v: string) => void;
 }) {
   return (
-    <div>
-      <label htmlFor="new-price" className="mb-1.5 block text-xs font-medium text-ink-muted">
-        当前参考价 ($)
-      </label>
-      <Input
-        id="new-price"
-        type="text"
-        inputMode="decimal"
-        min={0.01}
-        step={0.01}
-        value={value}
-        placeholder={loading ? "正在获取实时报价…" : "识别后自动填入"}
-        onChange={(e) => onChange(e.target.value)}
-        className="font-figure tabular-nums"
-      />
-    </div>
+    <Field label="当前参考价">
+      {(control) => (
+        <Input
+          {...control}
+          inputMode="decimal"
+          autoComplete="off"
+          leading={currencyPrefix(resolveThesisCurrency({ ticker: p.ticker }))}
+          value={p.value}
+          placeholder={p.loading ? "正在获取报价…" : "识别后自动填入"}
+          onChange={(e) => p.onChange(e.target.value)}
+          className="font-figure tabular-nums"
+        />
+      )}
+    </Field>
   );
 }
 
@@ -120,17 +112,46 @@ function NewThesisFooter(p: {
 
 function IdentifyNoteRow(p: { duplicate?: TrackedTickerRef; note: string | null }) {
   return (
-    <div
-      aria-live="polite"
-      className={`min-h-7 rounded-control px-3 py-1.5 font-mono text-xs text-ink-secondary ${p.note || p.duplicate ? "bg-titanium-subtle" : ""}`}
-    >
+    <div aria-live="polite" className="text-xs leading-relaxed text-ink-muted">
       {p.duplicate ? (
         <Link href={`/thesis/${p.duplicate.id}`} className="text-accent-coral hover:underline">
           {p.duplicate.ticker} 已在跟踪，打开原档案 →
         </Link>
       ) : (
-        p.note
+        (p.note ?? "识别后自动匹配公司名、SEC 编号与最近收盘价")
       )}
+    </div>
+  );
+}
+
+function IdentifyFields({
+  state: s,
+  duplicate,
+}: {
+  state: ReturnType<typeof useNewThesisDraft>;
+  duplicate?: TrackedTickerRef;
+}) {
+  return (
+    <div className="space-y-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <TickerInputControl
+          ticker={s.draft.ticker}
+          bootstrapping={s.bootstrapping}
+          onChange={(ticker) => s.patch({ ticker })}
+          onBootstrap={() => void s.handleBootstrap()}
+          onBlur={s.handleTickerBlur}
+        />
+        <PriceField
+          ticker={s.draft.ticker}
+          value={s.draft.currentPrice}
+          loading={s.bootstrapping}
+          onChange={(currentPrice) => s.patch({ currentPrice })}
+        />
+      </div>
+      <IdentifyNoteRow
+        duplicate={duplicate}
+        note={s.bootstrapNote ?? (s.bootstrapping ? "正在识别…" : null)}
+      />
     </div>
   );
 }
@@ -162,24 +183,7 @@ export function NewThesisModal({
     >
       <PresetQuickPickRow activeTicker={s.draft.ticker} tracked={tracked} onPick={s.pickPreset} />
       <div className="space-y-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <TickerInputControl
-            ticker={s.draft.ticker}
-            bootstrapping={s.bootstrapping}
-            onChange={(ticker) => s.patch({ ticker })}
-            onBootstrap={() => void s.handleBootstrap()}
-            onBlur={s.handleTickerBlur}
-          />
-          <PriceField
-            value={s.draft.currentPrice}
-            loading={s.bootstrapping}
-            onChange={(currentPrice) => s.patch({ currentPrice })}
-          />
-        </div>
-        <IdentifyNoteRow
-          duplicate={duplicate}
-          note={s.bootstrapNote ?? (s.bootstrapping ? "正在识别…" : null)}
-        />
+        <IdentifyFields state={s} duplicate={duplicate} />
         <CompanyMetaFields draft={s.draft} onPatch={s.patch} />
       </div>
     </DialogModal>

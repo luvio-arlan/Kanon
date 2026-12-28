@@ -14,11 +14,13 @@ const TONE_DOT: Record<ButtonGroupTone, string> = {
 };
 
 const TONE_SELECTED: Record<ButtonGroupTone, string> = {
-  neutral: "border-hairline bg-surface text-ink-primary shadow-pill-active font-semibold",
-  pass: "border-status-pass/25 bg-surface text-status-pass shadow-pill-active font-semibold",
-  warn: "border-status-warn/25 bg-surface text-status-warn shadow-pill-active font-semibold",
-  fail: "border-status-fail/25 bg-surface text-status-fail shadow-pill-active font-semibold",
-  coral: "border-accent-coral/25 bg-surface text-accent-coral shadow-pill-active font-semibold",
+  neutral:
+    "border-hairline bg-surface dark:bg-titanium text-ink-primary shadow-pill-active font-semibold",
+  pass: "border-status-pass/25 bg-surface dark:bg-titanium text-status-pass shadow-pill-active font-semibold",
+  warn: "border-status-warn/25 bg-surface dark:bg-titanium text-status-warn shadow-pill-active font-semibold",
+  fail: "border-status-fail/25 bg-surface dark:bg-titanium text-status-fail shadow-pill-active font-semibold",
+  coral:
+    "border-accent-coral/25 bg-surface dark:bg-titanium text-accent-coral shadow-pill-active font-semibold",
 };
 
 export interface ButtonGroupProps {
@@ -38,7 +40,7 @@ export function ButtonGroup({
     <fieldset
       aria-label={ariaLabel}
       className={cn(
-        "m-0 min-w-0 kanon-scroll-x max-w-full items-center gap-0.5 overflow-x-auto [scrollbar-width:none] rounded-control border border-hairline bg-muted/80 p-1 shadow-input",
+        "min-w-0 kanon-scroll-x max-w-full items-center gap-0.5 overflow-x-auto [scrollbar-width:none] rounded-control border border-hairline bg-muted/80 p-1 shadow-input",
         equalWidth ? "inline-grid auto-cols-fr grid-flow-col" : "inline-flex",
         className,
       )}

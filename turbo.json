@@ -14,6 +14,7 @@
     },
     "@kanon/web#build": {
       "env": ["KANON_SIGNUP_MODE"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/marketing/{swarm,shapes}.js"],
       "dependsOn": ["^build"],
       "outputs": [".next/**", "!.next/cache/**"]
     },

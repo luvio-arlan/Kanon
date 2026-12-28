@@ -205,7 +205,7 @@ export async function writeValuationStep(
     .insert(valuationScenariosTable)
     .values({ thesisId, ...payload })
     .onConflictDoUpdate({ target: valuationScenariosTable.thesisId, set: payload });
-  return `校准 ${horizonYears} 年三情景估值模型（中性 EPS $${input.base.eps} × ${input.base.peMultiple}x）`;
+  return `校准 ${horizonYears} 年三情景估值模型（中性 EPS ${input.base.eps} × ${input.base.peMultiple}x）`;
 }
 
 export { writePriceAnchorStep } from "./thesis/price-anchor-writer";

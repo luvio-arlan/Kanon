@@ -188,7 +188,7 @@ describe("AI IC 2.0: Hybrid Retrieval, Claim Grounding, Tools, Redline & Prompt-
         completionTokens: 10_000,
       }),
     ).toBe(0.021);
-    expect(resolveDefaultModelId("openai_compatible")).toBe("deepseek-chat");
+    expect(resolveDefaultModelId("openai_compatible")).toBe("deepseek-flash");
     expect(
       estimateTokenCostUsd({
         modelId: "qwen-plus",

@@ -55,11 +55,13 @@ docker compose exec -T db pg_dump -U kanon kanon | gzip > kanon-$(date +%F).sql.
 
 服务端密钥走 OpenAI 兼容接口（`OPENAI_API_KEY` + `OPENAI_BASE_URL` + `KANON_OPENAI_MODEL`）；用户也可以在设置里以 `openai_compatible` 自带密钥。生产模式只允许 `https` 公网端点。
 
-| 服务商           | `OPENAI_BASE_URL`                                        | 模型            |
-| :--------------- | :------------------------------------------------------- | :-------------- |
-| DeepSeek         | `https://api.deepseek.com/v1`                            | `deepseek-chat` |
-| 通义千问（国际） | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1` | `qwen-plus`     |
-| 通义千问（北京） | `https://dashscope.aliyuncs.com/compatible-mode/v1`      | `qwen-plus`     |
+| 服务商           | `OPENAI_BASE_URL`                                        | 模型             |
+| :--------------- | :------------------------------------------------------- | :--------------- |
+| DeepSeek         | `https://api.deepseek.com/v1`                            | `deepseek-flash` |
+| 通义千问（国际） | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1` | `qwen-plus`      |
+| 通义千问（北京） | `https://dashscope.aliyuncs.com/compatible-mode/v1`      | `qwen-plus`      |
+
+各家对 JSON 输出和思考开关的写法不同，由 `packages/ai/src/models` 统一处理。除 DeepSeek 外，其他服务商只用模拟响应测过，尚未跑在线评测。
 
 `pnpm eval:live` 结果（4 例在线 Golden IC：数值溯源 ×2、拒绝荐股、提示词注入；另含 11 例离线评分器与 FTS 召回）：
 

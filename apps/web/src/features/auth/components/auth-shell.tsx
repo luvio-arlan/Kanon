@@ -1,12 +1,10 @@
 "use client";
 
-import { KANON_TAB_TRANSITION, KanonMark, Tooltip } from "@kanon/ui";
+import { KANON_TAB_TRANSITION } from "@kanon/ui";
 import { motion } from "framer-motion";
-import type { ReactNode } from "react";
+import { type FocusEvent, type ReactNode, useState } from "react";
 import { ThemeOrbButton } from "@/shared/components/theme-orb-button";
 import { AuthStage } from "./auth-stage";
-
-const OFFICIAL_SITE_URL = "https://kanon.hk";
 
 export type AuthMode = "login" | "register";
 
@@ -16,45 +14,19 @@ export interface AuthShellProps {
   children: ReactNode;
 }
 
-function AuthTopBar() {
-  return (
-    <header className="flex h-16 items-center justify-between px-6 sm:px-12 lg:justify-end">
-      <Tooltip content="返回 KANON 官网">
-        <a
-          href={OFFICIAL_SITE_URL}
-          aria-label="返回 KANON 官网"
-          className="inline-flex items-center gap-3 text-ink-primary transition-opacity duration-150 ease-[var(--ease-kanon)] hover:opacity-75 lg:hidden"
-        >
-          <KanonMark size={22} accent />
-          <span className="text-sm font-medium tracking-[0.24em]">KANON</span>
-        </a>
-      </Tooltip>
-      <div className="flex items-center gap-3">
-        <ThemeOrbButton />
-      </div>
-    </header>
-  );
-}
+const TABS: readonly { key: AuthMode; label: string }[] = [
+  { key: "login", label: "登录" },
+  { key: "register", label: "注册" },
+];
 
-function AuthModeTabs({
-  mode,
-  onModeChange,
-}: {
-  mode: AuthMode;
-  onModeChange: (next: AuthMode) => void;
-}) {
-  const tabs: { key: AuthMode; label: string }[] = [
-    { key: "login", label: "登录" },
-    { key: "register", label: "注册" },
-  ];
-
+function AuthModeTabs({ mode, onModeChange }: Pick<AuthShellProps, "mode" | "onModeChange">) {
   return (
     <div
       role="tablist"
       aria-label="账号模式"
-      className="flex items-center gap-8 border-b border-hairline"
+      className="grid grid-cols-2 rounded-pill bg-muted p-1 shadow-input"
     >
-      {tabs.map((tab) => {
+      {TABS.map((tab) => {
         const active = tab.key === mode;
         return (
           <button
@@ -65,18 +37,18 @@ function AuthModeTabs({
             aria-controls="auth-content"
             aria-selected={active}
             onClick={() => onModeChange(tab.key)}
-            className={`relative cursor-pointer rounded-badge pb-3 text-sm transition-colors duration-200 ease-[var(--ease-kanon)] focus:outline-none focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70 focus-visible:ring-offset-4 focus-visible:ring-offset-canvas ${
-              active ? "font-medium text-ink-primary" : "text-ink-muted hover:text-ink-primary"
+            className={`relative h-9 cursor-pointer rounded-pill text-sm font-medium transition-colors duration-200 ease-[var(--ease-kanon)] ${
+              active ? "text-ink-primary" : "text-ink-muted hover:text-ink-primary"
             }`}
           >
-            {tab.label}
             {active ? (
               <motion.span
-                layoutId="auth-mode-inkbar"
+                layoutId="auth-mode-pill"
                 transition={KANON_TAB_TRANSITION}
-                className="pointer-events-none absolute inset-x-0 -bottom-px h-[1.5px] bg-accent-coral"
+                className="pointer-events-none absolute inset-0 rounded-pill bg-surface shadow-pill-active dark:bg-titanium"
               />
             ) : null}
+            <span className="relative">{tab.label}</span>
           </button>
         );
       })}
@@ -84,26 +56,34 @@ function AuthModeTabs({
   );
 }
 
+function readVoice(event: FocusEvent<HTMLElement>): number | null {
+  const field = event.target.closest<HTMLElement>("[data-voice]");
+  return field ? Number(field.dataset.voice) : null;
+}
+
 export function AuthShell({ mode, onModeChange, children }: AuthShellProps) {
+  const [voice, setVoice] = useState<number | null>(null);
   return (
-    <div className="grid min-h-dvh grid-cols-1 bg-canvas lg:grid-cols-12">
-      <AuthStage />
-      <div className="flex flex-col lg:col-span-6">
-        <AuthTopBar />
-        <main className="flex flex-1 items-start justify-center px-6 pb-14 pt-[clamp(48px,15vh,148px)] sm:px-12">
-          <div className="w-full max-w-[380px]">
-            <AuthModeTabs mode={mode} onModeChange={onModeChange} />
-            <div
-              role="tabpanel"
-              id="auth-content"
-              aria-labelledby={`mode-${mode}`}
-              className="relative mt-8 overflow-x-clip"
-            >
-              {children}
-            </div>
-          </div>
-        </main>
+    <div className="relative isolate flex min-h-dvh flex-col bg-canvas lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(30rem,44%)]">
+      <AuthStage voice={voice} scene={mode} />
+      <div className="absolute top-4 right-4 z-10 lg:fixed lg:top-6 lg:right-6">
+        <ThemeOrbButton />
       </div>
+      <main
+        onFocus={(event) => setVoice(readVoice(event))}
+        onBlur={() => setVoice(null)}
+        className="relative -mt-6 flex flex-1 justify-center rounded-t-sheet bg-surface lg:mt-0 lg:min-h-dvh lg:items-center lg:rounded-none lg:bg-transparent lg:px-8 lg:py-3"
+      >
+        <div
+          data-stage-quiet
+          className="w-full max-w-[448px] px-6 pt-6 pb-10 lg:rounded-sheet lg:bg-surface lg:px-8 lg:pt-7 lg:pb-8 lg:shadow-overlay"
+        >
+          <AuthModeTabs mode={mode} onModeChange={onModeChange} />
+          <div role="tabpanel" id="auth-content" aria-labelledby={`mode-${mode}`} className="mt-6">
+            {children}
+          </div>
+        </div>
+      </main>
     </div>
   );
 }

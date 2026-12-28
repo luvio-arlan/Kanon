@@ -13,7 +13,7 @@ async function createNvdaThroughModal(page: Page, request: APIRequestContext): P
   await expect(page.getByRole("heading", { name: "新建研究标的" })).toBeVisible();
 
   const tickerInput = page.getByLabel("股票代码");
-  const priceInput = page.getByLabel("当前参考价 ($)");
+  const priceInput = page.getByLabel("当前参考价", { exact: true });
   const createBtn = page.getByRole("button", { name: "创建并开始研究" });
 
   await expect(createBtn).toBeDisabled();

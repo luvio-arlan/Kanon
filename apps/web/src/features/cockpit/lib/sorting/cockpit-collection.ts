@@ -1,4 +1,11 @@
-import { calculateImpliedExpectations, compareOddsDesc, type ThesisDetail } from "@kanon/core";
+import {
+  calculateImpliedExpectations,
+  comparableOdds,
+  compareOddsDesc,
+  isAttractiveOdds,
+  isUntouchedScenarioSet,
+  type ThesisDetail,
+} from "@kanon/core";
 import type {
   CockpitFilter,
   CockpitFilterCounts,
@@ -38,7 +45,7 @@ export function matchesFilter(thesis: ThesisDetail, filter: CockpitFilter, query
   if (!matchesQuery(thesis, query)) return false;
   if (filter === "archived") return thesis.status === "archived_veto";
   if (thesis.status === "archived_veto") return false;
-  if (filter === "attractive") return thesis.valuation.convictionZone === "attractive";
+  if (filter === "attractive") return isAttractiveOdds(thesis.valuation);
   if (filter === "attention") return thesis.hypotheses.some((h) => h.status === "warning");
   return true;
 }
@@ -58,7 +65,7 @@ export function computeFilterCounts(
       continue;
     }
     all += 1;
-    if (t.valuation.convictionZone === "attractive") attractive += 1;
+    if (isAttractiveOdds(t.valuation)) attractive += 1;
     if (t.hypotheses.some((h) => h.status === "warning")) attention += 1;
   }
   return { all, attractive, attention, archived };
@@ -71,15 +78,19 @@ export function compareNullableDesc(a: number | null, b: number | null): number 
   return b - a;
 }
 
+export function baseCagrOf(thesis: ThesisDetail): number | null {
+  return isUntouchedScenarioSet(thesis.valuation) ? null : thesis.valuation.base.cagrPct;
+}
+
 export function sortTheses(items: readonly ThesisDetail[], sortBy: CockpitSortBy): ThesisDetail[] {
   const copy = [...items];
   if (sortBy === "odds") {
     return copy.sort((a, b) =>
-      compareOddsDesc(a.valuation.riskRewardRatio, b.valuation.riskRewardRatio),
+      compareOddsDesc(comparableOdds(a.valuation), comparableOdds(b.valuation)),
     );
   }
   if (sortBy === "cagr") {
-    return copy.sort((a, b) => b.valuation.base.cagrPct - a.valuation.base.cagrPct);
+    return copy.sort((a, b) => compareNullableDesc(baseCagrOf(a), baseCagrOf(b)));
   }
   if (sortBy === "margin") {
     const margins = new Map(

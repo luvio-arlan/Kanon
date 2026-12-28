@@ -6,6 +6,7 @@ import {
   type CatalystStatus,
   compareCatalystsForCalendar,
   evaluatePortfolioReviewRadar,
+  shortCompanyName,
   type ThesisCatalyst,
   type ThesisDetail,
 } from "@kanon/core";
@@ -23,6 +24,7 @@ import { IconArrowUpRight, IconCalendarEvent } from "@tabler/icons-react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { CompanyMark } from "@/shared/components/company/company-mark";
 import { ReviewRadarCard } from "./review-radar-card";
 
 type CatalystFilter = "all" | "upcoming" | "high" | "resolved";
@@ -40,64 +42,69 @@ const CATEGORY_LABEL: Record<CatalystCategory, string> = {
   macro: "宏观行业",
 };
 
-const DIRECTION_STYLE: Record<
-  CatalystDirection,
-  { label: string; variant: "pass" | "fail" | "warn" }
-> = {
-  bullish: { label: "偏多催化", variant: "pass" },
-  bearish: { label: "风险考验", variant: "fail" },
-  binary: { label: "双向拐点", variant: "warn" },
+const DIRECTION_STYLE: Record<CatalystDirection, { label: string; tone: string }> = {
+  bullish: { label: "偏多催化", tone: "text-status-pass" },
+  bearish: { label: "风险考验", tone: "text-status-fail" },
+  binary: { label: "双向拐点", tone: "text-status-warn" },
 };
 
-const STATUS_STYLE: Record<
-  CatalystStatus,
-  { label: string; variant: "coral" | "pass" | "default" }
+const SETTLED_STATUS: Partial<
+  Record<CatalystStatus, { label: string; variant: "pass" | "default" }>
 > = {
-  upcoming: { label: "待验证", variant: "coral" },
   realized: { label: "已兑现", variant: "pass" },
   missed: { label: "未兑现", variant: "default" },
 };
 
+function CatalystMeta({ catalyst }: { catalyst: ThesisCatalyst }) {
+  const direction = catalyst.direction ? DIRECTION_STYLE[catalyst.direction] : null;
+  return (
+    <p className="text-xs text-ink-muted">
+      {CATEGORY_LABEL[catalyst.category]} ·{" "}
+      <span className={direction?.tone}>{direction?.label ?? "方向待判定"}</span>
+    </p>
+  );
+}
+
 function CatalystRow({ item }: { item: FlatCatalystItem }) {
   const { thesis, catalyst } = item;
-  const dir = catalyst.direction
-    ? DIRECTION_STYLE[catalyst.direction]
-    : { label: "待判定", variant: "default" as const };
-  const st = STATUS_STYLE[catalyst.status];
-
+  const settled = SETTLED_STATUS[catalyst.status];
   return (
     <motion.div
       variants={KANON_ROW_ITEM}
-      className="flex flex-col justify-between gap-4 px-5 py-4 transition-colors hover:bg-muted/35 @md:flex-row @md:items-center"
+      className="grid grid-cols-[36px_minmax(0,1fr)_auto] items-start gap-x-4 px-5 py-4.5 transition-colors hover:bg-muted/35 @3xl:grid-cols-[104px_36px_minmax(0,1fr)_auto]"
     >
+      <span className="hidden pt-0.5 font-figure text-xs font-medium text-ink-secondary tabular-nums @3xl:block">
+        {catalyst.dateLabel || "待定日期"}
+      </span>
+      <CompanyMark ticker={thesis.ticker} size={36} />
       <div className="min-w-0 space-y-1.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="mono">{catalyst.dateLabel || "待定日期"}</Badge>
-          <Badge variant="titanium">{thesis.ticker}</Badge>
-          <Badge variant="default">{CATEGORY_LABEL[catalyst.category]}</Badge>
-          <Badge variant={dir.variant}>{dir.label}</Badge>
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+          <h3 className="text-sm font-semibold text-ink-primary">{catalyst.title}</h3>
           {catalyst.impact === "high" ? <Badge variant="coral">高影响</Badge> : null}
-          <Badge variant={st.variant}>{st.label}</Badge>
+          {settled ? <Badge variant={settled.variant}>{settled.label}</Badge> : null}
         </div>
-        <div className="text-sm font-semibold text-ink-primary">{catalyst.title}</div>
-        <div className="font-mono text-xs text-ink-secondary">
+        <p className="font-figure text-xs text-ink-muted tabular-nums @3xl:hidden">
+          {catalyst.dateLabel || "待定日期"}
+        </p>
+        <CatalystMeta catalyst={catalyst} />
+        <p className="text-xs leading-relaxed text-ink-secondary">
           验证口径：{catalyst.verificationMetric}
-        </div>
-        {catalyst.note ? <p className="text-xs text-ink-muted">{catalyst.note}</p> : null}
+        </p>
+        {catalyst.note ? (
+          <p className="text-xs leading-relaxed text-ink-muted">{catalyst.note}</p>
+        ) : null}
       </div>
-      <div className="flex shrink-0 items-center gap-2">
-        <Link
-          href={`/thesis/${thesis.id}?step=2`}
-          className={cn(buttonVariants({ variant: "outline", size: "xs" }), "group/cta")}
-        >
-          <span>{thesis.companyName}</span>
-          <IconArrowUpRight
-            size={13}
-            stroke={1.5}
-            className="transition-transform duration-150 group-hover/cta:-translate-y-0.5 group-hover/cta:translate-x-0.5"
-          />
-        </Link>
-      </div>
+      <Link
+        href={`/thesis/${thesis.id}?step=2`}
+        className={cn(buttonVariants({ variant: "outline", size: "xs" }), "group/cta")}
+      >
+        <span>{shortCompanyName(thesis.companyName)}</span>
+        <IconArrowUpRight
+          size={13}
+          stroke={1.5}
+          className="transition-transform duration-150 group-hover/cta:-translate-y-0.5 group-hover/cta:translate-x-0.5"
+        />
+      </Link>
     </motion.div>
   );
 }

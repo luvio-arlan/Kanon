@@ -5,6 +5,7 @@ import { Badge, Button, Card } from "@kanon/ui";
 import { IconChevronRight, IconCopy } from "@tabler/icons-react";
 import Link from "next/link";
 import { toast } from "sonner";
+import { CompanyMark } from "@/shared/components/company/company-mark";
 
 const IMPACT_CN: Record<string, string> = {
   high: "高影响",
@@ -25,12 +26,16 @@ const DIGEST_ROW = "flex items-start justify-between gap-3 px-4 py-2.5 text-xs";
 
 function DigestRow({ item }: { item: DigestRowItem }) {
   const body = (
-    <div className="min-w-0 space-y-0.5">
-      <div className="flex items-center gap-1.5 font-medium text-ink-primary">
-        <Badge variant={item.urgent ? "warn" : "titanium"}>{item.code}</Badge>
-        <span className="truncate">{item.title}</span>
+    <div className="flex min-w-0 items-start gap-3">
+      <CompanyMark ticker={item.code} size={32} />
+      <div className="min-w-0 space-y-1">
+        <div className="flex items-center gap-2 font-medium text-ink-primary">
+          <span className="truncate">{item.title}</span>
+          <span className="font-mono font-normal text-ink-muted">{item.code}</span>
+          {item.urgent ? <Badge variant="warn">需处理</Badge> : null}
+        </div>
+        <p className="leading-relaxed text-ink-secondary">{item.detail}</p>
       </div>
-      <p className="text-ink-secondary">{item.detail}</p>
     </div>
   );
   if (!item.thesisId) return <div className={DIGEST_ROW}>{body}</div>;

@@ -127,28 +127,39 @@ function fmtDrawdownPct(v: number | null): string {
 function PerformanceMetricsRow({
   perf,
   costOnly,
-  basisLabel,
 }: {
   perf: PortfolioPerformanceResponse | null;
   costOnly: boolean;
-  basisLabel: string | null;
 }) {
   const twr = costOnly ? null : (perf?.twrPct ?? null);
+  const metrics = [
+    { label: "时间加权收益", value: fmtSignedPct(twr), tone: resolveTwrTone(twr) },
+    { label: "SPY 含息", value: fmtSignedPct(perf?.spyTrPct ?? null), tone: "text-ink-primary" },
+    {
+      label: "最大回撤",
+      value: fmtDrawdownPct(costOnly ? null : (perf?.maxDrawdownPct ?? null)),
+      tone: "text-ink-primary",
+    },
+  ];
   return (
-    <div className="flex flex-wrap items-center gap-3 font-figure text-xs tabular-nums">
-      <span className={cn("font-medium", resolveTwrTone(twr))}>TWR {fmtSignedPct(twr)}</span>
-      <span className="text-ink-secondary">SPY 含息 {fmtSignedPct(perf?.spyTrPct ?? null)}</span>
-      <span className="text-ink-muted">
-        最大回撤 {fmtDrawdownPct(costOnly ? null : (perf?.maxDrawdownPct ?? null))}
-      </span>
+    <div className="space-y-3 border-t border-hairline pt-4">
+      <dl className="grid grid-cols-[auto_auto_auto] justify-between gap-4 whitespace-nowrap">
+        {metrics.map((metric) => (
+          <div key={metric.label}>
+            <dt className="text-xs text-ink-muted">{metric.label}</dt>
+            <dd className={cn("mt-1 font-figure text-base font-medium tabular-nums", metric.tone)}>
+              {metric.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
       {perf?.fxContributionPct ? (
-        <span className="text-ink-secondary">
+        <p className="font-figure text-xs text-ink-secondary tabular-nums">
           本地 {fmtSignedPct(perf.localContributionPct)} · 汇率{" "}
           {fmtSignedPct(perf.fxContributionPct)}
-        </span>
+        </p>
       ) : null}
-      {basisLabel ? <Badge variant="titanium">{basisLabel}</Badge> : null}
-      {costOnly ? <span className="font-sans text-ink-muted">{COST_ONLY_HINT}</span> : null}
+      {costOnly ? <p className="text-xs text-ink-muted">{COST_ONLY_HINT}</p> : null}
     </div>
   );
 }
@@ -169,22 +180,30 @@ export function LedgerPerformanceLine({
   const costOnly = perf?.basis === "cost_fallback";
   const basisLabel = perf?.basis ? (BASIS_BADGE_LABELS[perf.basis] ?? null) : null;
   return (
-    <div className="kanon-surface-specular space-y-3 rounded-panel border border-hairline bg-canvas/55 p-4 text-xs">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="font-semibold text-ink-primary">{accountName}</span>
-          <span className="font-figure text-ink-muted tabular-nums">
-            现金 {formatMoney(cashBalance, baseCurrency, { maximumFractionDigits: 0 })}
-          </span>
+    <section
+      aria-label="账户净值"
+      className="space-y-4 rounded-panel border border-hairline bg-surface p-5"
+    >
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 text-xs text-ink-muted">
+            <span>{costOnly ? "净值（按成本）" : "净值"}</span>
+            {basisLabel && !costOnly ? <Badge variant="titanium">{basisLabel}</Badge> : null}
+          </div>
+          <div className="mt-1.5 font-figure text-3xl font-medium tracking-[-0.04em] text-ink-primary tabular-nums">
+            {formatMoney(nav, baseCurrency, { maximumFractionDigits: 0 })}
+          </div>
         </div>
-        <span className="font-figure text-sm font-semibold text-ink-primary tabular-nums">
-          {costOnly ? "净值（按成本）" : "净值"}{" "}
-          {formatMoney(nav, baseCurrency, { maximumFractionDigits: 0 })}
-        </span>
+        <div className="text-right text-xs">
+          <div className="font-medium text-ink-primary">{accountName}</div>
+          <div className="mt-1.5 font-figure text-ink-muted tabular-nums">
+            现金 {formatMoney(cashBalance, baseCurrency, { maximumFractionDigits: 0 })}
+          </div>
+        </div>
       </div>
       {series.length >= 2 && !costOnly ? <NavSvgSparkline series={series} /> : null}
-      <PerformanceMetricsRow perf={perf} costOnly={costOnly} basisLabel={basisLabel} />
+      <PerformanceMetricsRow perf={perf} costOnly={costOnly} />
       <UnrecordedDividendAlert items={perf?.unrecordedDividends ?? []} currency={baseCurrency} />
-    </div>
+    </section>
   );
 }

@@ -1,5 +1,6 @@
 import { and, asc, desc, eq } from "drizzle-orm";
 import type { SavedAgentRun } from "../../contracts/api-contracts";
+import { summarizeScenarioTargets } from "../../math/display/display-format";
 import {
   calculateValuationScenarios,
   sanitizeValuationInput,
@@ -107,8 +108,7 @@ function buildSummaries(
       companyName: row.companyName,
       sectorTag: row.sectorTag,
       status: row.status,
-      baseTargetPrice: val?.base.targetPrice ?? 0,
-      riskRewardRatio: val?.riskRewardRatio ?? null,
+      ...summarizeScenarioTargets(val),
     };
   });
 }

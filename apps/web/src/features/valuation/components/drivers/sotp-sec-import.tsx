@@ -81,7 +81,7 @@ function SegmentPreviewBox(p: {
   return (
     <div className="space-y-3 rounded-panel border border-hairline bg-canvas/45 p-3.5 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2 font-mono text-ink-secondary">
+        <div className="flex flex-wrap items-center gap-2 font-figure tabular-nums text-ink-secondary">
           <span>
             {p.report.form} · {p.report.periodEnd} · {p.report.currency}
           </span>

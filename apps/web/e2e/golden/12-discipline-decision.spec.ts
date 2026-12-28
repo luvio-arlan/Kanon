@@ -44,11 +44,11 @@ async function executeOpensPrefilledLedger(page: Page, title: string) {
   ]);
   const ledger = page.getByRole("dialog", { name: "账本" });
   await expect(ledger).toBeVisible();
-  await expect(ledger.getByPlaceholder("代码")).toHaveValue("NVDA");
-  await ledger.getByPlaceholder("数量").fill("１２");
+  await expect(ledger.getByLabel("标的代码")).toHaveValue("NVDA");
+  await ledger.getByLabel("数量").fill("１２");
   await ledger.getByRole("button", { name: "收起记账" }).click();
   await ledger.getByRole("button", { name: "登记成交" }).click();
-  await expect(ledger.getByPlaceholder("数量")).toHaveValue("１２");
+  await expect(ledger.getByLabel("数量")).toHaveValue("１２");
   await page.keyboard.press("Escape");
   await expect(ledger).toBeHidden();
   await openInbox(page);

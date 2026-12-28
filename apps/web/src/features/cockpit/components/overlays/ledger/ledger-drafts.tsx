@@ -3,7 +3,7 @@
 import type { CurrencyCode } from "@kanon/core";
 import { Sheet } from "@kanon/ui";
 import { createContext, type ReactNode, useContext, useState } from "react";
-import type { TxDraft } from "./ledger-tx-draft";
+import type { TxDraft } from "./tx-draft";
 
 export const LedgerDrafts = createContext<Map<string, TxDraft> | null>(null);
 

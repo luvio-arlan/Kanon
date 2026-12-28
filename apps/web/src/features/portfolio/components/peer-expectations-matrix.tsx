@@ -4,121 +4,21 @@ import {
   calculatePeerCompsTable,
   formatOdds,
   formatPct,
-  isOddsAtLeast,
   type MarketQuoteSnapshot,
   type PeerCompRow,
   type PeerCompsMedians,
   resolveThesisCurrency,
   type ThesisDetail,
 } from "@kanon/core";
-import { Badge, buttonVariants, Card, cn, formatMoney } from "@kanon/ui";
-import { IconArrowUpRight } from "@tabler/icons-react";
-import Link from "next/link";
+import { Card } from "@kanon/ui";
 import { useMemo } from "react";
-import { QuoteSessionBadge } from "@/shared/components/company/quote-session-badge";
 import { ValuationGapText } from "@/shared/components/valuation-signals";
-
-function PeerMetricsCells({ row, currency }: { row: PeerCompRow; currency: string }) {
-  const gapLabel =
-    row.weightGapPct > 1
-      ? `可增 ${formatPct(row.weightGapPct, 0, { signed: true })}`
-      : row.weightGapPct < -1
-        ? `超配 ${formatPct(row.weightGapPct, 0)}`
-        : "均衡";
-  return (
-    <>
-      <td className="whitespace-nowrap px-3 py-3.5 text-right font-figure text-sm text-ink-secondary tabular-nums">
-        {formatPct(row.drawdownFrom52wHighPct)}
-      </td>
-      <td className="whitespace-nowrap px-3 py-3.5 text-right font-figure text-sm tabular-nums">
-        <div className="font-semibold text-ink-primary">
-          {formatMoney(row.baseTargetPrice, currency, { maximumFractionDigits: 1 })}
-        </div>
-        <div
-          className={row.upsidePct >= 0 ? "text-xs text-status-pass" : "text-xs text-status-fail"}
-        >
-          {formatPct(row.upsidePct, 1, { signed: true })}
-        </div>
-      </td>
-      <td className="whitespace-nowrap px-3 py-3.5 text-right font-figure text-sm text-ink-primary tabular-nums">
-        {formatPct(row.baseCagrPct)}
-      </td>
-      <td className="whitespace-nowrap px-3 py-3.5 text-right font-figure text-sm tabular-nums">
-        <ValuationGapText
-          marginPct={row.marginOfSafetyPct}
-          label="premium"
-          passAtPct={25}
-          className="text-ink-primary"
-        />
-      </td>
-      <td className="whitespace-nowrap px-3 py-3.5 text-right font-figure text-sm tabular-nums">
-        <Badge variant={isOddsAtLeast(row.riskRewardRatio, 2.5) ? "pass" : "titanium"}>
-          {formatOdds(row.riskRewardRatio)}
-        </Badge>
-      </td>
-      <td className="whitespace-nowrap px-3 py-3.5 text-right font-figure text-xs tabular-nums">
-        <div className="text-ink-primary">
-          {row.currentWeightPct}% / 凯利 {row.kellyMaxPct}%
-        </div>
-        <div className="text-ink-muted">{gapLabel}</div>
-      </td>
-      <td className="whitespace-nowrap px-3 py-3.5 text-right font-figure text-xs text-ink-secondary tabular-nums">
-        {row.upcomingCatalysts} 项
-      </td>
-    </>
-  );
-}
-
-function PeerCompTr({ row, currency }: { row: PeerCompRow; currency: string }) {
-  return (
-    <tr className="border-t border-hairline transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-muted/35">
-      <td className="whitespace-nowrap px-4 py-3.5">
-        <div className="flex items-center gap-2">
-          <Link
-            href={`/thesis/${row.thesisId}`}
-            className="text-sm font-semibold text-ink-primary transition-colors duration-150 ease-[var(--ease-kanon)] hover:text-accent-coral"
-          >
-            {row.companyName}
-          </Link>
-          <Badge variant="titanium" className="font-mono">
-            {row.ticker}
-          </Badge>
-        </div>
-        <div className="mt-0.5 text-xs text-ink-muted">{row.sectorTag}</div>
-      </td>
-      <td className="whitespace-nowrap px-3 py-3.5 text-right font-figure text-sm tabular-nums">
-        <div className="font-medium text-ink-primary">{formatMoney(row.livePrice, currency)}</div>
-        <div className="mt-0.5 flex items-center justify-end gap-1.5">
-          {row.sessionState ? (
-            <QuoteSessionBadge ticker={row.ticker} session={row.sessionState} />
-          ) : null}
-          {row.belowHurdle15 ? (
-            <span className="text-xs font-medium text-status-pass">买点内</span>
-          ) : null}
-        </div>
-      </td>
-      <PeerMetricsCells row={row} currency={currency} />
-      <td className="whitespace-nowrap px-4 py-3.5 text-right">
-        <Link
-          href={`/thesis/${row.thesisId}?step=4`}
-          className={cn(buttonVariants({ variant: "outline", size: "xs" }), "group/cta")}
-        >
-          <span>估值</span>
-          <IconArrowUpRight
-            size={13}
-            stroke={1.5}
-            className="transition-transform duration-150 group-hover/cta:-translate-y-0.5 group-hover/cta:translate-x-0.5"
-          />
-        </Link>
-      </td>
-    </tr>
-  );
-}
+import { PeerCompTr } from "./peer-matrix-row";
 
 function MediansFooterRow({ medians }: { medians: PeerCompsMedians }) {
   return (
     <tr className="border-t border-strong bg-muted/55 font-figure text-xs font-semibold text-ink-primary tabular-nums">
-      <td className="px-4 py-3 font-sans">组合中位数</td>
+      <td className="py-3 pl-5 pr-3 font-sans">组合中位数</td>
       <td className="px-3 py-3 text-right text-ink-muted">—</td>
       <td className="px-3 py-3 text-right text-ink-muted">—</td>
       <td
@@ -126,12 +26,14 @@ function MediansFooterRow({ medians }: { medians: PeerCompsMedians }) {
       >
         {formatPct(medians.upsidePct, 1, { signed: true })}
       </td>
-      <td className="px-3 py-3 text-right">{formatPct(medians.baseCagrPct)}</td>
-      <td className="px-3 py-3 text-right">{formatPct(medians.marginOfSafetyPct)}</td>
-      <td className="px-3 py-3 text-right">{formatOdds(medians.riskRewardRatio)}</td>
-      <td className="px-3 py-3 text-right text-ink-muted">
-        成熟度 {medians.readinessScore ?? "—"}%
+      <td className="px-3 py-3 text-right">
+        {formatPct(medians.baseCagrPct, 1, { signed: true })}
       </td>
+      <td className="px-3 py-3 text-right">
+        <ValuationGapText marginPct={medians.marginOfSafetyPct} label="premium" />
+      </td>
+      <td className="px-3 py-3 text-right">{formatOdds(medians.riskRewardRatio)}</td>
+      <td className="px-3 py-3 text-right text-ink-muted">—</td>
       <td className="px-3 py-3 text-right text-ink-muted">—</td>
       <td className="px-4 py-3" />
     </tr>
@@ -139,7 +41,7 @@ function MediansFooterRow({ medians }: { medians: PeerCompsMedians }) {
 }
 
 const PEER_TABLE_HEADERS = [
-  { label: "标的与赛道", cls: "px-4" },
+  { label: "标的与赛道", cls: "pl-5 pr-3" },
   { label: "实时价 / 买点", cls: "px-3 text-right" },
   { label: "距 52W 高", cls: "px-3 text-right" },
   { label: "中性目标", cls: "px-3 text-right" },
@@ -148,7 +50,7 @@ const PEER_TABLE_HEADERS = [
   { label: "赔率比", cls: "px-3 text-right" },
   { label: "现仓 / 凯利", cls: "px-3 text-right" },
   { label: "待验催化", cls: "px-3 text-right" },
-  { label: "画布", cls: "px-4 text-right" },
+  { label: "", cls: "w-12 pl-1 pr-4" },
 ] as const;
 
 function PeerMatrixRows(p: {
@@ -193,12 +95,12 @@ export function PeerExpectationsMatrix({
   return (
     <Card className="overflow-hidden">
       <div className="kanon-scroll-thin kanon-scroll-x overflow-x-auto">
-        <table className="w-full min-w-[960px] border-collapse text-left">
+        <table className="w-full min-w-[900px] border-collapse text-left">
           <thead>
             <tr className="bg-muted/45 text-xs font-medium text-ink-muted">
               {PEER_TABLE_HEADERS.map((h) => (
-                <th key={h.label} className={`whitespace-nowrap py-3 ${h.cls}`}>
-                  {h.label}
+                <th key={h.label} className={`relative whitespace-nowrap py-3 ${h.cls}`}>
+                  {h.label || <span className="sr-only">打开估值</span>}
                 </th>
               ))}
             </tr>

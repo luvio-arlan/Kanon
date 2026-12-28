@@ -2,6 +2,7 @@
 
 import { formatPct } from "@kanon/core";
 import { Badge, formatMoney } from "@kanon/ui";
+import { TickerTag } from "@/shared/components/company/ticker-tag";
 import type { RebalancePreviewData } from "../../lib/portfolio-w2-api";
 
 function fmtSignedPct(value: number): string {
@@ -134,7 +135,9 @@ function RiskDeltaRows({ rows }: { rows: RebalancePreviewData["riskDelta"]["rows
               key={r.ticker}
               className="transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45"
             >
-              <td className="px-3 py-2 font-medium text-ink-primary">{r.ticker}</td>
+              <td className="px-3 py-2">
+                <TickerTag ticker={r.ticker} size={20} />
+              </td>
               <td className="px-3 py-2 text-right text-ink-secondary">
                 {formatPct(r.beforeWeightPct)} → {formatPct(r.afterWeightPct)}
               </td>

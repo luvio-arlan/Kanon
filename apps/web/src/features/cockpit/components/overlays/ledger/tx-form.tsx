@@ -1,10 +1,10 @@
 "use client";
 
 import { inferCurrencyFromTicker, type LedgerPrefill } from "@kanon/core";
-import { Button, ButtonGroup, ButtonGroupItem, Input } from "@kanon/ui";
+import { Button, ButtonGroup, ButtonGroupItem, currencyPrefix } from "@kanon/ui";
 import { useContext, useState } from "react";
-import type { LedgerMutationResult, LedgerTxInput } from "../../lib/inbox-ledger-api";
-import { LedgerDrafts } from "./ledger-sheet";
+import type { LedgerMutationResult, LedgerTxInput } from "../../../lib/inbox-ledger-api";
+import { LedgerDrafts } from "./ledger-drafts";
 import {
   ACTION_LABELS,
   AMOUNT_ACTIONS,
@@ -14,93 +14,76 @@ import {
   type LedgerAction,
   type LedgerThesisRef,
   type TxDraft,
-  todayDateInput,
-} from "./ledger-tx-draft";
+} from "./tx-draft";
+import { DateField, FormFailure, NumberField, TickerField } from "./tx-fields";
 
-function NumberField({
-  value,
-  placeholder,
-  onChange,
-}: {
-  value: string;
-  placeholder: string;
-  onChange: (v: string) => void;
-}) {
-  return (
-    <Input
-      type="text"
-      inputMode="decimal"
-      min={0}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder}
-      aria-label={placeholder}
-      className="font-figure tabular-nums"
-    />
-  );
-}
-
-function foreignTradeCurrency(draft: TxDraft, baseCurrency: string): string | null {
-  if (CASH_ACTIONS.has(draft.action)) return null;
-  const c = inferCurrencyFromTicker(draft.ticker.trim());
-  return c && c !== baseCurrency ? c : null;
-}
-
-function TickerField(p: { value: string; onChange: (v: string) => void }) {
-  return (
-    <Input
-      value={p.value}
-      onChange={(e) => p.onChange(e.target.value.toUpperCase())}
-      placeholder="代码"
-      aria-label="标的代码"
-      className="font-mono uppercase"
-    />
-  );
+function tradeCurrencyOf(draft: TxDraft, baseCurrency: string): string {
+  if (CASH_ACTIONS.has(draft.action)) return baseCurrency;
+  return inferCurrencyFromTicker(draft.ticker.trim()) ?? baseCurrency;
 }
 
 function TxInputs(p: {
   draft: TxDraft;
   baseCurrency: string;
+  linkedTicker: string | null;
   onPatch: (patch: Partial<TxDraft>) => void;
 }) {
   const { draft, baseCurrency, onPatch } = p;
-  const isCash = CASH_ACTIONS.has(draft.action);
   const isAmount = AMOUNT_ACTIONS.has(draft.action);
-  const fxCurrency = foreignTradeCurrency(draft, baseCurrency);
+  const currency = tradeCurrencyOf(draft, baseCurrency);
+  const prefix = currencyPrefix(currency);
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-      {!isCash ? (
-        <TickerField value={draft.ticker} onChange={(ticker) => onPatch({ ticker })} />
-      ) : null}
+    <div className="grid grid-cols-1 gap-x-4 gap-y-4 @sm:grid-cols-2">
+      {CASH_ACTIONS.has(draft.action) ? null : (
+        <TickerField
+          value={draft.ticker}
+          linkedTicker={p.linkedTicker}
+          onChange={(ticker) => onPatch({ ticker })}
+        />
+      )}
+      <DateField value={draft.tradeDate} onChange={(tradeDate) => onPatch({ tradeDate })} />
       <NumberField
+        label={isAmount ? "金额" : "数量"}
+        leading={isAmount ? prefix : undefined}
         value={draft.qty}
-        placeholder={isAmount ? "金额" : "数量"}
         onChange={(qty) => onPatch({ qty })}
       />
-      {!isAmount ? (
+      {isAmount ? null : (
         <NumberField
+          label="成交价"
+          leading={prefix}
           value={draft.price}
-          placeholder="成交价"
           onChange={(price) => onPatch({ price })}
         />
-      ) : null}
-      <NumberField value={draft.fees} placeholder="手续费" onChange={(fees) => onPatch({ fees })} />
-      {fxCurrency ? (
-        <NumberField
-          value={draft.fx}
-          placeholder={`${fxCurrency}/${baseCurrency} · 留空取 ECB`}
-          onChange={(fx) => onPatch({ fx })}
-        />
-      ) : null}
-      <Input
-        type="date"
-        value={draft.tradeDate}
-        max={todayDateInput()}
-        aria-label="成交日期"
-        onChange={(e) => onPatch({ tradeDate: e.target.value })}
-        className="font-figure tabular-nums"
-      />
+      )}
+      <CostFields draft={draft} currency={currency} baseCurrency={baseCurrency} onPatch={onPatch} />
     </div>
+  );
+}
+
+function CostFields(p: {
+  draft: TxDraft;
+  currency: string;
+  baseCurrency: string;
+  onPatch: (patch: Partial<TxDraft>) => void;
+}) {
+  return (
+    <>
+      <NumberField
+        label="手续费（选填）"
+        leading={currencyPrefix(p.currency)}
+        value={p.draft.fees}
+        onChange={(fees) => p.onPatch({ fees })}
+      />
+      {p.currency === p.baseCurrency ? null : (
+        <NumberField
+          label={`汇率 ${p.currency}/${p.baseCurrency}（选填）`}
+          hint="留空时取欧洲央行参考汇率"
+          value={p.draft.fx}
+          onChange={(fx) => p.onPatch({ fx })}
+        />
+      )}
+    </>
   );
 }
 
@@ -112,9 +95,9 @@ function ActionBar({
   onChange: (a: LedgerAction) => void;
 }) {
   return (
-    <ButtonGroup ariaLabel="交易类型">
+    <ButtonGroup ariaLabel="交易类型" equalWidth className="w-full">
       {ACTION_LABELS.map(([act, label]) => (
-        <ButtonGroupItem key={act} size="sm" selected={value === act} onClick={() => onChange(act)}>
+        <ButtonGroupItem key={act} selected={value === act} onClick={() => onChange(act)}>
           {label}
         </ButtonGroupItem>
       ))}
@@ -124,29 +107,20 @@ function ActionBar({
 
 function LedgerFormFooter(p: {
   error: string | null;
-  linkedTicker: string | null;
   busy: boolean;
   pendingDeviation: boolean;
   onSubmit: () => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-      {p.error ? (
-        <span role="alert" className="text-status-fail">
-          {p.error}
-        </span>
-      ) : (
-        <span className="text-ink-muted">
-          {p.linkedTicker ? `关联档案 · ${p.linkedTicker}` : ""}
-        </span>
-      )}
+    <div className="space-y-2.5">
+      <FormFailure message={p.error} />
       <Button
         variant={p.pendingDeviation ? "outline" : "primary"}
-        size="sm"
         loading={p.busy}
         onClick={p.onSubmit}
+        className="w-full"
       >
-        <span>{p.pendingDeviation ? "汇率偏离 ECB 超 3% · 确认登记" : "登记成交"}</span>
+        {p.pendingDeviation ? "汇率偏离 ECB 超 3% · 确认登记" : "登记成交"}
       </Button>
     </div>
   );
@@ -202,12 +176,16 @@ export function LedgerTxForm({
     void send(built.payload);
   };
   return (
-    <div className="kanon-surface-specular space-y-3 rounded-panel border border-hairline bg-surface p-4">
+    <div className="space-y-5 rounded-panel border border-hairline bg-surface p-5">
       <ActionBar value={draft.action} onChange={(action) => patch({ action })} />
-      <TxInputs draft={draft} baseCurrency={baseCurrency} onPatch={patch} />
+      <TxInputs
+        draft={draft}
+        baseCurrency={baseCurrency}
+        linkedTicker={linked?.ticker ?? null}
+        onPatch={patch}
+      />
       <LedgerFormFooter
         error={error}
-        linkedTicker={linked?.ticker ?? null}
         busy={busy}
         pendingDeviation={pendingDeviation !== null}
         onSubmit={() =>

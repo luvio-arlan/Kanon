@@ -1,7 +1,7 @@
 "use client";
 
 import { resolveThesisCurrency } from "@kanon/core";
-import { Badge, Button, formatMoney } from "@kanon/ui";
+import { Badge, Button, formatQuotePrice } from "@kanon/ui";
 import { IconFileDiff, IconPlus, IconX } from "@tabler/icons-react";
 import type { PanelMode } from "./use-earnings-delta-state";
 
@@ -21,7 +21,7 @@ export function EarningsDeltaHeader(p: {
         <Badge variant="mono">{p.ticker}</Badge>
         {p.livePrice != null && Number.isFinite(p.livePrice) ? (
           <span className="font-figure text-xs text-ink-muted tabular-nums">
-            现价 {formatMoney(p.livePrice, resolveThesisCurrency({ ticker: p.ticker }))}
+            现价 {formatQuotePrice(p.livePrice, resolveThesisCurrency({ ticker: p.ticker }))}
           </span>
         ) : null}
       </div>

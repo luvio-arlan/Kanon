@@ -5,8 +5,10 @@ import {
   formatSampleRate,
   MISSING_VALUE,
   type PortfolioCalibrationReport,
+  shortCompanyName,
 } from "@kanon/core";
 import { Badge, Card, cn } from "@kanon/ui";
+import { TickerTag } from "@/shared/components/company/ticker-tag";
 import { DecisionMatrixView } from "./decision-matrix-view";
 
 function KpiCell(props: { label: string; value: string; tone?: string }) {
@@ -55,7 +57,7 @@ function PositionRowCells({ row }: { row: PortfolioCalibrationReport["positionRo
   return (
     <tr className="transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45">
       <td className="px-4 py-2.5 font-sans font-medium text-ink-primary">
-        {row.ticker} <span className="text-ink-muted">{row.companyName}</span>
+        <TickerTag ticker={row.ticker} name={shortCompanyName(row.companyName)} />
       </td>
       <td className="px-4 py-2.5 text-right text-ink-primary">{formatPct(row.currentWeightPct)}</td>
       <td className="px-4 py-2.5 text-right text-ink-secondary">

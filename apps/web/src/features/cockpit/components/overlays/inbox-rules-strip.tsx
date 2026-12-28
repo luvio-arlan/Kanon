@@ -44,17 +44,17 @@ function RuleEnableButtons({
   const enable = (kind: AlertRuleRow["kind"]) =>
     onToggleRule({ id: "", kind, enabled: false, configJson: {} });
   return (
-    <div className="flex gap-1">
+    <div className="flex gap-1.5">
       {missingDiscipline.length > 0 ? (
         <Tooltip content="IRR 买点、KPI 证伪、单票仓位上限与季度复盘逾期时提醒">
-          <Button variant="ghost" size="sm" onClick={() => missingDiscipline.forEach(enable)}>
+          <Button variant="outline" size="xs" onClick={() => missingDiscipline.forEach(enable)}>
             <span>开启纪律提醒</span>
           </Button>
         </Tooltip>
       ) : null}
       {!rules.some((r) => r.kind === "forecast_due") ? (
         <Tooltip content="预测到期时提醒你回来结算对错">
-          <Button variant="ghost" size="sm" onClick={() => enable("forecast_due")}>
+          <Button variant="outline" size="xs" onClick={() => enable("forecast_due")}>
             <span>开启预测到期</span>
           </Button>
         </Tooltip>
@@ -74,7 +74,7 @@ export function AlertRulesStrip({
 }) {
   const activeCount = rules.filter((r) => r.enabled).length;
   return (
-    <div className="space-y-2 rounded-control border border-hairline bg-canvas/40 px-3.5 py-2.5 text-xs">
+    <div className="space-y-2.5 rounded-panel border border-hairline bg-canvas/40 px-4 py-3 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-ink-secondary">
           <IconBell size={14} stroke={1.5} className="text-ink-muted" />

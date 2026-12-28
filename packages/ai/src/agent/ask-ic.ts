@@ -4,6 +4,7 @@ import {
   analyzeSecForensics,
   formatFixedOrMissing,
   formatPct,
+  tickerPricePrefix,
 } from "@kanon/core";
 import {
   generateText,
@@ -15,6 +16,7 @@ import {
 import { z } from "zod";
 import { resolveByokModel } from "../copilot/run-copilot";
 import { wrapUntrustedEvidence } from "../copilot/safe-provider-fetch";
+import { describeModelFailure } from "../models/provider-error";
 import { financialSource } from "../research-review";
 import { annualComparison, splitAnswerIntoClaims, verifyGroundedClaims } from "../verification";
 import { annualAnswer } from "./ask/annual-answer";
@@ -65,9 +67,10 @@ function buildAskContext(p: AskInput) {
   const growth = reverseDcfGrowthLine(thesis, secSnapshot);
   const facts = questionFacts(p);
   const { bear, base, bull } = thesis.valuation;
+  const cur = tickerPricePrefix(thesis.ticker);
   facts.set(
     `${thesis.ticker} 三情景估值与 Reverse-DCF`,
-    `${thesis.companyName} (${thesis.ticker}) 当前价 $${thesis.currentPrice.toFixed(2)}，悲观目标 $${bear.targetPrice.toFixed(1)}，中性目标 $${base.targetPrice.toFixed(1)}，乐观目标 $${bull.targetPrice.toFixed(1)}（15% 年化安全买点 ${formatFixedOrMissing(exp.hurdleEntry15, 1, "$")}，安全边际 ${formatPct(exp.marginOfSafetyPct)}，${growth}）。`,
+    `${thesis.companyName} (${thesis.ticker}) 当前价 ${cur}${thesis.currentPrice.toFixed(2)}，悲观目标 ${cur}${bear.targetPrice.toFixed(1)}，中性目标 ${cur}${base.targetPrice.toFixed(1)}，乐观目标 ${cur}${bull.targetPrice.toFixed(1)}（15% 年化安全买点 ${formatFixedOrMissing(exp.hurdleEntry15, 1, cur)}，安全边际 ${formatPct(exp.marginOfSafetyPct)}，${growth}）。`,
   );
   if (forensics)
     facts.set(
@@ -112,7 +115,7 @@ async function generateAnswer(
   return generateText({
     model,
     output: Output.object({ schema: AskLlmSchema }),
-    maxOutputTokens: 2400,
+    maxOutputTokens: 3200,
     maxRetries: repairHint ? 0 : 1,
     abortSignal: p.abortSignal ? AbortSignal.any([p.abortSignal, deadline]) : deadline,
     system:
@@ -175,7 +178,7 @@ async function draftAnswer(
       spent = usageMeta(error.response?.modelId, error.usage);
     const reason = NoOutputGeneratedError.isInstance(error)
       ? "模型未给出完整回答，已切换至本地证据。"
-      : "模型暂不可用，已切换至本地证据。";
+      : `${describeModelFailure(error)}，已切换至本地证据。`;
     return { meta: spent, output: undefined, reason };
   }
 }

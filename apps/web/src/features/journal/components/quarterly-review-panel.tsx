@@ -6,7 +6,14 @@ import {
   resolveThesisCurrency,
   type ThesisDetail,
 } from "@kanon/core";
-import { Badge, Button, Card, formatMoney, KANON_TRANSITION_FAST } from "@kanon/ui";
+import {
+  Badge,
+  Button,
+  Card,
+  formatMoney,
+  formatTargetPrice,
+  KANON_TRANSITION_FAST,
+} from "@kanon/ui";
 import { IconChevronUp, IconPlus } from "@tabler/icons-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useState } from "react";
@@ -27,7 +34,7 @@ function ReviewHistoryItem({ review, currency }: { review: QuarterlyReview; curr
           <Badge variant="titanium">{review.quarterLabel}</Badge>
           <span className="font-figure text-ink-secondary tabular-nums">
             复盘现价 {formatMoney(review.priceAtReview, currency)} → 当期目标{" "}
-            {formatMoney(review.baseTargetAtReview, currency, { maximumFractionDigits: 1 })}
+            {formatTargetPrice(review.baseTargetAtReview, currency)}
           </span>
         </div>
         <time className="font-figure text-ink-muted tabular-nums">

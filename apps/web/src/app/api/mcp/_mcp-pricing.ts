@@ -61,7 +61,7 @@ function resourceQuoteScope(uri: unknown): QuoteScope {
 }
 
 function toolQuoteScope(name: unknown, args: unknown): QuoteScope {
-  if (name === "list_portfolio_theses") return {};
+  if (name === "list_portfolio_theses" || name === "get_portfolio_calibration") return {};
   if (name !== "get_thesis_dossier") return null;
   const ticker = (args as Record<string, unknown> | undefined)?.ticker;
   return typeof ticker === "string" ? { ticker } : null;

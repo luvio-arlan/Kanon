@@ -3,6 +3,7 @@
 import {
   calculateHurdleLadder,
   describeHurdleLadderGap,
+  describeMissingOdds,
   formatPct,
   type HurdleRung,
   type ValuationScenarioSummary,
@@ -70,7 +71,7 @@ export function HurdleLadderCard({
   if (!ladder) return <HurdleLadderUnavailable summary={summary} />;
   const breakevenLabel =
     ladder.breakevenWinRatePct === null
-      ? "—（中性目标不高于现价）"
+      ? `—（${describeMissingOdds(summary) ?? "输入不完整"}）`
       : formatPct(ladder.breakevenWinRatePct);
 
   return (

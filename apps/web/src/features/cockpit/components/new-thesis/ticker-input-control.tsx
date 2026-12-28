@@ -1,5 +1,5 @@
 "use client";
-import { Button, Input, Tooltip, useOpenFocus } from "@kanon/ui";
+import { Button, Field, Input, Tooltip, useOpenFocus } from "@kanon/ui";
 import { IconLoader2, IconWand } from "@tabler/icons-react";
 
 function IdentifyButton(p: { busy: boolean; disabled: boolean; onClick: () => void }) {
@@ -40,41 +40,40 @@ export function TickerInputControl(props: {
 }) {
   const inputRef = useOpenFocus<HTMLInputElement>();
   return (
-    <div>
-      <label htmlFor="new-ticker" className="mb-1.5 block text-xs font-medium text-ink-muted">
-        股票代码
-      </label>
-      <div className="flex gap-1.5">
-        <Input
-          ref={inputRef}
-          id="new-ticker"
-          value={props.ticker}
-          onChange={(e) => props.onChange(e.target.value.toUpperCase().replace(/\s+/g, ""))}
-          onBlur={props.onBlur}
-          autoComplete="off"
-          spellCheck={false}
-          maxLength={12}
-          onKeyDown={(e) => {
-            if (
-              !e.nativeEvent.isComposing &&
-              !e.repeat &&
-              !props.bootstrapping &&
-              e.key === "Enter" &&
-              props.ticker.trim()
-            ) {
-              e.preventDefault();
-              props.onBootstrap();
-            }
-          }}
-          placeholder="如 AVGO / TSM"
-          className="font-mono uppercase"
-        />
-        <IdentifyButton
-          busy={props.bootstrapping}
-          disabled={!props.ticker.trim()}
-          onClick={props.onBootstrap}
-        />
-      </div>
-    </div>
+    <Field label="股票代码">
+      {(control) => (
+        <div className="flex gap-2">
+          <Input
+            {...control}
+            ref={inputRef}
+            value={props.ticker}
+            onChange={(e) => props.onChange(e.target.value.toUpperCase().replace(/\s+/g, ""))}
+            onBlur={props.onBlur}
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={12}
+            onKeyDown={(e) => {
+              if (
+                !e.nativeEvent.isComposing &&
+                !e.repeat &&
+                !props.bootstrapping &&
+                e.key === "Enter" &&
+                props.ticker.trim()
+              ) {
+                e.preventDefault();
+                props.onBootstrap();
+              }
+            }}
+            placeholder="如 AVGO / TSM"
+            className="font-mono uppercase"
+          />
+          <IdentifyButton
+            busy={props.bootstrapping}
+            disabled={!props.ticker.trim()}
+            onClick={props.onBootstrap}
+          />
+        </div>
+      )}
+    </Field>
   );
 }

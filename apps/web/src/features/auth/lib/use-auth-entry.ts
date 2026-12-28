@@ -20,8 +20,9 @@ export function useAuthEntry(initialInviteRequired: boolean) {
     const params = new URLSearchParams(window.location.search);
     const next = params.get("next") ?? undefined;
     setNextPath(next);
-    setInviteCode(params.get("invite")?.trim().slice(0, 64) ?? "");
-    if (params.has("invite")) {
+    const invite = params.get("invite");
+    if (invite !== null) {
+      setInviteCode(invite.trim().slice(0, 64));
       window.history.replaceState(null, "", stripInviteParam(window.location.href));
     }
     const ctrl = new AbortController();

@@ -1,6 +1,6 @@
 "use client";
 
-import { formatSummaryOdds, type ThesisDetail } from "@kanon/core";
+import { formatSummaryOdds, shortCompanyName, type ThesisDetail } from "@kanon/core";
 import { SidebarNavItem, SidebarSection } from "@kanon/ui";
 import {
   IconActivityHeartbeat,
@@ -26,7 +26,7 @@ export function QuickThesesNav(p: {
         return (
           <SidebarNavItem
             key={t.id}
-            label={t.companyName}
+            label={shortCompanyName(t.companyName)}
             icon={<CompanyMark ticker={t.ticker} size={24} />}
             badge={formatSummaryOdds(t.valuation)}
             onClick={() => {

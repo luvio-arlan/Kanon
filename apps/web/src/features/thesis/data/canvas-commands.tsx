@@ -1,11 +1,12 @@
 import {
   type GlossaryTerm,
   RESEARCH_STEP_META,
+  resolveThesisCurrency,
   type ThesisDetail,
   type ThesisSummary,
 } from "@kanon/core";
 import type { CommandActionGroup, CommandActionItem } from "@kanon/ui";
-import { formatMoney } from "@kanon/ui";
+import { formatTargetPrice } from "@kanon/ui";
 import {
   IconArrowLeft,
   IconFileText,
@@ -17,10 +18,10 @@ import {
   IconSettings,
   IconSparkles,
   IconSun,
-  IconTrendingUp,
 } from "@tabler/icons-react";
 import { buildFrictionNoteCommandItem } from "@/features/feedback";
 import { buildGlossaryGroup } from "@/features/glossary";
+import { CompanyMark } from "@/shared/components/company/company-mark";
 import type { StepId } from "../components/canvas-chrome";
 
 const STEP_HINTS: Record<StepId, string> = {
@@ -153,10 +154,10 @@ export function buildCanvasCommandGroups(p: CanvasCommandParams): CommandActionG
       items: siblings.map((item) => ({
         id: `switch-${item.id}`,
         label: item.companyName,
-        description: `中性目标 ${formatMoney(item.baseTargetPrice, "USD", { maximumFractionDigits: 1 })}`,
+        description: `中性目标 ${formatTargetPrice(item.baseTargetPrice, resolveThesisCurrency({ ticker: item.ticker }))}`,
         shortcut: item.ticker,
         keywords: [item.ticker, item.companyName, item.sectorTag],
-        icon: <IconTrendingUp size={16} stroke={1.5} />,
+        icon: <CompanyMark ticker={item.ticker} size={20} />,
         onSelect: () => p.onSwitchThesis(item.id),
       })),
     });

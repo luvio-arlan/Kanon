@@ -6,8 +6,8 @@ import type {
 } from "../../schemas/research";
 import { suggestKellyCappedWeight } from "../sizing/kelly-capped-weight";
 import {
-  calculateValuationScenarios,
   hasInvalidValuationInput,
+  repriceValuationSummary,
   roundTo,
   sanitizeValuationInput,
 } from "../valuation-scenarios";
@@ -46,7 +46,7 @@ export interface PositionEfficiencyRow {
   portfolioRole: PortfolioRole;
   currentWeightPct: number;
   targetMaxWeightPct: number;
-  kellyCappedWeightPct: number;
+  kellyCappedWeightPct: number | null;
   avgCostBasis: number | null;
   refPrice: number;
   unrealisedReturnPct: number | null;
@@ -117,16 +117,12 @@ function buildPositionRow(
     cost !== null && cost > 0 ? roundTo(((refPrice - cost) / cost) * 100, 1) : null;
   const checked = sanitizeValuationInput({ ...thesis.valuationInput, currentPrice: refPrice });
   const incomplete = hasInvalidValuationInput(thesis) || !checked.ok;
-  const activeVal =
-    !incomplete && checked.ok && Math.abs(refPrice - thesis.currentPrice) > 0.001
-      ? calculateValuationScenarios(checked.input)
-      : thesis.valuation;
   const kelly = incomplete
-    ? { minPct: 0, maxPct: 0, rationale: "估值输入待完善" }
+    ? { maxPct: 0, unsized: true }
     : suggestKellyCappedWeight({
         ...thesis,
         currentPrice: refPrice,
-        valuation: activeVal,
+        valuation: repriceValuationSummary(thesis.valuation, refPrice),
       });
   return {
     thesisId: thesis.id,
@@ -135,7 +131,7 @@ function buildPositionRow(
     portfolioRole: thesis.portfolioRole,
     currentWeightPct: thesis.currentWeightPct,
     targetMaxWeightPct: thesis.targetMaxWeightPct,
-    kellyCappedWeightPct: kelly.maxPct,
+    kellyCappedWeightPct: kelly.unsized ? null : kelly.maxPct,
     avgCostBasis: cost,
     refPrice,
     unrealisedReturnPct: unrealised,

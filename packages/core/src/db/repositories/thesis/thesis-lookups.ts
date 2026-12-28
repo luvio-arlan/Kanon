@@ -1,7 +1,9 @@
 import crypto from "node:crypto";
 import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
 import { DEFAULT_WORKSPACE_USER_ID } from "../../../contracts/auth-contracts";
+import { summarizeScenarioTargets } from "../../../math/display/display-format";
 import { stitchLatestPrice } from "../../../math/display/price-history";
+import { tickerPricePrefix } from "../../../math/display/price-prefix";
 import { calculateValuationScenarios, roundTo } from "../../../math/valuation-scenarios";
 import type { ThesisDetail, ThesisSummary } from "../../../schemas/research";
 import { type KanonDb, runInTransaction } from "../../client";
@@ -104,8 +106,7 @@ export async function listThesisSummaries(
       companyName: row.companyName,
       sectorTag: row.sectorTag,
       status: row.status,
-      baseTargetPrice: val?.base.targetPrice ?? 0,
-      riskRewardRatio: val?.riskRewardRatio ?? null,
+      ...summarizeScenarioTargets(val),
     };
   });
 }
@@ -169,7 +170,7 @@ export async function batchUpdatePriceAnchors(
         tx,
         detail,
         "price_anchor",
-        `快速校准当前参考价至 $${detail.currentPrice.toFixed(2)}`,
+        `快速校准当前参考价至 ${tickerPricePrefix(detail.ticker)}${detail.currentPrice.toFixed(2)}`,
       );
     }
     return hydratedMap;

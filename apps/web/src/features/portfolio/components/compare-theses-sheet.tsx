@@ -5,13 +5,18 @@ import {
   calculateResearchReadiness,
   formatPct,
   formatSummaryOdds,
+  formatWeightPct,
+  isUntouchedScenarioSet,
   resolveThesisCurrency,
+  shortCompanyName,
+  summarizeScenarioTargets,
   type ThesisDetail,
 } from "@kanon/core";
-import { Badge, Button, formatMoney, Sheet } from "@kanon/ui";
+import { Badge, Button, formatQuotePrice, formatTargetPrice, Sheet } from "@kanon/ui";
 import { IconArrowUpRight } from "@tabler/icons-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { CompanyMark } from "@/shared/components/company/company-mark";
 import { oddsBadgeVariant } from "@/shared/components/odds-tone";
 import { ValuationGapText } from "@/shared/components/valuation-signals";
 
@@ -30,11 +35,11 @@ interface CompareRowSpec {
 function CompareRow({ label, cells }: CompareRowSpec) {
   return (
     <tr className="border-t border-hairline align-top transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45">
-      <th className="w-28 whitespace-nowrap bg-muted/40 px-3 py-3 text-left text-xs font-medium text-ink-muted">
+      <th className="w-28 whitespace-nowrap bg-muted/40 px-4 py-3 text-left text-xs font-medium text-ink-muted">
         {label}
       </th>
       {cells.map((cell) => (
-        <td key={cell.id} className="px-3.5 py-3 text-xs leading-relaxed text-ink-primary">
+        <td key={cell.id} className="px-4 py-3 text-xs leading-relaxed text-ink-primary">
           {cell.content}
         </td>
       ))}
@@ -45,7 +50,7 @@ function CompareRow({ label, cells }: CompareRowSpec) {
 function buildPriceAndReturnRows(theses: readonly ThesisDetail[]): CompareRowSpec[] {
   return [
     {
-      label: "现价 / 15%买点",
+      label: "现价 / 15% 买点",
       cells: theses.map((t) => {
         const exp = calculateImpliedExpectations({ summary: t.valuation });
         const cur = resolveThesisCurrency({ ticker: t.ticker });
@@ -53,9 +58,9 @@ function buildPriceAndReturnRows(theses: readonly ThesisDetail[]): CompareRowSpe
           id: t.id,
           content: (
             <div className="font-figure tabular-nums">
-              <div className="font-semibold">{formatMoney(t.valuation.currentPrice, cur)}</div>
+              <div className="font-semibold">{formatQuotePrice(t.valuation.currentPrice, cur)}</div>
               <div className={exp.isBelowHurdle15 ? "text-status-pass" : "text-ink-muted"}>
-                15%买点 {formatMoney(exp.hurdleEntry15, cur, { maximumFractionDigits: 1 })}
+                15% 买点 {formatTargetPrice(exp.hurdleEntry15, cur)}
               </div>
             </div>
           ),
@@ -71,9 +76,13 @@ function buildPriceAndReturnRows(theses: readonly ThesisDetail[]): CompareRowSpe
           content: (
             <div className="font-figure tabular-nums">
               <div className="font-semibold">
-                {formatMoney(t.valuation.base.targetPrice, cur, { maximumFractionDigits: 1 })}
+                {formatTargetPrice(summarizeScenarioTargets(t.valuation).baseTargetPrice, cur)}
               </div>
-              <div className="text-ink-secondary">{formatPct(t.valuation.base.cagrPct)} / 年</div>
+              <div className="text-ink-secondary">
+                {isUntouchedScenarioSet(t.valuation)
+                  ? "未设情景"
+                  : `${formatPct(t.valuation.base.cagrPct)} / 年`}
+              </div>
             </div>
           ),
         };
@@ -110,7 +119,7 @@ function buildRiskAndReadinessRows(theses: readonly ThesisDetail[]): CompareRowS
           content: (
             <div className="flex flex-wrap items-center gap-1.5 font-figure tabular-nums">
               <ValuationGapText marginPct={exp.marginOfSafetyPct} />
-              <Badge variant={oddsBadgeVariant(t.valuation.convictionZone)}>{ratio}</Badge>
+              <Badge variant={oddsBadgeVariant(t.valuation)}>{ratio}</Badge>
             </div>
           ),
         };
@@ -128,7 +137,8 @@ function buildRiskAndReadinessRows(theses: readonly ThesisDetail[]): CompareRowS
                 成熟度 {r.completedCount}/5 ({r.scorePct}%)
               </div>
               <div className="text-ink-secondary">
-                权重 {t.currentWeightPct}% / 上限 {t.targetMaxWeightPct}%
+                权重 {formatWeightPct(t.currentWeightPct)} / 上限{" "}
+                {formatWeightPct(t.targetMaxWeightPct)}
               </div>
             </div>
           ),
@@ -149,15 +159,16 @@ function CompareTable({ theses }: { theses: readonly ThesisDetail[] }) {
       <table className="w-full border-collapse">
         <thead>
           <tr className="bg-muted/50 text-left text-xs">
-            <th className="w-28 px-3 py-3 font-medium text-ink-muted">对比维度</th>
+            <th className="w-28 px-4 py-3 font-medium text-ink-muted">对比维度</th>
             {theses.map((t) => (
-              <th key={t.id} className="px-3.5 py-3">
+              <th key={t.id} className="px-4 py-3">
                 <Link
                   href={`/thesis/${t.id}`}
-                  className="group inline-flex items-center gap-1 font-semibold text-ink-primary transition-colors duration-150 ease-[var(--ease-kanon)] hover:text-accent-coral"
+                  className="group inline-flex items-center gap-2 text-sm font-semibold text-ink-primary transition-colors duration-150 ease-[var(--ease-kanon)] hover:text-accent-coral"
                 >
-                  <span>{t.companyName}</span>
-                  <span className="font-figure text-ink-muted tabular-nums">({t.ticker})</span>
+                  <CompanyMark ticker={t.ticker} size={28} />
+                  <span>{shortCompanyName(t.companyName)}</span>
+                  <span className="font-mono text-xs font-normal text-ink-muted">{t.ticker}</span>
                   <IconArrowUpRight
                     size={13}
                     stroke={1.5}

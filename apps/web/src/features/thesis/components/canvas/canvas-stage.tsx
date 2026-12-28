@@ -90,6 +90,7 @@ export function CanvasStageSection(p: StageProps) {
       {ui.focusMode ? null : (
         <StepDiagnosis
           diagnosis={p.b.diagnosis}
+          ticker={p.b.ctrl.thesis.ticker}
           activeStep={ui.nav.step}
           onAsk={p.b.askAgent}
           onSelectStep={ui.jumpToStep}

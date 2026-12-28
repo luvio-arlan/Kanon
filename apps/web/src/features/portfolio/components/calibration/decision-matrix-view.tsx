@@ -10,6 +10,7 @@ import {
 import { Badge, Tooltip } from "@kanon/ui";
 import { IconLock } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
+import { TickerTag } from "@/shared/components/company/ticker-tag";
 import { kanonFetch } from "@/shared/lib/kanon-fetch";
 
 const QUADRANT_META: ReadonlyArray<{ id: Exclude<DecisionQuadrant, "pending">; label: string }> = [
@@ -36,7 +37,7 @@ function EpisodeRow({ ep }: { ep: DecisionEpisode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-xs transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45">
       <div className="flex items-center gap-2">
-        <span className="font-mono font-semibold text-ink-primary">{ep.ticker}</span>
+        <TickerTag ticker={ep.ticker} />
         <span className="font-figure text-ink-muted tabular-nums">
           {ep.openDate} → {ep.closeDate ?? "持仓中"}
         </span>
@@ -107,13 +108,13 @@ export function DecisionMatrixView() {
       <div className="flex items-center justify-between">
         <h3 className="text-xs font-semibold text-ink-muted">判断 × 盈亏归因</h3>
         <span className="font-figure text-xs text-ink-muted tabular-nums">
-          胜率 {data.skillRatePct !== null ? `${data.skillRatePct}%` : "样本不足"} · 待验证{" "}
+          判断胜率：{data.skillRatePct !== null ? `${data.skillRatePct}%` : "样本不足"} · 待验证{" "}
           {data.counts.pending}
         </span>
       </div>
-      <div className="grid grid-cols-2 divide-x divide-y divide-hairline border-y border-hairline">
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-panel border border-hairline bg-hairline">
         {QUADRANT_META.map((q) => (
-          <div key={q.id} className="px-3.5 py-3">
+          <div key={q.id} className="bg-surface px-4 py-3.5">
             <div className="text-xs text-ink-muted">{q.label}</div>
             <div className="mt-1 font-figure text-lg font-semibold text-ink-primary tabular-nums">
               {data.counts[q.id]}

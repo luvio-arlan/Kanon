@@ -1,6 +1,14 @@
 "use client";
 
-import { ActionMenu, Button, DisciplineSwitch, formatMoney, Input } from "@kanon/ui";
+import {
+  ActionMenu,
+  Button,
+  currencyPrefix,
+  DisciplineSwitch,
+  Field,
+  formatMoney,
+  Input,
+} from "@kanon/ui";
 import { IconCheck, IconChevronDown, IconFileCheck, IconUpload } from "@tabler/icons-react";
 import { useRef } from "react";
 import type { LedgerAccountSummary } from "../../lib/portfolio-w2-api";
@@ -94,7 +102,7 @@ function IbkrActionButtons(p: {
         onClick={p.onPreview}
       >
         {p.busy !== "preview" ? <IconFileCheck size={14} stroke={1.5} /> : null}
-        <span>干跑对账</span>
+        <span>试算对账</span>
       </Button>
       <Button
         variant="primary"
@@ -149,23 +157,22 @@ export function IbkrCommitControls(p: {
   onCommit: () => void;
 }) {
   return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-[132px_minmax(0,1fr)] items-center gap-2.5">
-        <label htmlFor="ibkr-ending-cash" className="text-xs text-ink-muted">
-          期末现金对账基准
-        </label>
-        <Input
-          id="ibkr-ending-cash"
-          type="text"
-          inputMode="decimal"
-          step={0.01}
-          value={p.expectedCash}
-          onChange={(e) => p.onExpectedCash(e.target.value)}
-          placeholder={`可选（${p.baseCurrency}）`}
-          className="h-8 font-figure text-xs tabular-nums"
-        />
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-y border-hairline py-2.5">
+    <div className="space-y-4">
+      <Field label="期末现金" hint="填券商报表上的期末现金，用来核对导入后的账本余额；可不填">
+        {(control) => (
+          <Input
+            {...control}
+            inputMode="decimal"
+            autoComplete="off"
+            leading={currencyPrefix(p.baseCurrency)}
+            value={p.expectedCash}
+            onChange={(e) => p.onExpectedCash(e.target.value)}
+            placeholder="可选"
+            className="font-figure tabular-nums"
+          />
+        )}
+      </Field>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
         <IbkrCommitSwitches
           noLeverage={p.noLeverage}
           requireReconciled={p.requireReconciled}

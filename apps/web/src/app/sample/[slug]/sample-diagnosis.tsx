@@ -6,7 +6,7 @@ import {
 } from "@kanon/core";
 import { cn } from "@kanon/ui";
 import { DiagnosisDimensionCell } from "@/shared/components/diagnosis-dimension-cell";
-import { diagnosisStateTone } from "@/shared/components/diagnosis-state";
+import { diagnosisStateTone, formatBasisValue } from "@/shared/components/diagnosis-state";
 import {
   SAMPLE_BODY,
   SAMPLE_ITEM_TITLE,
@@ -15,7 +15,7 @@ import {
   SampleHeading,
 } from "./sample-layout";
 
-function SampleFinding({ finding }: { finding: DiagnosisFinding }) {
+function SampleFinding({ finding, ticker }: { finding: DiagnosisFinding; ticker: string }) {
   return (
     <li className="py-6 last:pb-0">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -26,7 +26,7 @@ function SampleFinding({ finding }: { finding: DiagnosisFinding }) {
       </div>
       <p className={cn(SAMPLE_BODY, "mt-1")}>下一步：{finding.nextCheck}。</p>
       <p className={cn(SAMPLE_META, "mt-2.5 font-figure tabular-nums")}>
-        {finding.basis.map((b) => `${b.label} ${b.value}`).join(" · ")}
+        {finding.basis.map((b) => `${b.label} ${formatBasisValue(b, ticker)}`).join(" · ")}
       </p>
     </li>
   );
@@ -52,7 +52,7 @@ export function SampleDiagnosis({ sample }: { sample: StaticSampleDossier }) {
       {diagnosis.findings.length > 0 ? (
         <ul className="mt-2 divide-y divide-hairline">
           {diagnosis.findings.map((finding) => (
-            <SampleFinding key={finding.id} finding={finding} />
+            <SampleFinding key={finding.id} finding={finding} ticker={sample.thesis.ticker} />
           ))}
         </ul>
       ) : (

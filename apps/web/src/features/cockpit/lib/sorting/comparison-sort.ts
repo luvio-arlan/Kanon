@@ -1,9 +1,12 @@
 import {
   calculateImpliedExpectations,
   calculateResearchReadiness,
+  comparableOdds,
   compareOddsDesc,
+  isUntouchedScenarioSet,
   type ThesisDetail,
 } from "@kanon/core";
+import { baseCagrOf } from "./cockpit-collection";
 
 export type ComparisonSortKey = "odds" | "cagr" | "margin" | "downside" | "readiness";
 export type ComparisonSortDir = "desc" | "asc";
@@ -20,11 +23,13 @@ function getComparisonSortMetric(
   thesis: ThesisDetail,
   key: Exclude<ComparisonSortKey, "odds">,
 ): number | null {
-  if (key === "cagr") return thesis.valuation.base.cagrPct;
+  if (key === "cagr") return baseCagrOf(thesis);
   if (key === "margin") {
     return calculateImpliedExpectations({ summary: thesis.valuation }).marginOfSafetyPct;
   }
-  if (key === "downside") return -thesis.valuation.downsidePct;
+  if (key === "downside") {
+    return isUntouchedScenarioSet(thesis.valuation) ? null : -thesis.valuation.downsidePct;
+  }
   return calculateResearchReadiness(thesis).scorePct;
 }
 
@@ -35,8 +40,10 @@ export function compareForComparisonTable(
   dir: ComparisonSortDir,
 ): number {
   if (key === "odds") {
-    const desc = compareOddsDesc(a.valuation.riskRewardRatio, b.valuation.riskRewardRatio);
-    return dir === "desc" ? desc : -desc;
+    const av = comparableOdds(a.valuation);
+    const bv = comparableOdds(b.valuation);
+    const desc = compareOddsDesc(av, bv);
+    return dir === "desc" || av === undefined || bv === undefined ? desc : -desc;
   }
   const av = getComparisonSortMetric(a, key);
   const bv = getComparisonSortMetric(b, key);

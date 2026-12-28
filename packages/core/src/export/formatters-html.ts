@@ -1,5 +1,6 @@
 import { resolveThesisCurrency } from "../contracts/intel/primitives";
 import { formatFixedOrMissing, formatPct, formatSummaryOdds } from "../math/display/display-format";
+import { isoPricePrefix } from "../math/display/price-prefix";
 import { calculateImpliedExpectations, MISSING_MARGIN_REASON } from "../math/implied-expectations";
 import { analyzeSecQuality } from "../math/sec-analytics";
 import { analyzeSecForensics } from "../math/sec-forensics";
@@ -9,17 +10,8 @@ import type { ThesisExportExtras } from "./formatters-sections";
 
 export type { ThesisExportExtras };
 
-const CURRENCY_PREFIX: Record<string, string> = {
-  USD: "$",
-  HKD: "HK$",
-  CNY: "¥",
-  JPY: "¥",
-  EUR: "€",
-  GBP: "£",
-};
-
 function fmtPrice(value: number | null, currency: string): string {
-  const sym = CURRENCY_PREFIX[currency] ?? `${currency} `;
+  const sym = isoPricePrefix(currency);
   return formatFixedOrMissing(value, 2, sym);
 }
 

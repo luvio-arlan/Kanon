@@ -1,8 +1,11 @@
 import {
   DIAGNOSIS_SEVERITY_LABEL,
+  type DiagnosisBasis,
   type DiagnosisDimension,
   type DiagnosisState,
+  resolveThesisCurrency,
 } from "@kanon/core";
+import { formatMoney } from "@kanon/ui";
 
 export const DIAGNOSIS_VOICE: Record<DiagnosisDimension, number> = {
   judgement: 1,
@@ -25,6 +28,11 @@ const STATE_TEXT: Record<DiagnosisState, string> = {
   clear: "text-ink-muted",
   unknown: "text-ink-muted",
 };
+
+export function formatBasisValue(basis: DiagnosisBasis, ticker: string): string {
+  if (basis.amount === undefined) return basis.value;
+  return formatMoney(basis.amount, resolveThesisCurrency({ ticker }));
+}
 
 export function diagnosisStateLabel(state: DiagnosisState): string {
   return STATE_LABEL[state];

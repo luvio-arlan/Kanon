@@ -47,7 +47,7 @@ export async function lookupExternalSources(params: {
       model: params.model,
       tools,
       stopWhen: stepCountIs(2),
-      maxOutputTokens: 400,
+      maxOutputTokens: 1200,
       maxRetries: 0,
       abortSignal: signal,
       onStepFinish: (step) => {

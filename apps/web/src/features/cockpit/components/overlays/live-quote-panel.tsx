@@ -1,7 +1,7 @@
 "use client";
 
 import type { MarketQuoteSnapshot, ThesisDetail } from "@kanon/core";
-import { Button, formatMoney, Input, RangePositionBar } from "@kanon/ui";
+import { Button, formatMoney, formatQuotePrice, Input, RangePositionBar } from "@kanon/ui";
 import { IconCheck } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { QuoteSessionBadge } from "@/shared/components/company/quote-session-badge";
@@ -80,11 +80,11 @@ export function LiveQuoteSnapshotPanel({ quote }: { quote?: MarketQuoteSnapshot 
           <span className="font-mono text-xs text-ink-muted uppercase">{quote.source}</span>
         </div>
         <span className="font-figure text-sm font-semibold text-ink-primary tabular-nums">
-          {formatMoney(quote.effectivePrice, quote.currency ?? "USD")}
+          {formatQuotePrice(quote.effectivePrice, quote.currency ?? "USD")}
         </span>
       </div>
       <div className="flex flex-wrap gap-x-3 gap-y-1 font-figure text-xs text-ink-secondary tabular-nums">
-        <span>常规 {formatMoney(quote.regularPrice, quote.currency ?? "USD")}</span>
+        <span>常规 {formatQuotePrice(quote.regularPrice, quote.currency ?? "USD")}</span>
         {quote.preMarketPrice !== null ? (
           <span>盘前 {formatMoney(quote.preMarketPrice, quote.currency ?? "USD")}</span>
         ) : null}

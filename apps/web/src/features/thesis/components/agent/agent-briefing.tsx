@@ -6,6 +6,7 @@ import {
   AgentThinking,
   cn,
   formatMoney,
+  formatQuotePrice,
   KANON_ROW_ITEM,
   KANON_ROW_STAGGER,
   KANON_TRANSITION_FAST,
@@ -87,7 +88,7 @@ function PriceBasisLine({
     >
       审计时价格 {formatMoney(basis, currency)}
       {stale && livePrice
-        ? ` · 现价 ${formatMoney(livePrice, currency)}（${formatPct(drift * 100, 1, { signed: true })}），结论中的赔率与买点可能已过时，建议重新审计。`
+        ? ` · 现价 ${formatQuotePrice(livePrice, currency)}（${formatPct(drift * 100, 1, { signed: true })}），结论中的赔率与买点可能已过时，建议重新审计。`
         : null}
     </div>
   );

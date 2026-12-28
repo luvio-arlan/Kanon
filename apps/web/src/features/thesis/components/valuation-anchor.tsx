@@ -11,7 +11,13 @@ import {
   type ThesisDetail,
   type ValuationScenarioSummary,
 } from "@kanon/core";
-import { cn, currencyPrefix, formatMoney, RollingNumber } from "@kanon/ui";
+import {
+  cn,
+  currencyPrefix,
+  formatQuotePrice,
+  RollingNumber,
+  targetPriceDecimals,
+} from "@kanon/ui";
 import { type ReactNode, useMemo } from "react";
 import { oddsTextTone } from "@/shared/components/odds-tone";
 import { NullableRollingNumber, ValuationGapText } from "@/shared/components/valuation-signals";
@@ -74,7 +80,7 @@ function AnchorMetrics(p: {
         label="当前参考"
         value={
           <span className="font-medium text-ink-primary">
-            {formatMoney(p.valuation.currentPrice, p.currency, { maximumFractionDigits: 1 })}
+            {formatQuotePrice(p.valuation.currentPrice, p.currency)}
           </span>
         }
       />
@@ -103,7 +109,7 @@ function AnchorMetrics(p: {
               value={exp.hurdleEntry15}
               reason={MISSING_MARGIN_REASON}
               prefix={p.prefix}
-              decimals={1}
+              decimals={targetPriceDecimals(exp.hurdleEntry15 ?? 0)}
             />
           </span>
         }
@@ -133,13 +139,13 @@ export function ValuationAnchorCard(p: { thesis: ThesisDetail; livePrice?: numbe
         <RollingNumber
           value={valuation.base.targetPrice}
           prefix={prefix}
-          decimals={1}
+          decimals={targetPriceDecimals(valuation.base.targetPrice)}
           className="text-3xl font-medium tracking-[-0.045em] text-ink-primary"
         />
         <span
           className={cn(
             "font-figure text-base font-semibold tabular-nums",
-            oddsTextTone(valuation.convictionZone),
+            oddsTextTone(valuation),
           )}
         >
           {formatSummaryOdds(valuation)}

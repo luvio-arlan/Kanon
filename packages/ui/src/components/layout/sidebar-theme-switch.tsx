@@ -95,7 +95,7 @@ export function SidebarThemeSwitch({ collapsed = false, className }: SidebarThem
     <fieldset
       aria-label="外观主题"
       className={cn(
-        "m-0 grid grid-cols-2 gap-1 rounded-control border border-hairline bg-canvas p-1 shadow-input",
+        "grid grid-cols-2 gap-1 rounded-control border border-hairline bg-canvas p-1 shadow-input",
         className,
       )}
     >

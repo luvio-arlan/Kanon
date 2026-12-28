@@ -3,12 +3,18 @@
 import {
   calculateImpliedExpectations,
   calculateResearchReadiness,
+  classifyMissingOdds,
   formatPct,
   formatSummaryOdds,
+  formatWeightPct,
+  isUntouchedScenarioSet,
   type MarketQuoteSnapshot,
+  MISSING_ODDS_LABEL,
+  MISSING_VALUE,
   type ResearchReadiness,
   resolveThesisCurrency,
   type ScenarioAxis,
+  shortCompanyName,
   type ThesisDetail,
   type ThesisDiagnosis,
 } from "@kanon/core";
@@ -20,7 +26,7 @@ import { DiagnosisMarks } from "@/shared/components/diagnosis-marks";
 import { ScoreRange } from "./score-range";
 
 export const SCORE_GRID =
-  "@4xl:grid @4xl:grid-cols-[216px_minmax(0,1fr)_72px_72px_104px_56px_60px] @4xl:gap-x-4";
+  "@4xl:grid @4xl:grid-cols-[216px_minmax(0,1fr)_72px_72px_104px_56px_60px] @4xl:gap-x-4 @6xl:grid-cols-[264px_minmax(0,1fr)_80px_80px_112px_56px_60px]";
 
 function resolveEntryHref(thesisId: string, readiness: ResearchReadiness): string {
   const next = readiness.steps.find((s) => !s.complete);
@@ -72,11 +78,11 @@ function IdentityCell(p: {
             href={p.href}
             className="kanon-touch-exempt truncate text-base font-semibold tracking-[-0.015em] text-ink-primary after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-control focus-visible:after:ring-[1.5px] focus-visible:after:ring-accent-coral/70"
           >
-            {thesis.companyName}
+            {shortCompanyName(thesis.companyName)}
           </Link>
           {thesis.currentWeightPct > 0 ? (
             <span className="shrink-0 font-figure text-xs text-ink-muted tabular-nums">
-              仓位 {formatPct(thesis.currentWeightPct, 0)}
+              仓位 {formatWeightPct(thesis.currentWeightPct)}
             </span>
           ) : null}
           {thesis.status === "archived_veto" ? (
@@ -89,14 +95,32 @@ function IdentityCell(p: {
   );
 }
 
-function MetricCell(p: { label: string; value: string; note?: string; tone?: string }) {
+interface MetricNote {
+  text: string;
+  tone: string;
+}
+
+function MetricCell(p: { label: string; value: string; note?: MetricNote; tone: string }) {
   return (
-    <div className="self-center whitespace-nowrap @4xl:text-right">
+    <div className="relative self-start whitespace-nowrap @4xl:self-center @4xl:text-right">
       <div className="text-xs text-ink-muted @4xl:hidden">{p.label}</div>
       <div className={cn("font-figure text-sm font-medium tabular-nums", p.tone)}>{p.value}</div>
-      {p.note ? <div className="mt-0.5 text-xs text-status-pass">{p.note}</div> : null}
+      {p.note ? (
+        <div className={cn("text-xs @4xl:absolute @4xl:right-0 @4xl:top-full", p.note.tone)}>
+          {p.note.text}
+        </div>
+      ) : null}
     </div>
   );
+}
+
+function describeOddsNote(valuation: ThesisDetail["valuation"]): MetricNote | undefined {
+  const missing = classifyMissingOdds(valuation);
+  if (missing === "untouched") return undefined;
+  if (missing) return { text: MISSING_ODDS_LABEL[missing], tone: "text-status-warn" };
+  return calculateImpliedExpectations({ summary: valuation }).isBelowHurdle15
+    ? { text: "买点内", tone: "text-status-pass" }
+    : undefined;
 }
 
 export interface ScoreRowProps {
@@ -109,21 +133,27 @@ export interface ScoreRowProps {
   onQuickInspect: (thesis: ThesisDetail) => void;
 }
 
+function oddsValueTone(valuation: ThesisDetail["valuation"]): string {
+  return valuation.convictionZone === "stretched" ? "text-status-warn" : "text-ink-primary";
+}
+
 function MetricCells({ thesis }: { thesis: ThesisDetail }) {
   const { valuation } = thesis;
-  const expectations = calculateImpliedExpectations({ summary: valuation });
+  const unset = isUntouchedScenarioSet(valuation);
+  const cagr = valuation.base.cagrPct;
+  const odds = formatSummaryOdds(valuation);
   return (
     <>
       <MetricCell
         label="中性年化"
-        value={`${valuation.base.cagrPct > 0 ? "+" : ""}${formatPct(valuation.base.cagrPct)}`}
-        tone={valuation.base.cagrPct < 0 ? "text-status-fail" : "text-ink-primary"}
+        value={unset ? MISSING_VALUE : formatPct(cagr, 1, { signed: true })}
+        tone={unset ? "text-ink-muted" : cagr < 0 ? "text-status-fail" : "text-ink-primary"}
       />
       <MetricCell
         label="赔率"
-        value={formatSummaryOdds(valuation)}
-        note={expectations.isBelowHurdle15 ? "买点内" : undefined}
-        tone={valuation.convictionZone === "stretched" ? "text-status-warn" : "text-ink-primary"}
+        value={odds}
+        note={describeOddsNote(valuation)}
+        tone={odds === MISSING_VALUE ? "text-ink-muted" : oddsValueTone(valuation)}
       />
     </>
   );
@@ -140,9 +170,10 @@ export const ScoreRow = memo(function ScoreRow(p: ScoreRowProps) {
     <li
       style={{ "--voice": p.voice } as CSSProperties}
       className={cn(
-        "kanon-voice group/row relative px-3 py-5 transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-muted/60 @4xl:min-h-[96px] @4xl:py-0",
+        "kanon-voice group/row relative px-3 py-5 transition-colors duration-150 ease-[var(--ease-kanon)] [--score-row:var(--bg-surface)] hover:bg-muted/60 hover:[--score-row:color-mix(in_srgb,var(--bg-muted)_60%,var(--bg-surface))] @4xl:min-h-24 @4xl:py-0",
         SCORE_GRID,
-        p.selected && "bg-muted/80 ring-[1.5px] ring-inset ring-accent-coral/75",
+        p.selected &&
+          "bg-muted/80 [--score-row:color-mix(in_srgb,var(--bg-muted)_80%,var(--bg-surface))] ring-[1.5px] ring-inset ring-accent-coral/75",
       )}
     >
       <IdentityCell
@@ -152,7 +183,7 @@ export const ScoreRow = memo(function ScoreRow(p: ScoreRowProps) {
         href={resolveEntryHref(thesis.id, readiness)}
       />
       <ScoreRange valuation={thesis.valuation} axis={p.axis} currency={currency} />
-      <div className="flex items-end justify-between gap-3 @4xl:contents">
+      <div className="mt-1 flex items-start justify-between gap-3 @4xl:contents">
         <MetricCells thesis={thesis} />
         <div className="relative z-10 self-center justify-self-end">
           {p.diagnosis ? <DiagnosisMarks diagnosis={p.diagnosis} /> : null}

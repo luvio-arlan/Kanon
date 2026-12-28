@@ -78,6 +78,22 @@ function focusById(id: string) {
   requestAnimationFrame(() => document.getElementById(id)?.focus());
 }
 
+function RebalanceSubmit(p: { loading: boolean; error: string | null; onSubmit: () => void }) {
+  return (
+    <div className="flex items-center justify-end gap-3">
+      {p.error ? (
+        <span role="alert" className="text-xs text-status-fail">
+          {p.error}
+        </span>
+      ) : null}
+      <Button variant="primary" size="sm" loading={p.loading} onClick={p.onSubmit}>
+        {!p.loading ? <IconArrowsLeftRight size={14} stroke={1.5} /> : null}
+        <span>预演调仓</span>
+      </Button>
+    </div>
+  );
+}
+
 function RebalanceInputForm(p: {
   theses: readonly ThesisDetail[];
   trimLeg: LegDraft;
@@ -89,14 +105,21 @@ function RebalanceInputForm(p: {
   onSubmit: () => void;
 }) {
   return (
-    <div className="space-y-2.5 border-y border-hairline py-3.5">
+    <div className="space-y-4 border-t border-hairline pt-4">
       <LegInputRow
         idPrefix="rebal-trim"
         label="减仓标的"
+        weightLabel="减少仓位 %"
         draft={p.trimLeg}
         onChange={p.onTrimLeg}
       />
-      <LegInputRow idPrefix="rebal-add" label="加仓标的" draft={p.addLeg} onChange={p.onAddLeg} />
+      <LegInputRow
+        idPrefix="rebal-add"
+        label="加仓标的"
+        weightLabel="增加仓位 %"
+        draft={p.addLeg}
+        onChange={p.onAddLeg}
+      />
       <QuickTickerPills
         theses={p.theses}
         onPickTrim={(ticker) => {
@@ -108,17 +131,7 @@ function RebalanceInputForm(p: {
           focusById("rebal-add-weight");
         }}
       />
-      <div className="flex items-center justify-end gap-3 pt-1">
-        {p.error ? (
-          <span role="alert" className="text-xs text-status-fail">
-            {p.error}
-          </span>
-        ) : null}
-        <Button variant="primary" size="sm" loading={p.loading} onClick={p.onSubmit}>
-          {!p.loading ? <IconArrowsLeftRight size={14} stroke={1.5} /> : null}
-          <span>预演调仓</span>
-        </Button>
-      </div>
+      <RebalanceSubmit loading={p.loading} error={p.error} onSubmit={p.onSubmit} />
     </div>
   );
 }
@@ -148,8 +161,8 @@ export function RebalancePreviewPanel({ open, theses }: RebalancePreviewPanelPro
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <h3 className="text-xs font-semibold text-ink-muted">减 A 加 B 调仓模拟</h3>
-            <Badge variant="titanium">零写入预演</Badge>
+            <h3 className="text-sm font-semibold text-ink-primary">减一只，加一只</h3>
+            <Badge variant="titanium">只算不写入账本</Badge>
           </div>
           <AccountSelector accounts={accounts} accountId={accountId} onSelect={setAccountId} />
         </div>

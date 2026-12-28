@@ -1,8 +1,10 @@
 import {
   analyzeSecQuality,
   calculateImpliedExpectations,
+  formatPct,
   type SecSnapshot,
   type ThesisDetail,
+  tickerPricePrefix,
 } from "@kanon/core";
 import { financialSource, reviewHypotheses } from "../research-review";
 import {
@@ -108,8 +110,8 @@ export function buildGroundedRedTeam(
       {
         id: "rt-2",
         severity: "high",
-        question: `${thesis.horizonYears} 年中性情景 $${base.targetPrice} 对哪项经营假设最敏感？`,
-        falsificationPath: `只调整受影响的经营输入，保持其他假设不变，再单独调整估值倍数。若结果低于悲观情景 $${bear.targetPrice}，复核下行情景边界。`,
+        question: `${thesis.horizonYears} 年中性情景 ${tickerPricePrefix(thesis.ticker)}${base.targetPrice} 对哪项经营假设最敏感？`,
+        falsificationPath: `只调整受影响的经营输入，保持其他假设不变，再单独调整估值倍数。若结果低于悲观情景 ${tickerPricePrefix(thesis.ticker)}${bear.targetPrice}，复核下行情景边界。`,
         sourceAnchor: `${thesis.ticker} · 三情景估值（假设）`,
       },
       {
@@ -137,10 +139,11 @@ export function buildGroundedInvestmentMemo(
   const rows = reviewHypotheses(thesis, secSnapshot);
   const { bear, base, bull } = thesis.valuation;
   const rule = thesis.disciplineEntries[0]?.exitRule.trim();
+  const cur = tickerPricePrefix(thesis.ticker);
   return InvestmentMemoSchema.parse({
     ticker: thesis.ticker,
     headline: `${thesis.companyName}（${thesis.ticker}）· ${thesis.horizonYears} 年情景 · 一页纸投研备忘录`,
-    verdictSummary: `参考价 $${thesis.currentPrice}，悲观 / 中性 / 乐观情景 $${bear.targetPrice} / $${base.targetPrice} / $${bull.targetPrice}。中性年化 ${base.cagrPct}%，相对中性安全边际 ${expectations.marginOfSafetyPct}%。`,
+    verdictSummary: `参考价 ${cur}${thesis.currentPrice}，悲观 / 中性 / 乐观情景 ${cur}${bear.targetPrice} / ${cur}${base.targetPrice} / ${cur}${bull.targetPrice}。中性年化 ${base.cagrPct}%，相对中性安全边际 ${formatPct(expectations.marginOfSafetyPct)}。`,
     moatAndQuality:
       `研究者判断（待检验）：${thesis.convictionSummary} ${thesis.businessFilter.notes}`.trim(),
     keyEvidence: [

@@ -176,6 +176,19 @@ describe("Portfolio calibration & Weekly IC Digest", () => {
   });
 });
 
+describe("calculatePortfolioCalibration with live prices", () => {
+  it("leaves a position unsized once the live price has drifted past the model price", () => {
+    const thesis = makeSampleThesis();
+    const atModelPrice = calculatePortfolioCalibration([thesis], new Map());
+    const drifted = calculatePortfolioCalibration([thesis], new Map(), {
+      [thesis.ticker]: thesis.currentPrice * 3,
+    });
+    expect(atModelPrice.positionRows[0]?.kellyCappedWeightPct).toBeGreaterThan(0);
+    expect(drifted.positionRows[0]?.refPrice).toBe(thesis.currentPrice * 3);
+    expect(drifted.positionRows[0]?.kellyCappedWeightPct).toBeNull();
+  });
+});
+
 describe("calculatePortfolioCalibration with no decisions", () => {
   it("reports missing rates instead of 100%", () => {
     const report = calculatePortfolioCalibration([], new Map());

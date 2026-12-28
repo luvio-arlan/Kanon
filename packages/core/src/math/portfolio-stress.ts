@@ -1,5 +1,5 @@
 import type { PortfolioRole, ThesisDetail } from "../schemas/research";
-import { compareOddsDesc } from "./display/display-format";
+import { comparableOdds, compareOddsDesc } from "./display/display-format";
 import { isOverCap, portfolioSectorOf } from "./portfolio-analytics";
 import { computeHhi, describeCashCushion } from "./risk/concentration";
 import { suggestKellyCappedWeight } from "./sizing/kelly-capped-weight";
@@ -23,7 +23,7 @@ export interface PositionSizingRow {
   currentWeightPct: number;
   targetMaxWeightPct: number;
   kellyMinPct: number;
-  kellyMaxPct: number;
+  kellyMaxPct: number | null;
   unrealizedPnlPct: number | null;
   baseCagrPct: number;
   riskRewardRatio: number | null;
@@ -65,10 +65,10 @@ function buildSizingRows(active: readonly ThesisDetail[]): PositionSizingRow[] {
         currentWeightPct: roundTo(Math.max(0, t.currentWeightPct), 1),
         targetMaxWeightPct: roundTo(Math.max(0, t.targetMaxWeightPct), 1),
         kellyMinPct: kelly.minPct,
-        kellyMaxPct: kelly.maxPct,
+        kellyMaxPct: kelly.unsized ? null : kelly.maxPct,
         unrealizedPnlPct,
         baseCagrPct: t.valuation.base.cagrPct,
-        riskRewardRatio: t.valuation.riskRewardRatio,
+        riskRewardRatio: comparableOdds(t.valuation) ?? null,
         overCap: isOverCap(t.currentWeightPct, t.targetMaxWeightPct),
       };
     })
@@ -76,7 +76,7 @@ function buildSizingRows(active: readonly ThesisDetail[]): PositionSizingRow[] {
       if (b.currentWeightPct !== a.currentWeightPct) {
         return b.currentWeightPct - a.currentWeightPct;
       }
-      return compareOddsDesc(a.riskRewardRatio, b.riskRewardRatio);
+      return compareOddsDesc(a.riskRewardRatio ?? undefined, b.riskRewardRatio ?? undefined);
     });
 }
 

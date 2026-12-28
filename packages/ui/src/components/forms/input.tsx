@@ -3,10 +3,34 @@ import { cn } from "../../lib/cn";
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   variant?: "default" | "editorial";
+  leading?: string;
   ref?: Ref<HTMLInputElement>;
 }
 
-export function Input({ className, type = "text", variant = "default", ...props }: InputProps) {
+export function Input({ leading, ...props }: InputProps) {
+  if (!leading) return <BareInput {...props} />;
+  return (
+    <span className="relative block w-full">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center font-figure text-sm text-ink-muted tabular-nums"
+      >
+        {leading}
+      </span>
+      <BareInput
+        {...props}
+        style={{ paddingLeft: `calc(${leading.trim().length}ch + 1.25rem)`, ...props.style }}
+      />
+    </span>
+  );
+}
+
+function BareInput({
+  className,
+  type = "text",
+  variant = "default",
+  ...props
+}: Omit<InputProps, "leading">) {
   return (
     <input
       type={type}

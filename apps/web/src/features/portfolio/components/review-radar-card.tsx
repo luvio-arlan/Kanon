@@ -1,20 +1,28 @@
 "use client";
 
-import type { PortfolioReviewRadarReport, ThesisReviewRadarItem } from "@kanon/core";
+import {
+  type PortfolioReviewRadarReport,
+  shortCompanyName,
+  type ThesisReviewRadarItem,
+} from "@kanon/core";
 import { Badge, buttonVariants, Card, cn } from "@kanon/ui";
 import { IconAlertTriangle, IconArrowUpRight, IconClockCheck } from "@tabler/icons-react";
 import Link from "next/link";
+import { CompanyMark } from "@/shared/components/company/company-mark";
 
 function RadarItemRow({ item }: { item: ThesisReviewRadarItem }) {
   const tone = item.level === "urgent_review" ? "warn" : "coral";
   const label = item.level === "urgent_review" ? "待复盘" : "催化临近";
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-muted/35">
-      <div className="min-w-0 space-y-1">
+    <div className="flex flex-wrap items-center justify-between gap-3.5 px-5 py-3.5 transition-colors hover:bg-muted/35">
+      <CompanyMark ticker={item.ticker} size={36} />
+      <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="titanium">{item.ticker}</Badge>
+          <span className="text-sm font-semibold text-ink-primary">
+            {shortCompanyName(item.companyName)}
+          </span>
           <Badge variant={tone}>{label}</Badge>
-          <span className="font-mono text-xs text-ink-muted">
+          <span className="font-figure text-xs text-ink-muted tabular-nums">
             {item.daysSinceUpdate === 0 ? "今日更新" : `${item.daysSinceUpdate} 天前更新`}
           </span>
         </div>

@@ -1,4 +1,5 @@
 import type { ValuationScenarioSummary } from "../schemas/thesis";
+import { classifyMissingOdds } from "./display/display-format";
 import { roundTo } from "./valuation-scenarios";
 
 const TRAILING_QUARTERS = 4;
@@ -115,7 +116,11 @@ export function calculateImpliedExpectations(params: {
     expectedMarginOfSafetyPct: marginPct(summary.expectedTargetPrice, price),
     hurdleEntry15,
     hurdleEntry20: hurdleEntry(baseTarget, 0.2, years),
-    isBelowHurdle15: isPositiveFinite(price) && hurdleEntry15 !== null && price <= hurdleEntry15,
+    isBelowHurdle15:
+      isPositiveFinite(price) &&
+      hurdleEntry15 !== null &&
+      price <= hurdleEntry15 &&
+      classifyMissingOdds(summary) === null,
     impliedEpsAtBasePe,
     ...epsExpectations(summary, impliedEpsAtBasePe, trailingEps, years),
   };

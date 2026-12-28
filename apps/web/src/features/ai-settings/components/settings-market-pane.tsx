@@ -6,6 +6,7 @@ import {
   Button,
   ButtonGroup,
   ButtonGroupItem,
+  Field,
   Input,
   SettingsCard,
   SettingsRow,
@@ -70,7 +71,7 @@ function PaidSourceFooter(p: PaidSourceState) {
 
 function PaidSourcePanel(p: PaidSourceState) {
   return (
-    <div className="space-y-3.5 rounded-panel border border-hairline bg-muted/35 p-5">
+    <div className="space-y-5 rounded-panel border border-hairline bg-muted/35 p-5">
       <ButtonGroup ariaLabel="行情源">
         {PAID_SOURCES.map((id) => (
           <ButtonGroupItem
@@ -83,15 +84,19 @@ function PaidSourcePanel(p: PaidSourceState) {
           </ButtonGroupItem>
         ))}
       </ButtonGroup>
-      <Input
-        type="password"
-        maxLength={128}
-        value={p.apiKey}
-        onChange={(e) => p.onApiKey(e.target.value.slice(0, 128))}
-        aria-label="API Key"
-        placeholder="API Key"
-        className="font-mono"
-      />
+      <Field label="API Key">
+        {(control) => (
+          <Input
+            {...control}
+            type="password"
+            maxLength={128}
+            value={p.apiKey}
+            onChange={(e) => p.onApiKey(e.target.value.slice(0, 128))}
+            autoComplete="off"
+            className="font-mono"
+          />
+        )}
+      </Field>
       <KeyPersistencePicker value={p.persistence} onChange={p.onPersistence} />
       <PaidSourceFooter {...p} />
     </div>

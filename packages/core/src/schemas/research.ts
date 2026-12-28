@@ -47,7 +47,7 @@ export const ThesisSummarySchema = z.object({
   companyName: z.string().min(1),
   sectorTag: z.string().min(1),
   status: ThesisStatusSchema,
-  baseTargetPrice: z.number(),
+  baseTargetPrice: z.number().nullable(),
   riskRewardRatio: z.number().nullable(),
 });
 export type ThesisSummary = z.infer<typeof ThesisSummarySchema>;

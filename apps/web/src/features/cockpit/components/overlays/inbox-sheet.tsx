@@ -5,6 +5,7 @@ import { Button, Sheet, Tooltip } from "@kanon/ui";
 import { IconCalendar, IconCheck, IconChecks } from "@tabler/icons-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { CompanyMark } from "@/shared/components/company/company-mark";
 import { formatAge, isOlderThan, STALE_ALERT_MS } from "@/shared/lib/format-age";
 import {
   type AlertRuleRow,
@@ -29,7 +30,7 @@ function InboxAge({ createdAt }: { createdAt: string }) {
   if (!age) return null;
   const stale = isOlderThan(createdAt, STALE_ALERT_MS);
   return (
-    <span className="shrink-0 font-figure font-normal text-ink-muted tabular-nums">
+    <span className="shrink-0 font-figure text-xs font-normal text-ink-muted tabular-nums">
       {age}
       {stale ? " · 价格可能已变化" : ""}
     </span>
@@ -38,23 +39,27 @@ function InboxAge({ createdAt }: { createdAt: string }) {
 
 function InboxRowCard(p: {
   item: InboxItemRow;
+  ticker?: string;
   onMarkRead: (id: string) => void;
   onDecided: (prefill: LedgerPrefill | null) => void;
 }) {
   const { item } = p;
   return (
     <div
-      className={`flex items-start justify-between gap-3 p-4 text-xs transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45 ${severityRailClass(item.severity)} ${item.readAt ? "opacity-75" : ""}`}
+      className={`flex items-start justify-between gap-3 p-4 text-xs transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45 ${severityRailClass(item.severity)}`}
     >
-      <div className="min-w-0 space-y-1">
-        <div className="flex items-center gap-2 font-semibold text-ink-primary">
+      {p.ticker ? <CompanyMark ticker={p.ticker} size={28} /> : null}
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <div
+          className={`flex items-baseline gap-2 text-sm text-ink-primary ${item.readAt ? "font-medium" : "font-semibold"}`}
+        >
           {!item.readAt ? (
             <span
               aria-hidden="true"
-              className="h-1.5 w-1.5 shrink-0 rounded-pill bg-accent-coral"
+              className="h-1.5 w-1.5 shrink-0 self-center rounded-pill bg-accent-coral"
             />
           ) : null}
-          <span>{item.title}</span>
+          <span className="min-w-0 flex-1">{item.title}</span>
           <InboxAge createdAt={item.createdAt} />
         </div>
         <p className="whitespace-pre-line leading-relaxed text-ink-secondary">{item.body}</p>
@@ -76,6 +81,7 @@ function InboxRowCard(p: {
 
 function InboxItemList(p: {
   items: readonly InboxItemRow[];
+  tickerByThesisId?: ReadonlyMap<string, string>;
   loading: boolean;
   onMarkRead: (id: string) => void;
   onDecided: (prefill: LedgerPrefill | null) => void;
@@ -98,7 +104,13 @@ function InboxItemList(p: {
   return (
     <div className="kanon-surface-specular divide-y divide-hairline overflow-hidden rounded-panel border border-hairline bg-surface">
       {p.items.map((item) => (
-        <InboxRowCard key={item.id} item={item} onMarkRead={p.onMarkRead} onDecided={p.onDecided} />
+        <InboxRowCard
+          key={item.id}
+          item={item}
+          ticker={item.thesisId ? p.tickerByThesisId?.get(item.thesisId) : undefined}
+          onMarkRead={p.onMarkRead}
+          onDecided={p.onDecided}
+        />
       ))}
     </div>
   );
@@ -186,7 +198,7 @@ export function ResearchInboxSheet({
 
   return (
     <Sheet open={open} onOpenChange={(v) => !v && onClose()} title="研究收件箱" size="md">
-      <div className="space-y-4">
+      <div className="space-y-5">
         <InboxHeaderBar
           unreadCount={items.filter((i) => !i.readAt).length}
           onMarkAll={() => void apiMarkAllInboxRead().then(reload)}
@@ -194,6 +206,7 @@ export function ResearchInboxSheet({
         />
         <InboxItemList
           items={items}
+          tickerByThesisId={tickerByThesisId}
           loading={loading}
           onMarkRead={(id) => void apiMarkInboxRead(id).then(reload)}
           onDecided={(prefill) => (prefill ? onExecuted(prefill) : reload())}

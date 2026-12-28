@@ -40,6 +40,13 @@ export const AI_MODEL_REGISTRY: readonly ModelPricingSpec[] = [
     outputUsdPer1M: 10.0,
   },
   {
+    id: "claude-sonnet-5-6",
+    provider: "anthropic",
+    tier: "fast",
+    inputUsdPer1M: 2.0,
+    outputUsdPer1M: 10.0,
+  },
+  {
     id: "claude-haiku-5-5",
     provider: "anthropic",
     tier: "fast",
@@ -48,6 +55,13 @@ export const AI_MODEL_REGISTRY: readonly ModelPricingSpec[] = [
   },
   {
     id: "claude-opus-5-5",
+    provider: "anthropic",
+    tier: "reasoning",
+    inputUsdPer1M: 4.0,
+    outputUsdPer1M: 20.0,
+  },
+  {
+    id: "claude-opus-5-6",
     provider: "anthropic",
     tier: "reasoning",
     inputUsdPer1M: 4.0,
@@ -75,32 +89,18 @@ export const AI_MODEL_REGISTRY: readonly ModelPricingSpec[] = [
     outputUsdPer1M: 10.0,
   },
   {
-    id: "deepseek-chat",
-    provider: "openai_compatible",
-    tier: "fast",
-    inputUsdPer1M: 0.27,
-    outputUsdPer1M: 1.1,
-  },
-  {
-    id: "deepseek-reasoner",
-    provider: "openai_compatible",
-    tier: "reasoning",
-    inputUsdPer1M: 0.55,
-    outputUsdPer1M: 2.19,
-  },
-  {
     id: "deepseek-flash",
     provider: "openai_compatible",
     tier: "fast",
-    inputUsdPer1M: 0.27,
-    outputUsdPer1M: 1.1,
+    inputUsdPer1M: 0.3,
+    outputUsdPer1M: 1.2,
   },
   {
     id: "deepseek-v4-pro",
     provider: "openai_compatible",
     tier: "reasoning",
-    inputUsdPer1M: 0.55,
-    outputUsdPer1M: 2.19,
+    inputUsdPer1M: 1.32,
+    outputUsdPer1M: 3.96,
   },
   {
     id: "qwen-plus",
@@ -149,6 +149,8 @@ export const AI_MODEL_REGISTRY: readonly ModelPricingSpec[] = [
 const LEGACY_MODEL_PRICING: Readonly<
   Record<string, { inputUsdPer1M: number; outputUsdPer1M: number }>
 > = {
+  "deepseek-chat": { inputUsdPer1M: 0.3, outputUsdPer1M: 1.2 },
+  "deepseek-reasoner": { inputUsdPer1M: 0.3, outputUsdPer1M: 1.2 },
   "gemini-2.5-flash": { inputUsdPer1M: 0.15, outputUsdPer1M: 0.6 },
   "gemini-2.5-pro": { inputUsdPer1M: 1.25, outputUsdPer1M: 10.0 },
   "claude-sonnet-4-6": { inputUsdPer1M: 3.0, outputUsdPer1M: 15.0 },

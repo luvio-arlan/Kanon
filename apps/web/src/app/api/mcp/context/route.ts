@@ -4,6 +4,7 @@ import {
   calculateImpliedExpectations,
   calculatePortfolioAnalytics,
   calculateResearchReadiness,
+  summarizeScenarioTargets,
   TickerSymbolSchema,
 } from "@kanon/core";
 import {
@@ -80,8 +81,7 @@ function buildPortfolioContextPayload(
       currentWeightPct: t.currentWeightPct,
       targetMaxWeightPct: t.targetMaxWeightPct,
       ...price,
-      baseTargetPrice: t.valuation.base.targetPrice,
-      riskRewardRatio: t.valuation.riskRewardRatio,
+      ...summarizeScenarioTargets(t.valuation),
       baseCagrPct: t.valuation.base.cagrPct,
       readinessScorePct: calculateResearchReadiness(t).scorePct,
     })),

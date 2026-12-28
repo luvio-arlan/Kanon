@@ -38,6 +38,7 @@ export * from "./contracts/intel";
 export * from "./contracts/lab";
 export * from "./contracts/market-contracts";
 export * from "./contracts/model/model-contracts";
+export * from "./contracts/model/provider-presets";
 export * from "./contracts/ops";
 export * from "./contracts/ops/api-error";
 export * from "./contracts/portfolio-contracts";
@@ -66,6 +67,7 @@ export * from "./math/calibration";
 export * from "./math/dcf";
 export * from "./math/diagnosis";
 export * from "./math/display/display-format";
+export * from "./math/display/price-prefix";
 export * from "./math/forensics";
 export * from "./math/guidance";
 export {
@@ -163,6 +165,7 @@ export {
 } from "./math/valuation-advanced";
 export * from "./math/valuation-scenarios";
 export { resolveCompanyLogoPath } from "./reference/company-logo";
+export { shortCompanyName } from "./reference/company-name";
 export { isProductionDeployment } from "./runtime-env";
 export {
   type Alignment,

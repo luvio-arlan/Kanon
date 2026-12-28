@@ -31,5 +31,5 @@ export async function writePriceAnchorStep(
       .set({ priceHistory: updatedHistory })
       .where(eq(valuationScenariosTable.thesisId, thesisId));
   }
-  return `快速校准当前参考价至 $${price.toFixed(2)}`;
+  return `快速校准当前参考价至 ${price.toFixed(2)}`;
 }

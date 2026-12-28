@@ -11,6 +11,7 @@ import {
   type SecFilingReaderResponse,
   type SecSnapshot,
   type ThesisDetail,
+  tickerPricePrefix,
 } from "@kanon/core";
 import { wrapUntrustedEvidence } from "../copilot/safe-provider-fetch";
 import type { ExternalMcpSource } from "../mcp/external-tools";
@@ -60,9 +61,11 @@ export function formatFinancialsPacket(sec: SecSnapshot | null): string {
 }
 
 export function buildGuidanceAuditPacket(
+  ticker: string,
   notes: readonly ResearchNote[],
   reviews: readonly QuarterlyReview[],
 ): string {
+  const money = tickerPricePrefix(ticker);
   const noteLines = notes
     .filter((note) => !JSON.stringify(note).includes(INTAKE_LOCAL_ONLY_MARKER))
     .slice(0, 8)
@@ -75,7 +78,7 @@ export function buildGuidanceAuditPacket(
     .slice(0, 4)
     .map(
       (r) =>
-        `[${r.quarterLabel}] 目标价 $${r.baseTargetAtReview} (时价 $${r.priceAtReview}): ${r.summary.slice(0, 120)}`,
+        `[${r.quarterLabel}] 目标价 ${money}${r.baseTargetAtReview} (时价 ${money}${r.priceAtReview}): ${r.summary.slice(0, 120)}`,
     );
   const combined = [...noteLines, ...reviewLines].join("\n");
   return combined
@@ -129,12 +132,13 @@ export function buildFullDossierContext(
   ctx: AutonomousIcContext,
   options?: { includePackets?: boolean; wrapLeafPackets?: boolean },
 ): string {
+  const cur = tickerPricePrefix(ctx.thesis.ticker);
   const baseLines = [
-    `标的：${ctx.thesis.companyName} (${ctx.thesis.ticker}) | 现价 $${ctx.thesis.currentPrice} | 周期 ${ctx.thesis.horizonYears}Y`,
+    `标的：${ctx.thesis.companyName} (${ctx.thesis.ticker}) | 现价 ${cur}${ctx.thesis.currentPrice} | 周期 ${ctx.thesis.horizonYears}Y`,
     `核心论点：${ctx.thesis.convictionSummary}`,
     `一致预期观点：${ctx.thesis.businessFilter.consensusView || "未填"} | 我们的预期差：${ctx.thesis.businessFilter.variantPerception || "未填"}`,
     `核心争论：${ctx.thesis.businessFilter.keyDebate || "未填"} | 逆向压力推演：${ctx.thesis.businessFilter.preMortem || "未填"}`,
-    `三情景：悲观 $${ctx.thesis.valuation.bear.targetPrice} / 中性 $${ctx.thesis.valuation.base.targetPrice} (CAGR ${ctx.thesis.valuation.base.cagrPct}%) / 乐观 $${ctx.thesis.valuation.bull.targetPrice}`,
+    `三情景：悲观 ${cur}${ctx.thesis.valuation.bear.targetPrice} / 中性 ${cur}${ctx.thesis.valuation.base.targetPrice} (CAGR ${ctx.thesis.valuation.base.cagrPct}%) / 乐观 ${cur}${ctx.thesis.valuation.bull.targetPrice}`,
     reviewPacket(ctx.thesis, ctx.secSnapshot),
   ];
   if (options?.includePackets === false) return baseLines.join("\n");
@@ -165,13 +169,14 @@ export function buildLocalSynthesis(
 ): LocalIcSynthesis {
   const focus = reviewHypotheses(thesis, sec)[0];
   const base = thesis.valuation.base;
+  const cur = tickerPricePrefix(thesis.ticker);
   const caveat =
     focus && focus.priority <= 3
       ? `先复核 H${focus.index + 1}「${focus.hypothesis.title}」，不能用情景回报抵消反证。`
       : "情景回报取决于假设能否兑现。";
   const { exp } = computeIcExpectations(thesis, sec?.annuals ?? []);
   return {
-    verdict: `${caveat}${thesis.horizonYears} 年中性情景 $${base.targetPrice.toFixed(1)}，年化 ${base.cagrPct.toFixed(1)}%；相对中性安全边际 ${formatPct(exp.marginOfSafetyPct)}，15% 买点 ${formatFixedOrMissing(exp.hurdleEntry15, 1, "$")}。`,
+    verdict: `${caveat}${thesis.horizonYears} 年中性情景 ${cur}${base.targetPrice.toFixed(1)}，年化 ${base.cagrPct.toFixed(1)}%；相对中性安全边际 ${formatPct(exp.marginOfSafetyPct)}，15% 买点 ${formatFixedOrMissing(exp.hurdleEntry15, 1, cur)}。`,
     bullSynthesis: `研究者的预期差：${thesis.businessFilter.variantPerception.trim() || "未记录。先比较市场隐含要求与自己的经营假设。"}`,
     bearCritique: focus
       ? `H${focus.index + 1}「${focus.hypothesis.title}」：${focus.evidence}。${thesis.businessFilter.preMortem.trim()}`

@@ -61,7 +61,7 @@ export async function apiPreviewIbkrImport(
   const res = await kanonFetch("/api/portfolio/import-ibkr", IbkrImportPreviewResponseSchema, {
     method: "POST",
     body: { ...payload, op: "preview" },
-    fallbackError: "IBKR 干跑对账失败",
+    fallbackError: "IBKR 试算对账失败",
   });
   if (!res.ok) {
     toast.error(res.error);

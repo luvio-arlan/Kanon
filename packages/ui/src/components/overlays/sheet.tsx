@@ -12,6 +12,7 @@ export interface SheetProps {
   onOpenChange: (open: boolean) => void;
   title: string;
   subtitle?: string;
+  icon?: ReactNode;
   headerMeta?: ReactNode;
   size?: "md" | "lg";
   expandable?: boolean;
@@ -60,6 +61,7 @@ function SheetHeader(p: {
   title: string;
   descriptionId: string;
   subtitle?: string;
+  icon?: ReactNode;
   headerMeta?: ReactNode;
   expandable: boolean;
   isExpanded: boolean;
@@ -67,8 +69,9 @@ function SheetHeader(p: {
   onClose: () => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 border-b border-hairline px-6 py-4">
-      <div className="min-w-0">
+    <div className="flex items-center justify-between gap-3.5 border-b border-hairline px-6 py-4">
+      {p.icon}
+      <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2.5">
           <Modal.Heading className="text-lg font-semibold tracking-[-0.02em] text-ink-primary">
             {p.title}
@@ -76,7 +79,7 @@ function SheetHeader(p: {
           {p.headerMeta}
         </div>
         {p.subtitle ? (
-          <p id={p.descriptionId} className="mt-0.5 text-xs text-ink-secondary">
+          <p id={p.descriptionId} className="mt-1 text-xs leading-relaxed text-ink-secondary">
             {p.subtitle}
           </p>
         ) : null}
@@ -164,6 +167,7 @@ export function Sheet(props: SheetProps) {
             title={props.title}
             descriptionId={descriptionId}
             subtitle={props.subtitle}
+            icon={props.icon}
             headerMeta={props.headerMeta}
             expandable={expandable}
             isExpanded={isExpanded}

@@ -11,54 +11,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { localToday } from "@/shared/lib/input-values";
 import { kanonFetch } from "@/shared/lib/kanon-fetch";
 import { CorrelationClusterLines } from "./correlation-cluster-lines";
+import { RiskContribTable } from "./risk-contrib-table";
 
 type RiskBasisMode = "base" | "local";
 
 function RiskHairlineMetric(p: { label: string; value: string }) {
   return (
-    <div className="min-w-0 px-3 py-2.5">
+    <div className="min-w-0 bg-surface px-3.5 py-3">
       <div className="text-xs text-ink-muted">{p.label}</div>
       <div className="mt-1 font-figure text-sm font-semibold text-ink-primary tabular-nums">
         {p.value}
       </div>
-    </div>
-  );
-}
-
-function RiskContribTable({ rows }: { rows: RiskBreakdownBlock["contributions"] }) {
-  return (
-    <div className="kanon-scroll-thin kanon-scroll-x overflow-x-auto border-y border-hairline">
-      <table className="w-full min-w-[440px] text-left text-xs">
-        <thead className="border-b border-hairline text-ink-muted">
-          <tr>
-            <th className="px-3 py-2 font-medium">标的</th>
-            <th className="px-3 py-2 text-right font-medium">NAV 权重</th>
-            <th className="px-3 py-2 text-right font-medium">独立波动</th>
-            <th className="px-3 py-2 text-right font-medium">边际 MCR</th>
-            <th className="px-3 py-2 text-right font-medium">风险占比 PCR</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-hairline font-figure tabular-nums">
-          {rows.map((r) => (
-            <tr
-              key={r.ticker}
-              className="transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/45"
-            >
-              <td className="px-3 py-2 font-medium text-ink-primary">{r.ticker}</td>
-              <td className="px-3 py-2 text-right text-ink-secondary">{formatPct(r.weightPct)}</td>
-              <td className="px-3 py-2 text-right text-ink-secondary">
-                {r.standaloneVolPct !== null ? `${formatPct(r.standaloneVolPct)}` : "—"}
-              </td>
-              <td className="px-3 py-2 text-right text-ink-secondary">
-                {r.mcrPct !== null ? `${formatPct(r.mcrPct)}` : "—"}
-              </td>
-              <td className="px-3 py-2 text-right font-medium text-ink-primary">
-                {r.pcrPct !== null ? `${formatPct(r.pcrPct)}` : "—"}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </div>
   );
 }
@@ -101,7 +64,7 @@ function RiskBlockBody({ block, capPct }: { block: RiskBreakdownBlock; capPct: n
   }
   return (
     <>
-      <div className="grid grid-cols-2 divide-x divide-y divide-hairline border-y border-hairline @md:grid-cols-4 @md:divide-y-0">
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-panel border border-hairline bg-hairline @md:grid-cols-4">
         <RiskHairlineMetric
           label="组合年化波动"
           value={block.annualizedVolPct !== null ? `${block.annualizedVolPct}%` : "—"}
@@ -177,13 +140,15 @@ function RiskStatusNotice({ risk }: { risk: PortfolioRiskResponse }) {
     risk.status === "insufficient_coverage"
       ? `当前行情 NAV 覆盖率仅 ${covPct ?? "不足"}（低于 60% 阈值），已暂停展示组合波动与风险贡献。`
       : `账本持仓日频行情不足 60 个交易日（${missingList}）。`;
+  const coverage =
+    covPct && risk.status !== "insufficient_coverage" ? `当前 NAV 覆盖率 ${covPct}，` : "";
   return (
     <section
       role="status"
-      className="flex flex-wrap items-center justify-between gap-2 rounded-panel bg-status-warn-soft px-3 py-2.5 text-sm text-ink-primary"
+      className="rounded-panel bg-status-warn-soft px-4 py-3 text-xs leading-relaxed text-ink-primary tabular-nums"
     >
-      <span>{msg} 下方依赖日频行情的指标仅供参考。</span>
-      {covPct ? <span className="font-figure tabular-nums">NAV 覆盖率 {covPct}</span> : null}
+      {msg}
+      {coverage}下方依赖日频行情的指标仅供参考。
     </section>
   );
 }

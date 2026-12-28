@@ -1,19 +1,20 @@
-import { createAnthropic } from "@ai-sdk/anthropic";
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import { createOpenAI } from "@ai-sdk/openai";
 import {
   analyzeSecQuality,
   calculateImpliedExpectations,
+  formatFixedOrMissing,
+  formatPct,
   formatSummaryOdds,
   INTAKE_LOCAL_ONLY_MARKER,
   type SecSnapshot,
   type ThesisDetail,
+  tickerPricePrefix,
 } from "@kanon/core";
 import { generateText, type LanguageModel, Output } from "ai";
+import { describeModelFailure } from "../models/provider-error";
+import { type ByokCredentials, createProviderModel } from "../models/provider-model";
 import { resolveDefaultModelId } from "../models/registry";
 import { financialSource, reviewPacket } from "../research-review";
 import {
-  type ByokProvider,
   type CopilotAction,
   type CopilotEngineMode,
   type EarningsDigest,
@@ -29,26 +30,15 @@ import {
   buildGroundedRedTeam,
   verifiedQuotes,
 } from "./grounded-fallback";
-import {
-  createSafeByokFetch,
-  sanitizeProviderBaseUrl,
-  wrapUntrustedEvidence,
-} from "./safe-provider-fetch";
+import { sanitizeProviderBaseUrl, wrapUntrustedEvidence } from "./safe-provider-fetch";
 
-export { sanitizeProviderBaseUrl };
+export { type ByokCredentials, sanitizeProviderBaseUrl };
 
 export type CopilotPayloadMap = {
   earnings_digest: EarningsDigest;
   red_team: RedTeamReport;
   investment_memo: InvestmentMemo;
 };
-
-export interface ByokCredentials {
-  provider: ByokProvider;
-  apiKey: string;
-  model?: string;
-  baseUrl?: string;
-}
 
 export interface CopilotRunResult<TAction extends CopilotAction> {
   action: TAction;
@@ -58,34 +48,7 @@ export interface CopilotRunResult<TAction extends CopilotAction> {
   usage?: { promptTokens: number; completionTokens: number };
 }
 
-const DEFAULT_OPENAI_COMPATIBLE_BASE = "https://api.deepseek.com/v1";
 const COPILOT_TIMEOUT_MS = 40_000;
-
-function resolveExplicitByok(byok: ByokCredentials): LanguageModel {
-  const apiKey = byok.apiKey.trim();
-  const model = byok.model?.trim() || resolveDefaultModelId(byok.provider);
-  const baseURL = sanitizeProviderBaseUrl(byok.baseUrl);
-  if (byok.baseUrl?.trim() && !baseURL)
-    throw new Error("Invalid or disallowed custom provider baseUrl");
-  const safeFetch = createSafeByokFetch();
-  const opts = baseURL ? { apiKey, baseURL, fetch: safeFetch } : { apiKey, fetch: safeFetch };
-
-  if (byok.provider === "gemini") {
-    return createGoogleGenerativeAI(opts)(model);
-  }
-  if (byok.provider === "anthropic") {
-    return createAnthropic({ ...opts, baseURL: baseURL ?? "https://api.anthropic.com/v1" })(model);
-  }
-  if (byok.provider === "openai_compatible") {
-    return createOpenAI({
-      apiKey,
-      baseURL: baseURL || DEFAULT_OPENAI_COMPATIBLE_BASE,
-      fetch: safeFetch,
-    }).chat(model);
-  }
-  const openai = createOpenAI({ ...opts, baseURL: baseURL ?? "https://api.openai.com/v1" });
-  return baseURL ? openai.chat(model) : openai(model);
-}
 
 export function resolveHostedCredentials(): ByokCredentials | undefined {
   for (const provider of ["gemini", "anthropic", "openai"] as const) {
@@ -107,10 +70,10 @@ export function resolveByokModel(
 ): LanguageModel | null {
   if (inputs.some((s) => s?.includes(INTAKE_LOCAL_ONLY_MARKER))) return null;
   if (byok?.apiKey.trim()) {
-    return resolveExplicitByok(byok);
+    return createProviderModel(byok);
   }
   const hosted = resolveHostedCredentials();
-  return hosted ? resolveExplicitByok(hosted) : null;
+  return hosted ? createProviderModel(hosted) : null;
 }
 
 function buildContextBrief(
@@ -129,10 +92,11 @@ function buildContextBrief(
   const qualityLine = quality
     ? `截至 ${quality.latestFiscalYear} 的 ${quality.yearsCovered} 年画像: ${quality.qualityLabel} | 营收CAGR ${quality.revenueCagrPct ?? "—"}% | 毛利率均值 ${quality.avgGrossMarginPct ?? "—"}% | FCF转化 ${quality.fcfConversionPct ?? "—"}% | CapEx强度 ${quality.capexIntensityPct ?? "—"}%`
     : "";
+  const cur = tickerPricePrefix(thesis.ticker);
   return [
-    `标的: ${thesis.companyName} (${thesis.ticker}) | 赛道: ${thesis.sectorTag} | 当前价: $${thesis.currentPrice}`,
+    `标的: ${thesis.companyName} (${thesis.ticker}) | 赛道: ${thesis.sectorTag} | 当前价: ${cur}${thesis.currentPrice}`,
     `核心论点: ${thesis.convictionSummary}`,
-    `三情景目标价: 悲观 $${thesis.valuation.bear.targetPrice} / 中性 $${thesis.valuation.base.targetPrice} / 乐观 $${thesis.valuation.bull.targetPrice} (赔率 ${formatSummaryOdds(thesis.valuation)} | 安全边际 ${expectations.marginOfSafetyPct}% | 15%买点 $${expectations.hurdleEntry15})`,
+    `三情景目标价: 悲观 ${cur}${thesis.valuation.bear.targetPrice} / 中性 ${cur}${thesis.valuation.base.targetPrice} / 乐观 ${cur}${thesis.valuation.bull.targetPrice} (赔率 ${formatSummaryOdds(thesis.valuation)} | 安全边际 ${formatPct(expectations.marginOfSafetyPct)} | 15%买点 ${formatFixedOrMissing(expectations.hurdleEntry15, 2, cur)})`,
     `财务记录（${financialSource(secSnapshot)}）: ${facts || "暂未拉取，严禁编造任何具体财务数字"}`,
     qualityLine,
     reviewPacket(thesis, secSnapshot),
@@ -165,7 +129,7 @@ async function runWithModel<TAction extends CopilotAction>(
   const callOpts = {
     model,
     system: COPILOT_SYSTEM,
-    maxOutputTokens: 2000,
+    maxOutputTokens: 4000,
     maxRetries: 1,
     abortSignal: abortSignal ? AbortSignal.any([abortSignal, deadline]) : deadline,
   };
@@ -221,8 +185,7 @@ export async function runThesisCopilot<TAction extends CopilotAction>(params: {
       const { data, usage } = await runWithModel(model, action, context, sourceText, abortSignal);
       return { action, engine: "vercel-ai-sdk", data, usage };
     } catch (err) {
-      void err;
-      fallbackReason = "BYOK 模型暂不可达或返回超时，已自动切换本地确定性引擎。";
+      fallbackReason = `${describeModelFailure(err)}，已切换至本地确定性引擎`;
     }
   }
 

@@ -267,7 +267,9 @@ it("keeps private notes out of guidance and primary filing tools", async () => {
     createdAt: "today",
     updatedAt: "today",
   });
-  expect(buildGuidanceAuditPacket([note], [])).toBe(buildGuidanceAuditPacket([], []));
+  expect(buildGuidanceAuditPacket(thesis.ticker, [note], [])).toBe(
+    buildGuidanceAuditPacket(thesis.ticker, [], []),
+  );
   const result = await investigate(
     { thesis, secSnapshot: null, researchNotes: [note], sourceText: note.content },
     { search_primary_filings: { query: "backlog" } },

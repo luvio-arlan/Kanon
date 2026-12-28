@@ -7,6 +7,7 @@ export { diagnoseThesis } from "./diagnose-thesis";
 export {
   DIAGNOSIS_DIMENSION_LABEL,
   DIAGNOSIS_SEVERITY_LABEL,
+  type DiagnosisBasis,
   type DiagnosisDimension,
   type DiagnosisDimensionReport,
   type DiagnosisFinding,

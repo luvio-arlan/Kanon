@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { DEFAULT_WORKSPACE_USER_ID } from "../../contracts/auth-contracts";
+import { tickerPricePrefix } from "../../math/display/price-prefix";
 import {
   type CreateThesisInput,
   CreateThesisInputSchema,
@@ -74,7 +75,7 @@ export async function createThesis(
       tx,
       created,
       "create",
-      `建档 ${created.companyName}（${created.ticker}），初始参考价 $${created.currentPrice.toFixed(2)}`,
+      `建档 ${created.companyName}（${created.ticker}），初始参考价 ${tickerPricePrefix(created.ticker)}${created.currentPrice.toFixed(2)}`,
     );
     return created;
   });
