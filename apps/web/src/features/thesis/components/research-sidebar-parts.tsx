@@ -7,8 +7,9 @@ import {
   type ThesisSummary,
 } from "@kanon/core";
 import { ActionMenu, type ActionMenuItem, cn, formatMoney } from "@kanon/ui";
-import { IconChevronDown, IconTrendingUp } from "@tabler/icons-react";
+import { IconChevronDown } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
+import { CompanyMark } from "@/shared/components/company/company-mark";
 
 function SwitcherTrigger({
   thesis,
@@ -19,14 +20,15 @@ function SwitcherTrigger({
   livePrice?: number;
   collapsed: boolean;
 }) {
-  if (collapsed) return <span>{thesis.ticker.slice(0, 3)}</span>;
+  if (collapsed) return <CompanyMark ticker={thesis.ticker} size={36} />;
   const displayPrice =
     livePrice !== undefined && Number.isFinite(livePrice) && livePrice > 0
       ? livePrice
       : thesis.currentPrice;
   return (
-    <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
-      <span className="min-w-0">
+    <span className="flex min-w-0 flex-1 items-center gap-3">
+      <CompanyMark ticker={thesis.ticker} size={40} />
+      <span className="min-w-0 flex-1">
         <span className="block truncate text-base font-semibold text-ink-primary">
           {thesis.companyName}
         </span>
@@ -57,7 +59,7 @@ export function CompanySwitcherTile(p: {
     label: `${item.companyName} (${item.ticker})`,
     shortcut: formatOdds(item.riskRewardRatio),
     selected: item.id === p.thesis.id,
-    icon: <IconTrendingUp size={15} stroke={1.5} />,
+    icon: <CompanyMark ticker={item.ticker} size={22} />,
     onSelect: () => {
       if (item.id === p.thesis.id) return;
       if (p.onBeforeSwitch) {
@@ -76,8 +78,8 @@ export function CompanySwitcherTile(p: {
         items={items}
         triggerClassName={cn(
           p.collapsed
-            ? "h-10 w-10 justify-center px-0 font-mono text-xs font-semibold"
-            : "h-auto w-full justify-between rounded-control border-transparent bg-transparent px-2.5 py-2 text-left shadow-none hover:bg-surface/70",
+            ? "h-11 w-11 justify-center border-transparent bg-transparent px-0 shadow-none"
+            : "h-auto w-full justify-between rounded-card border-hairline bg-surface/70 px-3 py-3 text-left shadow-card hover:bg-surface",
         )}
         trigger={
           <SwitcherTrigger thesis={p.thesis} livePrice={p.livePrice} collapsed={p.collapsed} />

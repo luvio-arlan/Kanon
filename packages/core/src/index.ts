@@ -1,3 +1,4 @@
+export * from "./billing/entitlements";
 export * from "./contracts/account-contracts";
 export * from "./contracts/ai-contracts";
 export * from "./contracts/analytics";
@@ -57,6 +58,7 @@ export {
   type ThesisExportExtras,
 } from "./export/formatters";
 export { buildLiveModelXlsx } from "./export/xlsx/xlsx-model-workbook";
+export * from "./math/accounting";
 export * from "./math/attribution";
 export * from "./math/backtest";
 export * from "./math/calibration";
@@ -85,6 +87,7 @@ export {
   type ValuationGapKind,
 } from "./math/implied-expectations";
 export * from "./math/institutional";
+export * from "./math/market-calendar";
 export * from "./math/models";
 export * from "./math/performance";
 export {
@@ -158,6 +161,7 @@ export {
   type TsrDecompositionResult,
 } from "./math/valuation-advanced";
 export * from "./math/valuation-scenarios";
+export { resolveCompanyLogoPath } from "./reference/company-logo";
 export { isProductionDeployment } from "./runtime-env";
 export {
   type Alignment,

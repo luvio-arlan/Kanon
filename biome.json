@@ -16,9 +16,10 @@
       "!**/pnpm-lock.yaml",
       "!**/.agents/skills",
       "!**/marketing",
-      "!**/promo-video",
+      "!**/film",
       "!**/sec/press/fixtures",
-      "!docs/CODEBASE_MAP.md"
+      "!docs/CODEBASE_MAP.md",
+      "!apps/web/public/logos"
     ]
   },
   "formatter": {

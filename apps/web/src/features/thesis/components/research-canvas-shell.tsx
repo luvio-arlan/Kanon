@@ -21,6 +21,7 @@ export function ResearchCanvasShell(props: ResearchCanvasShellProps) {
   return (
     <>
       <WorkbenchShell
+        voice={ui.nav.step}
         hideSidebar={ui.focusMode}
         mobileTitle={mobile.title}
         mobileActions={mobile.actions}

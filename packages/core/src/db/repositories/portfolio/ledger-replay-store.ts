@@ -16,6 +16,7 @@ import {
 import { normalizeCanonicalTicker } from "../enterprise/ic-and-compliance-store";
 import { LedgerPolicyError } from "../workflows/ledger-fifo-helpers";
 import { toReplayTxInput } from "./analytics-context-store";
+import { syncAccountJournal } from "./journal-store";
 
 export async function loadSplitsByTickers(
   tx: KanonDb,
@@ -154,20 +155,21 @@ async function insertReplayedTransaction(
   });
 }
 
+function loadAccountTransactions(tx: KanonDb, key: { accountId: string; userId: string }) {
+  return tx
+    .select()
+    .from(transactionsTable)
+    .where(
+      and(eq(transactionsTable.accountId, key.accountId), eq(transactionsTable.userId, key.userId)),
+    )
+    .orderBy(asc(transactionsTable.tradeDate), asc(transactionsTable.createdAt));
+}
+
 export async function replayAndCommitAccountTransaction(
   tx: KanonDb,
   params: { accountId: string; userId: string; newTx?: NewReplayTx; asOfDate: string },
 ): Promise<{ cashBalance: number; realizedPnl: number | null }> {
-  const existing = await tx
-    .select()
-    .from(transactionsTable)
-    .where(
-      and(
-        eq(transactionsTable.accountId, params.accountId),
-        eq(transactionsTable.userId, params.userId),
-      ),
-    )
-    .orderBy(asc(transactionsTable.tradeDate), asc(transactionsTable.createdAt));
+  const existing = await loadAccountTransactions(tx, params);
   const replayInputs: ReplayTxInput[] = [
     ...existing.map(toReplayTxInput),
     ...(params.newTx ? [params.newTx] : []),
@@ -202,5 +204,6 @@ export async function replayAndCommitAccountTransaction(
     replayed.openLots,
     replayed.cashBalance,
   );
+  await syncAccountJournal(tx, params);
   return { cashBalance: replayed.cashBalance, realizedPnl: newRealizedPnl };
 }

@@ -4,7 +4,7 @@ import {
   diagnoseThesis,
   type StaticSampleDossier,
 } from "@kanon/core";
-import { DiagnosisMarks } from "@/shared/components/diagnosis-marks";
+import { DiagnosisDimensionCell } from "@/shared/components/diagnosis-dimension-cell";
 import { diagnosisStateTone } from "@/shared/components/diagnosis-state";
 import { SAMPLE_SECTION } from "./sample-sections";
 
@@ -35,14 +35,18 @@ export function SampleDiagnosis({ sample }: { sample: StaticSampleDossier }) {
   });
   return (
     <section aria-labelledby="sample-diagnosis" className={SAMPLE_SECTION}>
-      <div className="mb-3 flex items-end justify-between gap-4">
-        <h2 id="sample-diagnosis" className="text-base font-semibold text-ink-primary">
-          五维诊断
-        </h2>
-        <DiagnosisMarks diagnosis={diagnosis} />
+      <h2 id="sample-diagnosis" className="mb-4 text-base font-semibold text-ink-primary">
+        五维诊断
+      </h2>
+      <div className="@container mb-3">
+        <div className="grid grid-cols-5 gap-1.5 @3xl:gap-2.5">
+          {diagnosis.dimensions.map((report) => (
+            <DiagnosisDimensionCell key={report.dimension} report={report} />
+          ))}
+        </div>
       </div>
       {diagnosis.findings.length > 0 ? (
-        <ul className="divide-y divide-hairline border-t border-hairline">
+        <ul className="divide-y divide-hairline">
           {diagnosis.findings.map((finding) => (
             <SampleFinding key={finding.id} finding={finding} />
           ))}

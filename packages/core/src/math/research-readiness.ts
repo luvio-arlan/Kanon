@@ -14,6 +14,7 @@ export interface ResearchStepMeta {
   code: string;
   title: string;
   short: string;
+  question: string;
 }
 
 export const RESEARCH_STEP_META: readonly [
@@ -23,11 +24,41 @@ export const RESEARCH_STEP_META: readonly [
   ResearchStepMeta,
   ResearchStepMeta,
 ] = [
-  { step: 1, code: "01", title: "商业质量评估", short: "商业质量" },
-  { step: 2, code: "02", title: "核心假设与催化剂", short: "核心假设" },
-  { step: 3, code: "03", title: "一阶资料印证", short: "资料印证" },
-  { step: 4, code: "04", title: "三情景估值与赔率", short: "估值赔率" },
-  { step: 5, code: "05", title: "纪律与备忘录", short: "交易纪律" },
+  {
+    step: 1,
+    code: "01",
+    title: "商业质量评估",
+    short: "商业质量",
+    question: "客户为什么愿意一直付更多的钱？",
+  },
+  {
+    step: 2,
+    code: "02",
+    title: "核心假设与催化剂",
+    short: "核心假设",
+    question: "如果这个判断是错的，最早会在哪个指标上看到？",
+  },
+  {
+    step: 3,
+    code: "03",
+    title: "一阶资料印证",
+    short: "资料印证",
+    question: "财报原文支持它，还是只是没有反驳它？",
+  },
+  {
+    step: 4,
+    code: "04",
+    title: "三情景估值与赔率",
+    short: "估值赔率",
+    question: "现在的价格，已经替你预支了多少增长？",
+  },
+  {
+    step: 5,
+    code: "05",
+    title: "纪律与备忘录",
+    short: "交易纪律",
+    question: "出现哪个信号，你会重新评估？",
+  },
 ];
 
 export function getResearchStepMeta(step: ResearchStepId): ResearchStepMeta {

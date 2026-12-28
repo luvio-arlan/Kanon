@@ -83,8 +83,8 @@ export function CanvasStageSection(p: StageProps) {
   return (
     <div
       className={cn(
-        "mx-auto w-full px-5 pb-12 pt-6 sm:px-8 lg:px-10",
-        ui.focusMode ? "max-w-4xl" : "max-w-[1440px]",
+        "mx-auto w-full px-5 pb-16 pt-8 sm:px-8 lg:px-12",
+        ui.focusMode ? "max-w-4xl" : "max-w-[1480px]",
       )}
     >
       {ui.focusMode ? null : (

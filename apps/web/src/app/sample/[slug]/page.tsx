@@ -8,6 +8,7 @@ import {
 import { Badge, cn, formatMoney } from "@kanon/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { CompanyMark } from "@/shared/components/company/company-mark";
 import { SampleDiagnosis } from "./sample-diagnosis";
 import { SAMPLE_SECTION, SampleKpiStrip, SampleTopBar } from "./sample-sections";
 
@@ -191,17 +192,20 @@ export default async function PublicSampleDossierPage(p: { params: Promise<{ slu
     <div className="kanon-workbench min-h-dvh bg-canvas">
       <SampleTopBar activeSlug={slug} />
       <main className="mx-auto max-w-5xl divide-y divide-hairline bg-surface sm:my-3 sm:rounded-sheet">
-        <div className={cn(SAMPLE_SECTION, "space-y-1.5 sm:pt-12")}>
-          <div className="flex flex-wrap items-baseline gap-2.5">
-            <h1 className="text-3xl font-semibold tracking-[-0.03em] text-ink-primary">
-              {thesis.companyName}
-            </h1>
-            <span className="font-figure text-sm font-medium text-ink-secondary tabular-nums">
-              {thesis.ticker}
-            </span>
-          </div>
-          <div className="font-figure text-xs text-ink-muted tabular-nums">
-            {thesis.sectorTag} · 数据截止 {sample.asOfDate}
+        <div className={cn(SAMPLE_SECTION, "flex items-center gap-4 sm:pt-12")}>
+          <CompanyMark ticker={thesis.ticker} size={56} />
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-baseline gap-2.5">
+              <h1 className="text-3xl font-semibold tracking-[-0.03em] text-ink-primary">
+                {thesis.companyName}
+              </h1>
+              <span className="font-figure text-sm font-medium text-ink-secondary tabular-nums">
+                {thesis.ticker}
+              </span>
+            </div>
+            <div className="font-figure text-xs text-ink-muted tabular-nums">
+              {thesis.sectorTag} · 数据截止 {sample.asOfDate}
+            </div>
           </div>
         </div>
         <SampleKpiStrip sample={sample} currency={currency} />

@@ -9,19 +9,21 @@ import {
   type ThesisDetail,
 } from "@kanon/core";
 import {
+  AgentStaves,
   Badge,
   Button,
   cn,
   currencyPrefix,
   KANON_TRANSITION_FAST,
   Kbd,
-  MarketSessionBadge,
   RollingNumber,
   Spinner,
 } from "@kanon/ui";
-import { IconCheck, IconSparkles } from "@tabler/icons-react";
+import { IconCheck } from "@tabler/icons-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useMemo } from "react";
+import { CompanyMark } from "@/shared/components/company/company-mark";
+import { QuoteSessionBadge } from "@/shared/components/company/quote-session-badge";
 import { oddsBadgeVariant } from "@/shared/components/odds-tone";
 import type { AutoSaveStatus } from "@/shared/hooks/use-thesis-step-draft";
 import {
@@ -51,12 +53,13 @@ function RibbonPriceTelemetry({
   const tone = below15 ? "pass" : oddsBadgeVariant(valuation.convictionZone);
 
   return (
-    <div className="flex shrink-0 items-center gap-2 whitespace-nowrap font-figure text-xs tabular-nums">
-      <span className="hidden font-sans text-sm font-semibold text-ink-primary lg:inline">
+    <div className="flex shrink-0 items-center gap-3 whitespace-nowrap font-figure text-sm tabular-nums">
+      <CompanyMark ticker={thesis.ticker} size={32} className="hidden @3xl:inline-flex" />
+      <span className="hidden font-sans text-base font-semibold text-ink-primary @3xl:inline">
         {thesis.companyName}
       </span>
-      <span className="font-mono text-ink-muted">{thesis.ticker}</span>
-      {quote ? <MarketSessionBadge session={quote.sessionState} compact /> : null}
+      <span className="text-ink-muted">{thesis.ticker}</span>
+      {quote ? <QuoteSessionBadge ticker={thesis.ticker} session={quote.sessionState} /> : null}
       <RollingNumber
         value={live}
         prefix={prefix}
@@ -150,14 +153,14 @@ function OpenAgentButton({ onClick }: { onClick: () => void }) {
   return (
     <Button
       variant="primary"
-      size="xs"
+      size="sm"
       onClick={onClick}
       onPointerEnter={preloadAgentPanel}
       onFocus={preloadAgentPanel}
       aria-label="打开投研 Agent"
       className="hidden lg:inline-flex"
     >
-      <IconSparkles size={13} stroke={1.5} />
+      <AgentStaves size={17} tone="inverse" />
       <span>Agent</span>
       <Kbd className="ml-0.5 border-ink-inverse/20 bg-transparent text-ink-inverse/80">⌘J</Kbd>
     </Button>
@@ -185,7 +188,7 @@ export function CanvasContextRibbon({
 }) {
   return (
     <div className="no-print kanon-glass-ribbon z-20 border-b border-hairline @3xl:sticky @3xl:top-0">
-      <div className="mx-auto flex min-h-13 w-full max-w-[1440px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-5 py-2 sm:px-8 lg:px-10">
+      <div className="mx-auto flex min-h-16 w-full max-w-[1480px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-5 py-2.5 sm:px-8 lg:px-12">
         <RibbonPriceTelemetry thesis={thesis} quote={liveQuote} />
         <div className="flex shrink-0 items-center gap-2">
           {readOnly ? (

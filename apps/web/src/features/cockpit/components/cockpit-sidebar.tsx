@@ -55,7 +55,7 @@ function SidebarBrandRow(p: { collapsed: boolean; onToggleCollapse: () => void }
   return (
     <div
       className={cn(
-        "flex items-center px-3 pb-2 pt-3.5",
+        "flex items-center px-4 pb-1 pt-5",
         p.collapsed ? "flex-col gap-2.5 px-2" : "justify-between",
       )}
     >
@@ -67,9 +67,9 @@ function SidebarBrandRow(p: { collapsed: boolean; onToggleCollapse: () => void }
           aria-label="KANON 官网"
           className="kanon-hit-area inline-flex items-center gap-2.5 text-ink-primary transition-opacity hover:opacity-75"
         >
-          <KanonMark size={20} accent />
+          <KanonMark size={24} accent />
           {!p.collapsed ? (
-            <span className="text-sm font-semibold tracking-[0.24em]">KANON</span>
+            <span className="text-base font-semibold tracking-[0.2em]">KANON</span>
           ) : null}
         </a>
       </Tooltip>
@@ -212,14 +212,14 @@ function SidebarFooterControls(props: CockpitSidebarProps) {
 export function CockpitSidebar(props: CockpitSidebarProps) {
   return (
     <div className="flex h-full flex-col justify-between overflow-hidden">
-      <div className="kanon-scroll-thin flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-3">
+      <div className="kanon-scroll-thin flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-3">
         <SidebarBrandRow collapsed={props.collapsed} onToggleCollapse={props.onToggleCollapse} />
         <div className={props.collapsed ? "px-2" : "px-3"}>
           <SidebarSearchTrigger collapsed={props.collapsed} onClick={props.onOpenCommand} />
         </div>
         <nav
           aria-label="研究工作台导航"
-          className={cn("space-y-4", props.collapsed ? "px-2" : "px-3")}
+          className={cn("space-y-3", props.collapsed ? "px-2" : "px-3")}
         >
           <PrimaryViewsNav {...props} />
           <QuickThesesNav

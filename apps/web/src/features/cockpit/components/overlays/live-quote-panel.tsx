@@ -1,9 +1,10 @@
 "use client";
 
 import type { MarketQuoteSnapshot, ThesisDetail } from "@kanon/core";
-import { Button, formatMoney, Input, MarketSessionBadge, RangePositionBar } from "@kanon/ui";
+import { Button, formatMoney, Input, RangePositionBar } from "@kanon/ui";
 import { IconCheck } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
+import { QuoteSessionBadge } from "@/shared/components/company/quote-session-badge";
 import { numberFieldValue } from "@/shared/lib/input-values";
 import { apiCalibratePriceAnchor } from "../../lib/cockpit-api";
 
@@ -75,7 +76,7 @@ export function LiveQuoteSnapshotPanel({ quote }: { quote?: MarketQuoteSnapshot 
     <div className="space-y-2 rounded-panel border border-hairline bg-surface p-3.5 shadow-card">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <MarketSessionBadge session={quote.sessionState} compact />
+          <QuoteSessionBadge ticker={quote.ticker} session={quote.sessionState} />
           <span className="font-mono text-xs text-ink-muted uppercase">{quote.source}</span>
         </div>
         <span className="font-figure text-sm font-semibold text-ink-primary tabular-nums">

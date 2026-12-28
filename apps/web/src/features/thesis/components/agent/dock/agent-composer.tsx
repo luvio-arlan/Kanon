@@ -7,6 +7,7 @@ import { type KeyboardEvent, useEffect, useId, useRef } from "react";
 import type { AskIcThread } from "../../../hooks/use-ask-ic-thread";
 import { MIN_QUESTION_LENGTH } from "../../../lib/ask-history";
 import type { ComposerOption } from "../../../lib/composer-options";
+import { AgentSources } from "./agent-sources";
 import { ComposerMenu } from "./composer-menu";
 import { useComposerMenu } from "./use-composer-menu";
 
@@ -26,7 +27,7 @@ function ComposerSubmit({ ask, ready }: { ask: AskIcThread; ready: boolean }) {
     );
   }
   return (
-    <Button type="submit" variant={ready ? "primary" : "titanium"} size="xs" disabled={!ready}>
+    <Button type="submit" variant={ready ? "primary" : "titanium"} size="sm" disabled={!ready}>
       <span>质询</span>
       <IconArrowUp size={13} stroke={1.5} />
     </Button>
@@ -85,7 +86,7 @@ function ComposerField(p: {
       }}
       onSelect={(event) => menu.setCaret(event.currentTarget.selectionStart)}
       onKeyDown={onKeyDown}
-      className="kanon-scroll-thin block max-h-40 min-h-11 w-full resize-none bg-transparent px-3.5 pb-1 pt-3 text-sm leading-relaxed text-ink-primary [field-sizing:content] placeholder:text-ink-muted focus-visible:outline-none"
+      className="kanon-scroll-thin block max-h-40 min-h-14 w-full resize-none bg-transparent px-4.5 pb-1 pt-4 text-reading leading-relaxed text-ink-primary [field-sizing:content] placeholder:text-ink-muted focus-visible:outline-none"
     />
   );
 }
@@ -106,6 +107,7 @@ export function AgentComposer({ ask, references, onAudit }: AgentComposerProps) 
     <form
       className="relative"
       onSubmit={(event) => {
+        if (event.target !== event.currentTarget) return;
         event.preventDefault();
         submit();
       }}
@@ -120,10 +122,13 @@ export function AgentComposer({ ask, references, onAudit }: AgentComposerProps) 
           onPick={menu.pick}
         />
       ) : null}
-      <div className="rounded-panel border border-strong/70 bg-surface transition-[border-color,box-shadow] duration-150 ease-[var(--ease-kanon)] focus-within:border-ink-primary/45 focus-within:shadow-input hover:border-strong">
+      <div data-active={ask.asking} className="kanon-halo rounded-card shadow-pill-active">
         <ComposerField ask={ask} menu={menu} menuId={menuId} onSubmit={submit} />
-        <div className="flex items-center justify-between gap-3 px-2.5 pb-2 pl-3.5">
-          <ComposerHints length={ask.draft.length} />
+        <div className="flex items-center justify-between gap-3 px-3 pb-3 pl-4.5">
+          <div className="flex min-w-0 items-center gap-2">
+            <ComposerHints length={ask.draft.length} />
+            <AgentSources />
+          </div>
           <ComposerSubmit ask={ask} ready={ready} />
         </div>
       </div>

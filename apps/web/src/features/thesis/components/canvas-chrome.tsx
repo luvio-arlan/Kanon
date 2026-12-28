@@ -1,7 +1,15 @@
 "use client";
 
 import type { ThesisDetail, ThesisSummary } from "@kanon/core";
-import { Button, cn, KanonMark, SidebarIconButton, SidebarThemeSwitch, Tooltip } from "@kanon/ui";
+import {
+  AgentStaves,
+  Button,
+  cn,
+  KanonMark,
+  SidebarIconButton,
+  SidebarThemeSwitch,
+  Tooltip,
+} from "@kanon/ui";
 import {
   IconArrowLeft,
   IconFocus2,
@@ -9,7 +17,6 @@ import {
   IconLayoutSidebarLeftExpand,
   IconSearch,
   IconSettings,
-  IconSparkles,
 } from "@tabler/icons-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -32,7 +39,7 @@ export function buildMobileChrome(thesis: ThesisDetail, onOpenAgent: () => void)
     ),
     actions: (
       <Button variant="primary" size="sm" onClick={onOpenAgent}>
-        <IconSparkles size={15} stroke={1.5} className="text-accent-coral" />
+        <AgentStaves size={17} tone="inverse" />
         <span>Agent</span>
       </Button>
     ),
@@ -93,7 +100,7 @@ function SidebarTopHeader(p: {
   return (
     <div
       className={cn(
-        "flex items-center px-3 pb-2 pt-3.5",
+        "flex items-center px-4 pb-1 pt-5",
         p.collapsed ? "flex-col gap-2.5 px-2" : "justify-between",
       )}
     >
@@ -154,7 +161,7 @@ function SidebarBottomFooter(p: ResearchSidebarProps) {
 export function ResearchSidebar(props: ResearchSidebarProps) {
   return (
     <div className="flex h-full flex-col justify-between overflow-hidden">
-      <div className="kanon-scroll-thin flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto pb-2">
+      <div className="kanon-scroll-thin flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-3">
         <SidebarTopHeader
           collapsed={props.collapsed}
           onToggleCollapse={props.onToggleCollapse}

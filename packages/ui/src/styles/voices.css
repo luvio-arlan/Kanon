@@ -1,0 +1,222 @@
+/* Five voices: each research step owns one pigment; the room takes the colour of the voice that is sounding */
+
+@property --voice-active {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --voice-active-soft {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --voice-active-glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --voice-echo-glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+@layer base {
+  :root,
+  .light,
+  .dark,
+  [data-theme="light"],
+  [data-theme="dark"],
+  [data-voice="1"] {
+    --voice-active: var(--voice-1);
+    --voice-active-soft: var(--voice-soft-1);
+    --voice-active-glow: var(--voice-glow-1);
+    --voice-echo-glow: var(--voice-glow-3);
+  }
+
+  [data-voice="2"] {
+    --voice-active: var(--voice-2);
+    --voice-active-soft: var(--voice-soft-2);
+    --voice-active-glow: var(--voice-glow-2);
+    --voice-echo-glow: var(--voice-glow-4);
+  }
+
+  [data-voice="3"] {
+    --voice-active: var(--voice-3);
+    --voice-active-soft: var(--voice-soft-3);
+    --voice-active-glow: var(--voice-glow-3);
+    --voice-echo-glow: var(--voice-glow-1);
+  }
+
+  [data-voice="4"] {
+    --voice-active: var(--voice-4);
+    --voice-active-soft: var(--voice-soft-4);
+    --voice-active-glow: var(--voice-glow-4);
+    --voice-echo-glow: var(--voice-glow-3);
+  }
+
+  [data-voice="5"] {
+    --voice-active: var(--voice-5);
+    --voice-active-soft: var(--voice-soft-5);
+    --voice-active-glow: var(--voice-glow-5);
+    --voice-echo-glow: var(--voice-glow-2);
+  }
+}
+
+.kanon-room {
+  position: relative;
+  isolation: isolate;
+  transition:
+    --voice-active 700ms var(--ease-kanon),
+    --voice-active-soft 700ms var(--ease-kanon),
+    --voice-active-glow 900ms var(--ease-kanon),
+    --voice-echo-glow 1400ms var(--ease-kanon);
+}
+
+.kanon-room::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--ambient-strength);
+  background:
+    radial-gradient(58rem 40rem at -8% -14%, var(--voice-active-glow), transparent 68%),
+    radial-gradient(44rem 32rem at 2% 114%, var(--voice-echo-glow), transparent 66%);
+}
+
+.kanon-hero-wash {
+  background:
+    radial-gradient(
+      42rem 20rem at 88% -40%,
+      color-mix(in oklab, var(--voice-active-glow) 46%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      30rem 16rem at 8% 130%,
+      color-mix(in oklab, var(--voice-glow-3) 30%, transparent),
+      transparent 72%
+    ),
+    var(--bg-titanium-subtle);
+}
+
+/* Agent identity: five staves entering one after another, the shape of a canon */
+
+@keyframes kanon-stave-sound {
+  0%,
+  100% {
+    transform: scaleY(0.38);
+  }
+  45% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes kanon-stave-enter {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.kanon-staves {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8%;
+}
+
+.kanon-staves > span {
+  display: block;
+  width: 12%;
+  border-radius: var(--radius-pill);
+  transform-origin: center;
+  animation: kanon-stave-enter 620ms var(--ease-kanon) both;
+  animation-delay: calc(var(--stave) * var(--voice-stagger));
+}
+
+.kanon-staves[data-sounding="true"] > span {
+  animation: kanon-stave-sound 1500ms cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  animation-delay: calc(var(--stave) * 150ms);
+}
+
+.kanon-halo {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(var(--bg-surface), var(--bg-surface)) padding-box,
+    linear-gradient(var(--border-strong), var(--border-strong)) border-box;
+}
+
+.kanon-halo:focus-within,
+.kanon-halo[data-active="true"] {
+  background:
+    linear-gradient(var(--bg-surface), var(--bg-surface)) padding-box,
+    linear-gradient(
+      100deg,
+      var(--voice-1),
+      var(--voice-2),
+      var(--voice-3),
+      var(--voice-4),
+      var(--voice-5)
+    )
+    border-box;
+}
+
+.kanon-lift {
+  transition:
+    transform 260ms var(--ease-kanon),
+    box-shadow 260ms var(--ease-kanon),
+    border-color 160ms var(--ease-kanon),
+    background-color 160ms var(--ease-kanon);
+}
+
+@media (hover: hover) {
+  .kanon-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card-hover);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kanon-room,
+  .kanon-lift {
+    transition: none;
+  }
+
+  .kanon-lift:hover {
+    transform: none;
+  }
+
+  .kanon-staves > span,
+  .kanon-staves[data-sounding="true"] > span {
+    animation: none;
+  }
+}
+
+.kanon-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--shimmer-base) 25%,
+    var(--shimmer-highlight) 50%,
+    var(--shimmer-base) 75%
+  );
+  background-size: 200% 100%;
+  animation: kanon-shimmer-sweep 1.35s ease-in-out infinite;
+}
+
+@keyframes kanon-shimmer-sweep {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kanon-shimmer {
+    animation: none;
+  }
+}

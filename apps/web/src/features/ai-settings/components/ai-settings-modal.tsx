@@ -6,6 +6,7 @@ import {
   IconActivity,
   IconAdjustmentsHorizontal,
   IconDatabaseExport,
+  IconGauge,
   IconPlugConnected,
   IconShieldLock,
   IconSparkles,
@@ -19,12 +20,13 @@ import {
   writeByokConfig,
 } from "@/shared/lib/client-provider-storage";
 import { AccountSecurityPane } from "./account/account-security-pane";
-import { McpTokensPane } from "./account/mcp-tokens-pane";
+import { McpPane } from "./mcp/mcp-pane";
+import { PlanPane } from "./plan/plan-pane";
 import { EngineSettingsPane } from "./settings-engine-pane";
 import { MarketSettingsPane } from "./settings-market-pane";
 import { DataArchivePane, GeneralSettingsPane, type SettingsThesisContext } from "./settings-panes";
 
-export type SettingsTabId = "general" | "market" | "data" | "engine" | "account" | "mcp";
+export type SettingsTabId = "general" | "market" | "data" | "engine" | "account" | "mcp" | "plan";
 
 export interface AiSettingsModalProps {
   open: boolean;
@@ -47,7 +49,8 @@ const TABS: readonly SettingsNavTab<SettingsTabId>[] = [
   },
   { id: "market", label: "行情接口", icon: <IconActivity size={17} stroke={1.5} /> },
   { id: "engine", label: "投研引擎", icon: <IconSparkles size={17} stroke={1.5} /> },
-  { id: "mcp", label: "MCP 生态", icon: <IconPlugConnected size={17} stroke={1.5} /> },
+  { id: "mcp", label: "MCP 服务", icon: <IconPlugConnected size={17} stroke={1.5} /> },
+  { id: "plan", label: "方案与用量", icon: <IconGauge size={17} stroke={1.5} /> },
   { id: "account", label: "账号安全", icon: <IconShieldLock size={17} stroke={1.5} /> },
   { id: "data", label: "数据与归档", icon: <IconDatabaseExport size={17} stroke={1.5} /> },
 ];
@@ -56,7 +59,8 @@ const TITLES: Record<SettingsTabId, string> = {
   general: "常规与投研纪律",
   market: "实时盘前/盘后行情接口",
   engine: "智能投研引擎与自定义模型",
-  mcp: "标准 MCP Server 与访问令牌",
+  mcp: "MCP 服务",
+  plan: "方案与用量",
   account: "账号身份与设备安全",
   data: "数据导入与归档",
 };
@@ -163,7 +167,8 @@ function SettingsTabBody(p: {
   }
   if (byok.tab === "market") return <MarketSettingsPane onChanged={props.onChanged} />;
   if (byok.tab === "account") return <AccountSecurityPane currentUser={props.currentUser} />;
-  if (byok.tab === "mcp") return <McpTokensPane />;
+  if (byok.tab === "mcp") return <McpPane />;
+  if (byok.tab === "plan") return <PlanPane />;
   if (byok.tab === "data") {
     return (
       <DataArchivePane

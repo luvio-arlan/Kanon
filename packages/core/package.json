@@ -16,6 +16,7 @@
     "db:push": "drizzle-kit push",
     "db:migrate": "node --experimental-strip-types --import ./scripts/ts-resolve-loader.mjs src/db/migrate-cli.ts",
     "invite:create": "node --experimental-strip-types --import ./scripts/ts-resolve-loader.mjs src/db/cli/invite-cli.ts",
+    "plan:grant": "node --experimental-strip-types --import ./scripts/ts-resolve-loader.mjs src/db/cli/plan-cli.ts",
     "feedback:export": "node --experimental-strip-types --import ./scripts/ts-resolve-loader.mjs src/db/cli/feedback-cli.ts"
   },
   "dependencies": {

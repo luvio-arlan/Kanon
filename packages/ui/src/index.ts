@@ -13,6 +13,7 @@ export {
   type AgentLogStepStatus,
   AgentShimmerText,
 } from "./components/agent/agent-log";
+export { AgentStaves, type AgentStavesProps } from "./components/agent/agent-staves";
 export {
   AgentThinking,
   type AgentThinkingProps,
@@ -20,6 +21,7 @@ export {
   type AgentThinkingVariant,
 } from "./components/agent/agent-thinking";
 export { ComposerLoader, type ComposerLoaderProps } from "./components/agent/composer-loader";
+export { CompanyLogo, type CompanyLogoProps } from "./components/data-display/company-logo";
 export {
   HeatGrid,
   type HeatGridCell,

@@ -27,9 +27,6 @@ apps/web/test-results/
 Thumbs.db
 *.log
 
-# Film render outputs (published film lives in marketing/assets/)
-promo-video/preview_stills/
-promo-video/*.wav
-promo-video/*.mp4
-promo-video/_tmp_*
-promo-video/product-film/out/
+# Film captures and renders (the published film lives in marketing/assets/)
+film/shots/
+film/out/

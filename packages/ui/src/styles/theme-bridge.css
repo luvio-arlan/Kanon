@@ -83,17 +83,24 @@
 }
 
 @theme inline {
-  --text-control: 0.8125rem;
+  --spacing: 0.2625rem;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.5;
+  --text-sm: 0.9063rem;
+  --text-sm--line-height: 1.55;
+  --text-base: 1.0313rem;
+  --text-base--line-height: 1.5;
+  --text-control: 0.875rem;
   --text-control--line-height: inherit;
-  --text-reading: 0.9375rem;
+  --text-reading: 1rem;
   --text-reading--line-height: inherit;
-  --text-step-title: 1.625rem;
+  --text-step-title: 2rem;
   --text-step-title--line-height: inherit;
-  --text-display-sm: 1.75rem;
+  --text-display-sm: 2.25rem;
   --text-display-sm--line-height: inherit;
-  --text-display: 2rem;
+  --text-display: 2.5rem;
   --text-display--line-height: inherit;
-  --text-display-lg: 2.375rem;
+  --text-display-lg: 3rem;
   --text-display-lg--line-height: inherit;
   --color-canvas: var(--bg-canvas);
   --color-surface: var(--bg-surface);
@@ -110,6 +117,24 @@
   --color-ink-inverse: var(--ink-inverse);
   --color-accent-coral: var(--accent-coral);
   --color-accent-coral-soft: var(--accent-coral-soft);
+  --color-voice-1: var(--voice-1);
+  --color-voice-soft-1: var(--voice-soft-1);
+  --color-voice-2: var(--voice-2);
+  --color-voice-soft-2: var(--voice-soft-2);
+  --color-voice-3: var(--voice-3);
+  --color-voice-soft-3: var(--voice-soft-3);
+  --color-voice-4: var(--voice-4);
+  --color-voice-soft-4: var(--voice-soft-4);
+  --color-voice-5: var(--voice-5);
+  --color-voice-soft-5: var(--voice-soft-5);
+  --color-voice-glow-1: var(--voice-glow-1);
+  --color-voice-glow-2: var(--voice-glow-2);
+  --color-voice-glow-3: var(--voice-glow-3);
+  --color-voice-glow-4: var(--voice-glow-4);
+  --color-voice-glow-5: var(--voice-glow-5);
+  --color-voice: var(--voice-active);
+  --color-voice-soft: var(--voice-active-soft);
+  --color-logo-tile: var(--logo-tile);
   --color-status-pass: var(--status-pass);
   --color-status-pass-soft: var(--status-pass-soft);
   --color-status-warn: var(--status-warn);
@@ -179,36 +204,10 @@ a:focus:not(:focus-visible),
   outline: none;
 }
 
-.kanon-shimmer {
-  background: linear-gradient(
-    90deg,
-    var(--shimmer-base) 25%,
-    var(--shimmer-highlight) 50%,
-    var(--shimmer-base) 75%
-  );
-  background-size: 200% 100%;
-  animation: kanon-shimmer-sweep 1.35s ease-in-out infinite;
-}
-
-@keyframes kanon-shimmer-sweep {
-  from {
-    background-position: 200% 0;
-  }
-  to {
-    background-position: -200% 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .kanon-shimmer {
-    animation: none;
-  }
-}
-
 .kanon-micro-label {
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1.125rem;
 }
 

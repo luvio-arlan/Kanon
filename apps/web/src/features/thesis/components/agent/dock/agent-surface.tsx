@@ -1,6 +1,6 @@
 "use client";
 
-import { Sheet, SidebarIconButton } from "@kanon/ui";
+import { AgentStaves, Sheet, SidebarIconButton } from "@kanon/ui";
 import { IconArrowsMaximize, IconX } from "@tabler/icons-react";
 import { type KeyboardEvent, useEffect } from "react";
 import { AgentPanelBody, AgentPanelComposer } from "./agent-panel";
@@ -36,11 +36,12 @@ export function AgentDock({ onExpand, onClose, ...panel }: DockProps) {
       aria-label={`投研 Agent · ${panel.companyName}`}
       data-agent-dock=""
       onKeyDown={closeOnEscape}
-      className="no-print kanon-dock-enter flex w-[400px] shrink-0 flex-col overflow-hidden rounded-sheet bg-surface shadow-sheet"
+      className="no-print kanon-dock-enter flex w-[440px] shrink-0 flex-col overflow-hidden rounded-sheet bg-surface shadow-sheet"
     >
-      <header className="flex h-13 shrink-0 items-center justify-between gap-3 border-b border-hairline pl-5 pr-2.5">
-        <div className="flex min-w-0 items-baseline gap-2">
-          <h2 className="text-sm font-semibold text-ink-primary">投研 Agent</h2>
+      <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-hairline pl-5 pr-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <AgentStaves size={20} sounding={panel.running || panel.ask.asking} />
+          <h2 className="text-base font-semibold text-ink-primary">投研 Agent</h2>
           <RunningTicker ticker={panel.ticker} running={panel.running} />
         </div>
         <div className="flex items-center">
@@ -59,7 +60,7 @@ export function AgentDock({ onExpand, onClose, ...panel }: DockProps) {
       <div className="@container kanon-scroll-thin relative min-h-0 flex-1 overflow-y-auto px-5 py-5">
         <AgentPanelBody {...panel} />
       </div>
-      <div className="shrink-0 px-3 pb-3 pt-2">
+      <div className="shrink-0 px-4 pb-4 pt-2">
         <AgentPanelComposer {...panel} />
       </div>
     </aside>
@@ -107,7 +108,7 @@ export function AgentSheet(props: AgentSheetProps) {
       expanded={expanded}
       onExpandedChange={onExpandedChange}
       footer={
-        <div className={expanded ? "mx-auto max-w-[760px]" : undefined}>
+        <div className={expanded ? "mx-auto max-w-[1040px]" : undefined}>
           <AgentPanelComposer {...panel} />
         </div>
       }

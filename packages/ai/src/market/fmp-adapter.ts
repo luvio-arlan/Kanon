@@ -1,4 +1,4 @@
-import { roundTo } from "@kanon/core";
+import { roundTo, usEquitySession } from "@kanon/core";
 import { z } from "zod";
 import {
   computePriceDelta,
@@ -60,23 +60,6 @@ function resolveFreshAftermarket(
   return after.price;
 }
 
-function getUsEasternSession(now = new Date()): "PRE" | "REGULAR" | "POST" | "CLOSED" {
-  const fmt = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York",
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
-  const parts = Object.fromEntries(fmt.formatToParts(now).map((p) => [p.type, p.value]));
-  if (parts.weekday === "Sat" || parts.weekday === "Sun") return "CLOSED";
-  const mins = Number(parts.hour ?? 0) * 60 + Number(parts.minute ?? 0);
-  if (mins >= 570 && mins < 960) return "REGULAR";
-  if (mins >= 240 && mins < 570) return "PRE";
-  if (mins >= 960 && mins < 1200) return "POST";
-  return "CLOSED";
-}
-
 function buildFmpExtended(
   item: z.infer<typeof FmpQuoteItemSchema>,
   regularPrice: number,
@@ -119,7 +102,7 @@ function buildFmpSnapshot(
   }
   const regularPrice = roundTo(item.price, 2);
   const isPre = afterPrice !== null && sessionHint === "PRE";
-  const sessionState = afterPrice !== null ? (isPre ? "PRE" : "POST") : "REGULAR";
+  const sessionState = sessionHint;
   return {
     ok: true,
     quote: {
@@ -151,10 +134,10 @@ export const fmpAdapter: MarketDataAdapter = {
       return { ok: false, ticker, source: "fmp", reason: "未配置 FMP API Key" };
     }
     const started = performance.now();
-    const sessionHint = getUsEasternSession();
+    const sessionHint = usEquitySession(new Date()).session;
     try {
       const url = `https://financialmodelingprep.com/stable/quote?symbol=${encodeURIComponent(ticker)}&apikey=${encodeURIComponent(token)}`;
-      const fetchExtended = sessionHint !== "REGULAR" || fetchImpl !== fetch;
+      const fetchExtended = sessionHint !== "REGULAR";
       const [res, afterPrice] = await Promise.all([
         fetchImpl(url, { signal: AbortSignal.timeout(4500) }),
         fetchExtended ? tryFmpAftermarket(ticker, token, fetchImpl) : Promise.resolve(null),

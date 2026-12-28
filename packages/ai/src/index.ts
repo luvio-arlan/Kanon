@@ -62,6 +62,15 @@ export {
   type MarketSnapshotResult,
   testMarketProviderConnection,
 } from "./market/quote-client";
+export type { ExternalMcpSource } from "./mcp/external-tools";
+export { openMcpSession } from "./mcp/mcp-client";
+export { McpRequestError, safeMcpEndpoint } from "./mcp/mcp-http";
+export {
+  beginMcpAuthorization,
+  finishMcpAuthorization,
+  matchesPendingState,
+  refreshMcpCredentials,
+} from "./mcp/mcp-oauth";
 export {
   AI_MODEL_REGISTRY,
   estimateTokenCostUsd,

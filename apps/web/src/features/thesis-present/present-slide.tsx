@@ -10,6 +10,7 @@ import {
   type ThesisDetail,
 } from "@kanon/core";
 import { Badge, formatMoney } from "@kanon/ui";
+import { CompanyMark } from "@/shared/components/company/company-mark";
 
 export interface PresentRedlineSummary {
   form: string;
@@ -74,6 +75,15 @@ export function KpiStrip({ items }: { items: readonly KpiStripItem[] }) {
   );
 }
 
+function CompanyHeading({ thesis }: { thesis: ThesisDetail }) {
+  return (
+    <h1 className="flex items-center gap-4 text-3xl font-semibold tracking-tight text-ink-primary">
+      <CompanyMark ticker={thesis.ticker} size={48} />
+      {thesis.companyName}
+    </h1>
+  );
+}
+
 export function SlideConclusion({ data }: { data: PresentSlideData }) {
   const { thesis, currency } = data;
   const kpis: KpiStripItem[] = [
@@ -105,9 +115,7 @@ export function SlideConclusion({ data }: { data: PresentSlideData }) {
           <span>{thesis.sectorTag}</span>
           <Badge variant="default">{thesis.status === "active" ? "跟踪中" : "暂不纳入"}</Badge>
         </div>
-        <h1 className="text-3xl font-semibold tracking-tight text-ink-primary">
-          {thesis.companyName}
-        </h1>
+        <CompanyHeading thesis={thesis} />
         <p className="max-w-3xl text-base leading-relaxed text-ink-secondary">
           {thesis.convictionSummary}
         </p>

@@ -24,7 +24,7 @@ export function SidebarSection({
   return (
     <div className={cn("space-y-1", className)}>
       {!collapsed ? (
-        <div className="px-2.5 pb-1 pt-2 text-xs font-medium text-ink-muted">{title}</div>
+        <div className="px-3 pb-1.5 pt-2 text-xs font-medium text-ink-muted">{title}</div>
       ) : (
         <div aria-hidden="true" className="mx-2 my-1.5 h-px bg-hairline" />
       )}
@@ -81,12 +81,12 @@ function NavLeadingContent(p: {
   collapsed: boolean;
 }) {
   return (
-    <span className="relative z-10 flex min-w-0 items-center gap-2.5">
+    <span className="relative z-10 flex min-w-0 items-center gap-3">
       {p.icon ? (
         <span
           className={cn(
             "flex shrink-0 items-center justify-center transition-colors",
-            p.active ? "text-ink-primary" : "text-ink-muted group-hover:text-ink-primary",
+            p.active ? "text-voice" : "text-ink-muted group-hover:text-ink-primary",
           )}
         >
           {p.icon}
@@ -133,10 +133,10 @@ export function SidebarNavItem({
         className={cn(
           "group relative flex w-full cursor-pointer items-center justify-between gap-2 rounded-control text-left transition-[background-color,color] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none",
           "focus:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70",
-          collapsed ? "h-9 justify-center px-0" : "h-9 px-2.5",
+          collapsed ? "h-10 justify-center px-0" : "h-9 px-3",
           active
             ? "text-ink-primary"
-            : "text-ink-secondary hover:bg-surface/55 hover:text-ink-primary",
+            : "text-ink-secondary hover:bg-surface/60 hover:text-ink-primary",
           className,
         )}
       >
@@ -173,7 +173,7 @@ export function SidebarSearchTrigger({
         onClick={onClick}
         aria-label={placeholder}
         className={cn(
-          "flex h-9 w-full cursor-pointer items-center rounded-control border border-hairline bg-surface/45 text-sm text-ink-secondary transition-[background-color,border-color,color,box-shadow] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none hover:border-strong hover:bg-surface hover:text-ink-primary focus:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70",
+          "flex h-10 w-full cursor-pointer items-center rounded-control border border-hairline bg-surface/60 text-sm text-ink-secondary transition-[background-color,border-color,color,box-shadow] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none hover:border-strong hover:bg-surface hover:text-ink-primary focus:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70",
           collapsed ? "justify-center px-0" : "justify-between px-2.5",
         )}
       >
@@ -202,7 +202,7 @@ export function SidebarIconButton({
         type="button"
         onClick={onClick}
         aria-label={label}
-        className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-control text-ink-muted transition-[background-color,color] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none pointer-coarse:h-10 pointer-coarse:w-10 hover:bg-surface/70 hover:text-ink-primary focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70"
+        className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-control text-ink-muted transition-[background-color,color] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none pointer-coarse:h-10 pointer-coarse:w-10 hover:bg-surface/70 hover:text-ink-primary focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70"
       >
         {icon}
       </button>

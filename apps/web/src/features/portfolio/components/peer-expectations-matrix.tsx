@@ -11,10 +11,11 @@ import {
   resolveThesisCurrency,
   type ThesisDetail,
 } from "@kanon/core";
-import { Badge, buttonVariants, Card, cn, formatMoney, MarketSessionBadge } from "@kanon/ui";
+import { Badge, buttonVariants, Card, cn, formatMoney } from "@kanon/ui";
 import { IconArrowUpRight } from "@tabler/icons-react";
 import Link from "next/link";
 import { useMemo } from "react";
+import { QuoteSessionBadge } from "@/shared/components/company/quote-session-badge";
 import { ValuationGapText } from "@/shared/components/valuation-signals";
 
 function PeerMetricsCells({ row, currency }: { row: PeerCompRow; currency: string }) {
@@ -88,7 +89,9 @@ function PeerCompTr({ row, currency }: { row: PeerCompRow; currency: string }) {
       <td className="whitespace-nowrap px-3 py-3.5 text-right font-figure text-sm tabular-nums">
         <div className="font-medium text-ink-primary">{formatMoney(row.livePrice, currency)}</div>
         <div className="mt-0.5 flex items-center justify-end gap-1.5">
-          {row.sessionState ? <MarketSessionBadge session={row.sessionState} compact /> : null}
+          {row.sessionState ? (
+            <QuoteSessionBadge ticker={row.ticker} session={row.sessionState} />
+          ) : null}
           {row.belowHurdle15 ? (
             <span className="text-xs font-medium text-status-pass">买点内</span>
           ) : null}

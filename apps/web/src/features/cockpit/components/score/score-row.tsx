@@ -15,11 +15,12 @@ import {
 import { Button, cn, currencyPrefix, ReadinessRing, RollingNumber } from "@kanon/ui";
 import Link from "next/link";
 import { type CSSProperties, memo } from "react";
+import { CompanyMark } from "@/shared/components/company/company-mark";
 import { DiagnosisMarks } from "@/shared/components/diagnosis-marks";
 import { ScoreRange } from "./score-range";
 
 export const SCORE_GRID =
-  "@4xl:grid @4xl:grid-cols-[188px_minmax(0,1fr)_72px_76px_104px_52px_56px] @4xl:gap-x-4";
+  "@4xl:grid @4xl:grid-cols-[216px_minmax(0,1fr)_72px_72px_104px_56px_60px] @4xl:gap-x-4";
 
 function resolveEntryHref(thesisId: string, readiness: ResearchReadiness): string {
   const next = readiness.steps.find((s) => !s.complete);
@@ -63,31 +64,34 @@ function IdentityCell(p: {
 }) {
   const { thesis } = p;
   return (
-    <div className="min-w-0 self-center">
-      <div className="flex items-baseline gap-2">
-        <Link
-          href={p.href}
-          className="kanon-touch-exempt truncate text-base font-semibold tracking-[-0.015em] text-ink-primary after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-control focus-visible:after:ring-[1.5px] focus-visible:after:ring-accent-coral/70"
-        >
-          {thesis.companyName}
-        </Link>
-        {thesis.currentWeightPct > 0 ? (
-          <span className="shrink-0 font-figure text-xs text-ink-muted tabular-nums">
-            仓位 {formatPct(thesis.currentWeightPct, 0)}
-          </span>
-        ) : null}
-        {thesis.status === "archived_veto" ? (
-          <span className="shrink-0 text-xs text-ink-muted">已归档</span>
-        ) : null}
+    <div className="flex min-w-0 items-center gap-3 self-center">
+      <CompanyMark ticker={thesis.ticker} size={40} />
+      <div className="min-w-0">
+        <div className="flex items-baseline gap-2">
+          <Link
+            href={p.href}
+            className="kanon-touch-exempt truncate text-base font-semibold tracking-[-0.015em] text-ink-primary after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-control focus-visible:after:ring-[1.5px] focus-visible:after:ring-accent-coral/70"
+          >
+            {thesis.companyName}
+          </Link>
+          {thesis.currentWeightPct > 0 ? (
+            <span className="shrink-0 font-figure text-xs text-ink-muted tabular-nums">
+              仓位 {formatPct(thesis.currentWeightPct, 0)}
+            </span>
+          ) : null}
+          {thesis.status === "archived_veto" ? (
+            <span className="shrink-0 text-xs text-ink-muted">已归档</span>
+          ) : null}
+        </div>
+        <QuoteLine thesis={thesis} quote={p.quote} currency={p.currency} />
       </div>
-      <QuoteLine thesis={thesis} quote={p.quote} currency={p.currency} />
     </div>
   );
 }
 
 function MetricCell(p: { label: string; value: string; note?: string; tone?: string }) {
   return (
-    <div className="self-center @4xl:text-right">
+    <div className="self-center whitespace-nowrap @4xl:text-right">
       <div className="text-xs text-ink-muted @4xl:hidden">{p.label}</div>
       <div className={cn("font-figure text-sm font-medium tabular-nums", p.tone)}>{p.value}</div>
       {p.note ? <div className="mt-0.5 text-xs text-status-pass">{p.note}</div> : null}
@@ -136,7 +140,7 @@ export const ScoreRow = memo(function ScoreRow(p: ScoreRowProps) {
     <li
       style={{ "--voice": p.voice } as CSSProperties}
       className={cn(
-        "kanon-voice group/row relative px-3 py-4 transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-muted/60 @4xl:min-h-[84px] @4xl:py-0",
+        "kanon-voice group/row relative px-3 py-5 transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-muted/60 @4xl:min-h-[96px] @4xl:py-0",
         SCORE_GRID,
         p.selected && "bg-muted/80 ring-[1.5px] ring-inset ring-accent-coral/75",
       )}
@@ -148,7 +152,7 @@ export const ScoreRow = memo(function ScoreRow(p: ScoreRowProps) {
         href={resolveEntryHref(thesis.id, readiness)}
       />
       <ScoreRange valuation={thesis.valuation} axis={p.axis} currency={currency} />
-      <div className="flex items-end justify-between gap-4 @4xl:contents">
+      <div className="flex items-end justify-between gap-3 @4xl:contents">
         <MetricCells thesis={thesis} />
         <div className="relative z-10 self-center justify-self-end">
           {p.diagnosis ? <DiagnosisMarks diagnosis={p.diagnosis} /> : null}

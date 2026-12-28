@@ -199,7 +199,7 @@ export function CockpitShell({
         )}
       >
         <div
-          className="mx-auto w-full max-w-[1480px] space-y-5 px-5 pb-12 pt-5 sm:px-8 lg:px-10 lg:pt-7"
+          className="mx-auto w-full max-w-[1480px] space-y-5 px-5 pb-16 pt-6 sm:px-8 lg:px-12 lg:pt-9"
           data-quotes-pending={quotesPending}
           aria-busy={quotesPending !== undefined}
         >

@@ -89,6 +89,17 @@ export function kanonSystemOnlyPolicy(tableName: string) {
   ];
 }
 
+export function kanonSubscriptionsPolicies() {
+  const sysPred = sql`kanon_rls_is_system()`;
+  return [
+    pgPolicy("kanon_rls_subscriptions_select", {
+      for: "select",
+      using: sql`kanon_rls_is_system() OR kanon_rls_open() OR user_id = kanon_rls_uid() OR (org_id IS NOT NULL AND kanon_org_role(org_id) IS NOT NULL)`,
+    }),
+    pgPolicy("kanon_rls_subscriptions_write", { for: "all", using: sysPred, withCheck: sysPred }),
+  ];
+}
+
 export function kanonThesisCommentsPolicies() {
   return [
     pgPolicy("kanon_rls_thesis_comments_select", { for: "select", using: THESIS_READ_PRED }),

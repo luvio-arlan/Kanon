@@ -11,6 +11,6 @@
 **/.env.local
 .vercel
 marketing
-promo-video
+film
 apps/web/playwright-report
 apps/web/test-results

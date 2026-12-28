@@ -17,6 +17,7 @@ import {
   validateByokBaseUrl,
 } from "../../../_lib/byok-headers";
 import { jsonError, jsonOk, readValidatedBody } from "../../../_lib/http";
+import { loadExternalSources } from "../../../_lib/mcp/connection-service";
 import { checkPrincipalRateLimit, verifySameOrigin } from "../../../_lib/request-guards";
 import { requireThesisAccess } from "../../../_lib/thesis-guard";
 
@@ -54,6 +55,7 @@ async function runAskAndMeter(params: {
   try {
     result = await askResearchIc({
       ...params.loaded,
+      externalSources: await loadExternalSources(params.withDb, params.userId),
       question: params.question,
       history: params.history,
       sourceText: params.sourceText,

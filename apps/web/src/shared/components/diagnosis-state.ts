@@ -1,4 +1,16 @@
-import { DIAGNOSIS_SEVERITY_LABEL, type DiagnosisState } from "@kanon/core";
+import {
+  DIAGNOSIS_SEVERITY_LABEL,
+  type DiagnosisDimension,
+  type DiagnosisState,
+} from "@kanon/core";
+
+export const DIAGNOSIS_VOICE: Record<DiagnosisDimension, number> = {
+  judgement: 1,
+  accounting: 2,
+  evidence: 3,
+  valuation: 4,
+  discipline: 5,
+};
 
 const STATE_LABEL: Record<DiagnosisState, string> = {
   ...DIAGNOSIS_SEVERITY_LABEL,

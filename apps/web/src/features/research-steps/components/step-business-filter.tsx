@@ -11,6 +11,7 @@ import type {
 import { isStarterConviction } from "@kanon/core";
 import { Badge } from "@kanon/ui";
 import { useMemo } from "react";
+import { StepHeader } from "@/shared/components/step-header";
 import { type AutoSaveStatus, useThesisStepDraft } from "@/shared/hooks/use-thesis-step-draft";
 import { draftStorageKey } from "@/shared/lib/draft-storage";
 import type { SaveOutcome } from "@/shared/lib/network/save-failure";
@@ -50,15 +51,14 @@ function StepOneMasthead({
   const { statusText, statusTone } = describeFilterStatus(status, filter);
 
   return (
-    <header className="flex flex-wrap items-center justify-between gap-4 border-b border-hairline pb-4">
-      <div className="flex items-center gap-3">
-        <h1 className="text-step-title font-semibold leading-tight tracking-[-0.025em] text-ink-primary">
-          商业质量评估
-        </h1>
+    <StepHeader
+      step={1}
+      status={
         <Badge variant={statusTone} className="px-2.5 py-1 text-xs">
           {statusText}
         </Badge>
-      </div>
+      }
+    >
       {onJumpToStep ? (
         <div className="flex items-center gap-1.5 text-xs">
           {(
@@ -71,14 +71,14 @@ function StepOneMasthead({
               key={step}
               type="button"
               onClick={() => onJumpToStep(step)}
-              className="cursor-pointer rounded-pill border border-hairline bg-surface px-3 py-1 text-ink-secondary shadow-button transition-[border-color,color,background-color,box-shadow] duration-150 ease-[var(--ease-kanon)] hover:border-strong hover:text-ink-primary active:bg-muted/70"
+              className="cursor-pointer rounded-pill border border-hairline bg-surface px-4 py-2 text-ink-secondary shadow-button transition-[border-color,color,background-color,box-shadow] duration-150 ease-[var(--ease-kanon)] hover:border-strong hover:text-ink-primary active:bg-muted/70"
             >
               {label}
             </button>
           ))}
         </div>
       ) : null}
-    </header>
+    </StepHeader>
   );
 }
 

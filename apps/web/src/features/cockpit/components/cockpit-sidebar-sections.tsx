@@ -10,6 +10,7 @@ import {
   IconWallet,
 } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
+import { CompanyMark } from "@/shared/components/company/company-mark";
 
 export function QuickThesesNav(p: {
   theses: readonly ThesisDetail[];
@@ -26,7 +27,7 @@ export function QuickThesesNav(p: {
           <SidebarNavItem
             key={t.id}
             label={t.companyName}
-            code={t.ticker}
+            icon={<CompanyMark ticker={t.ticker} size={24} />}
             badge={formatSummaryOdds(t.valuation)}
             onClick={() => {
               p.onCloseMobile();

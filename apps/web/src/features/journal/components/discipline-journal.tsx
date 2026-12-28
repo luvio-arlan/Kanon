@@ -18,6 +18,7 @@ import {
 import { IconChevronUp, IconFileDiff, IconPlus } from "@tabler/icons-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
+import { StepHeader } from "@/shared/components/step-header";
 import { CognitiveCalibrationPanel } from "./cognitive-calibration-panel";
 import { EarningsDeltaPanel } from "./earnings-delta";
 import { ForecastAndIcPanel } from "./forecast-and-ic-panel";
@@ -118,11 +119,7 @@ function Step5Toolbar(p: {
   const ComposerIcon = p.composerOpen ? IconChevronUp : IconPlus;
   return (
     <>
-      <header className="border-b border-hairline pb-4">
-        <h1 className="text-step-title font-semibold leading-tight tracking-[-0.025em] text-ink-primary">
-          纪律与备忘录
-        </h1>
-      </header>
+      <StepHeader step={5} />
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <SegmentedTabs
           ariaLabel="研究记录"

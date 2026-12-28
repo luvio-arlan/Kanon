@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { isProductionDeployment } from "../runtime-env";
 
-export type EnvelopePurpose = "totp" | "byok" | "generic";
+export type EnvelopePurpose = "totp" | "byok" | "mcp" | "generic";
 
 export interface EnvelopeContext {
   purpose: EnvelopePurpose;

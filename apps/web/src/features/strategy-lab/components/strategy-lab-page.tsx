@@ -13,6 +13,36 @@ import { useStrategyLab } from "../lib/use-strategy-lab";
 import { HonestyPanel } from "./honesty-panel";
 import { LabConfigPanel } from "./lab-config-panel";
 
+const LAB_OUTPUTS = [
+  { title: "和买入持有比", note: "净值、最大回撤、波动率与成本逐项对照" },
+  { title: "换一段时间还成立吗", note: "单独给出样本外的结果" },
+  { title: "是不是碰巧", note: "计入试验次数，估算过拟合概率" },
+] as const;
+
+function LabEmptyState() {
+  return (
+    <div className="mx-auto flex min-h-[min(560px,70dvh)] max-w-xl flex-col justify-center py-10">
+      <h2 className="text-2xl font-semibold tracking-[-0.02em] text-ink-primary">
+        配置策略后运行回测
+      </h2>
+      <p className="mt-2 text-sm text-ink-muted">结果回答三个问题。</p>
+      <ol className="mt-8 space-y-6">
+        {LAB_OUTPUTS.map((item, index) => (
+          <li key={item.title} data-voice={index + 2} className="flex items-start gap-4">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-control bg-voice-soft font-figure font-semibold text-voice">
+              {index + 1}
+            </span>
+            <span className="space-y-0.5">
+              <span className="block font-medium text-ink-primary">{item.title}</span>
+              <span className="block text-sm text-ink-secondary">{item.note}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 function LabResultsSkeleton() {
   return (
     <div aria-busy="true" className="space-y-4">
@@ -150,9 +180,7 @@ export function StrategyLabPage(p: { initialRuns: BacktestRunSummary[]; initialT
           ) : state.pending ? (
             <LabResultsSkeleton />
           ) : (
-            <div className="flex min-h-[420px] items-center justify-center text-sm text-ink-muted">
-              配置策略后运行回测
-            </div>
+            <LabEmptyState />
           )}
         </section>
       </main>

@@ -11,6 +11,7 @@ import {
 import { SegmentedTabs, segmentedPanelProps } from "@kanon/ui";
 import { IconAlertTriangle } from "@tabler/icons-react";
 import { useMemo, useRef, useState } from "react";
+import { StepHeader } from "@/shared/components/step-header";
 import type { AutoSaveStatus } from "@/shared/hooks/use-thesis-step-draft";
 import type { SaveOutcome } from "@/shared/lib/network/save-failure";
 import { revealBelowFold } from "@/shared/lib/reveal-below-fold";
@@ -62,26 +63,21 @@ function ValuationHeaderBar({
 }) {
   return (
     <>
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-hairline pb-4">
-        <h1 className="text-step-title font-semibold leading-tight tracking-[-0.025em] text-ink-primary">
-          三情景估值与赔率
-        </h1>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <SegmentedTabs
-            ariaLabel="估值视图"
-            layoutId="valuation-lens-tabs"
-            value={lens}
-            onChange={onLens}
-            items={VALUATION_LENS_ITEMS}
-          />
-          <ExportLiveXlsxButton
-            thesisId={thesisId}
-            ticker={ticker}
-            inapplicableSector={inapplicableSector}
-            hasCompleteSecBase={hasCompleteSecBase}
-          />
-        </div>
-      </header>
+      <StepHeader step={4}>
+        <SegmentedTabs
+          ariaLabel="估值视图"
+          layoutId="valuation-lens-tabs"
+          value={lens}
+          onChange={onLens}
+          items={VALUATION_LENS_ITEMS}
+        />
+        <ExportLiveXlsxButton
+          thesisId={thesisId}
+          ticker={ticker}
+          inapplicableSector={inapplicableSector}
+          hasCompleteSecBase={hasCompleteSecBase}
+        />
+      </StepHeader>
       {inapplicableSector && (
         <div
           role="status"

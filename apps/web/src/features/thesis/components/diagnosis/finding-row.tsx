@@ -1,8 +1,8 @@
 "use client";
 
 import { type DiagnosisFinding, getResearchStepMeta } from "@kanon/core";
-import { Button, cn } from "@kanon/ui";
-import { IconArrowRight, IconSparkles } from "@tabler/icons-react";
+import { AgentStaves, Button, cn } from "@kanon/ui";
+import { IconArrowRight } from "@tabler/icons-react";
 import { diagnosisStateTone } from "@/shared/components/diagnosis-state";
 
 function FindingDetail({ finding }: { finding: DiagnosisFinding }) {
@@ -35,8 +35,13 @@ export function FindingRow(p: {
   onJump?: () => void;
 }) {
   return (
-    <li className="flex items-start gap-4 py-2.5">
-      <span className={cn("mt-1.5 w-10 shrink-0 text-xs", diagnosisStateTone(p.finding.severity))}>
+    <li className="flex items-start gap-4 py-3.5">
+      <span
+        className={cn(
+          "mt-1.5 w-14 shrink-0 text-xs font-medium",
+          diagnosisStateTone(p.finding.severity),
+        )}
+      >
         {p.severityLabel}
       </span>
       <div className="min-w-0 flex-1 pt-1">
@@ -56,7 +61,7 @@ export function FindingRow(p: {
           onClick={p.onAsk}
           aria-label={`就「${p.finding.title}」追问`}
         >
-          <IconSparkles size={13} stroke={1.5} className="text-accent-coral" />
+          <AgentStaves size={14} />
           <span>追问</span>
         </Button>
       </div>

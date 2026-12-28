@@ -19,7 +19,7 @@ coverage/
 
 # Non-app repo directories
 marketing/
-promo-video/
+film/
 deploy/
 docs/
 .github/

@@ -1,4 +1,4 @@
-import { type MarketSessionState, roundTo } from "@kanon/core";
+import { type MarketSessionState, roundTo, usEquitySession } from "@kanon/core";
 import { z } from "zod";
 import { computePriceDelta, type MarketDataAdapter, type MarketSnapshotResult } from "./types";
 
@@ -34,28 +34,6 @@ const PolygonSnapshotSchema = z.object({
     })
     .optional(),
 });
-
-function inferPolygonSession(
-  regularPrice: number,
-  livePrice: number,
-  asOfMs: number,
-  hasUpdatedTimestamp: boolean,
-): MarketSessionState {
-  if (Math.abs(livePrice - regularPrice) < 0.01) return "REGULAR";
-  if (!hasUpdatedTimestamp) return "POST";
-  const fmt = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
-  const parts = Object.fromEntries(
-    fmt.formatToParts(new Date(asOfMs)).map((p) => [p.type, p.value]),
-  );
-  const mins = Number(parts.hour ?? 16) * 60 + Number(parts.minute ?? 0);
-  if (mins >= 570 && mins < 960) return "REGULAR";
-  return mins >= 240 && mins < 570 ? "PRE" : "POST";
-}
 
 function buildPolygonFields(
   snap: NonNullable<z.infer<typeof PolygonSnapshotSchema>["ticker"]>,
@@ -100,12 +78,7 @@ function buildPolygonSnapshot(
   const regularPrice = roundTo(rawRegular, 2);
   const effectivePrice = roundTo(liveTrade ?? regularPrice, 2);
   const asOfMs = snap.updated ? Math.floor(snap.updated / 1_000_000) : Date.now();
-  const sessionState = inferPolygonSession(
-    regularPrice,
-    effectivePrice,
-    asOfMs,
-    snap.updated !== undefined,
-  );
+  const sessionState = usEquitySession(new Date()).session;
   return {
     ok: true,
     quote: {

@@ -5,6 +5,7 @@ import {
   ListApiTokensResponseSchema,
 } from "@kanon/core";
 import { createApiToken, listApiTokens, revokeApiToken } from "@kanon/core/db";
+import { loadAccountPlan } from "../../_lib/account/account-plan";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
 import { jsonError, jsonOk, readValidatedBody } from "../../_lib/http";
 import {
@@ -45,9 +46,10 @@ export async function POST(request: Request) {
 
   return auth.withDb(async (tx) => {
     const existing = await listApiTokens(tx, auth.user.id);
-    if (existing.length >= 12) {
+    const { entitlements } = await loadAccountPlan(tx, auth.user.id);
+    if (existing.length >= entitlements.accessTokens) {
       return jsonError(
-        "每个账号最多同时持有 12 个访问令牌，请先撤销旧令牌。",
+        `当前方案最多同时持有 ${entitlements.accessTokens} 个访问令牌，请先撤销旧令牌。`,
         400,
         startedAt,
         "LIMIT",

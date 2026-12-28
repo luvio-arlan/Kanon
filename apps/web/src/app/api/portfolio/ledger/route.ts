@@ -4,6 +4,7 @@ import {
   confirmLegacyAccountCurrency,
   createPortfolioAccount,
   findEarliestAccountTradeDate,
+  getAccountTrialBalance,
   getOrgMemberRole,
   type KanonDb,
   LedgerPolicyError,
@@ -50,11 +51,20 @@ export async function GET() {
   const detailed = await auth.withDb(async (tx) => {
     const accounts = await listPortfolioAccounts(tx, auth.user.id);
     return Promise.all(
-      accounts.map(async (acct) => ({
-        ...acct,
-        positions: await listPortfolioPositions(tx, acct.id),
-        transactions: await listPortfolioTransactions(tx, acct.id, 30),
-      })),
+      accounts.map(async (acct) => {
+        const positions = await listPortfolioPositions(tx, acct.id);
+        return {
+          ...acct,
+          positions,
+          transactions: await listPortfolioTransactions(tx, acct.id, 30),
+          trialBalance: await getAccountTrialBalance(tx, {
+            accountId: acct.id,
+            userId: auth.user.id,
+            cashBalance: acct.cashBalance,
+            positionsCost: positions.reduce((sum, position) => sum + position.totalCost, 0),
+          }),
+        };
+      }),
     );
   });
   return jsonOk({ accounts: detailed }, startedAt);

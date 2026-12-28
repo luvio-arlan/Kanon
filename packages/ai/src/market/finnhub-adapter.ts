@@ -1,4 +1,4 @@
-import { roundTo } from "@kanon/core";
+import { roundTo, usEquitySession } from "@kanon/core";
 import { z } from "zod";
 import { computePriceDelta, type MarketDataAdapter, type MarketSnapshotResult } from "./types";
 
@@ -28,7 +28,7 @@ function buildFinnhubSnapshot(
     quote: {
       ticker,
       currency: "USD",
-      sessionState: "REGULAR",
+      sessionState: usEquitySession(new Date()).session,
       regularPrice,
       previousClose,
       regularChange: typeof data.d === "number" ? roundTo(data.d, 2) : fallbackDelta.change,

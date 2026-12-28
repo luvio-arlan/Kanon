@@ -13,6 +13,7 @@ import {
   type ThesisDetail,
 } from "@kanon/core";
 import { wrapUntrustedEvidence } from "../copilot/safe-provider-fetch";
+import type { ExternalMcpSource } from "../mcp/external-tools";
 import { financialSource, reviewHypotheses, reviewPacket } from "../research-review";
 import type { SearchableFilingChunk } from "../retrieval/hybrid-search";
 import { type ExtendedIntel, formatExtendedIntelPacket } from "./autonomous/evidence-packets";
@@ -29,6 +30,7 @@ export interface AutonomousIcContext extends ExtendedIntel {
   benchmarks?: MarketBenchmarkResponse | null;
   guidanceCredibility?: GuidanceCredibility | null;
   sourceText?: string;
+  externalSources?: readonly ExternalMcpSource[];
   searchFts?: (query: string) => Promise<SearchableFilingChunk[]>;
 }
 

@@ -21,6 +21,7 @@ import {
 import { IconPlus, IconScale } from "@tabler/icons-react";
 import { motion } from "framer-motion";
 import { useCallback, useRef, useState } from "react";
+import { StepHeader } from "@/shared/components/step-header";
 import { type AutoSaveStatus, useThesisStepDraft } from "@/shared/hooks/use-thesis-step-draft";
 import { draftStorageKey } from "@/shared/lib/draft-storage";
 import type { SaveOutcome } from "@/shared/lib/network/save-failure";
@@ -56,15 +57,12 @@ function isValidHypotheses(items: readonly Hypothesis[]): boolean {
 
 function StepTwoHeader({ loading, onRun }: { loading: boolean; onRun: () => Promise<void> }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-4 border-b border-hairline pb-4">
-      <h1 className="text-step-title font-semibold leading-tight tracking-[-0.025em] text-ink-primary">
-        核心假设与催化剂
-      </h1>
+    <StepHeader step={2}>
       <Button variant="coral" size="sm" loading={loading} onClick={onRun}>
         {!loading ? <IconScale size={15} stroke={1.5} /> : null}
         <span>{loading ? "推演中" : "反向质询"}</span>
       </Button>
-    </header>
+    </StepHeader>
   );
 }
 

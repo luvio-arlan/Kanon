@@ -2,6 +2,7 @@
 
 import type { CurrencyCode } from "@kanon/core";
 import {
+  Badge,
   Button,
   ButtonGroup,
   ButtonGroupItem,
@@ -38,6 +39,59 @@ export function LedgerPositionsList({
         </div>
       ))}
     </div>
+  );
+}
+
+type TrialBalance = LedgerAccountRow["trialBalance"];
+
+function BooksRow({ label, value, currency }: { label: string; value: number; currency: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <dt className="text-ink-secondary">{label}</dt>
+      <dd className="font-figure text-ink-primary tabular-nums">{formatMoney(value, currency)}</dd>
+    </div>
+  );
+}
+
+function booksGap(books: TrialBalance, currency: string): string {
+  const gaps = [
+    ["现金", books.cashDifference],
+    ["持仓成本", books.costDifference],
+  ] as const;
+  return gaps
+    .filter(([, gap]) => gap !== 0)
+    .map(([label, gap]) => `${label}相差 ${formatMoney(Math.abs(gap), currency)}`)
+    .join("，");
+}
+
+export function LedgerBooks({ books, currency }: { books: TrialBalance; currency: string }) {
+  if (books.entryCount === 0) return null;
+  const gap = books.balanced ? "" : booksGap(books, currency);
+  return (
+    <section
+      aria-label="账目汇总"
+      className="space-y-3 rounded-panel border border-hairline bg-surface p-4 text-xs"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold text-ink-primary">账目汇总</h3>
+        <Badge variant={books.balanced ? "pass" : "warn"}>
+          {books.balanced ? "已核对" : "待核对"}
+        </Badge>
+      </div>
+      <dl className="grid gap-x-8 gap-y-2 @xl:grid-cols-2">
+        <BooksRow label="现金" value={books.cash} currency={currency} />
+        <BooksRow label="投入本金" value={books.capital} currency={currency} />
+        <BooksRow label="持仓成本" value={books.securitiesAtCost} currency={currency} />
+        <BooksRow label="已实现盈亏" value={books.realizedPnl} currency={currency} />
+        <BooksRow label="股息收入" value={books.dividendIncome} currency={currency} />
+        <BooksRow label="出入金与股息费用" value={books.fees} currency={currency} />
+      </dl>
+      <p className="leading-relaxed text-ink-muted">
+        {books.balanced
+          ? `共 ${books.entryCount} 笔分录，现金加持仓成本等于本金加收益减费用。买卖费用已计入成本与盈亏。`
+          : `共 ${books.entryCount} 笔分录，${gap || "借贷两边不相等"}。请核对最近登记的成交。`}
+      </p>
+    </section>
   );
 }
 

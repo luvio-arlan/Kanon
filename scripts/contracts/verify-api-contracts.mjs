@@ -3,6 +3,7 @@ import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { verifyAccountPlan } from "./account-plan.mjs";
 import { verifyDisciplineContracts } from "./discipline.mjs";
 import {
   verifyFeedbackContracts,
@@ -13,6 +14,7 @@ import { verifyHardenedEndpoints } from "./hardened.mjs";
 import { verifyIntakeContracts } from "./intake.mjs";
 import { seedLabFixture, verifyLabContracts } from "./lab.mjs";
 import { PRIVATE_FISCAL_YEAR, verifyPrivateManualFacts } from "./manual-financials.mjs";
+import { verifyMcpConnections } from "./mcp-connections.mjs";
 import { verifyDownstreamSignal, verifyMcpV3, verifyPortfolioRoutes } from "./mcp-portfolio.mjs";
 
 const ROOT = process.cwd();
@@ -21,6 +23,7 @@ const PORT = 3141;
 const BASE = `http://127.0.0.1:${PORT}`;
 
 const KNOWN_ROUTES = [
+  "account/plan/route.ts",
   "ai/agent/apply/route.ts",
   "ai/agent/ask/route.ts",
   "ai/agent/route.ts",
@@ -51,7 +54,9 @@ const KNOWN_ROUTES = [
   "market/provider-test/route.ts",
   "market/quotes/route.ts",
   "market/refresh-prices/route.ts",
+  "mcp/connections/route.ts",
   "mcp/context/route.ts",
+  "mcp/oauth/callback/route.ts",
   "mcp/route.ts",
   "orgs/route.ts",
   "portfolio/attribution/route.ts",
@@ -1019,6 +1024,8 @@ async function main() {
     await verifyFeedbackContracts({ fetchJson, nvdaId, cookieA, cookieB });
     await verifyUsageContracts({ fetchJson, nvdaId, cookieA, cookieB });
     await verifyDisciplineContracts({ fetchJson, nvdaId, cookieA, cookieB });
+    await verifyMcpConnections({ BASE, fetchJson }, cookieA);
+    await verifyAccountPlan({ BASE, fetchJson }, cookieA);
     await verifyLabContracts({ fetchJson, cookieA, cookieB });
     await verifyAiExportImportAndMcp(createdId, nvdaId, cookieA, cookieB);
     await stopServer(server);

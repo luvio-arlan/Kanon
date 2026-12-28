@@ -34,7 +34,7 @@ const SLIDE_TITLES = [
 
 function PresentHeader(p: { ticker: string; index: number; exitHref: string }) {
   return (
-    <header className="no-print kanon-topbar-glass sticky top-0 z-10 flex h-14 items-center justify-between border-b border-hairline px-6">
+    <header className="no-print kanon-topbar-glass sticky top-0 z-10 flex h-14 items-center justify-between gap-3 border-b border-hairline px-4 sm:px-6">
       <div className="flex items-center gap-3">
         <KanonMark size={16} accent />
         <span className="font-mono text-xs font-semibold tracking-wider text-ink-primary">
@@ -43,9 +43,10 @@ function PresentHeader(p: { ticker: string; index: number; exitHref: string }) {
         <span
           role="status"
           aria-atomic="true"
-          className="font-figure text-xs tabular-nums text-ink-muted"
+          className="whitespace-nowrap font-figure text-xs tabular-nums text-ink-muted"
         >
-          {p.index + 1} / {SLIDE_TITLES.length} · {SLIDE_TITLES[p.index]}
+          {p.index + 1} / {SLIDE_TITLES.length}
+          <span className="hidden sm:inline"> · {SLIDE_TITLES[p.index]}</span>
         </span>
       </div>
       <div className="flex items-center gap-2">

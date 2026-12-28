@@ -1,177 +1,104 @@
 "use client";
 
 import {
-  calculateImpliedExpectations,
   calculateResearchReadiness,
-  describeValuationGap,
-  formatSummaryOdds,
-  type ImpliedExpectations,
-  MISSING_MARGIN_REASON,
   RESEARCH_STEP_META,
   type ResearchStepId,
-  repriceValuationSummary,
-  resolveThesisCurrency,
   type ThesisDetail,
-  type ValuationScenarioSummary,
 } from "@kanon/core";
-import {
-  currencyPrefix,
-  formatMoney,
-  RollingNumber,
-  SidebarNavItem,
-  SidebarSection,
-} from "@kanon/ui";
+import { cn, KANON_TAB_TRANSITION, SidebarSection, Tooltip } from "@kanon/ui";
 import { IconCheck } from "@tabler/icons-react";
-import type { ReactNode } from "react";
+import { motion } from "framer-motion";
 import { useMemo } from "react";
-import { NullableRollingNumber, ValuationGapText } from "@/shared/components/valuation-signals";
+import { ValuationAnchorCard } from "./valuation-anchor";
 
 export type StepId = ResearchStepId;
-
-function AnchorMetricRow({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-2">
-      <span className="text-ink-muted">{label}</span>
-      {value}
-    </div>
-  );
-}
-
-function AnchorHeadline({
-  horizonYears,
-  targetPrice,
-  ratio,
-  prefix,
-}: {
-  horizonYears: number;
-  targetPrice: number;
-  ratio: string;
-  prefix: string;
-}) {
-  return (
-    <>
-      <div className="flex items-baseline justify-between gap-2 text-xs text-ink-muted">
-        <span className="font-medium">中性目标价</span>
-        <span className="font-figure tabular-nums">{horizonYears}Y</span>
-      </div>
-      <div className="mt-1.5 flex items-baseline justify-between gap-2">
-        <RollingNumber
-          value={targetPrice}
-          prefix={prefix}
-          decimals={1}
-          className="text-2xl font-light tracking-[-0.035em] text-ink-primary"
-        />
-        <span className="font-figure text-xs font-medium text-ink-primary tabular-nums">
-          {ratio}
-        </span>
-      </div>
-    </>
-  );
-}
-
-function ValuationAnchorCard({ thesis, livePrice }: { thesis: ThesisDetail; livePrice?: number }) {
-  const currency = resolveThesisCurrency({ ticker: thesis.ticker });
-  const prefix = currencyPrefix(currency);
-  const valuation = useMemo(
-    () => repriceValuationSummary(thesis.valuation, livePrice),
-    [thesis.valuation, livePrice],
-  );
-  const exp = useMemo(() => calculateImpliedExpectations({ summary: valuation }), [valuation]);
-  const ratio = formatSummaryOdds(valuation);
-
-  return (
-    <div className="mx-2.5 border-t border-hairline pt-4">
-      <AnchorHeadline
-        horizonYears={valuation.horizonYears}
-        targetPrice={valuation.base.targetPrice}
-        ratio={ratio}
-        prefix={prefix}
-      />
-      <AnchorMetrics valuation={valuation} exp={exp} currency={currency} prefix={prefix} />
-    </div>
-  );
-}
-
-function AnchorMetrics({
-  valuation,
-  exp,
-  currency,
-  prefix,
-}: {
-  valuation: ValuationScenarioSummary;
-  exp: ImpliedExpectations;
-  currency: string;
-  prefix: string;
-}) {
-  return (
-    <div className="mt-3 space-y-2 text-xs">
-      <AnchorMetricRow
-        label="当前参考"
-        value={
-          <span className="font-figure font-medium text-ink-primary tabular-nums">
-            {formatMoney(valuation.currentPrice, currency, { maximumFractionDigits: 1 })}
-          </span>
-        }
-      />
-      <AnchorMetricRow
-        label={describeValuationGap(exp.marginOfSafetyPct)?.label ?? "安全边际"}
-        value={
-          <ValuationGapText
-            marginPct={exp.marginOfSafetyPct}
-            decimals={0}
-            label="never"
-            className="font-medium text-ink-primary"
-          />
-        }
-      />
-      <HurdleEntryRow exp={exp} prefix={prefix} />
-    </div>
-  );
-}
-
-function HurdleEntryRow({ exp, prefix }: { exp: ImpliedExpectations; prefix: string }) {
-  const hurdleCls = exp.isBelowHurdle15
-    ? "font-figure font-semibold text-status-pass tabular-nums"
-    : "font-figure text-ink-secondary tabular-nums";
-  return (
-    <AnchorMetricRow
-      label="15% 安全买点"
-      value={
-        <span className={hurdleCls}>
-          <NullableRollingNumber
-            value={exp.hurdleEntry15}
-            reason={MISSING_MARGIN_REASON}
-            prefix={prefix}
-            decimals={1}
-          />
-        </span>
-      }
-    />
-  );
-}
 
 function StepStatus({ complete, findings }: { complete: boolean; findings: number }) {
   if (findings > 0) {
     return (
-      <span className="font-figure text-xs font-medium text-status-warn tabular-nums">
+      <span className="relative inline-flex h-6 min-w-6 items-center justify-center rounded-pill bg-status-warn-soft px-1.5 font-figure text-xs font-semibold text-status-warn tabular-nums">
         {findings}
         <span className="sr-only"> 项待核对</span>
       </span>
     );
   }
   if (!complete) return null;
-  return <IconCheck size={14} stroke={1.5} className="text-ink-muted" />;
+  return <IconCheck size={16} stroke={1.5} className="mr-1 text-status-pass" />;
 }
 
-export function StepRail({
-  activeStep,
-  thesis,
-  livePrice,
-  collapsed = false,
-  layoutId = "research-step-tab",
-  openFindings,
-  onSelect,
-}: {
+function StepChip({ step, active }: { step: StepId; active: boolean }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-item font-figure text-sm font-semibold tabular-nums transition-colors duration-300 ease-[var(--ease-kanon)]",
+        active ? "bg-voice text-ink-inverse" : "bg-voice-soft text-voice",
+      )}
+    >
+      {step}
+    </span>
+  );
+}
+
+interface StepButtonProps {
+  step: StepId;
+  title: string;
+  active: boolean;
+  collapsed: boolean;
+  complete: boolean;
+  findings: number;
+  layoutId: string;
+  onSelect: (step: StepId) => void;
+}
+
+function StepButton(p: StepButtonProps) {
+  return (
+    <Tooltip content={p.collapsed ? p.title : undefined}>
+      <button
+        type="button"
+        data-voice={p.step}
+        aria-current={p.active ? "page" : undefined}
+        aria-label={p.collapsed ? p.title : undefined}
+        onClick={() => p.onSelect(p.step)}
+        className={cn(
+          "group relative flex h-12 w-full cursor-pointer items-center gap-3 rounded-panel text-left transition-colors duration-150 ease-[var(--ease-kanon)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-voice",
+          p.collapsed ? "justify-center" : "px-2.5",
+          p.active ? "text-ink-primary" : "text-ink-secondary hover:text-ink-primary",
+        )}
+      >
+        {p.active ? (
+          <motion.span
+            layoutId={`${p.layoutId}-bg`}
+            transition={KANON_TAB_TRANSITION}
+            className="absolute inset-0 rounded-panel bg-surface shadow-pill-active"
+          />
+        ) : (
+          <span className="absolute inset-0 rounded-panel transition-colors duration-150 ease-[var(--ease-kanon)] group-hover:bg-surface/55" />
+        )}
+        <span className="relative">
+          <StepChip step={p.step} active={p.active} />
+        </span>
+        {p.collapsed ? null : (
+          <>
+            <span
+              className={cn(
+                "relative min-w-0 flex-1 truncate text-sm",
+                p.active ? "font-semibold" : "font-medium",
+              )}
+            >
+              {p.title}
+            </span>
+            <span className="relative">
+              <StepStatus complete={p.complete} findings={p.findings} />
+            </span>
+          </>
+        )}
+      </button>
+    </Tooltip>
+  );
+}
+
+export function StepRail(p: {
   activeStep: StepId;
   thesis: ThesisDetail;
   livePrice?: number;
@@ -180,33 +107,29 @@ export function StepRail({
   openFindings?: Partial<Record<StepId, number>>;
   onSelect: (step: StepId) => void;
 }) {
+  const { thesis, collapsed = false, layoutId = "research-step-tab" } = p;
   const readiness = useMemo(() => calculateResearchReadiness(thesis), [thesis]);
-
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <SidebarSection
         title={`研究步骤 ${readiness.completedCount}/${readiness.totalSteps}`}
         collapsed={collapsed}
       >
-        {RESEARCH_STEP_META.map((step, idx) => (
-          <SidebarNavItem
-            key={step.step}
-            label={step.title}
-            code={step.code}
-            active={activeStep === step.step}
+        {RESEARCH_STEP_META.map((meta, index) => (
+          <StepButton
+            key={meta.step}
+            step={meta.step}
+            title={meta.title}
+            active={p.activeStep === meta.step}
             collapsed={collapsed}
+            complete={readiness.steps[index]?.complete ?? false}
+            findings={p.openFindings?.[meta.step] ?? 0}
             layoutId={layoutId}
-            trailing={
-              <StepStatus
-                complete={readiness.steps[idx]?.complete ?? false}
-                findings={openFindings?.[step.step] ?? 0}
-              />
-            }
-            onClick={() => onSelect(step.step)}
+            onSelect={p.onSelect}
           />
         ))}
       </SidebarSection>
-      {!collapsed ? <ValuationAnchorCard thesis={thesis} livePrice={livePrice} /> : null}
+      {collapsed ? null : <ValuationAnchorCard thesis={thesis} livePrice={p.livePrice} />}
     </div>
   );
 }

@@ -27,6 +27,7 @@ export {
   updateUserProfile,
 } from "./repositories/account/profile-and-sessions";
 export * from "./repositories/agent/agent-apply-store";
+export * from "./repositories/agent/mcp-connections-store";
 export {
   ArchiveTickerConflictError,
   importThesisArchive,
@@ -39,6 +40,7 @@ export {
   SESSION_TTL_DAYS,
   verifyUserCredentials,
 } from "./repositories/auth-store";
+export * from "./repositories/billing/subscriptions-store";
 export { listCopilotOutputs, upsertCopilotOutput } from "./repositories/copilot-store";
 export {
   createDemoAccount,
@@ -111,6 +113,7 @@ export {
   loadFxRatesHistory,
 } from "./repositories/portfolio/fx-rates-reader";
 export * from "./repositories/portfolio/hypothesis-events-store";
+export { getAccountTrialBalance } from "./repositories/portfolio/journal-store";
 export { replayAndCommitAccountTransaction } from "./repositories/portfolio/ledger-replay-store";
 export * from "./repositories/portfolio/performance-inputs-store";
 export {

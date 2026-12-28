@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isExternalTool } from "../mcp/external-tools";
 import {
   extractNormalizedNumbers,
   type GroundingVerificationReport,
@@ -52,6 +53,7 @@ export function proposalSources(
   sources.set("D0", thesis);
   sources.set("Thesis dossier", thesis);
   for (const trace of traces) {
+    if (isExternalTool(trace.toolName)) continue;
     const finding = rawFindingsByStep?.get(trace.stepIndex) ?? trace.finding;
     if (trace.status !== "done" || !finding.trim() || trace.finding === "[假设情景·非财报基数]")
       continue;

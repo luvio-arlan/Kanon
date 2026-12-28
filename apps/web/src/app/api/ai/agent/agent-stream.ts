@@ -3,6 +3,7 @@ import { repriceValuationSummary } from "@kanon/core";
 import { saveAgentRun } from "@kanon/core/db";
 import { resolveRequestId } from "../../_lib/http";
 import { logStructuredApiEvent } from "../../_lib/logger";
+import { loadExternalSources } from "../../_lib/mcp/connection-service";
 import { type AgentStreamParams, loadAgentEvidence } from "../../_lib/research/agent-evidence";
 
 const AGENT_STREAM_TIMEOUT_MS = 55_000;
@@ -25,7 +26,10 @@ async function pumpAgentEvents(
   meter: AgentMeter,
 ) {
   enqueue(": connected\n\n");
-  const evidence = await loadAgentEvidence(params);
+  const [evidence, externalSources] = await Promise.all([
+    loadAgentEvidence(params),
+    loadExternalSources(params.withDb, params.userId),
+  ]);
   if (signal.aborted) return;
   const valuation = repriceValuationSummary(
     params.thesis.valuation,
@@ -34,6 +38,7 @@ async function pumpAgentEvents(
   for await (const event of streamResearchAgent({
     thesis: { ...params.thesis, currentPrice: valuation.currentPrice, valuation },
     ...evidence,
+    externalSources,
     sourceText: params.sourceText,
     byok: params.byok,
     abortSignal: signal,

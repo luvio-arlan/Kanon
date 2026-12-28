@@ -11,6 +11,7 @@ import {
 } from "../enterprise/ic-and-compliance-store";
 import { lockDecisionSnapshotForBuy } from "../portfolio/decision-snapshot-store";
 import { resolveTxCurrencyAndFx } from "../portfolio/fx-rates-reader";
+import { syncAccountJournal } from "../portfolio/journal-store";
 import { replayAndCommitAccountTransaction } from "../portfolio/ledger-replay-store";
 import { assertThesisAccess, getThesisIdentity } from "../thesis/thesis-lookups";
 import {
@@ -94,6 +95,7 @@ export async function createPortfolioAccount(
       cashBalance,
       baseCurrency,
     });
+    await syncAccountJournal(tx, { accountId: id, userId: input.userId });
   });
   return { id, cashBalance, orgId: input.orgId ?? null };
 }

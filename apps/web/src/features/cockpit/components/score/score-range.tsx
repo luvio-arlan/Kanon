@@ -52,15 +52,15 @@ function RangeBar({ row }: { row: ScenarioAxisRow }) {
     <>
       <OutsideConnector row={row} />
       <span
-        className="kanon-range-bar kanon-range-segment absolute top-1/2 h-1.5 -translate-y-1/2 origin-right rounded-l-pill bg-range-downside"
+        className="kanon-range-bar kanon-range-segment absolute top-1/2 h-2.5 -translate-y-1/2 origin-right rounded-l-pill bg-range-downside"
         style={{ left: `${row.bear}%`, width: `${row.base - row.bear}%` }}
       />
       <span
-        className="kanon-range-bar kanon-range-segment absolute top-1/2 h-1.5 -translate-y-1/2 origin-left rounded-r-pill bg-range-upside"
+        className="kanon-range-bar kanon-range-segment absolute top-1/2 h-2.5 -translate-y-1/2 origin-left rounded-r-pill bg-range-upside"
         style={{ left: `${row.base}%`, width: `${row.bull - row.base}%` }}
       />
       <span
-        className="kanon-range-tick absolute top-1/2 h-4 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-pill bg-ink-primary ring-2 ring-surface"
+        className="kanon-range-tick absolute top-1/2 h-6 w-1 -translate-x-1/2 -translate-y-1/2 rounded-pill bg-ink-primary ring-2 ring-surface"
         style={{ left: `${row.base}%` }}
       />
     </>
@@ -85,7 +85,7 @@ function RangeLabels(p: {
         {compactMoney(valuation.bear.targetPrice, currency)}
       </span>
       <span
-        className="kanon-range-tick absolute bottom-1/2 mb-2.5 -translate-x-1/2 whitespace-nowrap bg-surface px-1 font-figure text-xs font-medium text-ink-primary tabular-nums group-hover/row:bg-transparent"
+        className="kanon-range-tick absolute bottom-1/2 mb-3.5 -translate-x-1/2 whitespace-nowrap bg-surface px-1 font-figure text-xs font-medium text-ink-primary tabular-nums group-hover/row:bg-transparent"
         style={{ left: `${row.base}%` }}
       >
         {compactMoney(valuation.base.targetPrice, currency)}

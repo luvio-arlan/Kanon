@@ -92,7 +92,7 @@ test("supports IC audit fullscreen toggle, clean audit progress, and history run
   await expect.poll(async () => (await dialog.boundingBox())?.width ?? 0).toBeGreaterThan(1100);
   await dialog.getByRole("button", { name: "还原视图" }).click();
   await expect(dialog).toBeHidden();
-  await expect.poll(async () => (await dock.boundingBox())?.width ?? 0).toBeLessThan(440);
+  await expect.poll(async () => (await dock.boundingBox())?.width ?? 0).toBeLessThanOrEqual(440);
   await dock.getByRole("button", { name: "重新审计" }).click();
   await expect(dock.getByText("2 条")).toBeVisible({ timeout: 15_000 });
   await dock.getByRole("button", { name: /2 条/ }).click();

@@ -7,6 +7,7 @@ export type MarketSessionKind = "PRE" | "REGULAR" | "POST" | "CLOSED";
 export interface MarketSessionBadgeProps {
   session: MarketSessionKind;
   compact?: boolean;
+  note?: string | null;
   className?: string;
 }
 
@@ -47,6 +48,7 @@ const SESSION_META: Record<
 export function MarketSessionBadge({
   session,
   compact = false,
+  note = null,
   className,
 }: MarketSessionBadgeProps) {
   const meta = SESSION_META[session];
@@ -62,7 +64,10 @@ export function MarketSessionBadge({
         aria-hidden="true"
         className={cn("h-1.5 w-1.5 rounded-pill", meta.dotClass, meta.pulse && "kanon-session-dot")}
       />
-      <span>{compact ? meta.short : meta.label}</span>
+      <span>
+        {compact ? meta.short : meta.label}
+        {note ? ` · ${note}` : null}
+      </span>
     </span>
   );
 }

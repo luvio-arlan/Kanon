@@ -1,31 +1,13 @@
 "use client";
 
 import { Button } from "@kanon/ui";
-import { IconPlayerPlay, IconPlayerStop, IconRefresh } from "@tabler/icons-react";
+import { IconPlayerStop, IconRefresh } from "@tabler/icons-react";
 import { AgentBriefingCard, AgentStreamingCard } from "../agent-briefing";
 import { AgentHistoryBar } from "../agent-history-bar";
 import { AgentTraceLogSection } from "../agent-trace-log";
+import { AgentOpening } from "./agent-opening";
 import type { AgentPanelProps } from "./agent-panel-props";
 import { ProposalReview } from "./proposal-review";
-
-function AuditIntro({ canWrite, onRun }: Pick<AgentPanelProps, "canWrite" | "onRun">) {
-  return (
-    <section className="rounded-panel bg-muted px-4 py-4">
-      <h3 className="text-sm font-semibold text-ink-primary">投委会审计</h3>
-      <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
-        正反双方各自检索财报与笔记，交叉质询后给出结论和可采纳的修订提案。
-      </p>
-      {canWrite ? (
-        <Button variant="primary" size="sm" className="mt-3.5" onClick={() => void onRun()}>
-          <IconPlayerPlay size={14} stroke={1.5} />
-          <span>开始审计</span>
-        </Button>
-      ) : (
-        <p className="mt-3 text-xs text-ink-muted">当前为只读权限，只能查看历史审计</p>
-      )}
-    </section>
-  );
-}
 
 function AuditError({ error, onRun }: { error: string; onRun: () => Promise<void> }) {
   return (
@@ -64,7 +46,7 @@ export function AgentAudit(p: AgentPanelProps) {
     return (
       <div className="space-y-4">
         {error}
-        <AuditIntro canWrite={p.canWrite} onRun={p.onRun} />
+        <AgentOpening {...p} />
       </div>
     );
   }

@@ -7,6 +7,7 @@ import {
   type ThesisDetail,
 } from "@kanon/core";
 import type { ByokCredentials } from "../../copilot/run-copilot";
+import type { ExternalMcpSource } from "../../mcp/external-tools";
 import { hybridSearchChunks, type SearchableFilingChunk } from "../../retrieval/hybrid-search";
 import { ftsCitation } from "../autonomous/evidence-packets";
 import { searchFilingExcerpts } from "../filing-search-tool";
@@ -22,6 +23,7 @@ export interface AskInput {
   warehouseChunks?: readonly SearchableFilingChunk[];
   researchNotes?: readonly ResearchNote[];
   sourceText?: string;
+  externalSources?: readonly ExternalMcpSource[];
   byok?: ByokCredentials;
   abortSignal?: AbortSignal;
 }

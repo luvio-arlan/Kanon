@@ -128,8 +128,8 @@ function CreateTokenBar(p: { ctrl: ReturnType<typeof useMcpTokensController> }) 
         value={p.ctrl.name}
         maxLength={40}
         onChange={(e) => p.ctrl.setName(e.target.value)}
-        aria-label="令牌用途（如 Antigravity 桌面端）"
-        placeholder="令牌用途（如 Antigravity 桌面端）"
+        aria-label="令牌用途（如 Claude 桌面端）"
+        placeholder="令牌用途（如 Claude 桌面端）"
         className="h-9 min-w-[180px] flex-1"
       />
       <ButtonGroup ariaLabel="访问令牌权限">
@@ -214,7 +214,7 @@ export function McpTokensPane() {
     <div className="space-y-6">
       <McpConfigCard snippet={snippet} />
       <div>
-        <SettingsSectionLabel>个人访问令牌（PAT）</SettingsSectionLabel>
+        <SettingsSectionLabel>访问令牌</SettingsSectionLabel>
         <div className="space-y-3">
           <CreateTokenBar ctrl={ctrl} />
           {ctrl.freshToken ? <NewTokenBanner plaintext={ctrl.freshToken} /> : null}

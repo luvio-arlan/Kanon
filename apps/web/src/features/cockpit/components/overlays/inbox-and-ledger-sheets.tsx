@@ -3,23 +3,27 @@
 import type { CurrencyCode, LedgerPrefill, PortfolioPerformanceResponse } from "@kanon/core";
 import { Button } from "@kanon/ui";
 import { IconPlus } from "@tabler/icons-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   apiConfirmLegacyCurrency,
   apiCreateLedgerAccount,
-  apiLoadPortfolioLedger,
-  apiLoadPortfolioPerformance,
   apiRecordLedgerTx,
   apiReverseLedgerTx,
   type LedgerAccountRow,
   type LedgerMutationResult,
   type LedgerTxInput,
 } from "../../lib/inbox-ledger-api";
+import { useLedgerSheetData } from "../../lib/use-ledger-sheet-data";
 import { ResearchInboxSheet } from "./inbox-sheet";
 import { LedgerPerformanceLine } from "./ledger-performance-line";
 import { LedgerSheet } from "./ledger-sheet";
-import { CurrencyConfirmBar, EmptyLedgerState, LedgerPositionsList } from "./ledger-sheet-parts";
+import {
+  CurrencyConfirmBar,
+  EmptyLedgerState,
+  LedgerBooks,
+  LedgerPositionsList,
+} from "./ledger-sheet-parts";
 import type { LedgerThesisRef } from "./ledger-tx-draft";
 import { LedgerTxForm } from "./ledger-tx-form";
 import { LedgerTxHistory } from "./ledger-tx-history";
@@ -103,6 +107,7 @@ function ActiveLedgerContent({
       />
       <LedgerTxPanel active={active} theses={theses} actions={actions} prefill={prefill} />
       {positions}
+      <LedgerBooks books={active.trialBalance} currency={currency} />
       <LedgerTxHistory
         transactions={active.transactions}
         baseCurrency={currency}
@@ -111,28 +116,6 @@ function ActiveLedgerContent({
       />
     </div>
   );
-}
-
-function useLedgerSheetData(open: boolean) {
-  const [accounts, setAccounts] = useState<LedgerAccountRow[]>([]);
-  const [perf, setPerf] = useState<PortfolioPerformanceResponse | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const reload = useCallback(() => {
-    if (!open) return;
-    setLoading(true);
-    setError(null);
-    void Promise.all([apiLoadPortfolioLedger(), apiLoadPortfolioPerformance()]).then(
-      ([acctsRes, perfData]) => {
-        if (acctsRes.ok) setAccounts(acctsRes.accounts);
-        else setError(acctsRes.error);
-        setPerf(perfData);
-        setLoading(false);
-      },
-    );
-  }, [open]);
-  useEffect(() => reload(), [reload]);
-  return { active: accounts[0], perf, loading, error, reload };
 }
 
 function useLedgerActions(active: LedgerAccountRow | undefined, reload: () => void) {

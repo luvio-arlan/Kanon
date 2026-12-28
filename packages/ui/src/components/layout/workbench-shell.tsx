@@ -21,6 +21,7 @@ export interface WorkbenchShellProps {
   mobileActions?: ReactNode;
   hideSidebar?: boolean;
   aside?: ReactNode;
+  voice?: number;
   children: ReactNode;
   className?: string;
 }
@@ -67,7 +68,7 @@ function MobileDrawerPanel(p: {
       animate={{ x: 0, opacity: 1 }}
       exit={p.reduced ? undefined : { x: -296, opacity: 0 }}
       transition={p.reduced ? { duration: 0 } : KANON_DRAWER_SPRING}
-      className="relative z-10 flex h-full w-[296px] max-w-[85vw] p-3"
+      className="relative z-10 flex h-full w-[312px] max-w-[88vw] p-3"
     >
       <div className="relative flex h-full w-full flex-col overflow-hidden rounded-card border border-strong bg-sidebar shadow-overlay">
         <button
@@ -123,7 +124,7 @@ function DesktopSidebarFrame({ collapsed, content }: { collapsed: boolean; conte
     <aside
       className={cn(
         "no-print hidden h-full shrink-0 transition-[width] duration-200 ease-[var(--ease-kanon)] motion-reduce:transition-none lg:flex",
-        collapsed ? "w-[60px]" : "w-[236px]",
+        collapsed ? "w-[68px]" : "w-[272px]",
       )}
     >
       <div className="flex h-full w-full flex-col overflow-hidden">{content}</div>
@@ -154,7 +155,13 @@ export function WorkbenchShell(p: WorkbenchShellProps) {
   const mobileBar = m.open ? p.sidebar({ ...ctx, collapsed: false, isMobile: true }) : null;
 
   return (
-    <div className={cn("kanon-workbench flex h-dvh w-full overflow-hidden bg-canvas", p.className)}>
+    <div
+      data-voice={p.voice ?? 3}
+      className={cn(
+        "kanon-workbench kanon-room flex h-dvh w-full overflow-hidden bg-canvas",
+        p.className,
+      )}
+    >
       {!hide ? <DesktopSidebarFrame collapsed={collapsed} content={p.sidebar(ctx)} /> : null}
       {!hide ? (
         <MobileSidebarDrawer
@@ -173,7 +180,7 @@ export function WorkbenchShell(p: WorkbenchShellProps) {
             onOpenNav={() => m.setOpen(true)}
           />
         ) : null}
-        <div className={cn("flex min-h-0 flex-1 lg:gap-2 lg:p-2", !hide && "lg:pl-0")}>
+        <div className={cn("flex min-h-0 flex-1 lg:gap-3 lg:p-3", !hide && "lg:pl-0")}>
           <main className="@container kanon-scroll-thin relative min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-surface lg:rounded-sheet lg:shadow-sheet">
             {p.children}
           </main>

@@ -49,12 +49,12 @@ export function NewTokenBanner({ plaintext }: { plaintext: string }) {
 export function McpConfigCard({ snippet }: { snippet: string }) {
   return (
     <div>
-      <SettingsSectionLabel>标准 MCP 接入配置</SettingsSectionLabel>
+      <SettingsSectionLabel>让其他 AI 应用读取 KANON</SettingsSectionLabel>
       <div className="kanon-surface-specular space-y-3 rounded-panel border border-hairline bg-muted/40 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-primary">
             <IconPlugConnected size={16} stroke={1.5} className="text-accent-coral" />
-            <span>适配 Claude Desktop / Cursor / Antigravity</span>
+            <span>用于 Claude、Cursor 等支持 MCP 的应用</span>
           </span>
           <Button variant="outline" size="xs" onClick={() => void copyText(snippet, "MCP 配置")}>
             <IconCopy size={13} stroke={1.5} />

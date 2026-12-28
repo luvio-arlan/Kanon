@@ -69,7 +69,7 @@ function Hurdle15Cell(p: { exp: ImpliedExpectations; thesisId?: string; prefix: 
   return (
     <div className="min-w-0 @md:px-4">
       <div className="relative flex items-center gap-1 font-sans text-xs text-ink-muted">
-        <span>15% 年化买点</span>
+        <span className="whitespace-nowrap">15% 年化买点</span>
         {thesisId && exp.hurdleEntry15 !== null && exp.hurdleEntry15 > 0 ? (
           <span className="-my-2 inline-flex">
             <AlertBellToggle

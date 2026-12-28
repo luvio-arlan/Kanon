@@ -23,7 +23,9 @@ export function SampleTopBar({ activeSlug }: { activeSlug: string }) {
           >
             <KanonMark size={18} accent />
             <span className="text-xs font-semibold tracking-[0.22em]">KANON</span>
-            <Badge variant="titanium">示例</Badge>
+            <Badge variant="titanium" className="whitespace-nowrap">
+              示例
+            </Badge>
           </Link>
           <nav aria-label="切换示例档案" className="hidden items-center gap-1 sm:flex">
             {SAMPLE_DOSSIER_SLUGS.map((s) => (

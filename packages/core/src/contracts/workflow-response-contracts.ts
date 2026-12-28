@@ -63,6 +63,19 @@ export const LedgerTransactionRowSchema = z.object({
 });
 export type LedgerTransactionRow = z.infer<typeof LedgerTransactionRowSchema>;
 
+export const TrialBalanceSchema = z.object({
+  capital: z.number(),
+  cash: z.number(),
+  securitiesAtCost: z.number(),
+  realizedPnl: z.number(),
+  dividendIncome: z.number(),
+  fees: z.number(),
+  entryCount: z.number(),
+  balanced: z.boolean(),
+  cashDifference: z.number(),
+  costDifference: z.number(),
+});
+
 export const LedgerAccountListResponseSchema = z.object({
   accounts: z.array(
     z.object({
@@ -81,6 +94,7 @@ export const LedgerAccountListResponseSchema = z.object({
           totalCost: z.number(),
         }),
       ),
+      trialBalance: TrialBalanceSchema,
     }),
   ),
 });

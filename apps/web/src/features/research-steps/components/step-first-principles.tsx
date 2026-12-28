@@ -2,6 +2,7 @@
 
 import type { CrossCheck, GlossaryTerm, ThesisSummary } from "@kanon/core";
 import { Card } from "@kanon/ui";
+import { StepHeader } from "@/shared/components/step-header";
 import { AddCrossCheckForm, CrossCheckItemCard } from "./cross-check-editor";
 import { StepThreeFactsBody, StepThreeSheets, StepThreeSourcesBody } from "./step-three/sections";
 import { type StepFirstPrinciplesProps, useStepThreeState } from "./step-three/state";
@@ -49,11 +50,7 @@ export function StepFirstPrinciples(props: StepFirstPrinciplesProps) {
   const linkable = (props.allTheses ?? []).filter((t) => t.id !== props.thesis.id);
   return (
     <div className="space-y-6">
-      <header className="border-b border-hairline pb-4">
-        <h1 className="text-step-title font-semibold leading-tight tracking-[-0.025em] text-ink-primary">
-          一阶资料印证
-        </h1>
-      </header>
+      <StepHeader step={3} />
       <StepThreeFactsBody props={props} s={s} />
       <CrossCheckListSection
         checks={s.d.draft}

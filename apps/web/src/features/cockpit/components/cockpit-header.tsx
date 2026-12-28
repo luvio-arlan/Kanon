@@ -8,7 +8,7 @@ import dynamic from "next/dynamic";
 import type { RefObject } from "react";
 import { useHasOpened } from "@/shared/hooks/use-has-opened";
 import { useInboxUnread } from "../lib/use-inbox-unread";
-import { type QuoteFreshness, SingleLineTelemetry } from "./cockpit-header-telemetry";
+import { PortfolioSignals, type QuoteFreshness, QuoteStamp } from "./cockpit-header-telemetry";
 
 const CockpitWorkflowSheets = dynamic(
   () => import("./overlays/inbox-and-ledger-sheets").then((m) => m.CockpitWorkflowSheets),
@@ -167,18 +167,20 @@ export function CockpitHeader(props: CockpitHeaderProps) {
           >
             {title}
           </motion.h1>
-          <SingleLineTelemetry
-            analytics={props.analytics}
-            quotes={props.quotes}
-            onFocusBuyZone={props.onFocusBuyZone}
-            onFocusWarnings={props.onFocusWarnings}
-            reviewCount={props.reviewCount}
-            onFocusReview={props.onFocusReview}
-            onOpenStressTest={props.onOpenStressTest}
-          />
+          <QuoteStamp quotes={props.quotes} />
         </div>
         <MastheadActions {...props} unreadCount={unreadCount} onOpenInbox={props.onOpenInbox} />
       </header>
+      {props.viewMode === "score" ? (
+        <PortfolioSignals
+          analytics={props.analytics}
+          onFocusBuyZone={props.onFocusBuyZone}
+          onFocusWarnings={props.onFocusWarnings}
+          reviewCount={props.reviewCount}
+          onFocusReview={props.onFocusReview}
+          onOpenStressTest={props.onOpenStressTest}
+        />
+      ) : null}
       {sheetsMounted ? (
         <CockpitWorkflowSheets
           inboxOpen={props.inboxOpen}

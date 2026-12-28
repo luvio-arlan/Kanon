@@ -28,6 +28,9 @@ export * from "./schema-intel";
 export * from "./schema-platform";
 export * from "./schema-warehouse";
 export * from "./schema-workflows";
+export * from "./tables/agent";
+export * from "./tables/billing";
+export * from "./tables/finance";
 
 export const thesesTable = pgTable(
   "theses",

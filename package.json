@@ -26,6 +26,7 @@
     "db:push": "pnpm --filter @kanon/core db:push",
     "db:migrate": "pnpm --filter @kanon/core db:migrate",
     "invite:create": "pnpm --silent --filter @kanon/core invite:create",
+    "plan:grant": "pnpm --silent --filter @kanon/core plan:grant",
     "feedback:export": "pnpm --silent --filter @kanon/core feedback:export",
     "demo:seed": "pnpm --silent --filter @kanon/ai demo:seed",
     "eval": "node packages/ai/evals/run-evals.mjs --offline",

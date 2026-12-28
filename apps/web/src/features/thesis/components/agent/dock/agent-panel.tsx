@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@kanon/ui";
+import { Button, cn } from "@kanon/ui";
 import { IconRefresh } from "@tabler/icons-react";
 import { AgentAudit } from "./agent-audit";
 import { AgentComposer } from "./agent-composer";
@@ -32,9 +32,20 @@ function Conversation({ ask, diagnosis }: Pick<AgentPanelProps, "ask" | "diagnos
   );
 }
 
+function isOpening(p: AgentPanelProps): boolean {
+  return !p.briefing && !p.running && p.ask.exchanges.length === 0;
+}
+
 export function AgentPanelBody(props: AgentPanelProps) {
   return (
-    <div className="space-y-8 @5xl:grid @5xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] @5xl:items-start @5xl:gap-12 @5xl:space-y-0">
+    <div
+      className={cn(
+        "space-y-8",
+        isOpening(props)
+          ? "@5xl:mx-auto @5xl:max-w-[1040px]"
+          : "@5xl:grid @5xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] @5xl:items-start @5xl:gap-12 @5xl:space-y-0",
+      )}
+    >
       <AgentAudit {...props} />
       <Conversation ask={props.ask} diagnosis={props.diagnosis} />
     </div>

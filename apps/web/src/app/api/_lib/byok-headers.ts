@@ -6,6 +6,7 @@ import {
   reserveHostedAiCall,
   resolveUserAiCredential,
 } from "@kanon/core/db";
+import { loadAccountPlan } from "./account/account-plan";
 import { jsonError } from "./http";
 import { generateRequestId, logStructuredApiEvent } from "./logger";
 
@@ -102,13 +103,6 @@ export async function buildAiUsageEntry(params: {
   };
 }
 
-const DEFAULT_HOSTED_DAILY_CALLS = 20;
-
-function hostedDailyLimit(): number {
-  const raw = Number(process.env.KANON_HOSTED_AI_DAILY_CALLS);
-  return Number.isInteger(raw) && raw >= 0 ? raw : DEFAULT_HOSTED_DAILY_CALLS;
-}
-
 export function isHostedAiConfigured(): boolean {
   return ["GEMINI_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY"].some((k) =>
     Boolean(process.env[k]?.trim()),
@@ -122,10 +116,11 @@ export async function checkHostedAiQuota(
   startedAt: number,
 ): Promise<Response | null> {
   if (byok || !isHostedAiConfigured()) return null;
+  const { entitlements } = await loadAccountPlan(tx, userId);
   const reserved = await reserveHostedAiCall(tx, {
     userId,
     route: "reserved",
-    dailyLimit: hostedDailyLimit(),
+    dailyLimit: entitlements.hostedAiDailyCalls,
   });
   return reserved
     ? null

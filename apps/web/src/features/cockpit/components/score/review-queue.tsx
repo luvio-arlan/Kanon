@@ -5,10 +5,11 @@ import {
   DIAGNOSIS_SEVERITY_LABEL,
   type ReviewQueueItem,
 } from "@kanon/core";
-import { Button, cn } from "@kanon/ui";
+import { Button } from "@kanon/ui";
 import { IconArrowRight } from "@tabler/icons-react";
 import Link from "next/link";
 import { type CSSProperties, useState } from "react";
+import { CompanyMark } from "@/shared/components/company/company-mark";
 import { diagnosisStateTone } from "@/shared/components/diagnosis-state";
 
 const INITIAL_ROWS = 5;
@@ -30,17 +31,18 @@ function QueueRow({ item, voice }: { item: ReviewQueueItem; voice: number }) {
   return (
     <li
       style={{ "--voice": voice } as CSSProperties}
-      className="kanon-voice group/queue relative grid grid-cols-[52px_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1 px-3 py-3.5 transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-muted/60 @4xl:grid-cols-[52px_minmax(0,1.1fr)_minmax(0,1fr)_auto]"
+      className="kanon-voice group/queue relative grid grid-cols-[40px_minmax(0,1fr)] items-center gap-x-4 gap-y-1 px-3 py-4 transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-muted/60 @4xl:grid-cols-[40px_minmax(0,1.1fr)_minmax(0,1fr)_auto]"
     >
-      <span className={cn("text-xs", diagnosisStateTone(finding.severity))}>
-        {DIAGNOSIS_SEVERITY_LABEL[finding.severity]}
-      </span>
+      <CompanyMark ticker={item.ticker} size={36} />
       <div className="min-w-0">
-        <p className="text-sm font-medium text-ink-primary">
-          <span className="mr-2 font-mono text-xs font-normal text-ink-muted">{item.ticker}</span>
-          {finding.title}
+        <p className="text-sm font-medium text-ink-primary">{finding.title}</p>
+        <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-xs">
+          <span className="font-figure text-ink-muted">{item.ticker}</span>
+          <span className={diagnosisStateTone(finding.severity)}>
+            {DIAGNOSIS_SEVERITY_LABEL[finding.severity]}
+          </span>
+          <QueueBasis item={item} />
         </p>
-        <QueueBasis item={item} />
       </div>
       <p className="col-start-2 text-xs leading-relaxed text-ink-secondary @4xl:col-start-auto">
         {finding.nextCheck}
@@ -70,10 +72,13 @@ export function ReviewQueue({ queue }: { queue: readonly ReviewQueueItem[] }) {
     <section
       id={REVIEW_QUEUE_ID}
       aria-labelledby={`${REVIEW_QUEUE_ID}-title`}
-      className="@container -mx-3 scroll-mt-6 pt-8"
+      className="@container -mx-3 scroll-mt-6 pt-12"
     >
       <div className="flex items-baseline justify-between gap-4 px-3 pb-2.5">
-        <h2 id={`${REVIEW_QUEUE_ID}-title`} className="text-base font-semibold text-ink-primary">
+        <h2
+          id={`${REVIEW_QUEUE_ID}-title`}
+          className="text-xl font-semibold tracking-[-0.02em] text-ink-primary"
+        >
           待复核
           <span className="ml-2 font-figure text-sm font-normal text-ink-muted tabular-nums">
             {queue.length}

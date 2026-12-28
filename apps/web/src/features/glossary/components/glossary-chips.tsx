@@ -26,7 +26,7 @@ export function GlossaryChips({ text, terms }: GlossaryChipsProps) {
           triggerText={entry.term}
           heading={`${entry.term} · ${entry.fullName}`}
           category={entry.category}
-          className="rounded-pill border border-hairline bg-muted/60 px-2 py-0.5 text-xs no-underline hover:border-accent-coral/40"
+          className="inline-flex items-center rounded-pill border border-hairline bg-muted/60 px-2.5 py-0.5 text-xs no-underline hover:border-accent-coral/40"
         >
           <p className="text-ink-primary">{entry.plainSummary}</p>
           <div className="rounded-control bg-muted/70 p-2.5">

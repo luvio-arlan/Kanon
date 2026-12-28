@@ -39,7 +39,7 @@
 }
 
 .kanon-voice {
-  animation: kanon-voice-enter 420ms var(--ease-kanon) both;
+  animation: kanon-voice-enter 520ms var(--ease-kanon) backwards;
   animation-delay: calc(var(--voice, 0) * var(--voice-stagger));
 }
 

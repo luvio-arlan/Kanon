@@ -1,13 +1,15 @@
 import { type Tool, tool } from "ai";
 import type { ResearchContext, ResearchTool } from "./research-tool";
 
+export type TraceKind = "fact" | "scenario" | "external";
+
 export type PushTrace = (
   toolName: string,
   label: string,
   finding: string,
   citation: string,
   durationMs: number,
-  factual?: boolean,
+  kind?: TraceKind,
 ) => string;
 
 const HYPOTHETICAL_PREFIX = "[假设情景·非财报基数] ";
@@ -28,7 +30,7 @@ export async function runTracedTool(
       factual ? result.finding : `${HYPOTHETICAL_PREFIX}${result.finding}`,
       result.citation,
       Math.max(1, Math.round(performance.now() - started)),
-      factual,
+      factual ? "fact" : "scenario",
     );
   } catch (error) {
     const message = error instanceof Error ? error.message : "工具执行失败";
