@@ -207,7 +207,7 @@ describe("Enterprise Teams, Capability RBAC, IC Approval, Restricted List & Appe
     await expect(db.delete(auditLogTable).where(eq(auditLogTable.id, logId))).rejects.toThrow();
     await expect(db.execute(sql`TRUNCATE audit_log`)).rejects.toThrow();
 
-    expect(translateKanon("en-US", "brand.slogan")).toBe("Conviction, composed.");
+    expect(translateKanon("en-US", "brand.slogan")).toBe("Research, in your own rhythm.");
     expect(translateKanon("zh-CN", "discipline.zeroLeverage")).toBe("严守零杠杆铁律");
     expect(formatLocaleCurrency(1234.5, "en-US", "USD")).toContain("$1,234.50");
   });

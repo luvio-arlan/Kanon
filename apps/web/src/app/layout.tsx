@@ -29,9 +29,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: appUrl,
-  title: "KANON 卡农 — 在噪音里，谱出自己的确定性",
-  description:
-    "面向严肃基本面投资者的投研操作系统：可证伪核心假设、SEC XBRL 法证核验、三情景估值赔率与零杠杆交易纪律。",
+  title: "KANON 卡农 — 研究，有自己的节奏。",
+  description: "把看懂一家公司拆成五步。数字有出处，判断由你来定。",
   robots: { index: false, follow: false },
 };
 

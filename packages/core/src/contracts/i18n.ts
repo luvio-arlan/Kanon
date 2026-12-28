@@ -2,7 +2,7 @@ export type KanonLocale = "zh-CN" | "en-US";
 
 export const KANON_I18N_MESSAGES = {
   "zh-CN": {
-    "brand.slogan": "在噪音里，谱出自己的确定性。",
+    "brand.slogan": "研究，有自己的节奏。",
     "nav.cockpit": "投研驾驶舱",
     "nav.inbox": "研究收件箱",
     "nav.portfolio": "零杠杆组合",
@@ -20,7 +20,7 @@ export const KANON_I18N_MESSAGES = {
     "ic.rejected": "已驳回",
   },
   "en-US": {
-    "brand.slogan": "Conviction, composed.",
+    "brand.slogan": "Research, in your own rhythm.",
     "nav.cockpit": "Research Cockpit",
     "nav.inbox": "Research Inbox",
     "nav.portfolio": "Zero-Leverage Portfolio",

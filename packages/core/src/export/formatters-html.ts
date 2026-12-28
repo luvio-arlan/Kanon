@@ -200,7 +200,7 @@ export function formatGoogleDocHtml(thesis: ThesisDetail, extras?: ThesisExportE
     valuationTableHtml,
     ...buildExtraSectionsHtml(thesis, extras),
     buildDisciplineListHtml(thesis, currency),
-    "<p><em>由 KANON（卡农）机构投研操作系统生成 · Conviction, composed.</em></p>",
+    "<p><em>由 KANON 卡农生成 · 研究，有自己的节奏。</em></p>",
     "</body></html>",
   ]
     .filter(Boolean)

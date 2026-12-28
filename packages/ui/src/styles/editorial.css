@@ -1,25 +1,5 @@
 /* Editorial Monograph surface helpers — zero raw colors, 100% token-driven */
 
-.kanon-editorial-photo {
-  opacity: var(--editorial-photo-opacity);
-  filter: var(--editorial-photo-filter);
-  transition:
-    opacity 420ms var(--ease-kanon),
-    filter 420ms var(--ease-kanon);
-}
-
-.kanon-editorial-split-scrim {
-  background: var(--editorial-split-scrim);
-}
-
-.kanon-caustic-coral {
-  background: var(--editorial-caustic-coral);
-}
-
-.kanon-caustic-titanium {
-  background: var(--editorial-caustic-titanium);
-}
-
 .kanon-serif-italic {
   display: inline-block;
   font-family: var(--font-serif);
