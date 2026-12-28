@@ -1547,8 +1547,8 @@ input[type="range"].hair-slider::-webkit-slider-thumb:hover {
 .hero-title em { padding-right: .035em; }
 #soundToggle[aria-pressed=false] { opacity: .6; }
 nav a[aria-current] { color: var(--ink); }
-.preview-link, #doneMail { color: var(--ink-2); font-size: 14px; padding: 10px 0; }
-.preview-link:hover, #doneMail:hover { color: var(--ink); }
+#doneMail { color: var(--ink-2); font-size: 14px; padding: 10px 0; }
+#doneMail:hover { color: var(--ink); }
 #doneMail { margin-left: 16px; }
 #matrixDetail { display: block; min-height: 24px; text-align: center; color: var(--ink-2); font-size: 13px; margin-top: 16px; }
 .lm-cell { color: var(--ink); cursor: crosshair; }
@@ -1571,7 +1571,6 @@ nav a[aria-current] { color: var(--ink); }
   .hero-actions a { white-space: nowrap; }
   .hero-actions .btn-hero-primary { padding-inline: 6px; }
   .hero-cn { font-size: clamp(15px,4.4vw,20px); }
-  .preview-link { font-size: 12px; }
   .inst-tab { font-size: clamp(12px,3.5vw,14px); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1580,13 +1579,8 @@ nav a[aria-current] { color: var(--ink); }
 }
 
 html:has(dialog[open]) { overflow: hidden; }
-#preview { margin: auto; border: 1px solid #ffffff38; background: #0b0c0e; width: min(92vw, 1140px); max-height: 88svh; border-radius: 16px; overscroll-behavior: contain; }
-#preview::backdrop { background: #040507d9; backdrop-filter: blur(16px); }
-#preview img { width: 100%; height: auto; min-width: 740px; }
-#preview form { position: sticky; top: 12px; left: 0; height: 0; display: flex; justify-content: flex-end; padding-right: 12px; }
-#preview button { background: #25272bea; color: white; border: 1px solid #fff4; border-radius: 50%; width: 42px; height: 42px; font-size: 24px; line-height: 1; }
 @media (prefers-reduced-motion: no-preference) {
-  #preview[open], .scrim[open] .modal-box { animation: arrive 480ms cubic-bezier(.22,1,.36,1); }
+  .scrim[open] .modal-box { animation: arrive 480ms cubic-bezier(.22,1,.36,1); }
   @keyframes arrive { from { opacity: 0; transform: translateY(16px) scale(.98); } }
   .hero-bg { animation: focus-metal 2.6s cubic-bezier(.22,1,.36,1); }
   @keyframes focus-metal { from { transform: scale(1.08); opacity: .4; } }

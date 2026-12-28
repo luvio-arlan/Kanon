@@ -97,3 +97,5 @@ See [editorial craft](editorial-craft.md) for the standing rules.
 - **Usage events carried dossier paths and vanished on network failure** — template paths before transport and subtract only the sent snapshot on acknowledgement or terminal rejection. Covered by `usage-tracker.test.ts` and `11-friction-note.spec.ts`.
 - **A loading fallback sent HTTP 200 before a missing dossier was detected** — scope cockpit loading to the home page and check per-user access before the thesis loading boundary. Both canvas and presentation status codes are tested in `research-ux.spec.ts`.
 - **Closing the ledger reset initial cash to zero** — keep amount and currency above the sheet while requiring a fresh confirmation. Covered by `research-ux.spec.ts` and `12-discipline-decision.spec.ts`.
+- **The canvas ribbon and the sidebar coloured the same odds differently** — text and badge tones both come from `odds-tone.ts`, keyed by `convictionZone`; never pick a status colour beside a number by hand.
+- **Offline eval timed out while a video encode held every core** — rerun a failed suite alone before treating it as a regression.

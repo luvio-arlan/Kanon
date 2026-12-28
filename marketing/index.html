@@ -12,11 +12,11 @@
   <meta property="og:description" content="在噪音里，谱出自己的确定性。面向独立价值投资者与买方投研机构的投资逻辑操作系统。" />
   <meta property="og:url" content="https://kanon.hk" />
   <meta property="og:type" content="website" />
-  <meta property="og:image" content="https://kanon.hk/assets/hero-titanium-monolith.jpg" />
+  <meta property="og:image" content="https://kanon.hk/assets/og.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="KANON · 卡农 — Conviction, composed." />
   <meta name="twitter:description" content="在噪音里，谱出自己的确定性。面向独立价值投资者与买方投研机构的投资逻辑操作系统。" />
-  <meta name="twitter:image" content="https://kanon.hk/assets/hero-titanium-monolith.jpg" />
+  <meta name="twitter:image" content="https://kanon.hk/assets/og.jpg" />
   <script>
     (() => {
       try {
@@ -166,7 +166,6 @@
     <div class="wrap">
       <div class="section-head reveal">
         <h2 class="display-h2 serif">Pure <em>Precision</em>.</h2>
-        <a id="previewLink" class="preview-link" href="./assets/canvas.webp" target="_blank" rel="noopener">查看工作台实景 ↗</a>
       </div>
 
       <div class="inst-bar">
@@ -499,8 +498,8 @@
         <article class="acc-item reveal">
           <button class="acc-trigger" aria-expanded="false">
             <span class="acc-idx num">05</span>
-            <span class="acc-title">MCP 与多源行情</span>
-            <span class="acc-summary">按权限连接外部工具，核对报价时段</span>
+            <span class="acc-title">接入自己的 MCP</span>
+            <span class="acc-summary">把你的笔记和数据库交给 Agent 查阅</span>
             <span class="acc-plus" aria-hidden="true">
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2.5v11M2.5 8h11" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>
             </span>
@@ -508,10 +507,10 @@
           <div class="acc-body">
             <div class="acc-inner">
               <div class="acc-content">
-                <p class="acc-prose">通过 MCP 分级令牌连接外部 AI 客户端。行情可接入 Yahoo、Finnhub、FMP 和 Polygon，覆盖范围和延迟取决于数据源与订阅权限。</p>
+                <p class="acc-prose">用你在别处的账号登录，Agent 就能查阅你的笔记、研报库与数据订阅，查到的内容会标明来源。反过来，Claude 和 Cursor 也能凭令牌读取你的研究档案。</p>
                 <div class="acc-spec-box num">
-                  <div class="acc-spec-line"><span>协议标准</span><strong>MCP 分级权限令牌（只读 / 读写隔离）</strong></div>
-                  <div class="acc-spec-line"><span>行情架构</span><strong>扩展时段参考价与多源回退</strong></div>
+                  <div class="acc-spec-line"><span>授权方式</span><strong>账号登录 · 只读工具默认打开，其余逐个授权</strong></div>
+                  <div class="acc-spec-line"><span>行情来源</span><strong>Yahoo · Finnhub · FMP · Polygon，标注休市与半日市</strong></div>
                 </div>
               </div>
             </div>
@@ -530,7 +529,7 @@
           <div class="acc-body">
             <div class="acc-inner">
               <div class="acc-content">
-                <p class="acc-prose">回到决策当天，查看当时的价格、假设与退出条件。对照后续财报和基准表现，区分判断偏差与市场波动。</p>
+                <p class="acc-prose">回到决策当天，查看当时的价格、假设与退出条件。对照后续财报和基准表现，区分判断偏差与市场波动。每笔成交按复式记账，更正只追加冲正，不改旧账。</p>
                 <div class="acc-spec-box num">
                   <div class="acc-spec-line"><span>校准维度</span><strong>法说会纪要库 · 情绪胜率归因 · SPY 基准对照</strong></div>
                   <div class="acc-spec-line"><span>周度复盘</span><strong class="coral">相对 SPY 基准对照与一键 IC 投研周报摘要</strong></div>
@@ -550,8 +549,8 @@
       </div>
 
       <div class="cinema-box reveal" id="cinemaBox">
-        <video id="launchFilm" aria-label="卡农品牌影片" controls preload="none" playsinline poster="./assets/film.webp">
-          <source src="./assets/kanon-brand-film.mp4?v=2" type="video/mp4" />
+        <video id="launchFilm" aria-label="卡农品牌影片" controls preload="none" playsinline poster="./assets/film-poster.jpg">
+          <source src="./assets/kanon-film.mp4" type="video/mp4" />
         </video>
         <div class="cinema-veil" id="cinemaVeil">
           <button type="button" class="cinema-play" id="cinemaPlayBtn" aria-label="播放品牌影片">
@@ -559,12 +558,12 @@
               <path d="M6.5 4.5 19.5 12 6.5 19.5V4.5Z" fill="currentColor" />
             </svg>
           </button>
-          <span style="font-size:13px; letter-spacing:0.18em; color:rgba(243,241,235,0.84);">播放品牌影片 · 01:12</span>
+          <span style="font-size:13px; letter-spacing:0.18em; color:rgba(243,241,235,0.84);">播放品牌影片 · 01:30</span>
         </div>
       </div>
 
       <div class="cinema-bar num">
-        <span id="filmClock">00:00 / 01:12</span>
+        <span id="filmClock">00:00 / 01:30</span>
         <button id="muteBtn" aria-pressed="false" style="color: var(--ink-2);">声音已开启</button>
       </div>
     </div>
@@ -587,11 +586,6 @@
     </div>
     <div class="bleed-kanon serif" aria-hidden="true">KANON</div>
   </footer>
-
-  <dialog id="preview" aria-label="估值工作台实景">
-    <form method="dialog"><button aria-label="关闭实景" autofocus>×</button></form>
-    <img alt="三情景估值、赔率及敏感性矩阵实景" width="1920" height="2437" loading="lazy">
-  </dialog>
 
   <dialog class="scrim" id="accessModal" role="dialog" aria-modal="true" aria-label="机构部署与私密洽谈">
     <div class="modal-box" id="accessBody">

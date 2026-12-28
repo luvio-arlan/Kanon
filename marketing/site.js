@@ -644,7 +644,7 @@
   }
   function updateFilmClock() {
     const s = Math.floor(film.currentTime || 0);
-    const d = isFinite(film.duration) && film.duration > 0 ? Math.round(film.duration) : 72;
+    const d = isFinite(film.duration) && film.duration > 0 ? Math.round(film.duration) : 90;
     filmClock.textContent = `${formatClock(s)} / ${formatClock(d)}`;
   }
   film.addEventListener("loadedmetadata", updateFilmClock);
@@ -751,17 +751,6 @@
     accessMailLink.focus();
   });
 
-  const preview = document.getElementById("preview");
-  document.getElementById("previewLink").addEventListener("click", (event) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || !preview.showModal) return;
-    event.preventDefault();
-    preview.querySelector("img").src = event.currentTarget.href;
-    preview.showModal();
-    preview.scrollTo(0,0);
-  });
-  preview.addEventListener("click", event => {
-    if (event.target === preview) preview.close();
-  });
   motionPreference.addEventListener("change", () => {
     reduced = motionPreference.matches;
     cancelAnimationFrame(silkRaf);

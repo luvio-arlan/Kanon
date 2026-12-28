@@ -14,6 +14,7 @@ Start with the behavior the user wants. Follow one request from feature to route
 | Home: score view, review queue, portfolio | `apps/web/src/features/cockpit`          |
 | Five-step canvas and Agent panel          | `apps/web/src/features/thesis`           |
 | Route, page, server bootstrap             | `apps/web/src/app`                       |
+| Website, official film                    | `marketing`, [film](film/README.md)      |
 
 ## Boundaries
 
@@ -27,7 +28,7 @@ Start with the behavior the user wants. Follow one request from feature to route
 
 ## When relevant
 
-- **New table**: use expand-only migrations. Next migration id = latest in [docs/CODEBASE_MAP.md](docs/CODEBASE_MAP.md) + 1 under `packages/core/src/db/migrations/v5/`, registered in its `index.ts`; mirror the `pgTable` in `schema-*.ts` with `kanonUserOwnedPolicies` / `kanonSystemOnlyPolicy` / `kanonThesisChildPolicies`; bump `rlsCoveredTables` in `repository.test.ts`; add a forced-RLS cross-tenant test beside the store.
+- **New table**: use expand-only migrations. Next migration id = latest in [docs/CODEBASE_MAP.md](docs/CODEBASE_MAP.md) + 1 under `packages/core/src/db/migrations/v6/`, registered in its `index.ts`; mirror the `pgTable` in `schema-*.ts` or `db/tables/` with `kanonUserOwnedPolicies` / `kanonSystemOnlyPolicy` / `kanonThesisChildPolicies`; bump `rlsCoveredTables` in `repository.test.ts`; add a forced-RLS cross-tenant test beside the store.
 - **New API route**: `verifySameOrigin` → `requireWorkspaceContext` → `checkPrincipalRateLimit` → `readValidatedBody(Schema)` → `auth.withDb`; add it to `KNOWN_ROUTES` in `scripts/contracts/verify-api-contracts.mjs` with a 401 / 403 / 400 / success assertion.
 - **New usage signal**: call `trackUsage("action", "<scope>:<id>")` from `apps/web/src/shared/lib/usage-tracker.ts`; page views and command-palette picks are already counted.
 - **Improving the agent**: `pnpm improve` ranks work from live-eval runs, local eval gaps and an optional friction export (`--feedback <file>`). Take the top item, reproduce it as a test or eval task first, then fix and rerun `pnpm check && pnpm eval`. Baseline changes are explicit: `KANON_EVAL_UPDATE_BASELINE=1 pnpm eval`.

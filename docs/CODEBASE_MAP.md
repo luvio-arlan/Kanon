@@ -17,6 +17,7 @@
 | :--- | :--- |
 | `/login` | `apps/web/src/app/(auth)/login/page.tsx` |
 | `/register` | `apps/web/src/app/(auth)/register/page.tsx` |
+| `/connected` | `apps/web/src/app/connected/page.tsx` |
 | `/lab` | `apps/web/src/app/lab/page.tsx` |
 | `/` | `apps/web/src/app/page.tsx` |
 | `/sample/[slug]` | `apps/web/src/app/sample/[slug]/page.tsx` |
@@ -27,7 +28,7 @@
 
 | Feature Slice | Public Entrypoints | Subdirectories |
 | :--- | :--- | :--- |
-| `ai-settings` | `index.ts` | `components/`, `lib/` |
+| `ai-settings` | `index.ts`, `public-mcp.ts` | `components/`, `lib/` |
 | `auth` | `index.ts`, `public-account-menu.ts` | `components/`, `lib/` |
 | `cockpit` | `index.ts` | `components/`, `data/`, `lib/` |
 | `feedback` | `index.ts` | `components/`, `data/`, `lib/` |
@@ -44,16 +45,17 @@
 
 | Domain / Subdir | Path | Modules |
 | :--- | :--- | :--- |
-| `components` | `apps/web/src/shared/components/` | `alert-bell-toggle`, `decimal-input`, `diagnosis-marks`, `diagnosis-state`, `editorial-caustic-field`, `odds-tone`, `recovery-panel`, `theme-orb-button`, `usage-beacon`, `valuation-signals` |
+| `components` | `apps/web/src/shared/components/` | `alert-bell-toggle`, `company/company-mark`, `company/quote-session-badge`, `decimal-input`, `diagnosis-dimension-cell`, `diagnosis-marks`, `diagnosis-state`, `editorial-caustic-field`, `odds-tone`, `recovery-panel`, `step-header`, `theme-orb-button`, `usage-beacon`, `valuation-signals` |
 | `hooks` | `apps/web/src/shared/hooks/` | `use-autosave-scheduler`, `use-dirty-guard`, `use-draft-state`, `use-has-opened`, `use-on-unmount`, `use-quote-refetch-triggers`, `use-save-reconnect`, `use-thesis-step-draft`, `use-usage-flush` |
 | `lib` | `apps/web/src/shared/lib/` | `account/account-local-data`, `account/safe-redirect`, `account/session-expiry`, `autosave/autosave-engine`, `autosave/autosave-refs`, `autosave/sign-out`, `client-provider-storage`, `cockpit-return`, `draft-storage`, `fetch-market-quotes`, `format-age`, `input-values`, `kanon-fetch`, `kanon-stream`, `network/abort-signals`, `network/poll-until-settled`, `network/save-failure`, `report-client-error`, `reveal-below-fold`, `shortcuts`, `usage-tracker` |
 
 ## 5. API Route Surface (`apps/web/src/app/api/**/route.ts`)
 
-Total: **59** API route handlers (`apps/web/src/app/api/**/route.ts`, shared helpers in `apps/web/src/app/api/_lib/`).
+Total: **62** API route handlers (`apps/web/src/app/api/**/route.ts`, shared helpers in `apps/web/src/app/api/_lib/`).
 
 | Domain | Endpoints & Methods |
 | :--- | :--- |
+| `account` | `/api/account/plan` (GET) |
 | `ai` | `/api/ai/agent/apply` (POST) · `/api/ai/agent/ask` (POST) · `/api/ai/agent` (GET, POST, DELETE) · `/api/ai/copilot` (POST) |
 | `auth` | `/api/auth/ai-credentials` (GET, POST, DELETE) · `/api/auth/login` (POST) · `/api/auth/logout` (POST) · `/api/auth/me` (GET) · `/api/auth/password` (POST) · `/api/auth/profile` (PATCH) · `/api/auth/register` (POST) · `/api/auth/sessions` (GET, DELETE) · `/api/auth/tokens` (GET, POST, DELETE) · `/api/auth/totp` (GET, POST, DELETE) |
 | `calendar` | `/api/calendar/[token]` (GET) |
@@ -65,7 +67,7 @@ Total: **59** API route handlers (`apps/web/src/app/api/**/route.ts`, shared hel
 | `internal` | `/api/internal/jobs/tick` (GET, POST) |
 | `lab` | `/api/lab/backtests/[id]` (GET) · `/api/lab/backtests` (GET, POST) |
 | `market` | `/api/market/benchmarks` (GET) · `/api/market/bootstrap` (GET) · `/api/market/provider-test` (POST) · `/api/market/quotes` (GET) · `/api/market/refresh-prices` (POST) |
-| `mcp` | `/api/mcp/context` (GET) · `/api/mcp` (GET, POST) |
+| `mcp` | `/api/mcp/connections` (GET, POST, PATCH, DELETE) · `/api/mcp/context` (GET) · `/api/mcp/oauth/callback` (GET) · `/api/mcp` (GET, POST) |
 | `orgs` | `/api/orgs` (GET, POST) |
 | `portfolio` | `/api/portfolio/attribution` (GET) · `/api/portfolio/calibration` (GET) · `/api/portfolio/import-ibkr` (POST) · `/api/portfolio/ledger` (GET, POST) · `/api/portfolio/performance` (GET) · `/api/portfolio/rebalance` (POST) · `/api/portfolio/risk` (GET) |
 | `sec` | `/api/sec/[ticker]/filing` (GET) · `/api/sec/[ticker]/redline` (GET) · `/api/sec/[ticker]` (GET, POST, PUT) · `/api/sec/[ticker]/segments` (GET, POST) |
@@ -74,7 +76,7 @@ Total: **59** API route handlers (`apps/web/src/app/api/**/route.ts`, shared hel
 
 ## 6. Database Schema & RLS Matrix (`packages/core/src/db/`)
 
-Total: **66** Drizzle `pgTable` tables (**54** RLS-protected), **54** expand-only migrations (latest: `0054-rls-integrity-and-cascades`).
+Total: **66** Drizzle `pgTable` tables (**54** RLS-protected), **57** expand-only migrations (latest: `0057-subscriptions`).
 
 | Schema File | Tables (`[RLS]` = `enableRLS()`) |
 | :--- | :--- |
@@ -93,7 +95,8 @@ Total: **66** Drizzle `pgTable` tables (**54** RLS-protected), **54** expand-onl
 | :--- | :--- | :--- |
 | `(root)` | `packages/core/src/db/repositories/` | `archive-importer`, `auth-crypto`, `auth-store`, `copilot-store`, `discipline-mutations`, `review-and-agent-store`, `revision-queries`, `starter-workspace`, `thesis-canvas-bootstrap`, `thesis-mutations`, `thesis-queries`, `thesis-step-writers` |
 | `account` | `packages/core/src/db/repositories/account/` | `api-tokens-store`, `profile-and-sessions` |
-| `agent` | `packages/core/src/db/repositories/agent/` | `agent-apply-store`, `hypothesis-targets` |
+| `agent` | `packages/core/src/db/repositories/agent/` | `agent-apply-store`, `hypothesis-targets`, `mcp-connections-store` |
+| `billing` | `packages/core/src/db/repositories/billing/` | `subscriptions-store` |
 | `demo` | `packages/core/src/db/repositories/demo/` | `demo-workspace` |
 | `discipline` | `packages/core/src/db/repositories/discipline/` | `discipline-alert-eval`, `discipline-decisions-store`, `discipline-tick-context` |
 | `enterprise` | `packages/core/src/db/repositories/enterprise/` | `audit-and-restricted-store`, `ic-and-compliance-store`, `ic-snapshot-hash`, `mcp-proposals-store`, `org-invitations-store`, `organizations-and-rls-store`, `thesis-comments-store` |
@@ -102,7 +105,7 @@ Total: **66** Drizzle `pgTable` tables (**54** RLS-protected), **54** expand-onl
 | `library` | `packages/core/src/db/repositories/library/` | `research-notes-store` |
 | `market` | `packages/core/src/db/repositories/market/` | `quote-cache-store` |
 | `ops` | `packages/core/src/db/repositories/ops/` | `feedback-notes-store`, `maintenance-prune`, `queue-freshness`, `usage-counters-store` |
-| `portfolio` | `packages/core/src/db/repositories/portfolio/` | `analytics-context-store`, `decision-snapshot-store`, `fx-coverage-store`, `fx-rates-reader`, `hypothesis-events-store`, `ledger-replay-store`, `performance-inputs-store` |
+| `portfolio` | `packages/core/src/db/repositories/portfolio/` | `analytics-context-store`, `decision-snapshot-store`, `fx-coverage-store`, `fx-rates-reader`, `hypothesis-events-store`, `journal-store`, `ledger-replay-store`, `performance-inputs-store` |
 | `sec` | `packages/core/src/db/repositories/sec/` | `filing-docs-cache-store`, `user-sec-overrides-store` |
 | `security` | `packages/core/src/db/repositories/security/` | `ai-credentials-and-usage-store`, `ai-usage-ledger-store`, `app-errors-store`, `db-posture`, `login-lockout-store`, `rate-limit-store`, `rls-policies`, `signup-invites-store`, `tenant-context`, `totp-and-lockout-store` |
 | `thesis` | `packages/core/src/db/repositories/thesis/` | `archive-extras-restorer`, `inbound-cross-checks`, `price-anchor-writer`, `thesis-access`, `thesis-lookups`, `thesis-starters` |
@@ -114,6 +117,7 @@ Total: **66** Drizzle `pgTable` tables (**54** RLS-protected), **54** expand-onl
 | Domain / Subdir | Path | Modules |
 | :--- | :--- | :--- |
 | `(root)` | `packages/core/src/math/` | `hurdle-ladder`, `implied-expectations`, `portfolio-analytics`, `portfolio-stress`, `research-readiness`, `scenario-signals`, `sec-analytics`, `sec-forensics`, `sec-forensics-metrics`, `sensitivity-matrix`, `valuation-advanced`, `valuation-scenarios` |
+| `accounting` | `packages/core/src/math/accounting/` | `index`, `journal` |
 | `attribution` | `packages/core/src/math/attribution/` | `beta-pit`, `decision-matrix`, `episodes`, `index`, `pit-judgment` |
 | `backtest` | `packages/core/src/math/backtest/` | `deflated-sharpe`, `engine`, `index`, `lab`, `leverage-mirror`, `metrics`, `pbo`, `sensitivity`, `stats`, `strategies`, `types`, `walk-forward` |
 | `calibration` | `packages/core/src/math/calibration/` | `forecast-scoring`, `index`, `performance-attribution` |
@@ -124,6 +128,7 @@ Total: **66** Drizzle `pgTable` tables (**54** RLS-protected), **54** expand-onl
 | `forensics` | `packages/core/src/math/forensics/` | `altman`, `beneish`, `dupont`, `index`, `piotroski` |
 | `guidance` | `packages/core/src/math/guidance/` | `credibility`, `fiscal-calendar`, `guidance-outcome`, `index`, `period-binding` |
 | `institutional` | `packages/core/src/math/institutional/` | `business-filter-evidence`, `catalyst-radar`, `cognitive-calibration`, `index`, `peer-comps`, `portfolio-calibration`, `thesis-revision-diff`, `weekly-digest` |
+| `market-calendar` | `packages/core/src/math/market-calendar/` | `index`, `us-equity-calendar` |
 | `models` | `packages/core/src/math/models/` | `ev-owner-fcf`, `factor-clusters`, `hypothesis-evaluator`, `index`, `kpi-expression-parser`, `kpi-templates`, `manual-financials`, `operating-model`, `roic-helpers`, `sotp-model`, `tsr-decomposition`, `valuation-validation` |
 | `performance` | `packages/core/src/math/performance/` | `benchmark-tr`, `dividend-audit`, `drawdown`, `fx-attribution`, `ibkr-flex-parser`, `ibkr/flex-report-error`, `ibkr/parse`, `ibkr/rows`, `index`, `ledger-cash`, `ledger-replay`, `nav-helpers`, `nav-series`, `split-basis`, `twr` |
 | `risk` | `packages/core/src/math/risk/` | `aligned-returns`, `concentration`, `constrained-kelly`, `correlation-clusters`, `covariance`, `fx-risk-split`, `index`, `jacobi-eigen`, `ledger-weights`, `rebalance-preview`, `risk-contrib`, `risk-decomposition` |
@@ -142,7 +147,7 @@ Total: **66** Drizzle `pgTable` tables (**54** RLS-protected), **54** expand-onl
 | `intel` | `packages/core/src/contracts/intel/` | `guidance-contracts`, `index`, `intake-contracts`, `primitives`, `redline-contracts`, `segment-contracts` |
 | `lab` | `packages/core/src/contracts/lab/` | `backtest-config-contracts`, `backtest-contracts`, `index` |
 | `model` | `packages/core/src/contracts/model/` | `model-contracts` |
-| `ops` | `packages/core/src/contracts/ops/` | `api-error`, `feedback-contracts`, `health-contracts`, `index`, `usage-contracts`, `usage-limits` |
+| `ops` | `packages/core/src/contracts/ops/` | `api-error`, `feedback-contracts`, `health-contracts`, `index`, `mcp-connection-contracts`, `plan-contracts`, `usage-contracts`, `usage-limits` |
 
 | Sibling Domain | Path | Modules |
 | :--- | :--- | :--- |
@@ -155,7 +160,7 @@ Total: **66** Drizzle `pgTable` tables (**54** RLS-protected), **54** expand-onl
 | Domain / Subdir | Path | Modules |
 | :--- | :--- | :--- |
 | `(root)` | `packages/ai/src/` | `index`, `parse-structured`, `research-review` |
-| `agent` | `packages/ai/src/agent/` | `ask-ic`, `ask/annual-answer`, `ask/ask-context`, `ask/ask-evidence`, `ask/local-answer-facts`, `autonomous-ic`, `autonomous/evidence-packets`, `autonomous/ic-synthesis-repair`, `deterministic-tools`, `drift-audit-tool`, `filing-search-tool`, `ic-context-packets`, `market-catalyst-tools`, `proposal-grounding`, `run-research-agent`, `tools/ai-sdk-adapter`, `tools/catalog`, `tools/diagnosis-tool`, `tools/evidence-tools`, `tools/memory-tools`, `tools/model-tools`, `tools/period-comparison`, `tools/pipeline-tools`, `tools/research-tool`, `trace-channel`, `types` |
+| `agent` | `packages/ai/src/agent/` | `ask-ic`, `ask/annual-answer`, `ask/ask-context`, `ask/ask-evidence`, `ask/ask-external`, `ask/local-answer-facts`, `autonomous-ic`, `autonomous/evidence-packets`, `autonomous/ic-synthesis-repair`, `deterministic-tools`, `drift-audit-tool`, `filing-search-tool`, `ic-context-packets`, `market-catalyst-tools`, `proposal-grounding`, `run-research-agent`, `tools/ai-sdk-adapter`, `tools/catalog`, `tools/diagnosis-tool`, `tools/evidence-tools`, `tools/memory-tools`, `tools/model-tools`, `tools/period-comparison`, `tools/pipeline-tools`, `tools/research-tool`, `trace-channel`, `types` |
 | `cli` | `packages/ai/src/cli/` | `demo-seed-cli` |
 | `copilot` | `packages/ai/src/copilot/` | `draft-starter-hypotheses`, `grounded-fallback`, `run-copilot`, `safe-provider-fetch` |
 | `demo` | `packages/ai/src/demo/` | `demo-intake`, `seed-demo` |
@@ -163,6 +168,7 @@ Total: **66** Drizzle `pgTable` tables (**54** RLS-protected), **54** expand-onl
 | `guidance` | `packages/ai/src/guidance/` | `draft-extractor`, `quote-anchor` |
 | `intake` | `packages/ai/src/intake/` | `candidate-extractor`, `index`, `intake-patterns`, `intake-rules`, `pdf-cmap`, `pdf-extractor`, `pdf-text-ops`, `row-extractor` |
 | `market` | `packages/ai/src/market/` | `bars/providers`, `consensus-and-peers`, `daily-bars`, `finnhub-adapter`, `fmp-adapter`, `fx-ecb`, `peer-catalog`, `polygon-adapter`, `provider-registry`, `quote-client`, `types`, `yahoo-adapter` |
+| `mcp` | `packages/ai/src/mcp/` | `external-tools`, `mcp-client`, `mcp-http`, `mcp-oauth` |
 | `models` | `packages/ai/src/models/` | `registry` |
 | `retrieval` | `packages/ai/src/retrieval/` | `fin-lexicon`, `hybrid-search`, `query-plan` |
 | `schemas` | `packages/ai/src/schemas/` | `copilot`, `red-team` |
@@ -175,13 +181,14 @@ Total: **66** Drizzle `pgTable` tables (**54** RLS-protected), **54** expand-onl
 | :--- | :--- | :--- |
 | `(root)` | `packages/ui/src/` | `index`, `theme` |
 | `charts` | `packages/ui/src/charts/` | `chart-summaries`, `equity-curve-chart`, `sec-financial-chart` |
-| `components` | `packages/ui/src/components/` | `agent/agent-log`, `agent/agent-thinking-indicators`, `agent/agent-thinking`, `agent/composer-loader`, `data-display/heat-grid`, `data-display/market-session-badge`, `data-display/progress-bar`, `data-display/range-position-bar`, `data-display/readiness-ring`, `data-display/rolling-number`, `data-display/stat-card`, `forms/discipline-switch`, `forms/input`, `forms/precision-slider`, `forms/search-field`, `forms/segmented-tabs`, `forms/textarea`, `layout/sidebar-theme-switch`, `layout/use-mobile-drawer-a11y`, `layout/use-workbench-collapse`, `layout/workbench-nav`, `layout/workbench-shell`, `overlays/action-menu`, `overlays/command-menu-parts`, `overlays/command-menu`, `overlays/dialog-modal`, `overlays/glossary-popover-card`, `overlays/provenance-popover`, `overlays/scroll-fade`, `overlays/settings-shell`, `overlays/sheet`, `overlays/toaster`, `overlays/tooltip`, `primitives/badge`, `primitives/button-group`, `primitives/button`, `primitives/card`, `primitives/kanon-mark`, `primitives/kbd`, `primitives/spinner`, `primitives/theme-provider` |
+| `components` | `packages/ui/src/components/` | `agent/agent-log`, `agent/agent-staves`, `agent/agent-thinking-indicators`, `agent/agent-thinking`, `agent/composer-loader`, `data-display/company-logo`, `data-display/heat-grid`, `data-display/market-session-badge`, `data-display/progress-bar`, `data-display/range-position-bar`, `data-display/readiness-ring`, `data-display/rolling-number`, `data-display/stat-card`, `forms/discipline-switch`, `forms/input`, `forms/precision-slider`, `forms/search-field`, `forms/segmented-tabs`, `forms/textarea`, `layout/sidebar-theme-switch`, `layout/use-mobile-drawer-a11y`, `layout/use-workbench-collapse`, `layout/workbench-nav`, `layout/workbench-shell`, `overlays/action-menu`, `overlays/command-menu-parts`, `overlays/command-menu`, `overlays/dialog-modal`, `overlays/glossary-popover-card`, `overlays/provenance-popover`, `overlays/scroll-fade`, `overlays/settings-shell`, `overlays/sheet`, `overlays/toaster`, `overlays/tooltip`, `primitives/badge`, `primitives/button-group`, `primitives/button`, `primitives/card`, `primitives/kanon-mark`, `primitives/kbd`, `primitives/spinner`, `primitives/theme-provider` |
 | `lib` | `packages/ui/src/lib/` | `cn`, `format-money`, `motion`, `use-open-focus` |
 
 ## 12. Mechanical Quality Gates & Scripts (`scripts/**/*.mjs`)
 
 | Script | Role / Enforced Guards |
 | :--- | :--- |
+| `scripts/contracts/account-plan.mjs` | Verification / utility script |
 | `scripts/contracts/discipline.mjs` | Discipline rules, decisions and cron tick contracts |
 | `scripts/contracts/feedback.mjs` | Friction notes and usage counters contracts, plus `feedback:export` |
 | `scripts/contracts/hardened.mjs` | Health, auth, MCP scopes, ledger, telemetry, redline, segments and guidance contracts |
@@ -189,6 +196,7 @@ Total: **66** Drizzle `pgTable` tables (**54** RLS-protected), **54** expand-onl
 | `scripts/contracts/lab.mjs` | Strategy Lab backtest contracts (400 / 422 / 201 / 404) |
 | `scripts/contracts/live-model.mjs` | Live operating model and frozen XLSX export contracts |
 | `scripts/contracts/manual-financials.mjs` | Per-user manual financials isolation contracts |
+| `scripts/contracts/mcp-connections.mjs` | Verification / utility script |
 | `scripts/contracts/mcp-portfolio.mjs` | MCP v3 tools, downstream signals and portfolio route contracts |
 | `scripts/contracts/verify-api-contracts.mjs` | `pnpm test:api` entry: route inventory (`KNOWN_ROUTES`), isolated server, fail-closed RLS |
 | `scripts/generate-codebase-map.mjs` | G42 — Deterministic generator for `docs/CODEBASE_MAP.md` (`pnpm map:update`) |
@@ -206,4 +214,6 @@ Total: **66** Drizzle `pgTable` tables (**54** RLS-protected), **54** expand-onl
 | `scripts/guards/repo-hygiene.mjs` | Directory density (<=12), expand-only migrations, AGENTS.md link/command parity, CSS and copy hygiene |
 | `scripts/improve/backlog-core.mjs` | Verification / utility script |
 | `scripts/improve/backlog.mjs` | Verification / utility script |
+| `scripts/logos/build-company-logos.mjs` | Verification / utility script |
+| `scripts/logos/logo-sources.mjs` | Verification / utility script |
 | `scripts/verify-ui-truncation.mjs` | Playwright DOM truncation and overflow check across desktop viewports and themes |

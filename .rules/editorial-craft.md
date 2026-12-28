@@ -1,12 +1,15 @@
-# KANON 2.0 界面规范
+# KANON 界面规范
 
-> 一句话：**像一台钛金仪器，读数清楚，没有装饰。** 标有 `[名称]` 的条款由 `pnpm design:check` 拦截。章节编号被守卫的报错引用，改动时保持编号。
+> 一句话：**五个声部，一张总谱。** 标有 `[名称]` 的条款由 `pnpm design:check` 拦截。章节编号被守卫的报错引用，改动时保持编号。
 
 ## 0. 设计语言
 
-- **一张纸**。钛灰画布上只放一张连续的白色纸面（`rounded-sheet` + `shadow-sheet`）。纸内用 `1px` 细线和留白分区，不再套卡片。纸面之外只有浮层（弹层、菜单、提示）带投影。
-- **一个强调色**。朱砂（`--accent-coral`）只用于当前位置、主行动和需要处理的结论。失败用绯红（`--status-fail`），两者不混用。涨跌不靠颜色单独表达。
-- **数字是主角**。数字用 `font-figure tabular-nums`，右对齐，单位和币种跟随数值。标题用无衬线中等字重；衬线只留给官网和登录页。
+- **五个声部，五种颜色**。每个研究步骤固定一种颜料：1 朱砂、2 赭黄、3 群青、4 石绿、5 紫藤（`--voice-1..5`，浅底用 `--voice-soft-*`，环境光用 `--voice-glow-*`）。步骤号、诊断维度和当前页签取同一种颜色。装饰不取色：颜色出现，就说明它属于哪个声部。
+- **房间随声部变色**。侧栏与画布外缘由 `.kanon-room` 染上当前声部的环境光，切换步骤时缓慢过渡。文字始终落在 `--bg-surface` 上，不压在环境光上。
+- **一张纸**。环境光之上是一张连续的纸面（`rounded-sheet`）。纸内先用留白分区，再用 `1px` 细线；只有可以整体操作或整体阅读的内容才成为卡片。投影只给浮层。
+- **主行动用墨色**，`--accent-coral` 只留给当前位置和需要处理的结论。失败用绯红（`--status-fail`）。涨跌不靠颜色单独表达。
+- **数字是主角**。数字用 `font-figure tabular-nums`，右对齐，单位和币种跟随数值。一屏只有一个最大的数字。
+- **公司有面孔**。凡是出现公司的地方用 `CompanyMark`：收录过的用官方图标，其余用代码字母。图标仅用于识别，不改色、不拉伸。
 - **声部入场**。同屏区块按「卡农」错拍依次出现（`.kanon-voice`，间隔 `--voice-stagger`），只在首次进入时播放一次。数据刷新、切换标签和返回页面不重播。
 - **共同刻度**。比较多家公司时使用同一根轴。总谱以现价为零点、对数刻度，超出范围时标出截断，不各自缩放。
 - **先结论，后依据**。诊断项的顺序固定为：结论、依据、来源、下一步核对。没有数据写「未检查」，不写「正常」。
@@ -27,7 +30,7 @@
 - **零位移**。同组标签固定上边距；会变化的文字预留宽度；`html` 声明 `scrollbar-gutter: stable` `[css-scrollbar-gutter-stable]`。
 - 标签与步骤切换不用 `AnimatePresence mode="wait"`，不做模糊过渡 `[no-mode-wait-tab-collapse]` `[no-filter-blur-transition]`。使用 `KANON_LENS_VARIANTS` 与 `KANON_TAB_TRANSITION`。
 - 不加全局顶部进度条 `[no-route-progress-bar]`。自动保存静默进行，只有变慢或失败时提示并给出重试。
-- **圆角**只用语义令牌 `[semantic-radius-only]`：`sheet 14` → `card 12` → `panel 10` → `control 8` → `item 6` → `badge 4` → `pill`。内层圆角小于外层。列表行不加圆角。
+- **圆角**只用语义令牌 `[semantic-radius-only]`：`sheet 20` → `card 16` → `panel 14` → `control 10` → `item 8` → `badge 6` → `pill`。内层圆角小于外层。列表行不加圆角。
 - **曲线**只用 `--ease-kanon`、`--ease-overlay`、`--ease-exit` `[css-concentric-tokens-and-motion]`。退场短于入场。按压只加深颜色，不缩放。所有关键帧都要有 `prefers-reduced-motion` 兜底。
 - **焦点**轮廓写在 `@layer base` `[css-layered-focus-visible]`。每个操作都能用键盘完成。
 - 下拉菜单用 `ActionMenu`，不用原生 `<select>` `[no-native-select]`。图标按钮与截断文字使用共享 `Tooltip`，不用 `title`。
@@ -36,7 +39,7 @@
 
 ### Agent 面板
 
-- 视口 ≥ 1440px 时停靠在右侧（400px），画布同时可编辑；更窄或展开时为弹层。`⌘J` 开合，弹层里按 `F` 切换全屏。
+- 视口 ≥ 1440px 时停靠在右侧（440px），画布同时可编辑；更窄或展开时为弹层。`⌘J` 开合，弹层里按 `F` 切换全屏。
 - 顺序固定：结论 → 分歧与依据 → 修订提案 → 可展开的核验轨迹。运行中只显示正在做的一件事。
 - 输入框支持 `/` 命令与 `@` 引用。推荐问题来自当前诊断，点击只填入，不自动发送。
 - 提案逐条显示原值与新值。`⌘↵` 接受，`⌘⌫` 跳过，写回前始终由用户确认。
@@ -55,7 +58,7 @@
 - 含 `<circle>` 的 SVG 不用 `preserveAspectRatio="none"` `[svg-no-distorted-circles]`。
 - 带 `transform-origin: center` 的 SVG 动画同时声明 `transform-box: fill-box` `[svg-beacon-fill-box]`。
 - 描边动画声明 `pathLength="100"` `[svg-pathlength-draw]`。
-- 官网（`marketing/`）与工作台分开设计：官网保留衬线标题、建筑摄影和可操作的演示，窄屏单独构图。
+- 官网（`marketing/`）与工作台分开设计：保留衬线标题、建筑摄影、钛灰与珊瑚色和可操作的演示，窄屏单独构图。产品界面只在影片里出现，页面不贴产品截图。
 
 ## 5. 性能
 

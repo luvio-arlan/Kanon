@@ -32,9 +32,7 @@ for (const width of [375, 1440]) {
       await page.locator('#mobileDrawer a[href="#instrument"]').click();
       await expect(page.locator("#mobileDrawer")).toHaveAttribute("aria-hidden", "true");
     }
-    await page.locator("#previewLink").click();
-    await expect(page.locator("#preview")).toBeVisible();
-    await page.keyboard.press("Escape");
+    await expect(page.locator("#filmClock")).toHaveText("00:00 / 01:30");
     await page.locator('[data-tk="TSM"]').click();
     await expect(page.locator("#gPrice")).toHaveText("$265");
     await page.locator(".lm-cell.center").scrollIntoViewIfNeeded();
