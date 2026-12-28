@@ -308,6 +308,25 @@ describe("KANON PostgreSQL Repository & DDL Parity", () => {
     expect((await getSecSnapshot(db, "MSFT"))?.entityName).toBe("OUTDATED");
   });
 
+  it("does not reseed sample theses once the demo account is deleted", async () => {
+    const { db: isolated, close: closeIsolated } = await createMemoryKanonDb();
+    const owned = () =>
+      isolated
+        .select({ id: schema.thesesTable.id })
+        .from(schema.thesesTable)
+        .where(eq(schema.thesesTable.userId, DEFAULT_WORKSPACE_USER_ID));
+    expect((await owned()).length).toBeGreaterThan(0);
+    await isolated
+      .delete(schema.thesesTable)
+      .where(eq(schema.thesesTable.userId, DEFAULT_WORKSPACE_USER_ID));
+    await isolated
+      .delete(schema.usersTable)
+      .where(eq(schema.usersTable.id, DEFAULT_WORKSPACE_USER_ID));
+    await seedIfEmpty(isolated);
+    expect(await owned()).toEqual([]);
+    await closeIsolated();
+  });
+
   it("supports full thesis CRUD and live 5-step updates", async () => {
     const created = await createThesis(db, {
       ticker: "msft",

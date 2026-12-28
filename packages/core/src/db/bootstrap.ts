@@ -61,7 +61,7 @@ export async function isExternalDbBootstrapped(sqlClient: postgres.Sql): Promise
   }
 }
 
-async function seedSecAndRevisions(db: KanonDb): Promise<void> {
+async function seedSecSnapshots(db: KanonDb): Promise<void> {
   for (const snap of [...SEED_SEC_SNAPSHOTS, ...PRESET_SEC_SNAPSHOTS]) {
     const values = {
       cik: snap.cik,
@@ -82,6 +82,9 @@ async function seedSecAndRevisions(db: KanonDb): Promise<void> {
         setWhere: eq(schema.secFilingsCacheTable.source, "cached-seed"),
       });
   }
+}
+
+async function seedRevisionsIfEmpty(db: KanonDb): Promise<void> {
   const existingRevs = await db
     .select({ id: schema.thesisRevisionsTable.id })
     .from(schema.thesisRevisionsTable)
@@ -189,7 +192,12 @@ async function backfillSeedCatalysts(db: KanonDb): Promise<void> {
   }
 }
 
-export async function seedIfEmpty(db: KanonDb): Promise<void> {
+async function seedDemoTheses(db: KanonDb): Promise<void> {
+  const [demoUser] = await db
+    .select({ id: schema.usersTable.id })
+    .from(schema.usersTable)
+    .where(eq(schema.usersTable.id, DEFAULT_WORKSPACE_USER_ID));
+  if (!demoUser) return;
   const existingTheses = await db
     .select({ id: schema.thesesTable.id })
     .from(schema.thesesTable)
@@ -197,6 +205,12 @@ export async function seedIfEmpty(db: KanonDb): Promise<void> {
   if (existingTheses.length === 0) {
     await insertSeedTheses(db);
   }
+  await seedRevisionsIfEmpty(db);
+  await backfillBuySideFilters(db);
+  await backfillSeedCatalysts(db);
+}
+
+export async function seedIfEmpty(db: KanonDb): Promise<void> {
   const existingTerms = await db
     .select({ term: schema.glossaryTermsTable.term })
     .from(schema.glossaryTermsTable);
@@ -206,7 +220,6 @@ export async function seedIfEmpty(db: KanonDb): Promise<void> {
       .values([...SEED_GLOSSARY_TERMS])
       .onConflictDoNothing();
   }
-  await seedSecAndRevisions(db);
-  await backfillBuySideFilters(db);
-  await backfillSeedCatalysts(db);
+  await seedSecSnapshots(db);
+  await seedDemoTheses(db);
 }
