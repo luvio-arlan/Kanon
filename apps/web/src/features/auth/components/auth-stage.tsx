@@ -13,11 +13,11 @@ import Image from "next/image";
 const OFFICIAL_SITE_URL = "https://kanon.hk";
 const HEADLINE = ["研究，", "有自己的节奏。"];
 
-export function AuthKeysStage() {
+export function AuthStage() {
   return (
     <aside data-theme="light" className="relative hidden overflow-hidden lg:col-span-6 lg:block">
       <Image
-        src="/images/keys.webp"
+        src="/images/login.webp"
         alt=""
         fill
         priority

@@ -4,7 +4,7 @@ import { KANON_TAB_TRANSITION, KanonMark, Tooltip } from "@kanon/ui";
 import { motion } from "framer-motion";
 import type { ReactNode } from "react";
 import { ThemeOrbButton } from "@/shared/components/theme-orb-button";
-import { AuthKeysStage } from "./auth-keys-stage";
+import { AuthStage } from "./auth-stage";
 
 const OFFICIAL_SITE_URL = "https://kanon.hk";
 
@@ -87,7 +87,7 @@ function AuthModeTabs({
 export function AuthShell({ mode, onModeChange, children }: AuthShellProps) {
   return (
     <div className="grid min-h-dvh grid-cols-1 bg-canvas lg:grid-cols-12">
-      <AuthKeysStage />
+      <AuthStage />
       <div className="flex flex-col lg:col-span-6">
         <AuthTopBar />
         <main className="flex flex-1 items-start justify-center px-6 pb-14 pt-[clamp(48px,15vh,148px)] sm:px-12">
