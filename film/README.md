@@ -29,10 +29,9 @@ node render.mjs encode         # out/kanon-film-1080p60.mp4
 node tools/publish.mjs film    # 影片、海报与分享图写入官网和文档
 ```
 
-改了官网或登录页要用的画面、文案时：
+改了影片或官网的文案时，重新裁剪字体：
 
 ```bash
-node tools/login.mjs             # 登录页主视觉
 node tools/fetch-fonts.mjs       # 影片字体，按用字裁剪
 node tools/fetch-fonts.mjs site  # 官网字体，按用字裁剪
 ```
