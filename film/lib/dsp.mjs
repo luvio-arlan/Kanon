@@ -1,4 +1,4 @@
-// Minimal offline DSP toolkit for the KANON score: instruments, convolution reverb, dynamics, WAV.
+// Minimal offline DSP toolkit for the KANON score: instruments, drums, convolution reverb, dynamics, WAV.
 import { writeFileSync } from "node:fs";
 
 export const SR = 48000;
@@ -140,27 +140,6 @@ export function bell(out, t0, midi, vel, o = {}) {
   }
 }
 
-// ---------------------------------------------------------------- tiny mechanical tick
-export function tick(out, t0, freq, amp, pan = 0) {
-  const [L, R] = out;
-  const s0 = Math.floor(t0 * SR);
-  const [gl, gr] = panGains(pan);
-  const n = Math.floor(0.012 * SR);
-  const r = rng(s0 ^ 0x5bd1);
-  const w = (2 * Math.PI * freq) / SR;
-  let hp = 0;
-  let prev = 0;
-  for (let i = 0; i < n && s0 + i < L.length; i++) {
-    const tone = Math.sin(w * i) * Math.exp(-i / (0.0016 * SR));
-    const nz = r() * 2 - 1;
-    hp = 0.85 * (hp + nz - prev);
-    prev = nz;
-    const v = (tone * 0.8 + hp * 0.35 * Math.exp(-i / (0.0005 * SR))) * amp;
-    L[s0 + i] += v * gl;
-    R[s0 + i] += v * gr;
-  }
-}
-
 // ---------------------------------------------------------------- filtered-noise gesture (swipe, pen)
 export function noiseGesture(out, t0, dur, o = {}) {
   const [L, R] = out;
@@ -176,28 +155,6 @@ export function noiseGesture(out, t0, dur, o = {}) {
     const v = svfTick(svf, r() * 2 - 1, fc, o.q ?? 1.2).bp * env;
     L[s0 + i] += v * gl;
     R[s0 + i] += v * gr;
-  }
-}
-
-// ---------------------------------------------------------------- impact: sub drop + air
-export function boom(out, t0, amp = 0.5) {
-  const [L, R] = out;
-  const s0 = Math.floor(t0 * SR);
-  const n = Math.floor(4.5 * SR);
-  const r = rng(s0 ^ 0x77);
-  let ph = 0;
-  let lp = 0;
-  for (let i = 0; i < n && s0 + i < L.length; i++) {
-    const t = i / SR;
-    const f = 34 + 52 * Math.exp(-t / 0.11);
-    ph += (2 * Math.PI * f) / SR;
-    const atk = Math.min(1, t / 0.004);
-    const body = Math.sin(ph) * Math.exp(-t / 1.25) * atk;
-    lp = lp * 0.985 + (r() * 2 - 1) * 0.015;
-    const air = lp * Math.exp(-t / 0.09) * 2.2;
-    const v = Math.tanh((body * 0.9 + air) * 1.4) * amp;
-    L[s0 + i] += v;
-    R[s0 + i] += v;
   }
 }
 
@@ -286,32 +243,150 @@ export function strings(out, notes, gain, o = {}) {
   }
 }
 
-// ---------------------------------------------------------------- sub sine line
-export function sub(out, notes, gain) {
+// ---------------------------------------------------------------- one-shot voice: fn(t, i) → sample
+export function shot(out, t0, dur, pan, fn) {
   const [L, R] = out;
-  if (!notes.length) return;
-  const sStart = Math.floor(notes[0].t0 * SR);
-  const sEnd = Math.min(L.length, Math.floor((notes[notes.length - 1].t1 + 1.2) * SR));
-  let ph = 0;
-  let freq = mtof(notes[0].midi);
-  let env = 0;
-  let ni = 0;
-  const glide = Math.exp(-1 / (0.03 * SR));
-  const k = Math.exp(-1 / (0.05 * SR));
-  for (let s = sStart; s < sEnd; s++) {
-    const t = s / SR;
-    while (ni < notes.length - 1 && t >= notes[ni + 1].t0) ni++;
-    const nt = notes[ni];
-    const on = t >= nt.t0 && t < nt.t1;
-    const target = mtof(nt.midi);
-    freq = target + (freq - target) * glide;
-    env = (on ? gain(t) : 0) + (env - (on ? gain(t) : 0)) * k;
-    ph += (2 * Math.PI * freq) / SR;
-    if (ph > 1e4) ph -= 2 * Math.PI * 1591;
-    const v = Math.tanh(Math.sin(ph) * 1.6) * 0.75 * env;
-    L[s] += v;
-    R[s] += v;
+  const s0 = Math.floor(t0 * SR);
+  const n = Math.floor(dur * SR);
+  const [gl, gr] = panGains(pan);
+  const fade = Math.floor(0.004 * SR);
+  for (let i = 0; i < n && s0 + i < L.length; i++) {
+    if (s0 + i < 0) continue;
+    const v = fn(i / SR, i) * Math.min(1, (n - i) / fade);
+    L[s0 + i] += v * gl;
+    R[s0 + i] += v * gr;
   }
+}
+
+// ---------------------------------------------------------------- drums
+export function kick(out, t0, vel = 1) {
+  let ph = 0;
+  shot(out, t0, 0.34, 0, (t) => {
+    ph += (2 * Math.PI * (47 + 95 * Math.exp(-t / 0.018) + 210 * Math.exp(-t / 0.0035))) / SR;
+    return Math.tanh(Math.sin(ph) * 1.7) * Math.exp(-t / 0.105) * Math.min(1, t / 0.0008) * vel;
+  });
+}
+export function clap(out, t0, vel = 1, pan = 0) {
+  const r = rng(Math.floor(t0 * 9973) + 5);
+  const f = svfState();
+  const g = svfState();
+  shot(out, t0 - 0.018, 0.26, pan, (t) => {
+    let e = 0;
+    for (const at of [0, 0.009, 0.018]) if (t >= at) e = Math.max(e, Math.exp(-(t - at) / 0.0055));
+    if (t >= 0.018) e = Math.max(e, 0.62 * Math.exp(-(t - 0.018) / 0.062));
+    const x = r() * 2 - 1;
+    return (svfTick(f, x, 1250, 1.5).bp * 1.1 + svfTick(g, x, 2900, 0.8).bp * 0.45) * e * vel;
+  });
+}
+export function snap(out, t0, vel = 1, pan = 0) {
+  const r = rng(Math.floor(t0 * 7919) + 3);
+  const f = svfState();
+  shot(out, t0, 0.12, pan, (t) => svfTick(f, r() * 2 - 1, 2350, 5).bp * (Math.exp(-t / 0.004) + 0.35 * Math.exp(-t / 0.022)) * vel);
+}
+export function hat(out, t0, vel = 1, decay = 0.03, pan = 0.2) {
+  const r = rng(Math.floor(t0 * 6271) + 9);
+  const f = svfState();
+  shot(out, t0, decay * 5, pan, (t) => svfTick(f, r() * 2 - 1, 8200, 0.8).hp * Math.exp(-t / decay) * vel);
+}
+export function shaker(out, t0, vel = 1, pan = -0.25) {
+  const r = rng(Math.floor(t0 * 5381) + 1);
+  const f = svfState();
+  shot(out, t0 - 0.012, 0.09, pan, (t) => svfTick(f, r() * 2 - 1, 6400, 1.1).bp * Math.min(1, t / 0.014) * Math.exp(-Math.max(0, t - 0.014) / 0.019) * vel);
+}
+export function snare(out, t0, vel = 1) {
+  const r = rng(Math.floor(t0 * 4871) + 2);
+  const f = svfState();
+  shot(out, t0, 0.2, 0, (t) => (svfTick(f, r() * 2 - 1, 3400, 0.7).bp * Math.exp(-t / 0.055) + 0.7 * Math.sin(2 * Math.PI * (185 + 60 * Math.exp(-t / 0.012)) * t) * Math.exp(-t / 0.045)) * vel);
+}
+export function tom(out, t0, midi, vel = 1, pan = 0) {
+  let ph = 0;
+  shot(out, t0, 0.4, pan, (t) => { ph += (2 * Math.PI * mtof(midi) * (1 + 0.6 * Math.exp(-t / 0.03))) / SR; return Math.sin(ph) * Math.exp(-t / 0.12) * vel; });
+}
+
+// ---------------------------------------------------------------- tuned plucks
+export function marimba(out, t0, midi, vel = 1, pan = 0) {
+  const f0 = mtof(midi);
+  const parts = [[1, 1, 0.34], [3.93, 0.32, 0.075], [9.4, 0.1, 0.022]];
+  const k = 2 ** (-(midi - 72) / 30);
+  const r = rng(midi + Math.floor(t0 * 1000));
+  shot(out, t0, 1.5 * k, pan, (t) => {
+    let v = (r() * 2 - 1) * 0.12 * Math.exp(-t / 0.0025);
+    for (const [ratio, a, tau] of parts) if (f0 * ratio < 16000) v += a * Math.sin(2 * Math.PI * f0 * ratio * t) * Math.exp(-t / (tau * k));
+    return v * Math.min(1, t / 0.0012) * vel;
+  });
+}
+// Karplus–Strong string; mute 0 rings, 1 is a tight funk chop.
+export function guitar(out, t0, midi, vel = 1, mute = 0.5, pan = 0) {
+  const period = SR / mtof(midi) - 0.5;
+  const n = Math.floor(period);
+  const frac = period - n;
+  const line = new Float32Array(n + 2);
+  const r = rng(midi * 131 + Math.floor(t0 * 800));
+  let lp = 0;
+  for (let i = 0; i < n; i++) { lp += ((r() * 2 - 1) - lp) * 0.62; line[i] = lp; }
+  for (let i = n - 1; i > 0; i--) line[i] -= line[(i + Math.floor(n * 0.82)) % n] * 0.7;
+  const loss = 0.9985 - mute * 0.022;
+  let p = 0;
+  let last = 0;
+  shot(out, t0, 1.6 - mute * 1.35, pan, () => {
+    const a = line[p % n];
+    const b = line[(p + 1) % n];
+    const x = a + (b - a) * frac;
+    const y = (x * 0.56 + last * 0.44) * loss;
+    last = x;
+    line[p % n] = y;
+    p++;
+    return a * vel;
+  });
+}
+export function bass(out, t0, dur, midi, vel = 1) {
+  const f = mtof(midi);
+  const s = svfState();
+  let p = 0;
+  let sub = 0;
+  shot(out, t0, dur + 0.05, 0, (t) => {
+    const dt = f / SR;
+    p = (p + dt) % 1;
+    sub += 2 * Math.PI * dt;
+    const saw = 2 * p - 1 - blep(p, dt);
+    const env = Math.min(1, t / 0.003) * (t < dur ? Math.exp(-t / 0.55) : Math.exp(-dur / 0.55) * Math.exp(-(t - dur) / 0.012));
+    const x = svfTick(s, saw, 190 + 1700 * vel * Math.exp(-t / 0.07), 1.5).lp;
+    return Math.tanh((x * 0.75 + Math.sin(sub) * 0.7) * 1.3) * env * vel;
+  });
+}
+// notes: [{ t, dur, midi, vel }], one breath with little scoops into each note
+export function whistle(out, notes, pan = 0) {
+  const r = rng(41);
+  const breath = svfState();
+  let freq = mtof(notes[0].midi);
+  let ph = 0;
+  let env = 0;
+  let i = 0;
+  const from = notes[0].t;
+  const end = notes.at(-1).t + notes.at(-1).dur + 0.2;
+  shot(out, from, end - from, pan, (u) => {
+    const t = from + u;
+    while (i < notes.length - 1 && t >= notes[i + 1].t) i++;
+    const n = notes[i];
+    const age = t - n.t;
+    const on = age < n.dur;
+    freq += (mtof(n.midi) * (1 - 0.035 * Math.exp(-age / 0.03)) - freq) * 0.0022;
+    env += ((on ? n.vel * (0.8 + 0.2 * Math.exp(-age / 0.15)) : 0) - env) * (on ? 0.0016 : 0.0009);
+    const vib = 1 + 0.006 * Math.min(1, Math.max(0, age - 0.16) / 0.15) * Math.sin(2 * Math.PI * 5.8 * t);
+    ph += (2 * Math.PI * freq * vib) / SR;
+    return (Math.sin(ph) + 0.07 * Math.sin(2 * ph) + svfTick(breath, r() * 2 - 1, freq * 1.02, 6).bp * 0.16) * env;
+  });
+}
+
+// ---------------------------------------------------------------- interface sounds
+export function blip(out, t0, from, to, dur, vel = 1, pan = 0) {
+  let ph = 0;
+  shot(out, t0, dur, pan, (t) => { ph += (2 * Math.PI * from * (to / from) ** Math.min(1, t / (dur * 0.55))) / SR; return Math.sin(ph) * Math.min(1, t / 0.002) * Math.exp(-t / (dur * 0.3)) * vel; });
+}
+export function thock(out, t0, vel = 1, pan = 0) {
+  const r = rng(Math.floor(t0 * 3571));
+  const f = svfState();
+  shot(out, t0, 0.14, pan, (t) => (svfTick(f, r() * 2 - 1, 1500, 1.2).bp * 1.5 * Math.exp(-t / 0.007) + Math.sin(2 * Math.PI * (150 + 90 * Math.exp(-t / 0.01)) * t) * Math.exp(-t / 0.032)) * vel);
 }
 
 // ---------------------------------------------------------------- FFT + convolution reverb

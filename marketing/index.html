@@ -1,611 +1,169 @@
-<!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
+<!doctype html>
+<html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" id="themeColorMeta" content="#F6F5F1" />
-  <title>KANON · 卡农 — Conviction, composed.</title>
-  <meta name="description" content="KANON（卡农）— 面向独立价值投资者与买方投研机构的投资逻辑操作系统。在噪音里，谱出自己的确定性。kanon.hk · By Caius Lu." />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#fdfdff" />
+  <meta name="color-scheme" content="light" />
+  <title>KANON 卡农 — 研究，有自己的节奏。</title>
+  <meta name="description" content="KANON（卡农）把看懂一家公司拆成五步：看生意、想风险、查原文、算价格、定规则。数字有出处，判断由你来定。" />
   <meta name="author" content="Caius Lu" />
   <link rel="canonical" href="https://kanon.hk" />
-  <meta property="og:title" content="KANON · 卡农 — Conviction, composed." />
-  <meta property="og:description" content="在噪音里，谱出自己的确定性。面向独立价值投资者与买方投研机构的投资逻辑操作系统。" />
+  <meta property="og:title" content="KANON 卡农 — 研究，有自己的节奏。" />
+  <meta property="og:description" content="把看懂一家公司拆成五步。数字有出处，判断由你来定。" />
   <meta property="og:url" content="https://kanon.hk" />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="https://kanon.hk/assets/og.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="KANON · 卡农 — Conviction, composed." />
-  <meta name="twitter:description" content="在噪音里，谱出自己的确定性。面向独立价值投资者与买方投研机构的投资逻辑操作系统。" />
+  <meta name="twitter:creator" content="@Luvio8888" />
+  <meta name="twitter:title" content="KANON 卡农 — 研究，有自己的节奏。" />
+  <meta name="twitter:description" content="把看懂一家公司拆成五步。数字有出处，判断由你来定。" />
   <meta name="twitter:image" content="https://kanon.hk/assets/og.jpg" />
-  <script>
-    (() => {
-      try {
-        const stored = localStorage.getItem("kanon-marketing-theme");
-        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-        const theme = stored === "dark" || stored === "light" ? stored : (prefersDark ? "dark" : "light");
-        document.documentElement.setAttribute("data-theme", theme);
-        const meta = document.getElementById("themeColorMeta");
-        if (meta) meta.setAttribute("content", theme === "dark" ? "#07080A" : "#F6F5F1");
-      } catch {}
-    })();
-  </script>
-  <link rel="icon" href="./assets/favicon.svg">
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/fonts/InstrumentSerif-latin-3.woff2">
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/fonts/InstrumentSerif-latin-1.woff2">
-  <link rel="stylesheet" href="./site.css">
-  <script defer src="./site.js"></script>
-  <noscript><style>.acc-body{grid-template-rows:1fr}.acc-content,.reveal,.st-line{opacity:1;transform:none;color:var(--ink)}.cinema-veil,.inst-bar,.dial-sliders,.matrix-tilt-shell,.theme-btn,.menu-btn,#closingAccess,.cinema-bar{display:none}</style></noscript>
+  <link rel="icon" href="./assets/favicon.svg" />
+  <link rel="stylesheet" href="./assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="./site.css" />
 </head>
 <body>
-  <div class="grain" aria-hidden="true"></div>
-  <div class="progress-line" id="progressLine" aria-hidden="true"></div>
-
-  <header id="siteHeader">
-    <div class="wrap header-inner">
-      <a href="#top" class="brand" aria-label="KANON Home">
-        <svg width="18" height="21" viewBox="8 0 84 100" fill="none" aria-hidden="true">
-          <path d="M16.3 0H24.8L27.4 48.1L12 66.3L16.3 0Z" fill="currentColor" />
-          <path d="M73.8 0H89.4C88.2 21.5 76.2 38.2 49.6 50C35.2 63.4 27.6 79.4 26.7 100H10.6C11.4 77.2 19.6 60.8 36 50C59.8 34.4 72.1 19.8 73.8 0Z" fill="currentColor" />
-          <path d="M54.5 54.8C64.2 63.6 74.8 77.5 88.9 100H72.1C64.5 84.8 56.6 70.6 46.8 60.4L54.5 54.8Z" fill="var(--coral)" />
-        </svg>
-        <span>KANON</span>
-      </a>
-
-      <nav aria-label="Primary">
-        <a href="#statement">理念</a>
-        <a href="#instrument">工作台</a>
-        <a href="#polyphony">投委会</a>
-        <a href="#horizon">架构</a>
-        <a href="#film">影片</a>
-      </nav>
-
-      <div class="nav-right">
-        <button class="theme-btn" id="soundToggle" title="交互音效开/关" aria-label="Toggle Interaction Sound" aria-pressed="false">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" id="soundIcon" aria-hidden="true">
-            <path d="M2.5 6h2.8L9 3v10l-3.7-3H2.5V6Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
-            <path d="M11.6 5.4a3.6 3.6 0 0 1 0 5.2M13.5 3.8a6 6 0 0 1 0 8.4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" />
-          </svg>
-        </button>
-        <button class="theme-btn" id="themeToggle" aria-label="Toggle Dark / Light Theme">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.35" />
-            <path d="M8 2a6 6 0 0 1 0 12V2Z" fill="currentColor" />
-          </svg>
-        </button>
-        <a class="nav-cta-solid" href="https://app.kanon.hk/login">登录</a>
-        <button class="menu-btn" id="mobileMenuBtn" aria-label="打开导航菜单" aria-expanded="false" aria-controls="mobileDrawer">
-          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" id="menuIconSvg" aria-hidden="true">
-            <path d="M2.5 5.2h11M2.5 10.8h11" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" />
-          </svg>
-        </button>
-      </div>
-    </div>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="bar" id="top">
+    <a class="brand" href="#top" aria-label="KANON 首页">
+      <svg viewBox="6 0 88 100" aria-hidden="true"><path d="M16.3 0H24.8L27.4 48.1L12 66.3L16.3 0Z" /><path d="M73.8 0H89.4C88.2 21.5 76.2 38.2 49.6 50C35.2 63.4 27.6 79.4 26.7 100H10.6C11.4 77.2 19.6 60.8 36 50C59.8 34.4 72.1 19.8 73.8 0Z" /><path class="dot" d="M54.5 54.8C64.2 63.6 74.8 77.5 88.9 100H72.1C64.5 84.8 56.6 70.6 46.8 60.4L54.5 54.8Z" /></svg>
+      <span>KANON</span>
+    </a>
+    <nav aria-label="主导航">
+      <a href="#steps">五步</a>
+      <a href="#agent">Agent</a>
+      <a href="#film">影片</a>
+      <a href="#contact">联系</a>
+    </nav>
+    <a class="push small ink" href="https://app.kanon.hk/login"><span>登录</span></a>
   </header>
 
-  <div class="mobile-drawer" id="mobileDrawer" aria-hidden="true" inert>
-    <nav class="mobile-nav-list" aria-label="Mobile Navigation">
-      <a class="mobile-nav-link" href="#statement"><span>投研理念</span><span class="m-idx num">01</span></a>
-      <a class="mobile-nav-link" href="#instrument"><span>研究工作台</span><span class="m-idx num">02</span></a>
-      <a class="mobile-nav-link" href="#polyphony"><span>AI 投委会</span><span class="m-idx num">03</span></a>
-      <a class="mobile-nav-link" href="#horizon"><span>机构架构</span><span class="m-idx num">04</span></a>
-      <a class="mobile-nav-link" href="#film"><span>品牌影片</span><span class="m-idx num">05</span></a>
-    </nav>
-    <div class="mobile-drawer-foot">
-      <div class="mobile-drawer-actions">
-        <a class="btn-hero-primary" href="https://app.kanon.hk/login">登录</a>
-        <a class="btn-hero-secondary" href="https://app.kanon.hk/sample/nvda">免登录示例</a>
+  <main id="main">
+    <section class="hero" id="hero" data-voice="0">
+      <h1><span class="line">研究，</span><span class="line">有自己的节奏。</span></h1>
+      <p class="lead">看懂一家公司，分五步。数字有出处，判断由你来定。</p>
+      <div class="actions">
+        <a class="push coral" href="https://app.kanon.hk/login"><span>开始研究</span></a>
+        <a class="push white" href="https://app.kanon.hk/sample/nvda"><span>先看示例</span></a>
       </div>
-      <div class="num" style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; font-size:12px; color:var(--ink-3);">
-        <span>kanon.hk · app.kanon.hk</span>
-        <span>jensencuda@gmail.com</span>
+      <div class="keys" id="keys" role="group" aria-label="五步研究，按一下试试，也可以按键盘 1 到 5">
+        <i class="ball" id="ball" aria-hidden="true"></i>
+        <button class="key k1" type="button" data-say="生意好不好，一条一条过。"><span class="cap"><b>1</b></span><em>看生意</em></button>
+        <button class="key k2" type="button" data-say="哪里会错，先写下来。"><span class="cap"><b>2</b></span><em>想风险</em></button>
+        <button class="key k3" type="button" data-say="每个数字，都有出处。"><span class="cap"><b>3</b></span><em>查原文</em></button>
+        <button class="key k4" type="button" data-say="价格里，装了多少期待？"><span class="cap"><b>4</b></span><em>算价格</em></button>
+        <button class="key k5" type="button" data-say="规则先定好，心就不慌。"><span class="cap"><b>5</b></span><em>定规则</em></button>
       </div>
-    </div>
-  </div>
+      <p class="say" id="say" aria-live="polite">按一按，会响。</p>
+    </section>
 
-  <main>
-
-  <section class="hero" id="top">
-    <div class="hero-bg" aria-hidden="true">
-      <img src="./assets/monolith.webp" alt="" id="heroImg" width="1376" height="768" fetchpriority="high" />
-    </div>
-    <canvas id="silkCanvas" aria-hidden="true"></canvas>
-
-    <div class="wrap">
-      <div class="hero-content">
-        <h1 class="hero-title serif">
-          <span class="clip"><span class="slide">Conviction,</span></span>
-          <span class="clip"><span class="slide"><em>composed</em><span class="dot">.</span></span></span>
-        </h1>
-        <p class="hero-cn">在噪音里，谱出自己的确定性。</p>
-        <div class="hero-actions">
-          <a href="https://app.kanon.hk/login" class="btn-hero-primary">
-            <span>进入研究工作台</span>
-            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M3.2 8h9.6M9.2 4.2 13 8l-3.8 3.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </a>
-          <a href="https://app.kanon.hk/sample/nvda" class="btn-hero-secondary">
-            <span>免登录示例</span>
-          </a>
-          <a href="#film" class="btn-hero-secondary" id="heroPlayJump">
-            <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-              <path d="M3.5 2.4 11.4 7 3.5 11.6V2.4Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
-            </svg>
-            <span>观看品牌影片</span>
-          </a>
-        </div>
-      </div>
-    </div>
-    <a href="#statement" class="scroll-cue" aria-label="继续阅读投研理念">↓</a>
-  </section>
-
-  <section class="statement-section" id="statement">
-    <div class="wrap">
-      <div class="statement-lines" id="statementLines">
-        <span class="st-line">摒弃闪烁的分时噪音。</span>
-        <span class="st-line">拒绝盲从的黑箱结论。</span>
-        <span class="st-line">坚持零杠杆。</span>
-        <span class="st-line">只留下经得起检验的<span class="accent">基本面判断</span>。</span>
-      </div>
-    </div>
-  </section>
-
-  <div class="aperture-wrap">
-    <figure class="fullbleed-photo aperture-target" aria-label="Architectural Sanctuary">
-      <img src="./assets/sanctuary-architecture.webp" alt="Minimalist concrete and titanium reading sanctuary" id="sanctuaryImg" width="1376" height="768" loading="lazy" />
-      <figcaption class="photo-caption-bar">
-        <div class="wrap photo-caption-inner">
-          <span>KANON · 卡农</span>
-          <span>致独立价值投资者的静默研究空间</span>
-        </div>
-      </figcaption>
-    </figure>
-  </div>
-
-  <section class="instrument-section" id="instrument">
-    <div class="wrap">
-      <div class="section-head reveal">
-        <h2 class="display-h2 serif">Pure <em>Precision</em>.</h2>
-      </div>
-
-      <div class="inst-bar">
-        <div class="inst-tabs" id="instTabs" role="tablist" aria-label="研究模拟">
-          <button class="inst-tab" data-tab="vp" id="tab-vp" aria-controls="panel-vp" role="tab" aria-selected="false" tabindex="-1"><span class="t-num num">01</span>预期差</button>
-          <button class="inst-tab" data-tab="red" id="tab-red" aria-controls="panel-red" role="tab" aria-selected="false" tabindex="-1"><span class="t-num num">02</span>反向质询</button>
-          <button class="inst-tab active" data-tab="val" id="tab-val" aria-controls="panel-val" role="tab" aria-selected="true" tabindex="0"><span class="t-num num">03</span>估值矩阵</button>
-          <button class="inst-tab" data-tab="lock" id="tab-lock" aria-controls="panel-lock" role="tab" aria-selected="false" tabindex="-1"><span class="t-num num">04</span>零杠杆纪律</button>
-          <div class="tab-ink-bar" id="tabInkBar" aria-hidden="true"></div>
-        </div>
-        <div class="ticker-switch num" role="group" aria-label="Switch stock dossier">
-          <button class="ticker-opt active" data-tk="NVDA" aria-pressed="true">NVDA</button>
-          <button class="ticker-opt" data-tk="MU" aria-pressed="false">MU</button>
-          <button class="ticker-opt" data-tk="TSM" aria-pressed="false">TSM</button>
-        </div>
-      </div>
-
-      <div class="inst-stage">
-
-        <div class="inst-panel" data-panel="vp" id="panel-vp" aria-labelledby="tab-vp" role="tabpanel">
-          <div class="vp-spread">
-            <div class="vp-col">
-              <span class="vp-tag mono">MARKET CONSENSUS · 市场一致预期</span>
-              <p id="vpCons">市场担忧云厂资本开支面临 ROIC 消化周期，且自研 ASIC 与推理降本将压低峰值毛利。</p>
-            </div>
-            <div class="vp-col ours">
-              <span class="vp-tag mono">VARIANT PERCEPTION · 独立预期差</span>
-              <p id="vpOurs">推理算力与主权基础设施正重塑单位算力需求曲线，CUDA 与 NVLink 全栈协同持续巩固系统级迭代溢价。</p>
-            </div>
-          </div>
-          <div class="vp-chart-wrap">
-            <svg class="vp-chart-svg" viewBox="0 0 1100 152" fill="none" aria-hidden="true">
-              <defs>
-                <linearGradient id="vpArea" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="var(--coral)" stop-opacity="0.2" />
-                  <stop offset="100%" stop-color="var(--coral)" stop-opacity="0" />
-                </linearGradient>
-              </defs>
-              <path d="M 10 118 C 260 114, 560 111, 1072 102" stroke="currentColor" stroke-opacity="0.66" stroke-width="2" stroke-dasharray="5 7" />
-              <path id="vpAreaPath" class="vp-area-reveal" d="M 10 120 C 240 118, 520 96, 780 62 C 910 45, 1002 32, 1072 26 L 1072 142 L 10 142 Z" fill="url(#vpArea)" />
-              <path id="vpCurvePath" class="vp-curve-draw" pathLength="100" d="M 10 120 C 240 118, 520 96, 780 62 C 910 45, 1002 32, 1072 26" stroke="var(--coral)" stroke-width="2" stroke-linecap="round" />
-              <circle id="vpBeaconRing" cx="1072" cy="26" r="6" fill="none" stroke="var(--coral)" stroke-width="1.5" class="vp-beacon" />
-              <circle id="vpEndpointDot" cx="1072" cy="26" r="4" fill="var(--coral)" stroke="var(--bg)" stroke-width="1.5" class="vp-dot" />
-            </svg>
-            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px 14px; font-size:12.5px; color:var(--ink-3); margin-top:6px;">
-              <span>虚线：市场预期（示意）</span>
-              <span >实线：独立估值（示意）</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="inst-panel" data-panel="red" id="panel-red" aria-labelledby="tab-red" role="tabpanel">
-          <div class="red-list" id="redList">
-            <div class="red-row"><span class="num">01</span><p>当算力需求重心由大规模训练转向高性价比推理，单位 Token 降本压力会否侵蚀 75% 峰值毛利与系统溢价？</p></div>
-            <div class="red-row"><span class="num">02</span><p>四大云厂正将自研 ASIC 从固定推理延伸至更广负载，通用 GPU 的边际份额上限位于何处？</p></div>
-            <div class="red-row"><span class="num">03</span><p>若连续两个季度毛利率中枢回落至 70% 以下，你是否会严格触发预设离场条件？</p></div>
-          </div>
-          <div style="margin-top: 28px;">
-            <button class="btn-hero-secondary" id="shuffleBearBtn" style="height:38px; padding:0 18px; font-size:13px;">
-              <span>切换反向质询视角</span>
-              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.4-3.7M13.5 2.8v2.6h-2.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </button>
-          </div>
-        </div>
-
-        <div class="inst-panel active" data-panel="val" id="panel-val" aria-labelledby="tab-val" role="tabpanel">
-          <div class="val-sculpture">
-            <div>
-              <div class="val-eyebrow">三年中性情景目标价 · 模拟数据</div>
-              <div class="giant-price num" id="gPrice">$211</div>
-              <div class="odds-line num">
-                <span>盈亏赔率比 <strong class="odds-num" id="gOdds">2.02×</strong></span>
-                <span id="gCagr">年化复合回报 +15.2%</span>
-              </div>
-
-              <div class="dial-sliders">
-                <div>
-                  <div class="dial-row-head num"><label for="sEps">三年远期每股收益（Forward EPS）</label><strong id="vEpsLbl">$6.80</strong></div>
-                  <input class="hair-slider" type="range" id="sEps" aria-label="三年远期每股收益" min="3.0" max="11.0" step="0.1" value="6.8" />
-                </div>
-                <div>
-                  <div class="dial-row-head num"><label for="sPe">终值市盈率倍数（Exit P/E）</label><strong id="vPeLbl">31×</strong></div>
-                  <input class="hair-slider" type="range" id="sPe" aria-label="终值市盈率倍数" min="15" max="45" step="1" value="31" />
-                </div>
-              </div>
-            </div>
-
-            <div class="matrix-tilt-shell">
-              <div class="light-matrix num" id="lightMatrix" role="group" aria-label="估值敏感性矩阵"></div>
-              <output id="matrixDetail" class="num"></output>
-            </div>
-          </div>
-        </div>
-
-        <div class="inst-panel" data-panel="lock" id="panel-lock" aria-labelledby="tab-lock" role="tabpanel">
-          <div class="lock-sanctuary">
-            <svg class="vault-rings-svg" id="vaultRingsSvg" viewBox="0 0 400 400" fill="none" aria-hidden="true">
-              <g class="vault-ring-cw">
-                <circle cx="200" cy="200" r="184" stroke="currentColor" stroke-opacity="0.16" stroke-width="1" stroke-dasharray="3 9" />
-                <path d="M 200 16 A 184 184 0 0 1 285 37" stroke="var(--coral)" stroke-width="2" stroke-linecap="round" />
-              </g>
-              <g class="vault-ring-ccw">
-                <circle cx="200" cy="200" r="146" stroke="currentColor" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="1 11" />
-                <path d="M 110 315 A 146 146 0 0 1 65 256" stroke="var(--coral)" stroke-opacity="0.7" stroke-width="1.6" stroke-linecap="round" />
-              </g>
-            </svg>
-            <div class="mech-wrap">
-              <div class="mech-pulse" id="mechPulse" aria-hidden="true"></div>
-              <button class="mech-switch" id="mechSwitch" aria-label="Zero-leverage hardware lock">
-                <span class="mech-knob">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="overflow:visible;" aria-hidden="true">
-                    <path class="shackle-path" d="M8 11V7.5a4 4 0 0 1 8 0V11" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
-                    <rect x="5" y="11" width="14" height="10" rx="2.5" stroke="currentColor" stroke-width="1.75" />
-                  </svg>
-                </span>
-                <span class="mech-track-lbl mono">LOCKED</span>
-              </button>
-            </div>
-            <div class="lock-val num">0.00<span>×</span></div>
-            <p class="lock-caption" id="lockCaption">点击测试杠杆开关 — 0.00× 零杠杆约束仅用于演示。</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="polyphony">
-    <div class="prism-hero" id="prismHero">
-      <img src="./assets/polyphony-prisms.webp" alt="Optical prisms refracting light into parallel polyphonic lines" loading="lazy" />
-      <div class="prism-light-sweep" aria-hidden="true"></div>
-      <div class="wrap">
-        <h2 class="display-h2 serif reveal"><span class="split-l">Four Voices.</span><br/><span class="split-r">One <em>Verdict</em>.</span></h2>
-      </div>
-    </div>
-
-    <div class="accordion-section">
-      <div class="wrap">
-        <div class="acc-list" data-accordion="polyphony">
-          <article class="acc-item reveal">
-            <button class="acc-trigger" aria-expanded="false">
-              <span class="acc-idx num">01</span>
-              <span class="acc-title">基本面研究</span>
-              <span class="acc-summary">收入增长，来自提价还是销量？</span>
-              <span class="acc-plus" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2.5v11M2.5 8h11" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>
-              </span>
-            </button>
-            <div class="acc-body">
-              <div class="acc-inner">
-                <div class="acc-content">
-                  <p class="acc-prose">从收入来源开始，比较公司对客户和供应商的议价能力。再看每一笔新增资本带来多少回报，判断增长是否值得持续投入。</p>
-                  <div class="acc-spec-box num">
-                    <div class="acc-spec-line"><span>核心交付</span><strong>商业质量四维评估 + 预期差备忘录</strong></div>
-                    <div class="acc-spec-line"><span>关键观测</span><strong class="emerald">ROIC &gt; 68% · 自由现金流转化 94%</strong></div>
-                    <div class="acc-spec-line"><span>研究留痕</span><strong>结构化沉淀至五步画布 Step 1</strong></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </article>
-
-          <article class="acc-item reveal">
-            <button class="acc-trigger" aria-expanded="false">
-              <span class="acc-idx num">02</span>
-              <span class="acc-title">财务法证</span>
-              <span class="acc-summary">利润兑现为现金了吗？</span>
-              <span class="acc-plus" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2.5v11M2.5 8h11" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>
-              </span>
-            </button>
-            <div class="acc-body">
-              <div class="acc-inner">
-                <div class="acc-content">
-                  <p class="acc-prose">对照 SEC 披露的利润表和现金流量表，检查应计项、现金转换周期和股权激励带来的稀释。遇到异常，回到原始附注核对。</p>
-                  <div class="acc-spec-box num">
-                    <div class="acc-spec-line"><span>数据真源</span><strong>SEC EDGAR 官方 XBRL 与原件索引</strong></div>
-                    <div class="acc-spec-line"><span>溯源深度</span><strong class="coral">10-K / 10-Q 段落定位与跨期措辞比对</strong></div>
-                    <div class="acc-spec-line"><span>计算内核</span><strong>纯函数确定性估值与法证评分</strong></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </article>
-
-          <article class="acc-item reveal">
-            <button class="acc-trigger" aria-expanded="false">
-              <span class="acc-idx num">03</span>
-              <span class="acc-title">反向质询</span>
-              <span class="acc-summary">哪条证据足以推翻判断？</span>
-              <span class="acc-plus" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2.5v11M2.5 8h11" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>
-              </span>
-            </button>
-            <div class="acc-body">
-              <div class="acc-inner">
-                <div class="acc-content">
-                  <p class="acc-prose">如果毛利率回落、客户转向替代方案，原来的估值还能成立吗？把最有分量的反方意见，转成下一季可以验证的条件。</p>
-                  <div class="acc-spec-box num">
-                    <div class="acc-spec-line"><span>推演框架</span><strong>反方论点构建（Counter-Thesis）</strong></div>
-                    <div class="acc-spec-line"><span>纪律闭环</span><strong class="coral">一键映射为量化证伪与离场阈值</strong></div>
-                    <div class="acc-spec-line"><span>历史回溯</span><strong>跨季度留存并对照财报演进</strong></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </article>
-
-          <article class="acc-item reveal">
-            <button class="acc-trigger" aria-expanded="false">
-              <span class="acc-idx num">04</span>
-              <span class="acc-title">由你裁决</span>
-              <span class="acc-summary">逐项审阅 AI 的修订建议</span>
-              <span class="acc-plus" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2.5v11M2.5 8h11" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>
-              </span>
-            </button>
-            <div class="acc-body">
-              <div class="acc-inner">
-                <div class="acc-content">
-                  <p class="acc-prose">展开工具记录，查看 AI 建议引用了哪份档案、哪一步核验结果。只有你确认采纳的修订才会写入研究档案。</p>
-                  <div class="acc-spec-box num">
-                    <div class="acc-spec-line"><span>模型主权</span><strong>BYOK（Gemini / Claude / OpenAI）</strong></div>
-                    <div class="acc-spec-line"><span>数据主权</span><strong class="emerald">工作区隔离 · 支持档案导出</strong></div>
-                    <div class="acc-spec-line"><span>标准交付</span><strong>印刷级 A4 投委纪要 · Markdown · CSV</strong></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </article>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="horizon-section" id="horizon">
-    <div class="wrap">
-      <div class="section-head reveal">
-        <h2 class="display-h2 serif">The <em>Horizon</em>.</h2>
-      </div>
-
-      <div class="acc-list" data-accordion="horizon">
-        <article class="acc-item reveal">
-          <button class="acc-trigger" aria-expanded="false">
-            <span class="acc-idx num">01</span>
-            <span class="acc-title">SEC 原文精读</span>
-            <span class="acc-summary">从论点回到 10-K、10-Q 的披露段落</span>
-            <span class="acc-plus" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2.5v11M2.5 8h11" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>
-            </span>
-          </button>
-          <div class="acc-body">
-            <div class="acc-inner">
-              <div class="acc-content">
-                <p class="acc-prose">在年报和季报中搜索同一项业务，摘录关键段落并关联到假设。复盘时可以找到当时依据的原话。</p>
-                <div class="acc-spec-box num">
-                  <div class="acc-spec-line"><span>溯源引擎</span><strong>BM25 原文精准检索 + 买方信号高亮</strong></div>
-                  <div class="acc-spec-line"><span>研究闭环</span><strong class="coral">原文划词摘录，双向挂载至核心假设</strong></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <article class="acc-item reveal">
-          <button class="acc-trigger" aria-expanded="false">
-            <span class="acc-idx num">02</span>
-            <span class="acc-title">假设与催化剂</span>
-            <span class="acc-summary">比较相邻财报，标记下一次验证的日期</span>
-            <span class="acc-plus" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2.5v11M2.5 8h11" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>
-            </span>
-          </button>
-          <div class="acc-body">
-            <div class="acc-inner">
-              <div class="acc-content">
-                <p class="acc-prose">把连续两季的披露放在一起，检查管理层如何描述产能、需求和资本开支。把仍未回答的问题放到下一次业绩发布日。</p>
-                <div class="acc-spec-box num">
-                  <div class="acc-spec-line"><span>核心能力</span><strong>跨期披露文本比对 + 90 天催化剂日程</strong></div>
-                  <div class="acc-spec-line"><span>风控价值</span><strong class="coral">季度假设迁徙留档与演进版本对照</strong></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <article class="acc-item reveal">
-          <button class="acc-trigger" aria-expanded="false">
-            <span class="acc-idx num">03</span>
-            <span class="acc-title">估值与隐含预期</span>
-            <span class="acc-summary">反推当前股价要求的增长速度</span>
-            <span class="acc-plus" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2.5v11M2.5 8h11" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>
-            </span>
-          </button>
-          <div class="acc-body">
-            <div class="acc-inner">
-              <div class="acc-content">
-                <p class="acc-prose">比较悲观、中性和乐观三种情景。调整盈利与估值倍数，观察目标价区间如何变化，再用反向现金流折现检验市场预期。</p>
-                <div class="acc-spec-box num">
-                  <div class="acc-spec-line"><span>估值内核</span><strong>三表经营模型 · SOTP · RONIC Reverse-DCF · TSR 归因</strong></div>
-                  <div class="acc-spec-line"><span>风控标尺</span><strong class="emerald">10%–25% IRR 买点带与组合因子压力测试</strong></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <article class="acc-item reveal">
-          <button class="acc-trigger" aria-expanded="false">
-            <span class="acc-idx num">04</span>
-            <span class="acc-title">投委会追问</span>
-            <span class="acc-summary">把关键分歧写进投资备忘录</span>
-            <span class="acc-plus" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2.5v11M2.5 8h11" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>
-            </span>
-          </button>
-          <div class="acc-body">
-            <div class="acc-inner">
-              <div class="acc-content">
-                <p class="acc-prose">围绕一处关键分歧继续追问：反方依据哪段披露？如果成本假设改变，结论是否仍然成立？将核实过的判断整理为一页备忘录。</p>
-                <div class="acc-spec-box num">
-                  <div class="acc-spec-line"><span>核验链条</span><strong>9 项确定性财务、原文与行情工具全程可溯</strong></div>
-                  <div class="acc-spec-line"><span>共审机制</span><strong class="emerald">来源核验 · 人工确认写入</strong></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <article class="acc-item reveal">
-          <button class="acc-trigger" aria-expanded="false">
-            <span class="acc-idx num">05</span>
-            <span class="acc-title">接入自己的 MCP</span>
-            <span class="acc-summary">把你的笔记和数据库交给 Agent 查阅</span>
-            <span class="acc-plus" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2.5v11M2.5 8h11" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>
-            </span>
-          </button>
-          <div class="acc-body">
-            <div class="acc-inner">
-              <div class="acc-content">
-                <p class="acc-prose">用你在别处的账号登录，Agent 就能查阅你的笔记、研报库与数据订阅，查到的内容会标明来源。反过来，Claude 和 Cursor 也能凭令牌读取你的研究档案。</p>
-                <div class="acc-spec-box num">
-                  <div class="acc-spec-line"><span>授权方式</span><strong>账号登录 · 只读工具默认打开，其余逐个授权</strong></div>
-                  <div class="acc-spec-line"><span>行情来源</span><strong>Yahoo · Finnhub · FMP · Polygon，标注休市与半日市</strong></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <article class="acc-item reveal">
-          <button class="acc-trigger" aria-expanded="false">
-            <span class="acc-idx num">06</span>
-            <span class="acc-title">跨季度复盘</span>
-            <span class="acc-summary">对照管理层指引、当时的判断和实际结果</span>
-            <span class="acc-plus" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2.5v11M2.5 8h11" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>
-            </span>
-          </button>
-          <div class="acc-body">
-            <div class="acc-inner">
-              <div class="acc-content">
-                <p class="acc-prose">回到决策当天，查看当时的价格、假设与退出条件。对照后续财报和基准表现，区分判断偏差与市场波动。每笔成交按复式记账，更正只追加冲正，不改旧账。</p>
-                <div class="acc-spec-box num">
-                  <div class="acc-spec-line"><span>校准维度</span><strong>法说会纪要库 · 情绪胜率归因 · SPY 基准对照</strong></div>
-                  <div class="acc-spec-line"><span>周度复盘</span><strong class="coral">相对 SPY 基准对照与一键 IC 投研周报摘要</strong></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <section class="film-section" id="film">
-    <div class="wrap">
-      <div class="section-head reveal" style="margin-bottom: 32px;">
-        <h2 class="display-h2 serif">Brand <em>Film</em>.</h2>
-      </div>
-
-      <div class="cinema-box reveal" id="cinemaBox">
-        <video id="launchFilm" aria-label="卡农品牌影片" controls preload="none" playsinline poster="./assets/film-poster.jpg">
+    <section class="film" id="film">
+      <h2>五十秒，看完卡农。</h2>
+      <div class="screen" id="screen">
+        <video id="launchFilm" aria-label="KANON 官方影片" preload="none" playsinline poster="./assets/film-poster.jpg">
           <source src="./assets/kanon-film.mp4" type="video/mp4" />
         </video>
-        <div class="cinema-veil" id="cinemaVeil">
-          <button type="button" class="cinema-play" id="cinemaPlayBtn" aria-label="播放品牌影片">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" style="margin-left:3px;" aria-hidden="true">
-              <path d="M6.5 4.5 19.5 12 6.5 19.5V4.5Z" fill="currentColor" />
-            </svg>
-          </button>
-          <span style="font-size:13px; letter-spacing:0.18em; color:rgba(243,241,235,0.84);">播放品牌影片 · 01:30</span>
+        <button class="play" id="playFilm" type="button" aria-label="播放影片，有声音"><span class="cap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1.4 1.4 0 0 0 2.1 1.2l11-6.8a1.4 1.4 0 0 0 0-2.4l-11-6.8A1.4 1.4 0 0 0 8 5.2Z" /></svg></span></button>
+        <span class="clock" id="filmClock">00:50</span>
+      </div>
+    </section>
+
+    <div id="steps">
+      <section class="scene coral" data-clip="quality">
+        <div class="copy">
+          <i class="chip">1</i>
+          <h2>生意好不好，<br /><b>一条一条过。</b></h2>
+          <p>客户离得开它吗？它能自己定价吗？利润收得回现金吗？每一项都要你表态：通过、观察，或排除。</p>
+        </div>
+      </section>
+      <section class="scene amber" data-clip="risk">
+        <div class="copy">
+          <i class="chip">2</i>
+          <h2>哪里会错，<br /><b>先写下来。</b></h2>
+          <p>给每个判断配上指标、期限和证伪线。新财报碰到这条线，它会排进你的复核清单。</p>
+        </div>
+      </section>
+      <section class="scene blue" data-clip="source">
+        <div class="copy">
+          <i class="chip">3</i>
+          <h2>每个数字，<br /><b>都有出处。</b></h2>
+          <p>在年报和季报原文里搜索、划线、摘录，直接挂到你的判断上。期间、单位和来源一路跟着数字走。</p>
+        </div>
+      </section>
+      <section class="scene mint" data-clip="value">
+        <div class="copy">
+          <i class="chip">4</i>
+          <h2>价格里，<br /><b>装了多少期待？</b></h2>
+          <p>悲观、中性、乐观，三种情景放在一起看。再反过来算：今天的价格，需要多快的增长才说得通。</p>
+          <form class="calc" id="calc" aria-label="试算，示例数据">
+            <label for="growth">每年增长 <output id="growthOut">15%</output></label>
+            <input id="growth" type="range" min="0" max="40" value="15" />
+            <label for="multiple">市盈率 <output id="multipleOut">25 倍</output></label>
+            <input id="multiple" type="range" min="8" max="50" value="25" />
+            <p>每股赚 5 元的公司，三年后对应 <output class="big" id="priceOut">190.1 元</output></p>
+            <small>示例算法：5 ×（1 + 增长）³ × 市盈率。不是预测。</small>
+          </form>
+        </div>
+      </section>
+      <section class="scene violet" data-clip="rule">
+        <div class="copy">
+          <i class="chip">5</i>
+          <h2>规则先定好，<br /><b>心就不慌。</b></h2>
+          <p>仓位上限、离场条件、复盘日期，趁冷静的时候写好。到了那一天，卡农会把当初的话拿给你看。</p>
+        </div>
+      </section>
+    </div>
+
+    <section class="scene pink" id="agent" data-clip="agent">
+      <div class="copy">
+        <h2>Agent 来提，<br /><b>你来定。</b></h2>
+        <p>让它找反面证据、核对原文、草拟修改。每条建议都带着依据，你点了接受，才会写进档案。</p>
+        <div class="proposal" id="proposal">
+          <p>建议修改 · 长期利润率</p>
+          <p class="diff"><s>32%</s><span aria-hidden="true">→</span><strong>29%</strong></p>
+          <div class="actions">
+            <button class="push white" id="later" type="button"><span>再想想</span></button>
+            <button class="push mint" id="accept" type="button"><span>接受</span></button>
+          </div>
+          <p class="result" id="result" aria-live="polite">示例，按一下试试。</p>
         </div>
       </div>
+    </section>
 
-      <div class="cinema-bar num">
-        <span id="filmClock">00:00 / 01:30</span>
-        <button id="muteBtn" aria-pressed="false" style="color: var(--ink-2);">声音已开启</button>
+    <section class="scene sky" id="tools" data-clip="mcp">
+      <div class="copy">
+        <h2>接上<br /><b>你自己的工具。</b></h2>
+        <p>用自己的账号接入支持 MCP 的服务，Agent 就能查你的笔记、研报和数据库。每个工具，由你决定开不开。</p>
+        <p>反过来也行：Claude 和 Cursor 凭你发的令牌，就能读取你的研究档案。</p>
       </div>
-    </div>
-  </section>
+    </section>
+
+    <section class="promise" id="promise">
+      <h2>有些事，我们不做。</h2>
+      <ul>
+        <li class="coral"><b>不荐股</b><span>没有买卖建议，也没有涨跌预测。</span></li>
+        <li class="amber"><b>不下单</b><span>不接券商，不碰你的钱。</span></li>
+        <li class="blue"><b>不编数字</b><span>没有数据就显示“—”，并写明原因。</span></li>
+        <li class="mint"><b>不锁住你</b><span>研究档案随时可以导出，也可以部署在自己的服务器上。</span></li>
+      </ul>
+    </section>
   </main>
 
-  <footer class="closing">
-    <div class="wrap">
-      <h2 class="serif reveal">Compose your <em>own</em><br/>conviction.</h2>
-      <div class="closing-cta-wrap reveal">
-        <a href="https://app.kanon.hk/login" class="btn-hero-primary">登录</a>
-        <a href="https://app.kanon.hk/sample/nvda" class="btn-hero-secondary">免登录示例</a>
-        <button class="btn-hero-secondary" id="closingAccess">机构部署洽谈</button>
-      </div>
-
-      <div class="colophon num">
-        <span>KANON · 卡农 &nbsp;·&nbsp; <a href="https://kanon.hk" style="color:var(--ink);">kanon.hk</a> &nbsp;·&nbsp; <a href="https://app.kanon.hk" style="color:var(--ink);">app.kanon.hk</a> &nbsp;—&nbsp; BY CAIUS LU</span>
-        <button class="mail" id="copyMailBtn" title="点击复制邮箱">jensencuda@gmail.com</button>
-      </div>
+  <footer class="closing" id="contact">
+    <p class="word" id="word" aria-label="KANON"><span>K</span><span>A</span><span>N</span><span>O</span><span>N</span></p>
+    <h2><span class="line">研究，</span><span class="line">有自己的节奏。</span></h2>
+    <div class="actions">
+      <a class="push coral" href="https://app.kanon.hk/login"><span>开始研究</span></a>
+      <a class="push white" href="https://app.kanon.hk/sample/nvda"><span>先看示例</span></a>
     </div>
-    <div class="bleed-kanon serif" aria-hidden="true">KANON</div>
+    <p class="invite">目前凭邀请码注册。想要一个，或者想给团队部署，写信给我。</p>
+    <ul class="contact">
+      <li><a href="mailto:luvio8888@gmail.com?subject=KANON"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm.6 2 7.4 5.6L19.4 7H4.6Z" /></svg>luvio8888@gmail.com</a></li>
+      <li><a href="https://x.com/Luvio8888" target="_blank" rel="me noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.250h3.308l-7.227 8.260 8.502 11.240H16.170l-5.214-6.817L4.990 21.750H1.680l7.730-8.835L1.254 2.250H8.080l4.713 6.231Zm-1.161 17.520h1.833L7.084 4.126H5.117Z" /></svg>@Luvio8888</a></li>
+    </ul>
+    <p class="fine">页面与影片中的数字均为演示，不构成投资建议。公司标志归各自权利人所有。<br />© 2026 KANON 卡农</p>
   </footer>
-
-  <dialog class="scrim" id="accessModal" role="dialog" aria-modal="true" aria-label="机构部署与私密洽谈">
-    <div class="modal-box" id="accessBody">
-      <h3 class="serif" id="accessTitle">Institutional Access.</h3>
-      <p id="accessDesc">面向独立价值投资者、家族办公室与买方投研团队开放私有化部署与专属支持。</p>
-      <form id="accessForm">
-        <input class="m-input" id="fName" maxlength="80" aria-label="您的称呼" required placeholder="您的称呼 / Name" />
-        <input class="m-input" id="fEmail" maxlength="254" type="email" aria-label="工作邮箱" required placeholder="工作邮箱 / Email" />
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
-          <button type="submit" class="btn-hero-primary">准备邮件</button>
-          <button type="button" id="closeModal" style="font-size:13.5px; color:var(--ink-3);">取消</button>
-        </div>
-      </form>
-      <div id="accessConfirm" style="display:none; margin-top:14px;">
-        <a class="btn-hero-primary" id="accessMailLink" href="mailto:jensencuda@gmail.com">打开邮件应用 ↗</a> <button id="doneMail">关闭</button>
-      </div>
-    </div>
-  </dialog>
-
-  <div class="toast num" id="toast" role="status" aria-live="polite"></div>
-
-  </body>
+  <script src="./site.js" defer></script>
+</body>
 </html>

@@ -1,13 +1,16 @@
-// Fetch the film's typefaces (SIL OFL, via Google Fonts) into ../fonts and write fonts.css.
-// The Chinese families are subset to exactly the characters used in src/.
+// Fetch the typefaces (SIL OFL, via Google Fonts) and write fonts.css next to them.
+// Noto Sans SC is subset to exactly the characters used.
+//   node tools/fetch-fonts.mjs        film/src  → film/fonts
+//   node tools/fetch-fonts.mjs site   marketing → marketing/assets/fonts
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const source = join(root, "src");
-const out = join(root, "fonts");
+const site = process.argv[2] === "site";
+const source = join(root, site ? "../marketing" : "src");
+const out = join(root, site ? "../marketing/assets/fonts" : "fonts");
 mkdirSync(out, { recursive: true });
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
 const curl = (url, encoding = "utf8") =>
@@ -19,9 +22,8 @@ for (const file of readdirSync(source).filter((name) => /\.(html|js|css)$/.test(
 }
 const text = encodeURIComponent([...glyphs].join("") + "0123456789");
 const requests = [
-  [`https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Instrument+Serif:ital@0;1&display=block`, (c) => c === "latin"],
-  [`https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@200..900&display=block&text=${text}`, () => true],
-  [`https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@100..900&display=block&text=${text}`, () => true],
+  [`https://fonts.googleapis.com/css2?family=Geist:wght@100..900&display=${site ? "swap" : "block"}`, (c) => c === "latin"],
+  [`https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@100..900&display=${site ? "swap" : "block"}&text=${text}`, () => true],
 ];
 let css = "";
 let n = 0;
