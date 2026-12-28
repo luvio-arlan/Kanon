@@ -111,11 +111,10 @@ function ball(pile, count, [cx, cy, cz], radius, colour, bead, tag) {
 }
 
 export function makeShapes(n) {
-  grain = Math.sqrt(11500 / n);
-  const shapes = {};
+  const shapes = {}, build = {};
 
   // The logo. Every few beats a wave of colour runs through it, one voice after another.
-  {
+  build.logo = () => {
     const pile = new Pile();
     inflate(n * 0.93, 4.4, 4.4, drawK, 0.36, (x, y, z, hit, r, f) => pile.add(x, y, z, hit === 3 ? VOICES[0] : INK, r, hit, f));
     shapes.logo = pile.seal(n, {
@@ -145,10 +144,10 @@ export function makeShapes(n) {
         }
       },
     });
-  }
+  };
 
   // Film: beads run around the screen, wherever the page has put it.
-  {
+  build.frame = () => {
     const pile = new Pile();
     for (let i = 0; i < n; i++) pile.add(rand(), (rand() + rand() - 1) * 0.5, (rand() - 0.5) * 0.5, VOICES[Math.floor(rand() * 5)], 0.013 + rand() ** 3 * 0.06, Math.floor(rand() * 5));
     shapes.frame = pile.seal(n, {
@@ -162,10 +161,10 @@ export function makeShapes(n) {
         }
       },
     });
-  }
+  };
 
   // 1 — a core with its moat.
-  {
+  build.moat = () => {
     const pile = new Pile();
     ball(pile, Math.floor(n * 0.3), [0, 0, 0], 0.92, (x, y) => mix(VOICES[0], [1, 0.5, 0.3], Math.max(0, y) * 0.8), 0.042, 1);
     for (let i = 0; i < n * 0.6; i++) {
@@ -184,10 +183,10 @@ export function makeShapes(n) {
         }
       },
     });
-  }
+  };
 
   // 2 — a field that rises and falls against the line you drew in advance.
-  {
+  build.field = () => {
     const pile = new Pile(), cols = Math.round(Math.sqrt(n * 0.86 * 2.1)), rows = Math.floor((n * 0.86) / cols);
     for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) pile.add(((i + (j % 2) * 0.5) / (cols - 0.5) - 0.5) * 7.6, 0, (j / (rows - 1) - 0.5) * 3.5, VOICES[1], 0.032 * grain, 1);
     for (let i = 0; i < n * 0.05; i++) pile.add((i / (n * 0.05) - 0.5) * 7.6, -0.2, 2.06, INK, 0.03 * grain, 2);
@@ -209,10 +208,10 @@ export function makeShapes(n) {
         }
       },
     });
-  }
+  };
 
   // 3 — a filing, read line by line; the line you need steps forward.
-  {
+  build.page = () => {
     const pile = new Pile(), W = 2.9, H = 3.9, lines = 8;
     const text = (x, y) => { const row = ((H / 2 - 0.42 - y) / (H - 0.7)) * lines, i = Math.floor(row), end = [0.5, 1, 0.92, 0.66, 1, 0.96, 0.7, 0.88][i]; return i >= 0 && i < lines && row - i > 0.3 && row - i < (i ? 0.72 : 0.9) && x > -W / 2 + 0.3 && x < -W / 2 + 0.3 + (W - 0.6) * end ? i + 1 : 0; };
     pack(n * 0.68, W, H, 1, (x, y) => text(x, y) + 1, (x, y, z, hit, r) => { const row = hit - 1; pile.add(x, y, 0, PEARL, r * 1.08, 0); if (row) pile.add(x, y, 0.09, row === 5 ? VOICES[1] : row === 1 ? INK : VOICES[2], r * 1.08, row); });
@@ -228,10 +227,10 @@ export function makeShapes(n) {
         }
       },
     });
-  }
+  };
 
   // 4 — three scenarios, three columns. Heights follow the sliders.
-  {
+  build.bars = () => {
     const pile = new Pile(), shade = [[0.5, 0.94, 0.78], VOICES[3], [0, 0.42, 0.31]], side = 0.46, across = Math.round(Math.sqrt(n / 46)), up = Math.floor((n * 0.9) / 3 / (4 * across) - across / 5);
     for (let b = 0; b < 3; b++) {
       const at = (b - 1) * 1.5, q = (i) => (i / across) * 2 - 1;
@@ -246,10 +245,10 @@ export function makeShapes(n) {
         for (let i = 0; i < n; i++) { const o = i * 3, k = tag[i]; T[o] = p[o]; T[o + 2] = p[o + 2]; T[o + 1] = k > 0 ? p[o + 1] * h[k - 1] - 1.9 : p[o + 1]; }
       },
     });
-  }
+  };
 
   // 5 — a metronome: the rule keeps time whatever the market does.
-  {
+  build.metronome = () => {
     const pile = new Pile(), pitch = Math.sqrt(27 / (n * 0.74));
     for (let y = -1.75; y <= 1.75; y += pitch * 0.9) {
       const v = (1.75 - y) / 3.5, half = 0.4 + v * 0.9, deep = half * 0.72;
@@ -272,10 +271,10 @@ export function makeShapes(n) {
         }
       },
     });
-  }
+  };
 
   // Agent — one living sphere that carries all five voices.
-  {
+  build.orb = () => {
     const pile = new Pile();
     ball(pile, Math.floor(n * 0.92), [0, 0, 0], 1.62, (x, y, z) => { const h = ((Math.atan2(y + z * 0.4, x) / TAU + 1.5) % 1) * 5, i = Math.floor(h); return mix(VOICES[i % 5], VOICES[(i + 1) % 5], (h - i) ** 2); }, 0.043, 1);
     shapes.orb = pile.seal(n, {
@@ -288,36 +287,55 @@ export function makeShapes(n) {
         }
       },
     });
-  }
+  };
 
   // MCP — KANON in the middle, your own tools around it.
-  {
-    const pile = new Pile(), nodes = [];
-    inflate(n * 0.32, 1.6, 1.6, drawK, 0.14, (x, y, z, hit, r, f) => pile.add(x, y, z, hit === 3 ? VOICES[0] : INK, r, 0, f));
+  build.net = () => {
+    const pile = new Pile(), nodes = [], PEARLS = 12;
+    inflate(n * 0.35, 1.6, 1.6, drawK, 0.14, (x, y, z, hit, r, f) => pile.add(x, y, z, hit === 3 ? VOICES[0] : INK, r, 0, f));
     for (let k = 0; k < 6; k++) {
       const a = (k / 6) * TAU + 0.35, at = [Math.cos(a) * 2.15, Math.sin(a) * 1.72, Math.sin(a * 2 + 0.6) * 0.75], colour = VOICES[[0, 1, 3, 2, 4, 0][k]];
       nodes.push(at);
-      ball(pile, Math.floor(n * 0.075), at, 0.36, colour, 0.034, k + 1);
-      for (let i = 0; i < n * 0.02; i++) { const u = 0.4 + rand() * 0.4; pile.add(at[0] * u, at[1] * u, at[2] * u, colour, 0.017 + rand() * 0.012, 11 + k); }
+      ball(pile, Math.floor(n * 0.092), at, 0.36, colour, 0.032, k + 1);
+      for (let i = 0; i < PEARLS; i++) pile.add(i / PEARLS, 0, 0, colour, i % 3 ? 0.027 : 0.043, 11 + k);
     }
     // Each tool flies in along its own spoke; the last one comes straight up, clear of the caption.
     const from = nodes.map(([x, y], k) => (k === 5 ? [0, -1] : [x / Math.hypot(x, y), y / Math.hypot(x, y)]));
-    const reach = nodes.map((at) => 1 - 0.43 / Math.hypot(...at) - 0.4);
+    // A string of pearls runs from each ball to the nearest edge of the K, bending as the ball moves.
+    const letter = pile.beads.filter((bead) => bead[5] === 0), ends = nodes.map((at) => {
+      const near = letter.reduce((best, [x, y, z]) => { const d = Math.hypot(x - at[0] * 0.62, y - at[1] * 0.62); return d < best[3] ? [x, y, z, d] : best; }, [0, 0, 0, 9]), l = Math.hypot(at[0] - near[0], at[1] - near[1]);
+      return [near[0] + ((at[0] - near[0]) / l) * 0.1, near[1] + ((at[1] - near[1]) / l) * 0.1, 0.04];
+    });
+    const last = new Float32Array(n);
+    const home = (k, t, env) => { const away = env.arrive ? 12 * (1 - env.arrive[k]) : 0; return [nodes[k][0] + from[k][0] * away, nodes[k][1] + from[k][1] * away + nod(k, t), nodes[k][2]]; };
     shapes.net = pile.seal(n, {
-      live(T, t, { p, tag }, env) {
+      live(T, t, { p, tag, s, size }, env) {
+        const at = nodes.map((_, k) => home(k, t, env));
+        const strings = at.map(([x, y, z], k) => {
+          const [ex, ey, ez] = ends[k], l = Math.hypot(ex - x, ey - y, ez - z), dx = (ex - x) / l, dy = (ey - y) / l, dz = (ez - z) / l;
+          const bend = (k % 2 ? 0.2 : -0.2) + Math.sin(t * 1.25 + k * 1.9) * 0.16, a = [x + dx * 0.39, y + dy * 0.39, z + dz * 0.39];
+          return [a, [(a[0] + ex) / 2 - dy * bend, (a[1] + ey) / 2 + dx * bend, (a[2] + ez) / 2 + 0.14 + Math.cos(t * 0.9 + k) * 0.1], [ex, ey, ez], Math.min(1, 0.35 + (l - 0.39) * 0.6)];
+        });
         for (let i = 0; i < n; i++) {
-          const o = i * 3, k = tag[i], node = k > 0 ? nodes[(k - 1) % 10] : null, away = node && env.arrive ? 12 * (1 - env.arrive[(k - 1) % 10]) : 0;
-          if (k > 10) { const at = nodes[k - 11], u = 0.4 + ((((p[o] / at[0]) - 0.4 + t * (k % 2 ? 0.1 : -0.1)) % reach[k - 11]) + reach[k - 11]) % reach[k - 11]; T[o] = at[0] * u; T[o + 1] = at[1] * u + nod(k - 11, t) * u; T[o + 2] = at[2] * u; } else { T[o] = p[o]; T[o + 1] = p[o + 1] + (k > 0 ? nod(k - 1, t) : 0); T[o + 2] = p[o + 2]; }
-          if (away) { const [x, y] = from[(k - 1) % 10]; T[o] += x * away; T[o + 1] += y * away; }
+          const o = i * 3, k = tag[i];
+          if (k <= 0) { T[o] = p[o]; T[o + 1] = p[o + 1]; T[o + 2] = p[o + 2]; continue; }
+          if (k < 11) { const [x, y, z] = at[k - 1], home = nodes[k - 1]; T[o] = p[o] + x - home[0]; T[o + 1] = p[o + 1] + y - home[1]; T[o + 2] = p[o + 2] + z - home[2]; continue; }
+          const [a, b, c, slim] = strings[k - 11], u = (p[o] + t * 0.13) % 1, v = 1 - u;
+          for (let x = 0; x < 3; x++) T[o + x] = a[x] * v * v + 2 * b[x] * v * u + c[x] * u * u;
+          s[i] = size[i] * slim * Math.min(1, Math.min(u, v) * 6) * (env.arrive ? Math.min(1, Math.max(0, env.arrive[k - 11] * 8 - 7)) : 1);
+          if (u < last[i]) env.reset?.(i);
+          last[i] = u;
         }
       },
     });
+    shapes.net.size = Float32Array.from(shapes.net.s);
+    shapes.net.balls = nodes.map((_, k) => { const list = []; shapes.net.tag.forEach((v, i) => { if (v === k + 1) list.push(i); }); return list.filter((_, i) => i % 6 === 0); });
     shapes.net.grip = 400; // a tool travels as one ball, however far it comes from
     shapes.net.nodes = (t) => nodes.map(([x, y, z], k) => [x, y + nod(k, t), z]);
-  }
+  };
 
   // Five strings across the window, struck one after another.
-  {
+  build.strings = () => {
     const pile = new Pile(), each = Math.floor((n * 0.96) / 5);
     for (let v = 0; v < 5; v++) for (let i = 0; i < each; i++) pile.add((i / each) * 2 - 1, (2 - v) * 0.2 + (rand() - 0.5) * 0.025, (rand() - 0.5) * 0.03, VOICES[v], 0.014 + rand() ** 4 * 0.03, v + 1);
     shapes.strings = pile.seal(n, {
@@ -330,10 +348,10 @@ export function makeShapes(n) {
         }
       },
     });
-  }
+  };
 
   // KANON, each letter a voice.
-  {
+  build.word = () => {
     const pile = new Pile(), w = 900, h = 200, W = 8, H = 1.78;
     const draw = (g) => { g.scale(g.canvas.width / w, g.canvas.height / h); g.font = '800 190px "Geist", "Helvetica Neue", Arial, sans-serif'; const letters = [..."KANON"], wide = letters.map((l) => g.measureText(l).width), gap = 14, all = wide.reduce((a, b) => a + b) + gap * 4; let x = (w - all) / 2; letters.forEach((l, i) => { g.fillStyle = `rgb(${i * 40},0,0)`; g.fillText(l, x, 168); x += wide[i] + gap; }); };
     inflate(n * 0.94, W, H, draw, 0.17, (x, y, z, hit, r, f) => pile.add(x, y, z, VOICES[Math.min(4, hit - 1)], r, Math.min(5, hit), f));
@@ -348,7 +366,13 @@ export function makeShapes(n) {
     });
     const { tag, p } = shapes.word;
     shapes.word.centres = [1, 2, 3, 4, 5].map((k) => { let sum = 0, count = 0; tag.forEach((v, i) => { if (v === k) { sum += p[i * 3]; count++; } }); return sum / count; });
-  }
+  };
+  // Each shape is worked out the first time it is asked for, so the page opens without a pause.
+  Object.keys(build).forEach((name, i) => Object.defineProperty(shapes, name, {
+    configurable: true, enumerable: true,
+    get() { seed = 7 + i * 101; grain = Math.sqrt(11500 / n); build[name](); return shapes[name]; },
+    set(value) { Object.defineProperty(shapes, name, { value, enumerable: true }); },
+  }));
   return shapes;
 }
 const nod = (k, t) => Math.sin(t * 1.3 + k * 1.05) * 0.09;

@@ -110,7 +110,11 @@ async function start() {
     const unit = 1080 / TALL;
     captions.forEach((el, i) => { const [at] = CAPTIONS[i], s = b > 31.72 ? 0 : spring((b - at) * 0.9); el.style.display = s > 0.01 ? "" : "none"; el.style.transform = `translate(-50%, 0) scale(${s})`; const [x, y] = swarm.locate([swarm.letters[i], -1.28, 0]); el.style.left = `${x}px`; el.style.top = `${y}px`; });
     const net = b > 79.7 && b < 87.7;
-    if (net) swarm.nodes().forEach((node, i) => { const [x, y] = swarm.locate(node), snap = [80.5, 81, 81.5, 82, 82.5, 83][i], s = spring((b - snap - 0.4) * 0.9) * (1 - out((b - 87.4) / 0.25)); tools[i].style.transform = `translate(${x}px, ${y + 84 * pose.scale}px) translate(-50%, -50%) scale(${s})`; });
+    if (net) swarm.balls().forEach(({ x, y, radius, loose }, i) => {
+      const snap = [80.5, 81, 81.5, 82, 82.5, 83][i], s = spring((b - snap - 0.35) * 0.9), { style } = tools[i];
+      style.fontSize = `${Math.round(radius * 0.44)}px`; style.opacity = clamp(1.25 - loose * 2.4) * (1 - out((b - 87.4) / 0.25));
+      style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${s})`;
+    });
     tools.forEach((el) => { el.style.display = net ? "" : "none"; });
     fine.style.opacity = out((b - 104.5) / 1);
     env.quiet = [...lines.map(({ box }) => box), ...captions, ...tools].filter((el) => el.style.display === "").map((el) => { const r = el.getBoundingClientRect(); return [(r.left - 960) / unit - 0.2, (540 - r.bottom) / unit - 0.2, (r.right - 960) / unit + 0.2, (540 - r.top) / unit + 0.2]; });

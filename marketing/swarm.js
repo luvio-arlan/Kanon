@@ -53,7 +53,7 @@ void main() {
   float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898,78.233)))*43758.5453); o = vec4(c + (n-.5)/160., 1);
 }`;
 
-const ZOOM = 1 / Math.tan((15 * Math.PI) / 180);
+const STEP = 1 / 60, ZOOM = 1 / Math.tan((15 * Math.PI) / 180);
 export const TALL = 20 / ZOOM; // world units from top to bottom of the window
 
 // The film passes `count` for more beads and `eager` for faster springs; the page lets the device decide.
@@ -61,7 +61,7 @@ export function createSwarm(canvas, { calm = { matches: false }, count, eager = 
   const gl = canvas.getContext("webgl2", { antialias: true, alpha: false, powerPreference: "high-performance" });
   if (!gl) return null;
   const deepColour = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float");
-  const N = count ?? (innerWidth < 760 ? 5200 : 11500), shapes = { ...makeShapes(N), ...extra?.(N) };
+  const N = count ?? (innerWidth < 760 ? 5200 : 11500), shapes = Object.assign(makeShapes(N), extra?.(N));
   for (const name of firm) Object.assign(shapes[name], { rigid: 1, hold: 420 });
   const compile = (vertex, fragment) => {
     const program = gl.createProgram();
@@ -77,7 +77,8 @@ export function createSwarm(canvas, { calm = { matches: false }, count, eager = 
   const bead = compile(VERTEX, BEAD), disc = compile(VERTEX, DISC), blur = compile(QUAD, BLUR), ground = compile(QUAD, GROUND);
 
   const P = new Float32Array(N * 3), V = new Float32Array(N * 3), T = new Float32Array(N * 3), C = new Float32Array(N * 3), G = new Float32Array(N * 3), Q = new Float32Array(N * 3), H = new Float32Array(N * 3), S = new Float32Array(N), K = new Float32Array(N), F = new Float32Array(N).fill(1), data = new Float32Array(N * 8);
-  let seed = 11;
+  const order = new Uint16Array(N), slot = new Uint8Array(N), shelf = new Uint16Array(258);
+  let seed = 11, sorted = 0, shown = 1;
   const chance = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   for (let i = 0; i < N; i++) {
     const a = chance() * 6.283, far = 4 + chance() * 7;
@@ -107,6 +108,8 @@ export function createSwarm(canvas, { calm = { matches: false }, count, eager = 
   // Where the group sits, eased towards the pose the page asks for.
   const now = { x: 0, y: 0, scale: 1, yaw: -0.5, pitch: 0, back: [0.953, 0.957, 0.98] }, pose = { ...now };
   const pointer = { x: 0, y: 0, on: 0, vx: 0, vy: 0 }, env = { T, half: 4, value: 1.9, pulse: 0, screen: { x: 0, y: 0, w: 4, h: 2.3 }, quiet: [] };
+  // Puts a bead straight at its target, unseen, so a string can feed it in again at the start.
+  env.reset = (i) => { for (let j = i * 3; j < i * 3 + 3; j++) { P[j] = Q[j] = T[j]; V[j] = 0; } S[i] = 0; };
   let shape = shapes.logo, hung = null, clock = 0, last = 0, sin = [0, 0], cos = [1, 1];
 
   // Screen point → a ray in the group's own space.
@@ -130,6 +133,7 @@ export function createSwarm(canvas, { calm = { matches: false }, count, eager = 
   function hushed(j) {
     const x1 = P[j] * cos[0] + P[j + 2] * sin[0], z1 = P[j + 2] * cos[0] - P[j] * sin[0], y1 = P[j + 1] * cos[1] - z1 * sin[1], near = 10 / (10 - (P[j + 1] * sin[1] + z1 * cos[1]) * now.scale);
     const x = (x1 * now.scale + now.x) * near, y = (y1 * now.scale + now.y) * near;
+    if (shape === shapes.net && Math.abs(x - now.x) < 2.75 * now.scale && Math.abs(y - now.y) < 2.35 * now.scale) return true;
     return env.quiet.some(([left, bottom, right, top]) => x > left && x < right && y > bottom && y < top);
   }
   function aim(colours) {
@@ -159,10 +163,20 @@ export function createSwarm(canvas, { calm = { matches: false }, count, eager = 
       S[i] += (shape.s[i] * (shape.tag[i] < 0 && hushed(j) ? 0 : 1) - S[i]) * grow;
     }
   }
+  // Front to back, so the graphics card can skip the beads that others cover.
+  function sort() {
+    const a = -sin[0] * cos[1], b = sin[1], c = cos[0] * cos[1];
+    shelf.fill(0);
+    for (let i = 0; i < N; i++) { const j = i * 3, at = Math.min(255, Math.max(0, Math.round(128 - (P[j] * a + P[j + 1] * b + P[j + 2] * c) * 26))); slot[i] = at; shelf[at + 1]++; }
+    for (let n = 0; n < 256; n++) shelf[n + 1] += shelf[n];
+    for (let i = 0; i < N; i++) order[shelf[slot[i]]++] = i;
+  }
   // `part` places the beads between the last step (0) and this one (1).
   function draw(part = 1) {
     const was = 1 - part;
-    for (let i = 0, k = 0; i < N; i++) { const j = i * 3; data[k++] = P[j] * part + Q[j] * was; data[k++] = P[j + 1] * part + Q[j + 1] * was; data[k++] = P[j + 2] * part + Q[j + 2] * was; data[k++] = C[j]; data[k++] = C[j + 1]; data[k++] = C[j + 2]; data[k++] = S[i]; data[k++] = shape.tag[i] < 0 ? -F[i] : F[i]; }
+    shown = part;
+    if (sorted++ % 10 === 0) sort();
+    for (let n = 0, k = 0; n < N; n++) { const i = order[n], j = i * 3; data[k++] = P[j] * part + Q[j] * was; data[k++] = P[j + 1] * part + Q[j + 1] * was; data[k++] = P[j + 2] * part + Q[j + 2] * was; data[k++] = C[j]; data[k++] = C[j + 1]; data[k++] = C[j + 2]; data[k++] = S[i]; data[k++] = shape.tag[i] < 0 ? -F[i] : F[i]; }
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data);
     const points = ({ program, at }, tall, shade) => {
       gl.useProgram(program); gl.bindVertexArray(beads);
@@ -182,7 +196,7 @@ export function createSwarm(canvas, { calm = { matches: false }, count, eager = 
     points(bead, height, 0);
   }
 
-  let slow = 0;
+  let slow = 0, debt = 0;
   function face(yaw, pitch) { sin = [Math.sin(yaw), Math.sin(pitch)]; cos = [Math.cos(yaw), Math.cos(pitch)]; }
   // Closes part of the distance at once, for cuts that leave no time to gather.
   function hurry(share) { aim(G); for (let j = 0; j < N * 3; j++) { P[j] += (T[j] - P[j]) * share; V[j] *= 1 - share; } }
@@ -205,30 +219,45 @@ export function createSwarm(canvas, { calm = { matches: false }, count, eager = 
   function frame(ms, onFrame) {
     const dt = Math.min(0.034, (ms - last) / 1000 || 0.016);
     slow = ms - last > 24 && ms - last < 200 ? slow + 1 : Math.max(0, slow - 0.5);
-    if (slow > 45 && sharp > 1) { sharp = Math.max(1, sharp - 0.5); slow = 0; }
+    if (slow > 24 && sharp > 1) { sharp = Math.max(1, sharp - 0.5); slow = 0; }
     last = ms;
     resize();
     env.half = (TALL * width) / height / 2;
     onFrame?.(dt);
-    const ease = calm.matches ? 1 : 1 - Math.exp(-dt * 3.4);
+    const ease = calm.matches ? 1 : 1 - Math.exp(-dt * 4.6);
     for (const key of ["x", "y", "scale", "yaw", "pitch"]) now[key] += (pose[key] - now[key]) * ease;
     for (let i = 0; i < 3; i++) now.back[i] += (pose.back[i] - now.back[i]) * ease;
     const lean = calm.matches ? 0 : 1, yaw = now.yaw + lean * ((pointer.x - 0.5) * 0.34 + Math.sin(clock * 0.45) * 0.08), pitch = now.pitch + lean * (pointer.y - 0.5) * 0.2;
     face(yaw, pitch);
     env.pulse *= Math.exp(-dt * 2.6);
-    if (calm.matches) { clock = 2.9; aim(C); P.set(T); for (let i = 0; i < N; i++) S[i] = shape.tag[i] < 0 && hushed(i * 3) ? 0 : shape.s[i]; F.set(shape.form); } else { clock += dt; for (let left = dt; left > 0.0005; left -= 0.0167) move(Math.min(left, 0.0167)); }
-    draw();
+    if (calm.matches) { clock = 2.9; aim(C); P.set(T); for (let i = 0; i < N; i++) S[i] = shape.tag[i] < 0 && hushed(i * 3) ? 0 : shape.s[i]; F.set(shape.form); Q.set(P); draw(); return; }
+    // The springs run at 60 steps a second whatever the screen does; frames in between are blended.
+    for (debt += dt; debt >= STEP; debt -= STEP) { Q.set(P); clock += STEP; move(STEP); }
+    draw(debt / STEP);
+  }
+  // Page position of a point in the group's space.
+  function locate([x, y, z]) {
+    const x1 = x * cos[0] + z * sin[0], z1 = z * cos[0] - x * sin[0], y2 = y * cos[1] - z1 * sin[1], z2 = y * sin[1] + z1 * cos[1], w = 10 - z2 * now.scale;
+    const cx = ((x1 * now.scale + now.x) * ZOOM) / w, cy = ((y2 * now.scale + now.y) * ZOOM) / w;
+    return [canvas.clientWidth / 2 + (cx * canvas.clientHeight) / 2, canvas.clientHeight * (0.5 - cy / 2), w];
+  }
+  // Where the tool balls really are on screen, how big, and how well gathered.
+  function balls() {
+    const { net } = shapes, was = 1 - shown;
+    return net.balls.map((list) => {
+      let x = 0, y = 0, z = 0, off = 0, lean = 0;
+      for (const i of list) { const j = i * 3; x += P[j] * shown + Q[j] * was; y += P[j + 1] * shown + Q[j + 1] * was; z += P[j + 2] * shown + Q[j + 2] * was; off += Math.hypot(T[j] - P[j], T[j + 1] - P[j + 1], T[j + 2] - P[j + 2]); lean += P[j] - T[j]; }
+      const n = list.length, at = locate([x / n, y / n, z / n]);
+      return { x: at[0], y: at[1], radius: (0.36 * now.scale * ZOOM * canvas.clientHeight) / 2 / at[2], loose: off / n, lean: lean / n };
+    });
   }
   return {
     env, pose, pointer, frame, strike, advance, hurry, setClock(t) { clock = t; },
     show(name) { if (shape === shapes[name]) return false; shape = shapes[name]; return true; },
-    // Page position of a point in the group's space.
-    locate([x, y, z]) {
-      const x1 = x * cos[0] + z * sin[0], z1 = z * cos[0] - x * sin[0], y2 = y * cos[1] - z1 * sin[1], z2 = y * sin[1] + z1 * cos[1], w = 10 - z2 * now.scale;
-      const cx = ((x1 * now.scale + now.x) * ZOOM) / w, cy = ((y2 * now.scale + now.y) * ZOOM) / w;
-      return [canvas.clientWidth / 2 + (cx * canvas.clientHeight) / 2, canvas.clientHeight * (0.5 - cy / 2)];
-    },
-    nodes: () => shapes.net.nodes(clock), letters: shapes.word.centres,
+    locate,
+    nodes: () => shapes.net.nodes(clock), get letters() { return shapes.word.centres; },
+    prepare: (name) => shapes[name],
+    balls,
     look: () => ({ P, S, tag: shape.tag, name: Object.keys(shapes).find((key) => shapes[key] === shape) }),
   };
 }

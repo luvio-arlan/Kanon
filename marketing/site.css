@@ -27,7 +27,7 @@ body { transition: --back 0.9s; }
 .brand { display: inline-flex; align-items: center; gap: 11px; font: 650 18px/1 "Geist", sans-serif; letter-spacing: 0.06em; }
 .brand svg { height: 25px; fill: var(--ink); }
 .dot { fill: var(--v1); }
-.bar nav { display: flex; gap: 4px; padding: 5px; border-radius: 99px; background: rgb(255 255 255 / 0.62); backdrop-filter: blur(22px) saturate(1.6); -webkit-backdrop-filter: blur(22px) saturate(1.6); }
+.bar nav { display: flex; gap: 4px; padding: 5px; border-radius: 99px; background: rgb(255 255 255 / 0.84); }
 .bar nav a { padding: 7px 18px; border-radius: 99px; font-size: 15px; font-weight: 500; transition: background 0.25s; }
 .bar nav a:hover { background: #fff; }
 .pill { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 54px; padding: 0 30px; border: 0; border-radius: 99px; background: var(--ink); color: #fff; font-weight: 550; cursor: pointer; transition: translate 0.7s var(--spring), scale 0.7s var(--spring), background 0.25s; }
@@ -52,7 +52,7 @@ h1, h2, .promise b { font-family: var(--title); font-weight: 700; letter-spacing
 h1 { font-size: clamp(50px, min(8.1vw, 15.5vh), 158px); }
 h2 { font-size: clamp(42px, 5.9vw, 108px); }
 .line { display: block; white-space: nowrap; }
-.char { display: inline-block; will-change: transform, font-weight; transition: transform 1.1s var(--out), opacity 0.5s; transition-delay: calc(var(--i) * 42ms); }
+.char { display: inline-block; transition: transform 1.1s var(--out), opacity 0.5s; transition-delay: calc(var(--i) * 42ms); }
 .js [data-shape]:not(.seen) .char { transform: translateY(0.55em) rotate(7deg); opacity: 0; }
 
 /* ---------- 首屏 ---------- */
@@ -65,7 +65,7 @@ h2 { font-size: clamp(42px, 5.9vw, 108px); }
 
 /* ---------- 影片 ---------- */
 .film { display: grid; place-items: center; min-height: 118vh; padding: 10vh var(--pad); }
-.screen { position: relative; width: min(100%, 1180px, 118vh); aspect-ratio: 16 / 9; border-radius: clamp(18px, 2.4vw, 34px); overflow: hidden; background: #dfe3f4; box-shadow: 0 60px 110px -50px rgb(30 32 80 / 0.5); scale: var(--open, 1); }
+.screen { position: relative; width: min(100%, 1180px, 118vh); aspect-ratio: 16 / 9; border-radius: clamp(18px, 2.4vw, 34px); overflow: hidden; background: #dfe3f4; box-shadow: 0 60px 110px -50px rgb(30 32 80 / 0.5); }
 .screen video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .play { position: absolute; left: clamp(14px, 2.4vw, 34px); bottom: clamp(14px, 2.4vw, 34px); display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 0 26px 0 18px; border: 0; border-radius: 99px; background: rgb(255 255 255 / 0.9); font-weight: 600; cursor: pointer; transition: scale 0.7s var(--spring); }
 .play svg { width: 26px; fill: var(--v1); }
@@ -90,7 +90,7 @@ h2 { font-size: clamp(42px, 5.9vw, 108px); }
 .copy > p, .panel { transition: opacity 0.7s 0.25s, transform 1.1s 0.25s var(--out); }
 .js [data-shape]:not(.seen) :is(.copy > p, .panel) { opacity: 0; transform: translateY(34px); }
 
-.panel { width: 380px; padding: 28px 30px; border-radius: 30px; background: rgb(255 255 255 / 0.76); backdrop-filter: blur(30px) saturate(1.5); -webkit-backdrop-filter: blur(30px) saturate(1.5); font-size: 16px; }
+.panel { width: 380px; padding: 28px 30px; border-radius: 30px; background: rgb(255 255 255 / 0.93); font-size: 16px; }
 .panel.calc { position: absolute; right: calc(var(--pad) + 34px); bottom: clamp(40px, 9vh, 96px); }
 .calc label { display: flex; justify-content: space-between; font-weight: 550; }
 .calc input { width: 100%; height: 34px; margin: 2px 0 12px; appearance: none; -webkit-appearance: none; background: transparent; cursor: grab; }
@@ -111,8 +111,9 @@ h2 { font-size: clamp(42px, 5.9vw, 108px); }
 .yes .diff s { opacity: 0; transform: translateY(-0.7em) scale(0.6); } .yes .diff strong { transform: scale(1.12); }
 .proposal .actions { margin: 14px 0 12px; gap: 10px; }
 .result { min-height: 1.75em; color: var(--soft); }
-.tools li { position: absolute; left: 0; top: 0; padding: 3px 14px; border-radius: 99px; background: rgb(255 255 255 / 0.86); font-size: 15px; font-weight: 600; opacity: 0; transition: opacity 0.6s 0.4s; will-change: transform; }
-.seen.now .tools li { opacity: 1; }
+/* Names are printed on the balls: fixed like the canvas, so scrolling can never pull the two apart. */
+.tools li { position: fixed; left: 0; top: 0; color: #fff; font-weight: 700; line-height: 1; letter-spacing: 0.02em; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.18s; }
+.tools li:nth-child(2) { color: var(--ink); }
 
 /* ---------- 不做的事 ---------- */
 .promise { min-height: 150vh; padding: 16vh var(--pad) 52vh; }

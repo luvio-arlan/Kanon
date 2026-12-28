@@ -41,20 +41,23 @@ const titles = [...document.querySelectorAll("h1, h2, .promise b")].map((title) 
     }
     node.replaceWith(bits);
   }
-  return { title, chars, live: false, weight: chars.map(() => 700) };
+  return { title, chars, live: false, weight: chars.map(() => 700), spots: null };
 });
 const inView = new IntersectionObserver((entries) => entries.forEach(({ target, isIntersecting }) => { titles.find((t) => t.title === target).live = isIntersecting; }));
 titles.forEach(({ title }) => inView.observe(title));
 const mouse = { x: -1e4, y: -1e4 };
 function breathe(time) {
-  for (const { chars, live, weight } of titles) {
+  for (const entry of titles) {
+    const { title, chars, live, weight } = entry;
     if (!live) continue;
-    const boxes = chars.map((c) => c.getBoundingClientRect());
+    // Characters keep their place within the title, so only the title is measured, and only while a pointer is around.
+    const box = mouse.x > -1e3 ? title.getBoundingClientRect() : null;
+    if (box) entry.spots ??= chars.map((c) => { const b = c.getBoundingClientRect(); return [b.left + b.width / 2 - box.left, b.top + b.height / 2 - box.top]; });
     chars.forEach((char, i) => {
-      const box = boxes[i], near = Math.exp(-(((box.left + box.width / 2 - mouse.x) / 150) ** 2) - ((box.top + box.height / 2 - mouse.y) / 150) ** 2);
+      const near = box ? Math.exp(-(((box.left + entry.spots[i][0] - mouse.x) / 150) ** 2) - ((box.top + entry.spots[i][1] - mouse.y) / 150) ** 2) : 0;
       const phase = ((((time * 5.2 - i) % 26) + 26) % 26) - 2, beat = Math.exp(-(phase * phase) / 3);
       const goal = clamp(620 - beat * 330 + near * 280, 250, 900);
-      weight[i] += (goal - weight[i]) * 0.16;
+      weight[i] += (goal - weight[i]) * 0.3;
       const next = String(Math.round(weight[i] / 8) * 8);
       if (char.style.fontWeight !== next) char.style.fontWeight = next;
     });
@@ -79,7 +82,8 @@ const POSES = {
 const rgb = (hex) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255);
 const canvas = $("swarm"), acts = [...document.querySelectorAll("[data-shape]")], links = [...$("rail").children], tools = [...$("nodes").children], screen = $("screen");
 for (const act of acts) act.words = [...act.querySelectorAll("h1 .line, h2, p, .actions, .contact, .panel, .promise b, .promise span:not(.char), .tools li")].filter((el) => !el.closest(".panel") || el.matches(".panel"));
-let swarm = null, current = null;
+let swarm = null, current = null, tick = 0;
+addEventListener("resize", () => { for (const entry of titles) entry.spots = null; });
 
 function direct() {
   const middle = innerHeight * 0.55;
@@ -100,23 +104,49 @@ function direct() {
   const fit = narrow.matches ? 1 : clamp(innerWidth / innerHeight / 1.6, 0.62, 1.06);
   Object.assign(swarm.pose, { x: x * half, y: y * tall, scale: name === "word" ? Math.min(1, (half * 1.72) / 8) : name === "frame" || name === "strings" ? 1 : Math.min(scale * fit, narrow.matches ? 9 : half * (name === "net" ? 0.2 : name === "moat" ? 0.24 : 9)), yaw: yaw + through * drift, pitch, back: rgb(TINTS[name]) });
   if (name === "strings" || name === "word") swarm.pose.y += ((box.bottom - innerHeight) / innerHeight) * TALL * -1 * (name === "word" ? 1 : 0);
-  const view = screen.getBoundingClientRect(), unit = TALL / innerHeight;
+  const unit = TALL / innerHeight, turned = act.words !== swarm.env.of;
+  if (turned || tick++ % 6 === 0) {
+    swarm.env.of = act.words;
+    swarm.env.quiet = act.words.map((el) => { const b = el.getBoundingClientRect(), pad = 0.16; return [(b.left - innerWidth / 2) * unit - pad, (innerHeight / 2 - b.bottom) * unit - pad, (b.right - innerWidth / 2) * unit + pad, (innerHeight / 2 - b.top) * unit + pad]; });
+  }
+  if (name !== "frame" && name !== "logo" && name !== "moat") return;
+  const view = screen.getBoundingClientRect(), open = calm.matches ? 1 : clamp(1.02 - Math.abs(view.top + view.height / 2 - innerHeight / 2) / innerHeight * 0.24, 0.8, 1).toFixed(3);
   Object.assign(swarm.env.screen, { x: (view.left + view.width / 2 - innerWidth / 2) * unit, y: (innerHeight / 2 - view.top - view.height / 2) * unit, w: view.width * unit, h: view.height * unit });
-  swarm.env.quiet = act.words.map((el) => { const b = el.getBoundingClientRect(), pad = 0.16; return [(b.left - innerWidth / 2) * unit - pad, (innerHeight / 2 - b.bottom) * unit - pad, (b.right - innerWidth / 2) * unit + pad, (innerHeight / 2 - b.top) * unit + pad]; });
-  screen.style.setProperty("--open", calm.matches ? 1 : clamp(1.02 - Math.abs(view.top + view.height / 2 - innerHeight / 2) / innerHeight * 0.24, 0.8, 1));
-  if (name === "net") swarm.nodes().forEach((node, i) => { const [px, py] = swarm.locate(node); tools[i].style.transform = `translate(${px}px, ${py + 40 * swarm.pose.scale}px) translateX(-50%)`; });
+  if (screen.style.scale !== open) screen.style.scale = open;
 }
 
-let begun = 0;
+// The names sit on the balls as drawn in this very frame: they grow, sway and fade with them.
+let named = false;
+function label() {
+  const on = current?.dataset.shape === "net";
+  if (!on && !named) return;
+  if (!on) for (const el of tools) el.style.opacity = 0;
+  else swarm.balls().forEach(({ x, y, radius, loose, lean }, i) => {
+    const { style } = tools[i], size = `${Math.max(12, Math.round(radius * 0.44))}px`;
+    if (style.fontSize !== size) style.fontSize = size;
+    style.opacity = clamp(1.25 - loose * 2.4);
+    style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) rotate(${clamp(lean * 60, -16, 16).toFixed(1)}deg)`;
+  });
+  named = on;
+}
+
+let begun = 0, beats = 0;
 function loop(ms) {
   begun ||= ms;
-  if (swarm) swarm.frame(ms, direct); else direct();
-  if (!calm.matches) breathe((ms - begun) / 1000);
+  if (swarm) { swarm.frame(ms, direct); label(); } else direct();
+  // Thirty steps a second is plenty for the weight of a letter.
+  if (!calm.matches && ms - beats > 30) { beats = ms; breathe((ms - begun) / 1000); }
   requestAnimationFrame(loop);
 }
 try { swarm = createSwarm(canvas, { calm }); } catch (error) { console.warn(error); }
 if (!swarm) root.classList.add("flat");
-document.fonts.ready.then(() => requestAnimationFrame(loop));
+document.fonts.ready.then(() => {
+  requestAnimationFrame(loop);
+  // The other shapes are worked out one by one while the page is idle.
+  const rest = Object.keys(POSES).filter((name) => name !== "logo"), idle = window.requestIdleCallback ?? ((job) => setTimeout(job, 120));
+  const next = () => { if (swarm && rest.length) { swarm.prepare(rest.shift()); idle(next, { timeout: 600 }); } };
+  if (!calm.matches) setTimeout(() => idle(next), 500);
+});
 
 addEventListener("pointermove", (event) => {
   mouse.x = event.clientX; mouse.y = event.clientY;
