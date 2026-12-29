@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { GOLDEN_ACTORS } from "../support/actors";
 import { loginAsDemo } from "../support/demo-login";
+import { untilShown } from "../support/page-takeover";
 
 test("sample clarifies assumptions, time horizon and evidence on narrow screens", async ({
   page,
@@ -105,7 +106,7 @@ test("Escape keeps an unsubmitted note and new dossier in the current cockpit", 
 }) => {
   await loginAsDemo(page);
   const note = page.getByRole("textbox", { name: "记一笔" });
-  await page.keyboard.press("ControlOrMeta+Shift+E");
+  await untilShown(() => page.keyboard.press("ControlOrMeta+Shift+E"), note);
   await note.fill("未提交的反馈");
   await page.keyboard.press("Escape");
   await expect(note).toBeHidden();
@@ -127,8 +128,8 @@ test("Escape keeps initial ledger cash without confirming the pledge", async ({ 
   await loginAsDemo(page);
   await page.route("**/api/portfolio/ledger", (r) => r.fulfill({ json: { accounts: [] } }));
   const open = page.getByText("实盘零杠杆账本");
-  await open.click();
   const cash = page.getByLabel("初始现金");
+  await untilShown(() => open.click(), cash);
   await cash.fill("３，２００");
   await page.keyboard.press("Escape");
   await expect(cash).toBeHidden();

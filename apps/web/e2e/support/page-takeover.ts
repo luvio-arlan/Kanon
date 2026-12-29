@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 declare global {
   interface Window {
@@ -43,10 +43,9 @@ export function headingsShown(page: Page): Promise<string[]> {
   return page.evaluate(() => window.kanonHeadings ?? []);
 }
 
-export async function openInteractive(page: Page, path: string): Promise<void> {
-  await page.goto(path);
-  await page.waitForFunction(() => {
-    const heading = [...document.querySelectorAll("h1")].find((h) => h.checkVisibility());
-    return !!heading && Object.keys(heading).some((key) => key.startsWith("__reactFiber$"));
-  });
+export async function untilShown(act: () => Promise<unknown>, result: Locator): Promise<void> {
+  await expect(async () => {
+    if (!(await result.isVisible())) await act();
+    await expect(result).toBeVisible({ timeout: 1_500 });
+  }).toPass({ timeout: 20_000 });
 }

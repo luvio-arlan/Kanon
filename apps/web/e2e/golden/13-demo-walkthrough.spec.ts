@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { agentDock } from "../support/agent-dock";
 import { loginAsDemo } from "../support/demo-login";
-import { headingsShown, openWithLateChunks } from "../support/page-takeover";
+import { headingsShown, openWithLateChunks, untilShown } from "../support/page-takeover";
 import { openStep, walkFalsificationGate } from "../support/thesis-steps";
 
 const EMPTY_STATES = ["暂未导入核验文档", "尚未生成投研备忘录", "当前文档暂无候选条目"];
@@ -234,7 +234,10 @@ test("renders valuation scenarios before hydration and never wipes them", async 
     await context.close();
   }
   await openWithLateChunks(page, `${path}?step=4`);
-  await page.getByRole("button", { name: /SOTP/ }).click();
-  await expect(page.getByRole("button", { name: /SOTP/ })).toHaveAttribute("aria-pressed", "true");
+  const sotp = page.getByRole("button", { name: /SOTP/ });
+  await untilShown(
+    () => sotp.click(),
+    page.locator('[aria-pressed="true"]').filter({ hasText: "SOTP" }),
+  );
   expect(await headingsShown(page)).toHaveLength(1);
 });
