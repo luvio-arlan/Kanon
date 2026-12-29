@@ -4,6 +4,7 @@ import { MotionConfig } from "framer-motion";
 import {
   createContext,
   type ReactNode,
+  startTransition,
   useCallback,
   useContext,
   useEffect,
@@ -68,6 +69,20 @@ function readInitialTheme(): ThemeMode {
   return document.documentElement.classList.contains("dark") ? "dark" : "light";
 }
 
+function ensureThemeOnDom(): void {
+  if (!document.documentElement.dataset.theme) {
+    let dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    try {
+      const stored = window.localStorage.getItem(STORAGE_KEY);
+      if (stored === "dark" || stored === "light") dark = stored === "dark";
+    } catch (error) {
+      void error;
+    }
+    document.documentElement.classList.toggle("dark", dark);
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+  }
+}
+
 function installCircularRevealStyle(origin: ThemeOrigin, radius: number): HTMLStyleElement {
   document.getElementById(TRANSITION_STYLE_ID)?.remove();
   const svg =
@@ -117,21 +132,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   themeRef.current = theme;
 
   useEffect(() => {
-    if (!document.documentElement.dataset.theme) {
-      let dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      try {
-        const stored = window.localStorage.getItem(STORAGE_KEY);
-        if (stored === "dark" || stored === "light") dark = stored === "dark";
-      } catch (error) {
-        void error;
-      }
-      document.documentElement.classList.toggle("dark", dark);
-      document.documentElement.dataset.theme = dark ? "dark" : "light";
-    }
+    ensureThemeOnDom();
     const initial = readInitialTheme();
     themeRef.current = initial;
-    setThemeState(initial);
-    setMounted(true);
+    startTransition(() => {
+      setThemeState(initial);
+      setMounted(true);
+    });
   }, []);
 
   const setTheme = useCallback((next: ThemeMode) => {

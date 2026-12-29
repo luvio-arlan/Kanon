@@ -9,14 +9,14 @@ Chrome, unthrottled. JS is transferred script bytes, not parsed size. Zero conso
 | Route        | JS (KiB) | 2026-12-28 | Total (KiB) | LCP (ms) |   CLS |
 | ------------ | -------: | ---------: | ----------: | -------: | ----: |
 | Login        |      349 |        342 |         479 |       48 |     0 |
-| Home         |      446 |        442 |         608 |      188 | 0.002 |
-| Canvas 1     |      657 |        468 |         812 |      204 |     0 |
-| Canvas 2     |      657 |        480 |         813 |      232 |     0 |
-| Canvas 3     |      657 |        509 |         815 |      224 |     0 |
-| Canvas 4     |      657 |        522 |         814 |      260 |     0 |
-| Canvas 5     |      657 |        507 |         810 |      224 |     0 |
-| Presentation |      340 |        331 |         480 |       72 |     0 |
-| Lab          |      355 |        351 |         489 |      116 |     0 |
+| Home         |      446 |        442 |         608 |      228 | 0.002 |
+| Canvas 1     |      657 |        468 |         812 |      136 |     0 |
+| Canvas 2     |      657 |        480 |         813 |      164 |     0 |
+| Canvas 3     |      657 |        509 |         815 |      136 |     0 |
+| Canvas 4     |      657 |        522 |         814 |      144 | 0.072 |
+| Canvas 5     |      657 |        507 |         810 |      128 |     0 |
+| Presentation |      340 |        331 |         480 |       48 |     0 |
+| Lab          |      355 |        351 |         489 |      104 |     0 |
 
 Canvas pages now fetch the other steps and the Agent in idle time after the first paint, about 190 KiB, so opening them never waits for code; steps 1 and 2 paint about 0.1 s later than on 2026-12-28.
 

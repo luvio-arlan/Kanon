@@ -1,7 +1,7 @@
 "use client";
 
 import type { GlossaryTerm, InboundCrossCheck, ThesisSummary } from "@kanon/core";
-import { lazy } from "react";
+import dynamic from "next/dynamic";
 import { StepBusinessFilter } from "@/features/research-steps";
 import type { AutoSaveSyncListener } from "@/shared/hooks/use-thesis-step-draft";
 import type { useResearchCanvas } from "../hooks/use-research-canvas";
@@ -14,12 +14,10 @@ const loadStep5 = () => import("@/features/journal");
 
 export const CANVAS_STEP_LOADERS = [loadStep2, loadStep3, loadStep4, loadStep5];
 
-const StepHypotheses = lazy(() => loadStep2().then((m) => ({ default: m.StepHypotheses })));
-const StepFirstPrinciples = lazy(() =>
-  loadStep3().then((m) => ({ default: m.StepFirstPrinciples })),
-);
-const ValuationWorkbench = lazy(() => loadStep4().then((m) => ({ default: m.ValuationWorkbench })));
-const DisciplineJournal = lazy(() => loadStep5().then((m) => ({ default: m.DisciplineJournal })));
+const StepHypotheses = dynamic(() => loadStep2().then((m) => m.StepHypotheses));
+const StepFirstPrinciples = dynamic(() => loadStep3().then((m) => m.StepFirstPrinciples));
+const ValuationWorkbench = dynamic(() => loadStep4().then((m) => m.ValuationWorkbench));
+const DisciplineJournal = dynamic(() => loadStep5().then((m) => m.DisciplineJournal));
 
 type CanvasController = ReturnType<typeof useResearchCanvas>;
 

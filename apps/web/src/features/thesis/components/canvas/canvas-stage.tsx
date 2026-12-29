@@ -2,7 +2,7 @@
 
 import { Button, cn, Kbd } from "@kanon/ui";
 import { IconFocus2 } from "@tabler/icons-react";
-import { Suspense, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { StepAddendumProvider } from "@/shared/components/step-header";
 import { CanvasContextRibbon } from "../canvas-context-ribbon";
 import { StepFooterNav } from "../canvas-footer-controls";
@@ -106,14 +106,12 @@ export function CanvasStageSection(p: StageProps) {
       )}
     >
       <section className="min-h-[360px] min-w-0">
-        <Suspense fallback={<div className="kanon-shimmer h-64 rounded-card" aria-busy="true" />}>
-          <StepAddendumProvider value={diagnosis}>
-            <ActiveStep {...p} />
-          </StepAddendumProvider>
-          <div className="no-print">
-            <StepFooterNav activeStep={ui.nav.step} onSelectStep={ui.jumpToStep} />
-          </div>
-        </Suspense>
+        <StepAddendumProvider value={diagnosis}>
+          <ActiveStep {...p} />
+        </StepAddendumProvider>
+        <div className="no-print">
+          <StepFooterNav activeStep={ui.nav.step} onSelectStep={ui.jumpToStep} />
+        </div>
       </section>
     </div>
   );

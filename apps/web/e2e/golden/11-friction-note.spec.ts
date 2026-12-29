@@ -1,6 +1,7 @@
 import { expect, type Page, type Request, test } from "@playwright/test";
 import { createAuthenticatedContext, GOLDEN_ACTORS } from "../support/actors";
 import { readSharedState } from "../support/fixtures";
+import { openInteractive } from "../support/page-takeover";
 
 interface FeedbackPayload {
   route: string;
@@ -40,7 +41,7 @@ test.describe
       const page = await owner.context.newPage();
       const viewport = page.viewportSize();
 
-      await page.goto(`/thesis/${thesisId}?step=4`);
+      await openInteractive(page, `/thesis/${thesisId}?step=4`);
       await page.keyboard.press("ControlOrMeta+Shift+E");
       const fromShortcut = await submitNote(page, "估值表切换卡顿", () =>
         page.keyboard.press("ControlOrMeta+Enter"),
@@ -51,7 +52,7 @@ test.describe
       expect(fromShortcut.context.buildId.length).toBeGreaterThan(0);
       expect(fromShortcut.context.viewport).toEqual(viewport);
 
-      await page.goto("/");
+      await openInteractive(page, "/");
       await page.keyboard.press("ControlOrMeta+k");
       await page.getByPlaceholder("搜索标的、术语或快捷操作...").fill("记一笔");
       await page.keyboard.press("Enter");
@@ -83,7 +84,7 @@ test.describe("11 · Usage counters", () => {
     const owner = await createAuthenticatedContext(browser, baseURL, GOLDEN_ACTORS.owner);
     const page = await owner.context.newPage();
 
-    await page.goto(`/thesis/${thesisId}?step=2`);
+    await openInteractive(page, `/thesis/${thesisId}?step=2`);
     await page.keyboard.press("ControlOrMeta+k");
     await page.getByPlaceholder("搜索步骤、标的或术语...").fill("记一笔");
     await page.keyboard.press("Enter");

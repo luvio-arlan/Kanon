@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { agentDock } from "../support/agent-dock";
 import { loginAsDemo } from "../support/demo-login";
+import { headingsShown, openWithLateChunks } from "../support/page-takeover";
 import { openStep, walkFalsificationGate } from "../support/thesis-steps";
 
 const EMPTY_STATES = ["暂未导入核验文档", "尚未生成投研备忘录", "当前文档暂无候选条目"];
@@ -204,7 +205,10 @@ test("never rebases a conflicting draft without explicit approval", async ({ pag
   await expect.poll(() => versions[1]).toBe(remoteVersion);
 });
 
-test("renders valuation scenarios before hydration", async ({ page, browser }) => {
+test("renders valuation scenarios before hydration and never wipes them", async ({
+  page,
+  browser,
+}) => {
   await loginAsDemo(page);
   const link = page.getByRole("link", { name: "英伟达" });
   await expect(link).toBeVisible();
@@ -229,4 +233,8 @@ test("renders valuation scenarios before hydration", async ({ page, browser }) =
   } finally {
     await context.close();
   }
+  await openWithLateChunks(page, `${path}?step=4`);
+  await page.getByRole("button", { name: /SOTP/ }).click();
+  await expect(page.getByRole("button", { name: /SOTP/ })).toHaveAttribute("aria-pressed", "true");
+  expect(await headingsShown(page)).toHaveLength(1);
 });
