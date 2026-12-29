@@ -4,7 +4,10 @@ import {
   calculateImpliedExpectations,
   calculatePortfolioAnalytics,
   calculateResearchReadiness,
-  summarizeScenarioTargets,
+  reportReviewScenarios,
+  reportScenarioRow,
+  reportScenarioValuation,
+  reportThesisScenarios,
   TickerSymbolSchema,
 } from "@kanon/core";
 import {
@@ -46,9 +49,9 @@ async function buildSingleTickerContext(
   return {
     schemaVersion: "kanon-mcp-context/v1",
     scope: "ticker" as const,
-    thesis,
+    thesis: reportThesisScenarios(thesis),
     price: live.price,
-    liveValuation: live.valuation,
+    liveValuation: reportScenarioValuation(live.valuation),
     readiness: calculateResearchReadiness(thesis),
     expectations: calculateImpliedExpectations({
       summary: live.valuation,
@@ -57,7 +60,7 @@ async function buildSingleTickerContext(
     secQuality,
     secForensics,
     inboundCrossChecks,
-    quarterlyReviews: reviews,
+    quarterlyReviews: reviews.map(reportReviewScenarios),
     latestAgentBriefing: latestAgentRun?.briefing ?? null,
   };
 }
@@ -81,8 +84,7 @@ function buildPortfolioContextPayload(
       currentWeightPct: t.currentWeightPct,
       targetMaxWeightPct: t.targetMaxWeightPct,
       ...price,
-      ...summarizeScenarioTargets(t.valuation),
-      baseCagrPct: t.valuation.base.cagrPct,
+      ...reportScenarioRow(t.valuation),
       readinessScorePct: calculateResearchReadiness(t).scorePct,
     })),
   };

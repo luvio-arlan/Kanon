@@ -1,5 +1,7 @@
 export {
   type BusinessFilterConflict,
+  type BusinessFilterFact,
+  describeBusinessFilterFacts,
   detectBusinessFilterConflicts,
   type EvidenceCheckedKey,
 } from "./business-filter-evidence";

@@ -1,40 +1,22 @@
 "use client";
 
-import {
-  formatOdds,
-  resolveThesisCurrency,
-  type ThesisDetail,
-  type ThesisSummary,
-} from "@kanon/core";
-import { ActionMenu, type ActionMenuItem, cn, formatQuotePrice } from "@kanon/ui";
+import { formatOdds, shortCompanyName, type ThesisDetail, type ThesisSummary } from "@kanon/core";
+import { ActionMenu, type ActionMenuItem, cn } from "@kanon/ui";
 import { IconChevronDown } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
 import { CompanyMark } from "@/shared/components/company/company-mark";
 
-function SwitcherTrigger({
-  thesis,
-  livePrice,
-  collapsed,
-}: {
-  thesis: ThesisDetail;
-  livePrice?: number;
-  collapsed: boolean;
-}) {
+function SwitcherTrigger({ thesis, collapsed }: { thesis: ThesisDetail; collapsed: boolean }) {
   if (collapsed) return <CompanyMark ticker={thesis.ticker} size={36} />;
-  const displayPrice =
-    livePrice !== undefined && Number.isFinite(livePrice) && livePrice > 0
-      ? livePrice
-      : thesis.currentPrice;
   return (
     <span className="flex min-w-0 flex-1 items-center gap-3">
-      <CompanyMark ticker={thesis.ticker} size={40} />
+      <CompanyMark ticker={thesis.ticker} size={36} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-base font-semibold text-ink-primary">
-          {thesis.companyName}
+        <span className="block truncate text-base font-semibold leading-tight text-ink-primary">
+          {shortCompanyName(thesis.companyName)}
         </span>
-        <span className="mt-0.5 block font-figure text-xs text-ink-muted tabular-nums">
-          {thesis.ticker} ·{" "}
-          {formatQuotePrice(displayPrice, resolveThesisCurrency({ ticker: thesis.ticker }))}
+        <span className="mt-1 block truncate font-figure text-xs leading-tight text-ink-muted tabular-nums">
+          {thesis.ticker} · {thesis.sectorTag}
         </span>
       </span>
       <IconChevronDown
@@ -48,7 +30,6 @@ function SwitcherTrigger({
 
 export function CompanySwitcherTile(p: {
   thesis: ThesisDetail;
-  livePrice?: number;
   allTheses: readonly ThesisSummary[];
   collapsed: boolean;
   onBeforeSwitch?: () => Promise<void>;
@@ -79,11 +60,9 @@ export function CompanySwitcherTile(p: {
         triggerClassName={cn(
           p.collapsed
             ? "h-11 w-11 justify-center border-transparent bg-transparent px-0 shadow-none"
-            : "h-auto w-full justify-between rounded-card border-hairline bg-surface/70 px-3 py-3 text-left shadow-card hover:bg-surface",
+            : "h-auto w-full justify-between rounded-panel border-transparent bg-transparent px-3 py-2.5 text-left shadow-none hover:bg-surface/70",
         )}
-        trigger={
-          <SwitcherTrigger thesis={p.thesis} livePrice={p.livePrice} collapsed={p.collapsed} />
-        }
+        trigger={<SwitcherTrigger thesis={p.thesis} collapsed={p.collapsed} />}
       />
     </div>
   );

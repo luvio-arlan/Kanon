@@ -1,18 +1,15 @@
 "use client";
 
 import type { BacktestRunSummary } from "@kanon/core";
-import { Button, buttonVariants, cn } from "@kanon/ui";
-import { IconArrowLeft } from "@tabler/icons-react";
+import { Button, cn } from "@kanon/ui";
 import dynamic from "next/dynamic";
-import Link from "next/link";
-import { useEffect, useState } from "react";
-import { CompanyMark } from "@/shared/components/company/company-mark";
+import { BackToCockpit } from "@/shared/components/back-to-cockpit";
 import { ThemeOrbButton } from "@/shared/components/theme-orb-button";
-import { resolveCockpitHref } from "@/shared/lib/cockpit-return";
-import { STRATEGY_TABS } from "../lib/lab-defaults";
 import { useStrategyLab } from "../lib/use-strategy-lab";
 import { HonestyPanel } from "./honesty-panel";
 import { LabConfigPanel } from "./lab-config-panel";
+import { LabRoom } from "./lab-room";
+import { RunHistory } from "./run-history";
 
 const LAB_OUTPUTS = [
   { title: "和买入持有比", note: "净值、最大回撤、波动率与成本逐项对照" },
@@ -65,76 +62,46 @@ const LabResults = dynamic(() => import("./lab-results").then((m) => m.LabResult
   loading: () => <LabResultsSkeleton />,
 });
 
-const KIND_LABEL = new Map<string, string>(STRATEGY_TABS.map((t) => [t.id, t.label]));
-
-function RunHistory(p: {
-  runs: readonly BacktestRunSummary[];
-  activeId: string | null;
-  onOpen: (id: string) => void;
-}) {
-  if (p.runs.length === 0) return null;
+function LabHeading(p: { experimentId: string | null; onNewExperiment: () => void }) {
   return (
-    <div className="kanon-scroll-thin max-h-64 space-y-0.5 overflow-y-auto border-t border-hairline pt-3">
-      {p.runs.slice(0, 12).map((r) => {
-        const active = r.id === p.activeId;
-        return (
-          <button
-            key={r.id}
-            type="button"
-            aria-current={active || undefined}
-            onClick={() => p.onOpen(r.id)}
-            className={cn(
-              "flex w-full cursor-pointer items-center justify-between gap-3 rounded-control border px-3 py-2 text-left text-sm transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-150 ease-[var(--ease-kanon)]",
-              active
-                ? "border-hairline bg-muted/85 text-ink-primary shadow-button"
-                : "border-transparent text-ink-secondary hover:bg-muted/55 hover:text-ink-primary",
-            )}
-          >
-            <span className="flex min-w-0 items-center gap-2 truncate">
-              <CompanyMark ticker={r.ticker} size={22} />
-              <span className="truncate">
-                <span className="font-mono font-medium">{r.ticker}</span> ·{" "}
-                {KIND_LABEL.get(r.strategyKind) ?? r.strategyKind}
-              </span>
-            </span>
-            <span className="font-figure text-xs tabular-nums text-ink-muted">
-              {r.sharpe === null ? "—" : r.sharpe.toFixed(2)}
-            </span>
-          </button>
-        );
-      })}
+    <div className="flex h-8 items-center justify-between gap-3">
+      <h1 className="text-lg font-semibold tracking-[-0.015em] text-ink-primary">策略实验室</h1>
+      {p.experimentId ? (
+        <Button variant="outline" size="sm" onClick={p.onNewExperiment}>
+          新实验
+        </Button>
+      ) : null}
     </div>
   );
 }
 
-function LabHeader(p: { experimentId: string | null; onNewExperiment: () => void }) {
-  const [cockpitHref, setCockpitHref] = useState("/");
-  useEffect(() => setCockpitHref(resolveCockpitHref()), []);
+function LabSidebar({ lab }: { lab: ReturnType<typeof useStrategyLab> }) {
+  const { state } = lab;
   return (
-    <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-4 bg-canvas px-4 lg:px-5">
-      <div className="flex items-center gap-3">
-        <Link
-          href={cockpitHref}
-          className={cn("group", buttonVariants({ variant: "outline", size: "sm" }))}
-        >
-          <IconArrowLeft
-            size={16}
-            stroke={1.5}
-            className="transition-transform duration-150 ease-[var(--ease-kanon)] group-hover:-translate-x-0.5"
-          />
-          <span>工作台</span>
-        </Link>
-        <h1 className="text-base font-semibold tracking-[-0.015em] text-ink-primary">策略实验室</h1>
-      </div>
-      <div className="flex items-center gap-2">
-        {p.experimentId ? (
-          <Button variant="outline" size="sm" onClick={p.onNewExperiment}>
-            新实验
-          </Button>
-        ) : null}
+    <aside className="flex min-w-0 shrink-0 flex-col lg:h-full lg:w-80">
+      <div className="flex h-14 shrink-0 items-center justify-between px-4 lg:pb-1 lg:pl-5 lg:pt-5">
+        <BackToCockpit />
         <ThemeOrbButton />
       </div>
-    </header>
+      <div className="kanon-scroll-quiet min-h-0 flex-1 space-y-5 overflow-y-auto px-4 pb-6 pt-3">
+        <LabHeading
+          experimentId={state.pending ? null : state.experimentId}
+          onNewExperiment={lab.newExperiment}
+        />
+        <fieldset disabled={state.pending} className="min-w-0 space-y-5">
+          <LabConfigPanel
+            config={state.config}
+            pending={state.pending}
+            error={state.error}
+            onConfig={lab.patchConfig}
+            onStrategy={lab.patchStrategy}
+            onKind={lab.selectKind}
+            onRun={lab.submit}
+          />
+          <RunHistory runs={state.runs} activeId={state.run?.id ?? null} onOpen={lab.openRun} />
+        </fieldset>
+      </div>
+    </aside>
   );
 }
 
@@ -142,45 +109,25 @@ export function StrategyLabPage(p: { initialRuns: BacktestRunSummary[]; initialT
   const lab = useStrategyLab({ runs: p.initialRuns, ticker: p.initialTicker });
   const { state } = lab;
   return (
-    <div className="kanon-workbench min-h-dvh text-ink-primary">
-      <LabHeader
-        experimentId={state.pending ? null : state.experimentId}
-        onNewExperiment={lab.newExperiment}
-      />
-      <main className="grid w-full gap-5 px-4 pb-4 lg:grid-cols-[320px_minmax(0,1fr)] lg:pr-2 lg:pb-2">
-        <aside className="min-w-0">
-          <fieldset disabled={state.pending} className="min-w-0 space-y-4">
-            <LabConfigPanel
-              config={state.config}
-              pending={state.pending}
-              error={state.error}
-              onConfig={lab.patchConfig}
-              onStrategy={lab.patchStrategy}
-              onKind={lab.selectKind}
-              onRun={lab.submit}
-            />
-            <RunHistory runs={state.runs} activeId={state.run?.id ?? null} onOpen={lab.openRun} />
-          </fieldset>
-        </aside>
-        <section
-          className={cn(
-            "min-w-0 space-y-5 rounded-sheet bg-surface p-5 transition-opacity lg:min-h-[calc(100dvh-4rem)] lg:p-8 duration-200 ease-[var(--ease-kanon)]",
-            state.pending && state.run ? "pointer-events-none opacity-60" : "",
-          )}
-          aria-live="polite"
-        >
-          {state.run ? (
-            <>
-              <LabResults run={state.run} />
-              <HonestyPanel run={state.run} />
-            </>
-          ) : state.pending ? (
-            <LabResultsSkeleton />
-          ) : (
-            <LabEmptyState />
-          )}
-        </section>
-      </main>
-    </div>
+    <LabRoom sidebar={<LabSidebar lab={lab} />}>
+      <div
+        className={cn(
+          "min-w-0 space-y-5 p-5 transition-opacity duration-200 ease-[var(--ease-kanon)] lg:p-8",
+          state.pending && state.run ? "pointer-events-none opacity-60" : "",
+        )}
+        aria-live="polite"
+      >
+        {state.run ? (
+          <>
+            <LabResults run={state.run} />
+            <HonestyPanel run={state.run} />
+          </>
+        ) : state.pending ? (
+          <LabResultsSkeleton />
+        ) : (
+          <LabEmptyState />
+        )}
+      </div>
+    </LabRoom>
   );
 }

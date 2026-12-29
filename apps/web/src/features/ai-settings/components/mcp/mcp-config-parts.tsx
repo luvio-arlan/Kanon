@@ -53,7 +53,7 @@ export function McpConfigCard({ snippet }: { snippet: string }) {
       <div className="kanon-surface-specular space-y-3 rounded-panel border border-hairline bg-muted/40 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-primary">
-            <IconPlugConnected size={16} stroke={1.5} className="text-accent-coral" />
+            <IconPlugConnected size={16} stroke={1.5} className="text-ink-muted" />
             <span>用于 Claude、Cursor 等支持 MCP 的应用</span>
           </span>
           <Button variant="outline" size="xs" onClick={() => void copyText(snippet, "MCP 配置")}>

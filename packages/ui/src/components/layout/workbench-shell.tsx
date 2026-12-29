@@ -4,11 +4,17 @@ import { IconMenu2, IconX } from "@tabler/icons-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { ReactNode, RefObject } from "react";
 import { useCallback, useRef, useState } from "react";
-import { cn } from "../../lib/cn";
 import { KANON_DRAWER_SPRING, KANON_TRANSITION_FAST } from "../../lib/motion";
+import { RoomPart } from "../../lib/room-motion";
 import { KanonMark } from "../primitives/kanon-mark";
 import { useMobileDrawerA11y } from "./use-mobile-drawer-a11y";
 import { usePersistedCollapse } from "./use-workbench-collapse";
+import {
+  WORKBENCH_SCROLL_SHEET,
+  WorkbenchRoom,
+  WorkbenchSidebarFrame,
+  WorkbenchStage,
+} from "./workbench-frame";
 
 export interface WorkbenchShellProps {
   sidebar: (ctx: {
@@ -119,19 +125,6 @@ function MobileSidebarDrawer(p: {
   );
 }
 
-function DesktopSidebarFrame({ collapsed, content }: { collapsed: boolean; content: ReactNode }) {
-  return (
-    <aside
-      className={cn(
-        "no-print hidden h-full shrink-0 transition-[width] duration-200 ease-[var(--ease-kanon)] motion-reduce:transition-none lg:flex",
-        collapsed ? "w-[68px]" : "w-[272px]",
-      )}
-    >
-      <div className="flex h-full w-full flex-col overflow-hidden">{content}</div>
-    </aside>
-  );
-}
-
 function useWorkbenchMobile() {
   const [open, setOpen] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -154,39 +147,36 @@ export function WorkbenchShell(p: WorkbenchShellProps) {
   };
   const mobileBar = m.open ? p.sidebar({ ...ctx, collapsed: false, isMobile: true }) : null;
 
+  const nav = hide ? "hidden" : collapsed ? "collapsed" : "open";
   return (
-    <div
-      data-voice={p.voice ?? 3}
-      className={cn(
-        "kanon-workbench kanon-room flex h-dvh w-full overflow-hidden bg-canvas",
-        p.className,
+    <WorkbenchRoom voice={p.voice} nav={nav} className={p.className}>
+      {hide ? null : (
+        <>
+          <WorkbenchSidebarFrame collapsed={collapsed}>{p.sidebar(ctx)}</WorkbenchSidebarFrame>
+          <MobileSidebarDrawer
+            open={m.open}
+            onClose={m.close}
+            content={mobileBar}
+            closeBtnRef={m.closeBtnRef}
+          />
+        </>
       )}
-    >
-      {!hide ? <DesktopSidebarFrame collapsed={collapsed} content={p.sidebar(ctx)} /> : null}
-      {!hide ? (
-        <MobileSidebarDrawer
-          open={m.open}
-          onClose={m.close}
-          content={mobileBar}
-          closeBtnRef={m.closeBtnRef}
-        />
-      ) : null}
       <div ref={m.contentRef} className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {!hide ? (
+        {hide ? null : (
           <MobileTopBar
             title={p.mobileTitle}
             actions={p.mobileActions}
             menuBtnRef={m.menuBtnRef}
             onOpenNav={() => m.setOpen(true)}
           />
-        ) : null}
-        <div className={cn("flex min-h-0 flex-1 lg:gap-3 lg:p-3", !hide && "lg:pl-0")}>
-          <main className="@container kanon-scroll-thin relative min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-surface lg:rounded-sheet lg:shadow-sheet">
-            {p.children}
-          </main>
+        )}
+        <WorkbenchStage bare={hide}>
+          <RoomPart name="sheet">
+            <main className={WORKBENCH_SCROLL_SHEET}>{p.children}</main>
+          </RoomPart>
           {p.aside}
-        </div>
+        </WorkbenchStage>
       </div>
-    </div>
+    </WorkbenchRoom>
   );
 }

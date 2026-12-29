@@ -12,6 +12,7 @@ import { IconAlertTriangle, IconArrowLeft, IconArrowRight } from "@tabler/icons-
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
+import type { SettingsTabId } from "@/features/ai-settings";
 import { FrictionNoteHost } from "@/features/feedback";
 import { useCommandShortcut, useHasOpened } from "@/shared/hooks/use-has-opened";
 import { resolveCockpitHref } from "@/shared/lib/cockpit-return";
@@ -51,9 +52,7 @@ function StepNavButton(p: {
       ) : (
         <Kbd className="hidden sm:inline-flex">{p.step}</Kbd>
       )}
-      <span>
-        {meta.code} · {meta.title}
-      </span>
+      <span>{meta.title}</span>
       {isPrev ? (
         <Kbd className="hidden sm:inline-flex">{p.step}</Kbd>
       ) : (
@@ -181,6 +180,7 @@ export function useCanvasShellActions(params: {
 export interface CanvasOverlaysProps {
   thesis: ThesisDetail;
   currentUser?: PublicUser;
+  settingsTab: SettingsTabId;
   deleting: boolean;
   commandOpen: boolean;
   aiModalOpen: boolean;
@@ -215,6 +215,7 @@ export function CanvasOverlays(props: CanvasOverlaysProps) {
       {aiMounted ? (
         <AiSettingsModal
           open={props.aiModalOpen}
+          initialTab={props.settingsTab}
           currentUser={props.currentUser}
           onOpenChange={props.onAiModalOpen}
           onChanged={props.onByokChanged}

@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { type AgentBriefing, AgentBriefingSchema } from "../../contracts/ai-contracts";
 import type { SavedAgentRun } from "../../contracts/api-contracts";
+import { summarizeScenarioTargets } from "../../math/display/display-format";
 import {
   type CreateQuarterlyReviewInput,
   CreateQuarterlyReviewSchema,
@@ -193,7 +194,7 @@ async function insertQuarterlyReviewRow(
     summary: parsed.summary,
     hypothesisVerdicts: parsed.hypothesisVerdicts,
     priceAtReview: thesis.currentPrice,
-    baseTargetAtReview: thesis.valuation.base.targetPrice,
+    baseTargetAtReview: summarizeScenarioTargets(thesis.valuation).baseTargetPrice,
   };
   await tx.insert(quarterlyReviewsTable).values({ ...reviewFields, createdAt: now });
   // @kanon-tenant-checked: createQuarterlyReview verified assertThesisAccess(..., "write") in tx

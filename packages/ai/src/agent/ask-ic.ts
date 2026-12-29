@@ -2,8 +2,11 @@ import {
   type AgentAskResponse,
   AgentAskResponseSchema,
   analyzeSecForensics,
+  describeUnsetScenarios,
   formatFixedOrMissing,
   formatPct,
+  type ImpliedExpectations,
+  type ThesisDetail,
   tickerPricePrefix,
 } from "@kanon/core";
 import {
@@ -57,6 +60,15 @@ function comparisonContext(p: AskInput, comparison: { citation: string; text: st
   return { answer: [comparison.text, ...facts.values()].join("\n"), evidence, localCitations };
 }
 
+function scenarioFact(thesis: ThesisDetail, exp: ImpliedExpectations, growth: string): string {
+  const { bear, base, bull } = thesis.valuation;
+  const cur = tickerPricePrefix(thesis.ticker);
+  const price = `${thesis.companyName} (${thesis.ticker}) 当前价 ${cur}${thesis.currentPrice.toFixed(2)}`;
+  const unset = describeUnsetScenarios(thesis.valuation);
+  if (unset) return `${price}，三情景目标价、安全买点与安全边际：${unset}。`;
+  return `${price}，悲观目标 ${cur}${bear.targetPrice.toFixed(1)}，中性目标 ${cur}${base.targetPrice.toFixed(1)}，乐观目标 ${cur}${bull.targetPrice.toFixed(1)}（15% 年化安全买点 ${formatFixedOrMissing(exp.hurdleEntry15, 1, cur)}，安全边际 ${formatPct(exp.marginOfSafetyPct)}，${growth}）。`;
+}
+
 function buildAskContext(p: AskInput) {
   const { thesis, secSnapshot } = p;
   const comparison = annualAnswer(p.question, secSnapshot);
@@ -66,12 +78,7 @@ function buildAskContext(p: AskInput) {
   const { exp } = computeIcExpectations(thesis, annuals);
   const growth = reverseDcfGrowthLine(thesis, secSnapshot);
   const facts = questionFacts(p);
-  const { bear, base, bull } = thesis.valuation;
-  const cur = tickerPricePrefix(thesis.ticker);
-  facts.set(
-    `${thesis.ticker} 三情景估值与 Reverse-DCF`,
-    `${thesis.companyName} (${thesis.ticker}) 当前价 ${cur}${thesis.currentPrice.toFixed(2)}，悲观目标 ${cur}${bear.targetPrice.toFixed(1)}，中性目标 ${cur}${base.targetPrice.toFixed(1)}，乐观目标 ${cur}${bull.targetPrice.toFixed(1)}（15% 年化安全买点 ${formatFixedOrMissing(exp.hurdleEntry15, 1, cur)}，安全边际 ${formatPct(exp.marginOfSafetyPct)}，${growth}）。`,
-  );
+  facts.set(`${thesis.ticker} 三情景估值与 Reverse-DCF`, scenarioFact(thesis, exp, growth));
   if (forensics)
     facts.set(
       `${financialSource(secSnapshot)} ${forensics.latestFiscalYear} 财务法证`,

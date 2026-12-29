@@ -5,12 +5,14 @@ import {
   type GuidanceCommitment,
   type GuidanceCredibility,
   isOddsAtLeast,
+  isUntouchedScenarioSet,
+  MISSING_VALUE,
   type RedlineChange,
   type RedlineSection,
   type RedlineStats,
   type ThesisDetail,
 } from "@kanon/core";
-import { Badge, formatMoney, formatQuotePrice } from "@kanon/ui";
+import { Badge, formatQuotePrice } from "@kanon/ui";
 import { CompanyMark } from "@/shared/components/company/company-mark";
 
 export interface PresentRedlineSummary {
@@ -48,22 +50,25 @@ export interface KpiStripItem {
   tone?: "pass" | "fail";
 }
 
-function toneClass(tone?: "pass" | "fail"): string {
+export function toneClass(tone?: "pass" | "fail"): string {
   if (tone === "pass") return "text-status-pass";
   if (tone === "fail") return "text-status-fail";
   return "text-ink-primary";
 }
 
-function pctTone(v: number, passFloor = 15): "pass" | "fail" | undefined {
+export function pctTone(v: number, passFloor = 15): "pass" | "fail" | undefined {
   if (v >= passFloor) return "pass";
   return v < 0 ? "fail" : undefined;
 }
 
 export function KpiStrip({ items }: { items: readonly KpiStripItem[] }) {
   return (
-    <div className="grid grid-cols-2 divide-y divide-hairline border-y border-hairline sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+    <div className="grid grid-cols-2 divide-hairline border-y border-hairline sm:grid-cols-4 sm:divide-x">
       {items.map((item) => (
-        <div key={item.label} className="px-4 py-3.5 sm:py-4 sm:first:pl-0">
+        <div
+          key={item.label}
+          className="border-hairline px-4 py-3.5 first:pl-0 max-sm:odd:pl-0 max-sm:nth-[n+3]:border-t sm:py-4"
+        >
           <div className="text-xs text-ink-muted">{item.label}</div>
           <div
             className={`mt-1 font-figure text-2xl font-light tracking-[-0.03em] tabular-nums ${toneClass(item.tone)}`}
@@ -87,6 +92,7 @@ function CompanyHeading({ thesis }: { thesis: ThesisDetail }) {
 
 export function SlideConclusion({ data }: { data: PresentSlideData }) {
   const { thesis, currency } = data;
+  const unset = isUntouchedScenarioSet(thesis.valuation);
   const kpis: KpiStripItem[] = [
     {
       label: `参考价 · ${thesis.updatedAt.slice(0, 10)} 保存`,
@@ -94,8 +100,8 @@ export function SlideConclusion({ data }: { data: PresentSlideData }) {
     },
     {
       label: "期望回报",
-      value: fmtSignedPct(thesis.valuation.expectedReturnPct),
-      tone: pctTone(thesis.valuation.expectedReturnPct, 15),
+      value: unset ? MISSING_VALUE : fmtSignedPct(thesis.valuation.expectedReturnPct),
+      tone: unset ? undefined : pctTone(thesis.valuation.expectedReturnPct, 15),
     },
     {
       label: "赔率",
@@ -120,96 +126,13 @@ export function SlideConclusion({ data }: { data: PresentSlideData }) {
       </div>
       <KpiStrip items={kpis} />
       {thesis.businessFilter.variantPerception ? (
-        <div className="border-t border-hairline pt-4">
+        <div>
           <div className="text-xs font-medium text-ink-muted">核心预期差</div>
           <p className="mt-1.5 text-sm leading-relaxed text-ink-primary">
             {thesis.businessFilter.variantPerception}
           </p>
         </div>
       ) : null}
-    </section>
-  );
-}
-
-function ValuationCaseRow(p: {
-  label: string;
-  currency: string;
-  row: ThesisDetail["valuation"]["base"];
-  emphasized?: boolean;
-}) {
-  return (
-    <tr
-      className={`transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/55 ${p.emphasized ? "bg-canvas/45" : ""}`}
-    >
-      <td className="px-2 py-3 font-sans font-medium text-ink-primary">{p.label}</td>
-      <td className="px-2 py-3 text-right text-ink-secondary">
-        {formatPct(p.row.probability * 100, 0)}
-      </td>
-      <td className="px-2 py-3 text-right font-semibold text-ink-primary">
-        {formatMoney(p.row.targetPrice, p.currency)}
-      </td>
-      <td className={`px-2 py-3 text-right ${toneClass(pctTone(p.row.returnPct, 0.1))}`}>
-        {fmtSignedPct(p.row.returnPct)}
-      </td>
-      <td className={`px-2 py-3 text-right ${toneClass(pctTone(p.row.cagrPct, 15))}`}>
-        {fmtSignedPct(p.row.cagrPct)}
-      </td>
-    </tr>
-  );
-}
-
-function buildValuationSummary(data: PresentSlideData): KpiStripItem[] {
-  const { valuation } = data.thesis;
-  const rr = comparableOdds(valuation) ?? null;
-  return [
-    { label: "期望目标价", value: formatMoney(valuation.expectedTargetPrice, data.currency) },
-    {
-      label: "中性上行",
-      value: fmtSignedPct(valuation.upsidePct),
-      tone: pctTone(valuation.upsidePct, 0.1),
-    },
-    {
-      label: "悲观回撤",
-      value: fmtSignedPct(valuation.bear.returnPct),
-      tone: valuation.bear.returnPct < 0 ? "fail" : undefined,
-    },
-    {
-      label: "非对称赔率",
-      value: formatSummaryOdds(valuation),
-      tone: isOddsAtLeast(rr, 2) ? "pass" : undefined,
-    },
-  ];
-}
-
-export function SlideValuation({ data }: { data: PresentSlideData }) {
-  const { valuation } = data.thesis;
-  return (
-    <section className="space-y-6">
-      <h2 className="text-2xl font-semibold tracking-tight text-ink-primary">三情景估值与赔率</h2>
-      <div className="kanon-scroll-thin kanon-scroll-x overflow-x-auto border-y border-hairline">
-        <table className="w-full text-left text-sm">
-          <thead>
-            <tr className="border-b border-hairline text-xs text-ink-muted">
-              <th className="px-2 py-3 font-medium">情景</th>
-              <th className="px-2 py-3 text-right font-medium">概率</th>
-              <th className="px-2 py-3 text-right font-medium">目标价</th>
-              <th className="px-2 py-3 text-right font-medium">潜在收益</th>
-              <th className="px-2 py-3 text-right font-medium">年化复合</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-hairline font-figure tabular-nums">
-            <ValuationCaseRow label="悲观情景" currency={data.currency} row={valuation.bear} />
-            <ValuationCaseRow
-              label="中性情景"
-              currency={data.currency}
-              row={valuation.base}
-              emphasized
-            />
-            <ValuationCaseRow label="乐观情景" currency={data.currency} row={valuation.bull} />
-          </tbody>
-        </table>
-      </div>
-      <KpiStrip items={buildValuationSummary(data)} />
     </section>
   );
 }

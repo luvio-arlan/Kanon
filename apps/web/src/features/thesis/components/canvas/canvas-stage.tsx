@@ -1,9 +1,9 @@
 "use client";
 
-import { Button, cn, KANON_STEP_VARIANTS, Kbd, useFirstPaintInitial } from "@kanon/ui";
+import { Button, cn, Kbd } from "@kanon/ui";
 import { IconFocus2 } from "@tabler/icons-react";
-import { motion } from "framer-motion";
-import { Suspense } from "react";
+import { Suspense, useLayoutEffect, useRef, useState } from "react";
+import { StepAddendumProvider } from "@/shared/components/step-header";
 import { CanvasContextRibbon } from "../canvas-context-ribbon";
 import { StepFooterNav } from "../canvas-footer-controls";
 import { CanvasStepRenderer } from "../canvas-step-renderer";
@@ -37,6 +37,7 @@ export function StageTopBanner({ b }: { b: CanvasBindings }) {
         syncFailure={ctrl.canWrite ? ui.syncFailure : null}
         readOnly={!ctrl.canWrite}
         agentDocked={b.surface.docked}
+        onToggleFocus={ui.toggleFocus}
         onRetrySave={() => void ui.flushPending()}
         onOpenAgent={() => ui.setModal("agent", true)}
       />
@@ -49,17 +50,22 @@ interface StageProps {
   b: CanvasBindings;
 }
 
+function useStepScrollReset(step: number) {
+  const ref = useRef<HTMLDivElement>(null);
+  const shown = useRef(step);
+  useLayoutEffect(() => {
+    if (shown.current === step) return;
+    shown.current = step;
+    ref.current?.closest("main")?.scrollTo({ top: 0, behavior: "instant" });
+  }, [step]);
+  return ref;
+}
+
 function ActiveStep(p: StageProps) {
   const { ui, ctrl, live, promotedRule, setPromotedRule, promoteRule } = p.b;
-  const stepInitial = useFirstPaintInitial(ui.nav.step);
+  const stepRef = useStepScrollReset(ui.nav.step);
   return (
-    <motion.div
-      key={ui.nav.step}
-      custom={ui.nav.dir}
-      variants={KANON_STEP_VARIANTS}
-      initial={stepInitial}
-      animate="center"
-    >
+    <div key={ui.nav.step} ref={stepRef}>
       <CanvasStepRenderer
         step={ui.nav.step}
         ctrl={ctrl}
@@ -74,12 +80,24 @@ function ActiveStep(p: StageProps) {
         onPromoteRule={promoteRule}
         onSelectStep={ui.jumpToStep}
       />
-    </motion.div>
+    </div>
   );
 }
 
 export function CanvasStageSection(p: StageProps) {
   const { ui } = p.b;
+  const [diagnosisExpanded, setDiagnosisExpanded] = useState(false);
+  const diagnosis = ui.focusMode ? null : (
+    <StepDiagnosis
+      diagnosis={p.b.diagnosis}
+      ticker={p.b.ctrl.thesis.ticker}
+      activeStep={ui.nav.step}
+      expanded={diagnosisExpanded}
+      onToggle={() => setDiagnosisExpanded((v) => !v)}
+      onAsk={p.b.askAgent}
+      onSelectStep={ui.jumpToStep}
+    />
+  );
   return (
     <div
       className={cn(
@@ -87,18 +105,11 @@ export function CanvasStageSection(p: StageProps) {
         ui.focusMode ? "max-w-4xl" : "max-w-[1480px]",
       )}
     >
-      {ui.focusMode ? null : (
-        <StepDiagnosis
-          diagnosis={p.b.diagnosis}
-          ticker={p.b.ctrl.thesis.ticker}
-          activeStep={ui.nav.step}
-          onAsk={p.b.askAgent}
-          onSelectStep={ui.jumpToStep}
-        />
-      )}
       <section className="min-h-[360px] min-w-0">
         <Suspense fallback={<div className="kanon-shimmer h-64 rounded-card" aria-busy="true" />}>
-          <ActiveStep {...p} />
+          <StepAddendumProvider value={diagnosis}>
+            <ActiveStep {...p} />
+          </StepAddendumProvider>
           <div className="no-print">
             <StepFooterNav activeStep={ui.nav.step} onSelectStep={ui.jumpToStep} />
           </div>

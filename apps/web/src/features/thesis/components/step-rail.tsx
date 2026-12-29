@@ -14,25 +14,29 @@ import { ValuationAnchorCard } from "./valuation-anchor";
 
 export type StepId = ResearchStepId;
 
+const VALUATION_STEP: StepId = 4;
+
 function StepStatus({ complete, findings }: { complete: boolean; findings: number }) {
   if (findings > 0) {
     return (
-      <span className="relative inline-flex h-6 min-w-6 items-center justify-center rounded-pill bg-status-warn-soft px-1.5 font-figure text-xs font-semibold text-status-warn tabular-nums">
+      <span className="px-1.5 font-figure text-xs text-ink-muted tabular-nums">
         {findings}
         <span className="sr-only"> 项待核对</span>
       </span>
     );
   }
   if (!complete) return null;
-  return <IconCheck size={16} stroke={1.5} className="mr-1 text-status-pass" />;
+  return <IconCheck size={15} stroke={1.5} className="mr-1 text-status-pass" />;
 }
 
 function StepChip({ step, active }: { step: StepId; active: boolean }) {
   return (
     <span
       className={cn(
-        "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-item font-figure text-sm font-semibold tabular-nums transition-colors duration-300 ease-[var(--ease-kanon)]",
-        active ? "bg-voice text-ink-inverse" : "bg-voice-soft text-voice",
+        "inline-flex size-6 shrink-0 items-center justify-center rounded-badge font-figure text-xs font-semibold tabular-nums transition-colors duration-300 ease-[var(--ease-kanon)]",
+        active
+          ? "bg-voice text-ink-inverse"
+          : "bg-ink-primary/6 text-ink-secondary group-hover:bg-voice-soft group-hover:text-voice",
       )}
     >
       {step}
@@ -61,8 +65,8 @@ function StepButton(p: StepButtonProps) {
         aria-label={p.collapsed ? p.title : undefined}
         onClick={() => p.onSelect(p.step)}
         className={cn(
-          "group relative flex h-12 w-full cursor-pointer items-center gap-3 rounded-panel text-left transition-colors duration-150 ease-[var(--ease-kanon)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-voice",
-          p.collapsed ? "justify-center" : "px-2.5",
+          "group relative flex h-10 w-full cursor-pointer items-center gap-3 rounded-control text-left transition-colors duration-150 ease-[var(--ease-kanon)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-voice",
+          p.collapsed ? "justify-center" : "px-3",
           p.active ? "text-ink-primary" : "text-ink-secondary hover:text-ink-primary",
         )}
       >
@@ -70,10 +74,10 @@ function StepButton(p: StepButtonProps) {
           <motion.span
             layoutId={`${p.layoutId}-bg`}
             transition={KANON_TAB_TRANSITION}
-            className="absolute inset-0 rounded-panel bg-surface shadow-pill-active"
+            className="absolute inset-0 rounded-control bg-surface shadow-pill-active"
           />
         ) : (
-          <span className="absolute inset-0 rounded-panel transition-colors duration-150 ease-[var(--ease-kanon)] group-hover:bg-surface/55" />
+          <span className="absolute inset-0 rounded-control transition-colors duration-150 ease-[var(--ease-kanon)] group-hover:bg-surface/55" />
         )}
         <span className="relative">
           <StepChip step={p.step} active={p.active} />
@@ -129,7 +133,15 @@ export function StepRail(p: {
           />
         ))}
       </SidebarSection>
-      {collapsed ? null : <ValuationAnchorCard thesis={thesis} livePrice={p.livePrice} />}
+      {collapsed ? null : (
+        <ValuationAnchorCard
+          thesis={thesis}
+          livePrice={p.livePrice}
+          onSetScenarios={
+            p.activeStep === VALUATION_STEP ? undefined : () => p.onSelect(VALUATION_STEP)
+          }
+        />
+      )}
     </div>
   );
 }

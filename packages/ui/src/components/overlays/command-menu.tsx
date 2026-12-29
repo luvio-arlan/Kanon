@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import { cn } from "../../lib/cn";
 import { KANON_TAB_TRANSITION } from "../../lib/motion";
+import { usePressOrigin } from "../../lib/press-origin";
 import { useOpenFocus } from "../../lib/use-open-focus";
 import { Kbd } from "../primitives/kbd";
 import type { CommandEmptyAction } from "./command-menu-parts";
@@ -51,7 +52,7 @@ function CommandRow({
       className={cn(
         "group flex h-10 cursor-pointer items-center justify-between gap-3 rounded-item px-2.5",
         "text-sm text-ink-primary outline-none transition-[background-color,box-shadow,color] duration-150 ease-[var(--ease-kanon)] motion-reduce:transition-none",
-        "data-[selected=true]:bg-muted/90 data-[selected=true]:text-ink-primary data-[selected=true]:shadow-[inset_2px_0_0_var(--accent-coral)]",
+        "data-[selected=true]:bg-muted/90 data-[selected=true]:text-ink-primary",
       )}
     >
       <span className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -74,7 +75,7 @@ function CommandRow({
           <IconCornerDownLeft
             size={14}
             stroke={1.5}
-            className="text-accent-coral opacity-0 -translate-x-1 transition-[opacity,transform] duration-150 group-data-[selected=true]:translate-x-0 group-data-[selected=true]:opacity-100"
+            className="text-ink-muted opacity-0 -translate-x-1 transition-[opacity,transform] duration-150 group-data-[selected=true]:translate-x-0 group-data-[selected=true]:opacity-100"
           />
         )}
       </span>
@@ -208,13 +209,19 @@ export function CommandMenu({
   placeholder = "搜索标的、术语或快捷操作...",
   emptyAction,
 }: CommandMenuProps) {
+  const origin = usePressOrigin(open);
   function handleRun(item: CommandActionItem) {
     onOpenChange(false);
     item.onSelect();
   }
 
   return (
-    <Modal.Backdrop isOpen={open} onOpenChange={onOpenChange} className="kanon-backdrop">
+    <Modal.Backdrop
+      isOpen={open}
+      onOpenChange={onOpenChange}
+      style={origin}
+      className="kanon-backdrop"
+    >
       <Modal.Container placement="top" size="lg" className="kanon-dialog-container pt-[12vh]">
         <Modal.Dialog
           aria-label="快捷检索"

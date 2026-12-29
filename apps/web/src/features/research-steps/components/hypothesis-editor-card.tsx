@@ -13,7 +13,6 @@ import {
   ButtonGroupItem,
   type ButtonGroupTone,
   Card,
-  Input,
   Textarea,
   Tooltip,
 } from "@kanon/ui";
@@ -22,6 +21,7 @@ import { GlossaryChips } from "@/features/glossary";
 import { FalsificationPrompt, useFalsificationGate } from "./lineage/falsification-prompt";
 import { HypothesisKpiStrip } from "./lineage/hypothesis-kpi-strip";
 import { HypothesisLinkedEvidence } from "./lineage/hypothesis-link-controls";
+import { HypothesisMetricStrip } from "./lineage/hypothesis-metric-strip";
 
 const STATUS_OPTS: ReadonlyArray<{ id: HypothesisStatus; label: string; tone: ButtonGroupTone }> = [
   { id: "validated", label: "已验证", tone: "pass" },
@@ -101,40 +101,6 @@ function ReorderActions(props: {
   );
 }
 
-function MetricStrip({
-  item,
-  onChange,
-}: {
-  item: Hypothesis;
-  onChange: (next: Hypothesis) => void;
-}) {
-  return (
-    <div className="grid grid-cols-1 divide-y divide-hairline border-b border-hairline bg-canvas/35 @md:grid-cols-2 @md:divide-x @md:divide-y-0">
-      <div className="px-6 py-3.5 transition-colors duration-200 ease-[var(--ease-kanon)] focus-within:bg-surface/85 @md:px-7">
-        <div className="mb-1 text-xs text-ink-muted">观测指标</div>
-        <Input
-          variant="editorial"
-          value={item.metricLabel}
-          onChange={(e) => onChange({ ...item, metricLabel: e.target.value })}
-          aria-label="数据中心营收增速"
-          placeholder="例如：数据中心营收增速"
-        />
-      </div>
-      <div className="px-6 py-3.5 transition-colors duration-200 ease-[var(--ease-kanon)] focus-within:bg-surface/85 @md:px-7">
-        <div className="mb-1 text-xs text-ink-muted">证伪阈值</div>
-        <Input
-          variant="editorial"
-          value={item.threshold}
-          onChange={(e) => onChange({ ...item, threshold: e.target.value })}
-          aria-label="连续两季低于 20%"
-          placeholder="例如：连续两季低于 20%"
-          className="font-figure tabular-nums"
-        />
-      </div>
-    </div>
-  );
-}
-
 function HypothesisHeaderRow(p: {
   index: number;
   total: number;
@@ -147,7 +113,7 @@ function HypothesisHeaderRow(p: {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-6 py-4 transition-colors duration-200 ease-[var(--ease-kanon)] focus-within:bg-canvas/35 @md:px-7">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
+        <div className="flex min-w-0 grow basis-full items-center gap-3 @3xl:basis-0">
           <span className="shrink-0 font-figure text-xs text-ink-muted tabular-nums transition-colors duration-200 group-focus-within/hyp:text-accent-coral">
             {String(p.index + 1).padStart(2, "0")}
           </span>
@@ -161,7 +127,7 @@ function HypothesisHeaderRow(p: {
             className="min-h-0 text-reading font-semibold leading-snug tracking-[-0.01em] [field-sizing:content]"
           />
         </div>
-        <div className="flex w-full flex-wrap items-center gap-2 @md:w-auto @md:shrink-0">
+        <div className="flex w-full flex-row-reverse flex-wrap items-center justify-between gap-2 @3xl:w-auto @3xl:shrink-0 @3xl:flex-row">
           <ReorderActions index={p.index} total={p.total} onMove={p.onMove} onRemove={p.onRemove} />
           <StatusButtonGroup status={p.item.status} onSelect={gate.selectStatus} />
         </div>
@@ -187,7 +153,7 @@ export function HypothesisEditorCard(props: {
   return (
     <Card className="group/hyp overflow-hidden">
       <HypothesisHeaderRow {...props} />
-      <MetricStrip item={item} onChange={onChange} />
+      <HypothesisMetricStrip item={item} onChange={onChange} />
       <div className="space-y-3 px-6 py-4 transition-colors duration-200 ease-[var(--ease-kanon)] focus-within:bg-canvas/35 @md:px-7">
         <Textarea
           variant="editorial"
@@ -195,17 +161,19 @@ export function HypothesisEditorCard(props: {
           onChange={(e) => onChange({ ...item, note: e.target.value })}
           aria-label="记录财报佐证或证伪信号"
           placeholder="记录财报佐证或证伪信号…"
-          className="min-h-[68px]"
+          className="min-h-12"
         />
         <GlossaryChips text={`${item.title} ${item.metricLabel} ${item.note}`} terms={glossary} />
       </div>
-      <HypothesisKpiStrip
-        item={item}
-        annuals={annuals}
-        quarterlies={quarterlies}
-        onChange={onChange}
-      />
-      <HypothesisLinkedEvidence checks={linkedChecks} />
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5 border-t border-hairline bg-canvas/35 px-6 py-2.5 @md:px-7">
+        <HypothesisKpiStrip
+          item={item}
+          annuals={annuals}
+          quarterlies={quarterlies}
+          onChange={onChange}
+        />
+        <HypothesisLinkedEvidence checks={linkedChecks} />
+      </div>
     </Card>
   );
 }

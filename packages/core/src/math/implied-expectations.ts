@@ -1,5 +1,5 @@
 import type { ValuationScenarioSummary } from "../schemas/thesis";
-import { classifyMissingOdds } from "./display/display-format";
+import { classifyMissingOdds, isUntouchedScenarioSet } from "./display/display-format";
 import { roundTo } from "./valuation-scenarios";
 
 const TRAILING_QUARTERS = 4;
@@ -85,7 +85,8 @@ function epsExpectations(
   trailingEps: number | null | undefined,
   years: number,
 ) {
-  const trailing = typeof trailingEps === "number" && trailingEps > 0 ? trailingEps : null;
+  const usable = typeof trailingEps === "number" && trailingEps > 0;
+  const trailing = usable && !isUntouchedScenarioSet(summary) ? trailingEps : null;
   const impliedEpsCagrPct =
     trailing !== null && impliedEpsAtBasePe !== null
       ? safeCagrPct(trailing, impliedEpsAtBasePe, years)
@@ -104,16 +105,18 @@ export function calculateImpliedExpectations(params: {
 }): ImpliedExpectations {
   const { summary, trailingEps } = params;
   const price = summary.currentPrice;
-  const baseTarget = summary.base.targetPrice;
+  const unset = isUntouchedScenarioSet(summary);
+  const baseTarget = unset ? Number.NaN : summary.base.targetPrice;
+  const expectedTarget = unset ? Number.NaN : summary.expectedTargetPrice;
   const years = Math.max(1, summary.horizonYears);
   const hurdleEntry15 = hurdleEntry(baseTarget, 0.15, years);
   const impliedEpsAtBasePe =
-    summary.base.peMultiple > 0 && isPositiveFinite(price)
+    !unset && summary.base.peMultiple > 0 && isPositiveFinite(price)
       ? roundTo(price / summary.base.peMultiple, 2)
       : null;
   return {
     marginOfSafetyPct: marginPct(baseTarget, price),
-    expectedMarginOfSafetyPct: marginPct(summary.expectedTargetPrice, price),
+    expectedMarginOfSafetyPct: marginPct(expectedTarget, price),
     hurdleEntry15,
     hurdleEntry20: hurdleEntry(baseTarget, 0.2, years),
     isBelowHurdle15:
@@ -135,6 +138,13 @@ export interface ValuationGap {
 }
 
 export const MISSING_MARGIN_REASON = "目标价或现价无效，无法计算安全边际";
+export const UNSET_SCENARIO_REASON = "尚未设定三情景";
+
+export function describeMissingMargin(
+  summary: Pick<ValuationScenarioSummary, "bear" | "base" | "bull">,
+): string {
+  return isUntouchedScenarioSet(summary) ? UNSET_SCENARIO_REASON : MISSING_MARGIN_REASON;
+}
 
 export function describeValuationGap(marginOfSafetyPct: number | null): ValuationGap | null {
   if (marginOfSafetyPct === null || !Number.isFinite(marginOfSafetyPct)) return null;

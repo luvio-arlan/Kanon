@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  type KellyWeightSuggestion,
   type PortfolioRole,
   resolveThesisCurrency,
   suggestKellyCappedWeight,
@@ -12,7 +11,6 @@ import {
   Button,
   ButtonGroup,
   ButtonGroupItem,
-  formatMoney,
   Input,
   KANON_TRANSITION_FAST,
 } from "@kanon/ui";
@@ -22,6 +20,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { numberFieldValue, parseNumberField } from "@/shared/lib/input-values";
 import { apiUpdatePortfolioPosition } from "../lib/portfolio-api";
+import { PositionSummaryGrid } from "./position-summary-grid";
 
 export interface PositionEditorPanelProps {
   thesis: ThesisDetail;
@@ -50,34 +49,6 @@ const toDraft = (t: ThesisDetail): PositionDraft => ({
   cap: String(t.targetMaxWeightPct),
   cost: t.avgCostBasis !== null ? String(t.avgCostBasis) : "",
 });
-
-function PositionSummaryGrid(p: {
-  thesis: ThesisDetail;
-  kelly: KellyWeightSuggestion;
-  currency: string;
-}) {
-  const { thesis, kelly, currency } = p;
-  const cells = [
-    { label: "当前 / 上限", val: `${thesis.currentWeightPct}% / ${thesis.targetMaxWeightPct}%` },
-    {
-      label: "持仓均价",
-      val: thesis.avgCostBasis
-        ? formatMoney(thesis.avgCostBasis, currency, { maximumFractionDigits: 1 })
-        : "未建仓",
-    },
-    { label: "半凯利建议", val: `${kelly.minPct}%–${kelly.maxPct}%`, cls: "text-status-pass" },
-  ];
-  return (
-    <div className="grid grid-cols-3 gap-2 font-figure text-xs tabular-nums">
-      {cells.map((c) => (
-        <div key={c.label} className="rounded-control bg-muted/50 px-2.5 py-2">
-          <div className="font-sans text-ink-muted">{c.label}</div>
-          <div className={`mt-0.5 font-semibold ${c.cls ?? "text-ink-primary"}`}>{c.val}</div>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 function PositionNumericInputs(p: {
   draft: PositionDraft;
@@ -167,7 +138,7 @@ function PositionPanelHeader(p: {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold text-ink-primary">组合仓位与纪律上限</span>
+        <span className="text-sm font-semibold text-ink-primary">组合仓位与纪律上限</span>
         <Badge variant={p.overCap ? "fail" : "titanium"}>{roleLabelOf(p.role)}</Badge>
         {p.overCap ? <Badge variant="warn">超上限</Badge> : null}
       </div>
@@ -216,7 +187,7 @@ export function PositionEditorPanel({ thesis, onUpdated }: PositionEditorPanelPr
   const kelly = suggestKellyCappedWeight(thesis);
   const currency = resolveThesisCurrency({ ticker: thesis.ticker });
   return (
-    <div className="kanon-surface-specular space-y-3 rounded-panel border border-hairline bg-surface p-4">
+    <div className="kanon-surface-specular space-y-4 rounded-card border border-hairline bg-surface px-6 py-5">
       <PositionPanelHeader
         role={thesis.portfolioRole}
         overCap={thesis.currentWeightPct > thesis.targetMaxWeightPct}

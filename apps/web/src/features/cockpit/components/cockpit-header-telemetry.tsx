@@ -9,7 +9,6 @@ import {
   IconChecklist,
   IconTargetArrow,
 } from "@tabler/icons-react";
-import type { CSSProperties } from "react";
 import { describeQuoteFreshness, type QuoteFreshnessInput } from "@/shared/lib/fetch-market-quotes";
 
 export type QuoteFreshness = QuoteFreshnessInput;
@@ -35,13 +34,20 @@ interface TelemetryProps {
   onOpenStressTest: () => void;
 }
 
+type SignalTone = "neutral" | "pass" | "attention";
+
+const ICON_TONE: Record<SignalTone, string> = {
+  neutral: "text-ink-muted",
+  pass: "text-status-pass",
+  attention: "text-accent-coral",
+};
+
 interface Signal {
   label: string;
   value: string;
   note: string;
   hint: string;
-  voice: number;
-  quiet: boolean;
+  tone: SignalTone;
   Icon: typeof IconChartPie;
   onClick: () => void;
 }
@@ -59,8 +65,7 @@ function buildSignals(p: TelemetryProps): Signal[] {
       value: formatPct(analytics.totalWeightPct, 0),
       note: describeWeightNote(analytics),
       hint: "打开组合压力测试",
-      voice: 3,
-      quiet: false,
+      tone: analytics.overCapTickers.length > 0 ? "attention" : "neutral",
       Icon: IconChartPie,
       onClick: p.onOpenStressTest,
     },
@@ -69,8 +74,7 @@ function buildSignals(p: TelemetryProps): Signal[] {
       value: `${analytics.inBuyZoneCount}`,
       note: `已设情景 ${analytics.valuedCount}/${analytics.activeCount}`,
       hint: "只看买点内标的",
-      voice: 4,
-      quiet: analytics.inBuyZoneCount === 0,
+      tone: analytics.inBuyZoneCount > 0 ? "pass" : "neutral",
       Icon: IconTargetArrow,
       onClick: p.onFocusBuyZone,
     },
@@ -79,8 +83,7 @@ function buildSignals(p: TelemetryProps): Signal[] {
       value: `${analytics.warningThesisCount}`,
       note: analytics.warningThesisCount > 0 ? "有假设触及阈值" : "没有假设触及阈值",
       hint: "只看假设预警",
-      voice: 1,
-      quiet: analytics.warningThesisCount === 0,
+      tone: analytics.warningThesisCount > 0 ? "attention" : "neutral",
       Icon: IconAlertTriangle,
       onClick: p.onFocusWarnings,
     },
@@ -89,42 +92,31 @@ function buildSignals(p: TelemetryProps): Signal[] {
       value: `${p.reviewCount}`,
       note: p.reviewCount > 0 ? "冲突优先核对" : "没有待核对的判断",
       hint: "查看待复核清单",
-      voice: 5,
-      quiet: p.reviewCount === 0,
+      tone: "neutral",
       Icon: IconChecklist,
       onClick: p.onFocusReview,
     },
   ];
 }
 
-function SignalTile({ signal, order }: { signal: Signal; order: number }) {
+function SignalTile({ signal }: { signal: Signal }) {
   const { Icon } = signal;
   return (
     <Tooltip content={signal.hint} triggerClassName="block w-full">
       <button
         type="button"
-        data-voice={signal.voice}
-        style={{ "--voice": order } as CSSProperties}
         onClick={signal.onClick}
         aria-label={`${signal.label} ${signal.value}，${signal.hint}`}
-        className={cn(
-          "kanon-voice kanon-lift flex w-full cursor-pointer flex-col rounded-card px-5 py-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-voice",
-          signal.quiet ? "bg-muted" : "bg-voice-soft",
-        )}
+        className="flex w-full cursor-pointer flex-col rounded-card bg-titanium-subtle px-5 py-4 text-left transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-muted focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70"
       >
-        <span
-          className={cn(
-            "flex items-center justify-between text-sm font-medium",
-            signal.quiet ? "text-ink-secondary" : "text-voice",
-          )}
-        >
+        <span className="flex items-center justify-between text-sm font-medium text-ink-secondary">
           {signal.label}
-          <Icon size={18} stroke={1.6} />
+          <Icon size={17} stroke={1.5} className={ICON_TONE[signal.tone]} />
         </span>
         <span className="mt-3 font-figure text-display-sm font-medium leading-none tracking-[-0.045em] text-ink-primary tabular-nums">
           {signal.value}
         </span>
-        <span className="mt-2 truncate text-xs text-ink-secondary">{signal.note}</span>
+        <span className="mt-2 truncate text-xs text-ink-muted">{signal.note}</span>
       </button>
     </Tooltip>
   );
@@ -136,8 +128,8 @@ export function PortfolioSignals(p: TelemetryProps) {
       aria-label="组合信号"
       className="grid grid-cols-2 gap-3 pb-6 pt-5 @3xl:grid-cols-4 @3xl:gap-4"
     >
-      {buildSignals(p).map((signal, index) => (
-        <SignalTile key={signal.label} signal={signal} order={index} />
+      {buildSignals(p).map((signal) => (
+        <SignalTile key={signal.label} signal={signal} />
       ))}
     </section>
   );

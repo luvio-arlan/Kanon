@@ -137,7 +137,7 @@ export const QuarterlyReviewSchema = z.object({
   summary: z.string().min(6),
   hypothesisVerdicts: z.array(HypothesisVerdictItemSchema).min(1),
   priceAtReview: z.number().finite().positive(),
-  baseTargetAtReview: z.number().finite().positive(),
+  baseTargetAtReview: z.number().finite().positive().nullable(),
   createdAt: z.string().min(1),
 });
 export type QuarterlyReview = z.infer<typeof QuarterlyReviewSchema>;

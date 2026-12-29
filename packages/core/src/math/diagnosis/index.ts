@@ -16,6 +16,7 @@ export {
   type DiagnosisState,
   type ThesisDiagnosis,
 } from "./diagnosis-types";
+export { isHypothesisDue } from "./hypothesis-coverage";
 export {
   buildScenarioAxis,
   placeOnScenarioAxis,

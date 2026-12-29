@@ -33,14 +33,14 @@ const MCP_READ_TOOL_DEFINITIONS = [
   {
     name: "list_portfolio_theses",
     description:
-      "List all tracked investment theses in the authenticated KANON workspace with valuation risk/reward, base CAGR, readiness score, and portfolio analytics.",
+      "List all tracked investment theses in the authenticated KANON workspace with valuation risk/reward, base CAGR, readiness score, and portfolio analytics. When scenarioGap is set, the researcher has not entered scenarios and their figures are null.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: READ_ANNOTATIONS,
   },
   {
     name: "get_thesis_dossier",
     description:
-      "Get the full 5-step fundamental research dossier for a single US equity ticker, including hypotheses, Reverse-DCF implied expectations, SEC forensic quality, quarterly reviews, and latest IC briefing.",
+      "Get the full 5-step fundamental research dossier for a single US equity ticker, including hypotheses, Reverse-DCF implied expectations, SEC forensic quality, quarterly reviews, and latest IC briefing. When valuation.scenarioGap is set, the researcher has not entered scenarios and their figures are null.",
     inputSchema: {
       type: "object",
       properties: { ticker: { type: "string", description: "US stock ticker, e.g. NVDA or MU" } },

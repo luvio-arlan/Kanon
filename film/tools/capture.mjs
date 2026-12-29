@@ -25,7 +25,7 @@ const local = { ...process.env, DATABASE_URL: "", DATABASE_URL_MIGRATE: "", KANO
 for (const key of ["OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_GENERATIVE_AI_API_KEY"]) local[key] = "";
 const seeded = execFileSync("pnpm", ["--silent", "--filter", "@kanon/ai", "demo:seed", "--json"], { cwd: repo, env: local, encoding: "utf8" });
 const account = JSON.parse(seeded.split("\n").find((line) => line.startsWith("{")));
-writeFileSync(join(run, "state.json"), JSON.stringify({ quotes: { MU: 108, NVDA: 138, TSM: 205 } }));
+writeFileSync(join(run, "state.json"), JSON.stringify({ quotes: { MU: 760, NVDA: 142, TSM: 205 } }));
 writeFileSync(join(run, "metrics.json"), '{"counts":{}}');
 
 const server = spawn("pnpm", ["exec", "next", "start", "-p", String(PORT), "-H", "127.0.0.1"], {

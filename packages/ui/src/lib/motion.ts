@@ -70,10 +70,10 @@ export const KANON_FADE_UP_ITEM: Variants = {
 };
 
 export const KANON_LENS_VARIANTS: Variants = {
-  enter: { opacity: 0 },
+  enter: { opacity: 0.4 },
   center: {
     opacity: 1,
-    transition: { duration: 0.16, ease: KANON_EASE_OUT },
+    transition: { duration: 0.2, ease: KANON_EASE_OUT },
   },
   exit: {
     opacity: 0,

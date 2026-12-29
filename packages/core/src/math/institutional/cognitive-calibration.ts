@@ -102,16 +102,14 @@ function computeDriftAndAlpha(
   refPrice: number,
   liveBenchmarkPrice?: number | null,
 ) {
-  const validReviews = reviews.filter(
-    (r) => Number.isFinite(r.baseTargetAtReview) && r.baseTargetAtReview > 0,
+  const targets = reviews.flatMap(({ baseTargetAtReview: target }) =>
+    target !== null && Number.isFinite(target) && target > 0 ? [target] : [],
   );
   const avgTargetDriftPct =
-    validReviews.length > 0
+    targets.length > 0
       ? roundTo(
-          validReviews.reduce(
-            (s, r) => s + ((refPrice - r.baseTargetAtReview) / r.baseTargetAtReview) * 100,
-            0,
-          ) / validReviews.length,
+          targets.reduce((s, target) => s + ((refPrice - target) / target) * 100, 0) /
+            targets.length,
           1,
         )
       : null;

@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { moveRoom } from "../../lib/room-motion";
 
 const SIDEBAR_STORAGE_KEY = "kanon:sidebar-collapsed";
+let knownPreference: boolean | null = null;
 
 function readCollapsedPreference(): boolean {
   try {
@@ -22,16 +24,16 @@ function writeCollapsedPreference(next: boolean): void {
 }
 
 export function usePersistedCollapse() {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => knownPreference ?? false);
   useEffect(() => {
-    if (readCollapsedPreference()) setCollapsed(true);
+    knownPreference ??= readCollapsedPreference();
+    setCollapsed(knownPreference);
   }, []);
   const toggleCollapse = useCallback(() => {
-    setCollapsed((prev) => {
-      const next = !prev;
-      writeCollapsedPreference(next);
-      return next;
-    });
+    const next = !(knownPreference ?? readCollapsedPreference());
+    knownPreference = next;
+    writeCollapsedPreference(next);
+    moveRoom("room-reflow", () => setCollapsed(next));
   }, []);
   return { collapsed, toggleCollapse };
 }

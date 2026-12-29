@@ -4,20 +4,19 @@ import type {
   BusinessFilter,
   GlossaryTerm,
   SecAnnualFinancial,
-  SecQuarterlyFinancial,
   ThesisDetail,
   ThesisStatus,
 } from "@kanon/core";
 import { isStarterConviction } from "@kanon/core";
-import { Badge } from "@kanon/ui";
+import { Badge, Button } from "@kanon/ui";
+import { IconArrowRight } from "@tabler/icons-react";
 import { useMemo } from "react";
 import { StepHeader } from "@/shared/components/step-header";
 import { type AutoSaveStatus, useThesisStepDraft } from "@/shared/hooks/use-thesis-step-draft";
 import { draftStorageKey } from "@/shared/lib/draft-storage";
 import type { SaveOutcome } from "@/shared/lib/network/save-failure";
 import { describeFilterStatus } from "../lib/filter-status";
-import { BusinessFilterNotesCard } from "./business-filter-notes";
-import { SecAnnualsTable } from "./sec-annuals-table";
+import { BusinessFilterNotesCard, ThesisStatement } from "./business-filter-notes";
 import { DimensionsCard } from "./step-one/dimensions-card";
 import { VariantPerceptionCard } from "./variant-perception-card";
 
@@ -25,7 +24,6 @@ export interface StepBusinessFilterProps {
   thesis: ThesisDetail;
   glossary: readonly GlossaryTerm[];
   annuals?: readonly SecAnnualFinancial[];
-  quarterlies?: readonly SecQuarterlyFinancial[];
   saving: boolean;
   onJumpToStep?: (step: 1 | 2 | 3 | 4 | 5) => void;
   onSyncChange?: (status: AutoSaveStatus, flush: (() => Promise<void>) | null) => void;
@@ -59,25 +57,25 @@ function StepOneMasthead({
         </Badge>
       }
     >
-      {onJumpToStep ? (
-        <div className="flex items-center gap-1.5 text-xs">
-          {(
+      {onJumpToStep
+        ? (
             [
-              [3, "先看财务事实 →"],
-              [4, "先看隐含预期 →"],
+              [3, "先看财务事实"],
+              [4, "先看隐含预期"],
             ] as const
           ).map(([step, label]) => (
-            <button
+            <Button
               key={step}
-              type="button"
+              variant="ghost"
+              size="sm"
               onClick={() => onJumpToStep(step)}
-              className="cursor-pointer rounded-pill border border-hairline bg-surface px-4 py-2 text-ink-secondary shadow-button transition-[border-color,color,background-color,box-shadow] duration-150 ease-[var(--ease-kanon)] hover:border-strong hover:text-ink-primary active:bg-muted/70"
+              className="-ml-4 mr-4 @3xl:-mr-4 @3xl:ml-4"
             >
               {label}
-            </button>
-          ))}
-        </div>
-      ) : null}
+              <IconArrowRight size={14} stroke={1.5} />
+            </Button>
+          ))
+        : null}
     </StepHeader>
   );
 }
@@ -124,7 +122,7 @@ function useStep1Draft(props: StepBusinessFilterProps) {
 }
 
 export function StepBusinessFilter(props: StepBusinessFilterProps) {
-  const { thesis, glossary, annuals = [], quarterlies = [], saving, onSave } = props;
+  const { thesis, glossary, annuals = [], saving, onSave } = props;
   const d = useStep1Draft(props);
   const nextStatus: ThesisStatus = thesis.status === "archived_veto" ? "active" : "archived_veto";
   const patchFilter = (patch: Partial<BusinessFilter>) =>
@@ -150,6 +148,10 @@ export function StepBusinessFilter(props: StepBusinessFilterProps) {
         filter={d.draft.filter}
         onJumpToStep={props.onJumpToStep}
       />
+      <ThesisStatement
+        value={d.draft.summary}
+        onChange={(summary) => d.setDraft((prev) => ({ ...prev, summary }))}
+      />
       <DimensionsCard
         filter={d.draft.filter}
         annuals={annuals}
@@ -157,15 +159,10 @@ export function StepBusinessFilter(props: StepBusinessFilterProps) {
         onSelect={(k, v) => patchFilter({ [k]: v })}
       />
       <VariantPerceptionCard filter={d.draft.filter} onPatch={patchFilter} />
-      {annuals.length > 0 ? (
-        <SecAnnualsTable annuals={annuals} quarterlies={quarterlies} title="历史财务佐证" />
-      ) : null}
       <BusinessFilterNotesCard
         status={thesis.status}
-        summary={d.draft.summary}
         notes={d.draft.filter.notes}
         saving={saving}
-        onSummary={(summary) => d.setDraft((prev) => ({ ...prev, summary }))}
         onNotes={(notes) => patchFilter({ notes })}
         onToggleArchive={toggleArchive}
       />

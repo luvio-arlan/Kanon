@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { eq } from "drizzle-orm";
 import type { ThesisArchiveImportRequest } from "../../../contracts/api-contracts";
+import { clearPlaceholderTarget } from "../../../math/display/scenario-report";
 import type { KanonDb } from "../../client";
 import {
   agentRunsTable,
@@ -31,6 +32,10 @@ async function restoreReviewsAndCopilot(params: {
         ...rev,
         id: `${targetId}-qrev-${idx + 1}-${crypto.randomUUID().slice(0, 4)}`,
         thesisId: targetId,
+        baseTargetAtReview: clearPlaceholderTarget(
+          rev.baseTargetAtReview,
+          archive.thesis.valuation,
+        ),
         hypothesisVerdicts: rev.hypothesisVerdicts.map((v) => ({
           ...v,
           hypothesisId: hypIdMap.get(v.hypothesisId) ?? v.hypothesisId,

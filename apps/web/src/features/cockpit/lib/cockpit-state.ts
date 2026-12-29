@@ -1,9 +1,9 @@
 "use client";
 
 import type { GlossaryTerm, ThesisDetail } from "@kanon/core";
-import { useTheme } from "@kanon/ui";
+import { moveRoom, useTheme } from "@kanon/ui";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type SetStateAction, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { readByokConfig } from "@/shared/lib/client-provider-storage";
 import type { CockpitFilter, CockpitSortBy, CockpitViewMode } from "../components/cockpit-header";
 import { buildCockpitCommandGroups } from "../data/command-actions";
@@ -45,7 +45,11 @@ function useCockpitCollection(initialTheses: ThesisDetail[], initialView: Cockpi
   const [filter, setFilter] = useState<CockpitFilter>(initialView.filter);
   const [sortBy, setSortBy] = useState<CockpitSortBy>(initialView.sortBy);
   const [query, setQuery] = useState(initialView.query);
-  const [viewMode, setViewMode] = useState<CockpitViewMode>(initialView.viewMode);
+  const [viewMode, showViewMode] = useState<CockpitViewMode>(initialView.viewMode);
+  const setViewMode = useCallback(
+    (next: SetStateAction<CockpitViewMode>) => moveRoom("room-dissolve", () => showViewMode(next)),
+    [],
+  );
   useCockpitUrlSync({ viewMode, filter, sortBy, query });
   if (prevInitial !== initialTheses) {
     setPrevInitial(initialTheses);

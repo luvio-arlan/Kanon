@@ -16,6 +16,7 @@ import { seedLabFixture, verifyLabContracts } from "./lab.mjs";
 import { PRIVATE_FISCAL_YEAR, verifyPrivateManualFacts } from "./manual-financials.mjs";
 import { verifyMcpConnections } from "./mcp-connections.mjs";
 import { verifyDownstreamSignal, verifyMcpV3, verifyPortfolioRoutes } from "./mcp-portfolio.mjs";
+import { verifyUnsetScenarioContracts } from "./unset-scenarios.mjs";
 
 const ROOT = process.cwd();
 const API_DIR = path.join(ROOT, "apps/web/src/app/api");
@@ -1027,6 +1028,7 @@ async function main() {
     await verifyMcpConnections({ BASE, fetchJson }, cookieA);
     await verifyAccountPlan({ BASE, fetchJson }, cookieA);
     await verifyLabContracts({ fetchJson, cookieA, cookieB });
+    await verifyUnsetScenarioContracts({ BASE, fetchJson }, cookieA);
     await verifyAiExportImportAndMcp(createdId, nvdaId, cookieA, cookieB);
     await stopServer(server);
     verifyFeedbackExport({ root: ROOT, dataDir: tmpDir });

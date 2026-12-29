@@ -2,22 +2,27 @@
 
 import {
   calculateImpliedExpectations,
+  describeMissingMargin,
   describeValuationGap,
   formatSummaryOdds,
   type ImpliedExpectations,
-  MISSING_MARGIN_REASON,
+  isUntouchedScenarioSet,
+  MISSING_VALUE,
   repriceValuationSummary,
   resolveThesisCurrency,
   type ThesisDetail,
+  UNSET_SCENARIO_REASON,
   type ValuationScenarioSummary,
 } from "@kanon/core";
 import {
+  Button,
   cn,
   currencyPrefix,
   formatQuotePrice,
   RollingNumber,
   targetPriceDecimals,
 } from "@kanon/ui";
+import { IconArrowRight } from "@tabler/icons-react";
 import { type ReactNode, useMemo } from "react";
 import { oddsTextTone } from "@/shared/components/odds-tone";
 import { NullableRollingNumber, ValuationGapText } from "@/shared/components/valuation-signals";
@@ -44,7 +49,7 @@ function ScenarioTrack({ valuation }: { valuation: ValuationScenarioSummary }) {
   const segment =
     "absolute inset-y-0 transition-[left,width] duration-500 ease-[var(--ease-kanon)]";
   return (
-    <div aria-hidden="true" className="relative mt-4 h-2 rounded-pill bg-range-track">
+    <div aria-hidden="true" className="relative mt-3 h-1.5 rounded-pill bg-range-track">
       <span
         className={cn(segment, "rounded-l-pill bg-range-downside")}
         style={{
@@ -60,7 +65,7 @@ function ScenarioTrack({ valuation }: { valuation: ValuationScenarioSummary }) {
         }}
       />
       <span
-        className="absolute top-1/2 h-4 w-1 -translate-x-1/2 -translate-y-1/2 rounded-pill bg-accent-coral ring-2 ring-surface transition-[left] duration-500 ease-[var(--ease-kanon)]"
+        className="absolute top-1/2 h-3.5 w-1 -translate-x-1/2 -translate-y-1/2 rounded-pill bg-accent-coral ring-2 ring-surface transition-[left] duration-500 ease-[var(--ease-kanon)]"
         style={{ left: `${at(currentPrice)}%` }}
       />
     </div>
@@ -75,7 +80,7 @@ function AnchorMetrics(p: {
 }) {
   const { exp } = p;
   return (
-    <dl className="mt-4 space-y-2 text-xs">
+    <dl className="mt-3.5 space-y-1.5 text-xs">
       <MetricRow
         label="当前参考"
         value={
@@ -107,7 +112,7 @@ function AnchorMetrics(p: {
           >
             <NullableRollingNumber
               value={exp.hurdleEntry15}
-              reason={MISSING_MARGIN_REASON}
+              reason={describeMissingMargin(p.valuation)}
               prefix={p.prefix}
               decimals={targetPriceDecimals(exp.hurdleEntry15 ?? 0)}
             />
@@ -118,7 +123,27 @@ function AnchorMetrics(p: {
   );
 }
 
-export function ValuationAnchorCard(p: { thesis: ThesisDetail; livePrice?: number }) {
+function UnsetAnchor({ onSetScenarios }: { onSetScenarios?: () => void }) {
+  return (
+    <div className="mt-3 flex items-center justify-between gap-2 text-xs text-ink-muted">
+      <span>{UNSET_SCENARIO_REASON}</span>
+      {onSetScenarios ? (
+        <Button variant="ghost" size="xs" className="-mr-2 px-2" onClick={onSetScenarios}>
+          去设定
+          <IconArrowRight size={13} stroke={1.5} />
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+const ANCHOR_FIGURE = "font-figure text-2xl font-medium tracking-[-0.04em]";
+
+export function ValuationAnchorCard(p: {
+  thesis: ThesisDetail;
+  livePrice?: number;
+  onSetScenarios?: () => void;
+}) {
   const currency = resolveThesisCurrency({ ticker: p.thesis.ticker });
   const prefix = currencyPrefix(currency);
   const valuation = useMemo(
@@ -126,33 +151,41 @@ export function ValuationAnchorCard(p: { thesis: ThesisDetail; livePrice?: numbe
     [p.thesis.valuation, p.livePrice],
   );
   const exp = useMemo(() => calculateImpliedExpectations({ summary: valuation }), [valuation]);
+  const unset = isUntouchedScenarioSet(valuation);
   return (
     <section
       aria-label="估值锚"
-      className="rounded-card border border-hairline bg-surface/70 px-4 py-4"
+      className="rounded-card border border-hairline bg-surface/70 px-4 py-3.5"
     >
       <div className="flex items-baseline justify-between gap-2 text-xs text-ink-muted">
         <span>{valuation.horizonYears} 年中性目标价</span>
         <span>赔率</span>
       </div>
-      <div className="mt-1 flex items-baseline justify-between gap-2">
-        <RollingNumber
-          value={valuation.base.targetPrice}
-          prefix={prefix}
-          decimals={targetPriceDecimals(valuation.base.targetPrice)}
-          className="text-3xl font-medium tracking-[-0.045em] text-ink-primary"
-        />
+      <div className="mt-0.5 flex items-baseline justify-between gap-2">
+        {unset ? (
+          <span className={cn(ANCHOR_FIGURE, "text-ink-muted")}>{MISSING_VALUE}</span>
+        ) : (
+          <RollingNumber
+            value={valuation.base.targetPrice}
+            prefix={prefix}
+            decimals={targetPriceDecimals(valuation.base.targetPrice)}
+            className={cn(ANCHOR_FIGURE, "text-ink-primary")}
+          />
+        )}
         <span
-          className={cn(
-            "font-figure text-base font-semibold tabular-nums",
-            oddsTextTone(valuation),
-          )}
+          className={cn("font-figure text-sm font-semibold tabular-nums", oddsTextTone(valuation))}
         >
           {formatSummaryOdds(valuation)}
         </span>
       </div>
-      <ScenarioTrack valuation={valuation} />
-      <AnchorMetrics valuation={valuation} exp={exp} currency={currency} prefix={prefix} />
+      {unset ? (
+        <UnsetAnchor onSetScenarios={p.onSetScenarios} />
+      ) : (
+        <>
+          <ScenarioTrack valuation={valuation} />
+          <AnchorMetrics valuation={valuation} exp={exp} currency={currency} prefix={prefix} />
+        </>
+      )}
     </section>
   );
 }

@@ -45,7 +45,7 @@ const CATEGORY_LABEL: Record<CatalystCategory, string> = {
 const DIRECTION_STYLE: Record<CatalystDirection, { label: string; tone: string }> = {
   bullish: { label: "偏多催化", tone: "text-status-pass" },
   bearish: { label: "风险考验", tone: "text-status-fail" },
-  binary: { label: "双向拐点", tone: "text-status-warn" },
+  binary: { label: "双向拐点", tone: "text-ink-secondary" },
 };
 
 const SETTLED_STATUS: Partial<
@@ -80,7 +80,7 @@ function CatalystRow({ item }: { item: FlatCatalystItem }) {
       <div className="min-w-0 space-y-1.5">
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
           <h3 className="text-sm font-semibold text-ink-primary">{catalyst.title}</h3>
-          {catalyst.impact === "high" ? <Badge variant="coral">高影响</Badge> : null}
+          {catalyst.impact === "high" ? <Badge variant="titanium">高影响</Badge> : null}
           {settled ? <Badge variant={settled.variant}>{settled.label}</Badge> : null}
         </div>
         <p className="font-figure text-xs text-ink-muted tabular-nums @3xl:hidden">
@@ -173,7 +173,7 @@ export function CatalystCalendarBoard({ theses }: { theses: readonly ThesisDetai
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-5 py-4">
           <div className="flex items-center gap-2">
-            <IconCalendarEvent size={17} stroke={1.5} className="text-accent-coral" />
+            <IconCalendarEvent size={17} stroke={1.5} className="text-ink-muted" />
             <span className="text-sm font-semibold text-ink-primary">全仓催化剂时间轴</span>
           </div>
           <SegmentedTabs

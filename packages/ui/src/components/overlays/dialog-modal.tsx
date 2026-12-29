@@ -4,6 +4,7 @@ import { Modal } from "@heroui/react";
 import { IconX } from "@tabler/icons-react";
 import { type ReactNode, useId } from "react";
 import { cn } from "../../lib/cn";
+import { usePressOrigin } from "../../lib/press-origin";
 
 export interface DialogModalProps {
   open: boolean;
@@ -63,8 +64,14 @@ export function DialogModal({
   className,
 }: DialogModalProps) {
   const descriptionId = useId();
+  const origin = usePressOrigin(open);
   return (
-    <Modal.Backdrop isOpen={open} onOpenChange={onOpenChange} className="kanon-backdrop">
+    <Modal.Backdrop
+      isOpen={open}
+      onOpenChange={onOpenChange}
+      style={origin}
+      className="kanon-backdrop"
+    >
       <Modal.Container placement="center" size="lg" className="kanon-dialog-container">
         <Modal.Dialog
           aria-describedby={subtitle ? descriptionId : undefined}

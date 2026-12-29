@@ -4,11 +4,10 @@ import type { PublicUser, ThesisDetail } from "@kanon/core";
 import {
   cn,
   KanonMark,
-  SidebarIconButton,
   SidebarNavItem,
   SidebarSearchTrigger,
   SidebarSection,
-  SidebarThemeSwitch,
+  SidebarTopRow,
   Tooltip,
 } from "@kanon/ui";
 import {
@@ -17,13 +16,10 @@ import {
   IconCalendarEvent,
   IconChartHistogram,
   IconLayoutGrid,
-  IconLayoutSidebarLeftCollapse,
-  IconLayoutSidebarLeftExpand,
-  IconSettings,
   IconTable,
   IconTargetArrow,
 } from "@tabler/icons-react";
-import { AccountMenu } from "@/features/auth/public-account-menu";
+import { SidebarAccountBar } from "@/features/auth/public-account-menu";
 import type { CockpitFilter, CockpitFilterCounts, CockpitViewMode } from "./cockpit-header";
 import { CockpitToolsNav, QuickThesesNav } from "./cockpit-sidebar-sections";
 
@@ -48,44 +44,23 @@ export interface CockpitSidebarProps {
   onOpenCalibration: () => void;
   onOpenLedger?: () => void;
   onOpenSettings: () => void;
-  onOpenAccountSettings?: () => void;
+  onOpenAccountSettings: () => void;
 }
 
-function SidebarBrandRow(p: { collapsed: boolean; onToggleCollapse: () => void }) {
+function BrandLink({ collapsed }: { collapsed: boolean }) {
   return (
-    <div
-      className={cn(
-        "flex items-center px-4 pb-1 pt-5",
-        p.collapsed ? "flex-col gap-2.5 px-2" : "justify-between",
-      )}
-    >
-      <Tooltip content="KANON 官网">
-        <a
-          href={OFFICIAL_SITE_URL}
-          target="_blank"
-          rel="noreferrer"
-          aria-label="KANON 官网"
-          className="kanon-hit-area inline-flex items-center gap-2.5 text-ink-primary transition-opacity hover:opacity-75"
-        >
-          <KanonMark size={24} accent />
-          {!p.collapsed ? (
-            <span className="text-base font-semibold tracking-[0.2em]">KANON</span>
-          ) : null}
-        </a>
-      </Tooltip>
-      <button
-        type="button"
-        onClick={p.onToggleCollapse}
-        aria-label={p.collapsed ? "展开侧栏" : "收起侧栏"}
-        className="hidden h-8 w-8 cursor-pointer items-center justify-center rounded-control text-ink-muted transition-colors hover:bg-muted hover:text-ink-primary lg:flex"
+    <Tooltip content="KANON 官网">
+      <a
+        href={OFFICIAL_SITE_URL}
+        target="_blank"
+        rel="noreferrer"
+        aria-label="KANON 官网"
+        className="kanon-hit-area inline-flex items-center gap-2.5 text-ink-primary transition-opacity hover:opacity-75"
       >
-        {p.collapsed ? (
-          <IconLayoutSidebarLeftExpand size={17} stroke={1.5} />
-        ) : (
-          <IconLayoutSidebarLeftCollapse size={17} stroke={1.5} />
-        )}
-      </button>
-    </div>
+        <KanonMark size={24} accent />
+        {collapsed ? null : <span className="text-base font-semibold tracking-[0.2em]">KANON</span>}
+      </a>
+    </Tooltip>
   );
 }
 
@@ -177,43 +152,13 @@ function PrimaryViewsNav(p: CockpitSidebarProps) {
   );
 }
 
-function SidebarFooterControls(props: CockpitSidebarProps) {
-  return (
-    <div
-      className={cn(
-        "flex shrink-0 items-center gap-1 py-3",
-        props.collapsed ? "flex-col px-2" : "px-3",
-      )}
-    >
-      <div className={props.collapsed ? "order-last" : "min-w-0 flex-1"}>
-        <AccountMenu
-          currentUser={props.currentUser}
-          collapsed={props.collapsed}
-          sidebar
-          onOpenAccountSettings={() => {
-            props.onCloseMobile();
-            props.onOpenAccountSettings?.();
-          }}
-        />
-      </div>
-      <SidebarThemeSwitch collapsed />
-      <SidebarIconButton
-        label="工作台设置"
-        icon={<IconSettings size={17} stroke={1.5} />}
-        onClick={() => {
-          props.onCloseMobile();
-          props.onOpenSettings();
-        }}
-      />
-    </div>
-  );
-}
-
 export function CockpitSidebar(props: CockpitSidebarProps) {
   return (
     <div className="flex h-full flex-col justify-between overflow-hidden">
-      <div className="kanon-scroll-thin flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-3">
-        <SidebarBrandRow collapsed={props.collapsed} onToggleCollapse={props.onToggleCollapse} />
+      <div className="kanon-scroll-quiet flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-3">
+        <SidebarTopRow collapsed={props.collapsed} onToggleCollapse={props.onToggleCollapse}>
+          <BrandLink collapsed={props.collapsed} />
+        </SidebarTopRow>
         <div className={props.collapsed ? "px-2" : "px-3"}>
           <SidebarSearchTrigger collapsed={props.collapsed} onClick={props.onOpenCommand} />
         </div>
@@ -238,7 +183,16 @@ export function CockpitSidebar(props: CockpitSidebarProps) {
           />
         </nav>
       </div>
-      <SidebarFooterControls {...props} />
+      <SidebarAccountBar
+        currentUser={props.currentUser}
+        collapsed={props.collapsed}
+        settingsLabel="工作台设置"
+        onOpenSettings={(tab) => {
+          props.onCloseMobile();
+          if (tab === "account") props.onOpenAccountSettings();
+          else props.onOpenSettings();
+        }}
+      />
     </div>
   );
 }

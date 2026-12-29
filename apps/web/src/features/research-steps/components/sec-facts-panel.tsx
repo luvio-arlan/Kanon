@@ -11,8 +11,6 @@ import { Badge, Button, Card, formatMoney, Tooltip } from "@kanon/ui";
 import { IconEdit, IconExternalLink, IconRefresh } from "@tabler/icons-react";
 import { AlertBellToggle } from "@/shared/components/alert-bell-toggle";
 
-export { InboundCrossChecksPanel } from "./sec/inbound-cross-checks-panel";
-
 export interface SecFactsPanelProps {
   thesisId?: string;
   ticker: string;
@@ -171,7 +169,7 @@ export function EarningsDigestPanel({ digest }: { digest: EarningsDigest }) {
         <h3 className="text-reading font-semibold tracking-[-0.015em] text-ink-primary">
           电话会核心提炼
         </h3>
-        <Badge variant="coral">{digest.quarterLabel}</Badge>
+        <Badge variant="titanium">{digest.quarterLabel}</Badge>
       </div>
       <div className="space-y-5 px-6 py-5">
         <p className="text-sm leading-[1.7] text-ink-primary">{digest.guidanceSummary}</p>
@@ -199,7 +197,7 @@ export function EarningsDigestPanel({ digest }: { digest: EarningsDigest }) {
             {digest.quotesWithAnchors.map((q) => (
               <div
                 key={`${q.topic}-${q.sourceAnchor}`}
-                className="border-l-2 border-accent-coral/55 py-0.5 pl-3.5"
+                className="border-l-2 border-strong py-0.5 pl-3.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="font-medium text-ink-primary">{q.topic}</span>

@@ -8,8 +8,8 @@ import {
   type PeerMultipleRange,
   roundTo,
   type SecSnapshot,
-  type StreetConsensus,
 } from "@kanon/core";
+import { fetchStreetConsensus } from "./consensus-client";
 import { PEER_CATALOG, PEER_GRAPH } from "./peer-catalog";
 import { fetchMarketQuotes } from "./provider-registry";
 import type { MarketAdapterCredentials } from "./types";
@@ -26,20 +26,6 @@ function selectPeerTickers(ticker: string, customPeers?: readonly string[]): str
     out.push(clean);
   }
   return out;
-}
-
-function buildUnavailableConsensus(): StreetConsensus {
-  return {
-    source: "unavailable",
-    fy1RevenueB: null,
-    fy2RevenueB: null,
-    fy1Eps: null,
-    fy2Eps: null,
-    impliedForwardPe: null,
-    revenueGrowthPct: null,
-    epsGrowthPct: null,
-    revisionTrend: "unknown",
-  };
 }
 
 function computeExtrapolatedMetrics(
@@ -182,31 +168,43 @@ function buildPeerRow(
   };
 }
 
-export async function buildMarketBenchmarks(params: {
+async function loadPeerSnapshots(
+  tickers: readonly string[],
+  source: PeerSnapshotSource,
+): Promise<ReadonlyMap<string, SecSnapshot>> {
+  const none = new Map<string, SecSnapshot>();
+  if (tickers.length === 0) return none;
+  if (source.cachedPeers) return source.cachedPeers;
+  return source.loadCachedPeers?.(tickers).catch(() => none) ?? none;
+}
+
+interface PeerSnapshotSource {
+  cachedPeers?: ReadonlyMap<string, SecSnapshot>;
+  loadCachedPeers?: (tickers: readonly string[]) => Promise<ReadonlyMap<string, SecSnapshot>>;
+}
+
+interface MarketBenchmarkParams extends PeerSnapshotSource {
   ticker: string;
   currentPrice: number;
   secSnapshot: SecSnapshot | null;
   customPeerTickers?: readonly string[];
   historicalValuationBand?: MarketBenchmarkResponse["valuationBand"];
-  cachedPeers?: ReadonlyMap<string, SecSnapshot>;
-  loadCachedPeers?: (tickers: readonly string[]) => Promise<ReadonlyMap<string, SecSnapshot>>;
   creds?: MarketAdapterCredentials;
   fetchImpl?: typeof fetch;
-}): Promise<MarketBenchmarkResponse> {
+}
+
+export async function buildMarketBenchmarks(
+  params: MarketBenchmarkParams,
+): Promise<MarketBenchmarkResponse> {
   const upper = params.ticker.trim().toUpperCase();
   const peerTickers = selectPeerTickers(upper, params.customPeerTickers);
-  const [quoteMap, loadedPeers] = await Promise.all([
+  const [consensus, quoteMap, loadedPeers] = await Promise.all([
+    fetchStreetConsensus({ ...params, ticker: upper }),
     fetchMarketQuotes([...peerTickers, "SPY"], {
       creds: params.creds,
       fetchImpl: params.fetchImpl,
     }).catch(() => new Map()),
-    peerTickers.length === 0
-      ? Promise.resolve(new Map<string, SecSnapshot>())
-      : params.cachedPeers
-        ? Promise.resolve(params.cachedPeers)
-        : params.loadCachedPeers
-          ? params.loadCachedPeers(peerTickers).catch(() => new Map<string, SecSnapshot>())
-          : Promise.resolve(new Map<string, SecSnapshot>()),
+    loadPeerSnapshots(peerTickers, params),
   ]);
 
   const spyRes = quoteMap.get("SPY");
@@ -223,7 +221,7 @@ export async function buildMarketBenchmarks(params: {
   return MarketBenchmarkResponseSchema.parse({
     ticker: upper,
     sectorLabel: PEER_CATALOG[upper]?.sector ?? peers[0]?.sector ?? "未映射行业",
-    consensus: buildUnavailableConsensus(),
+    consensus,
     historicalExtrapolation: buildHistoricalExtrapolation(params.currentPrice, params.secSnapshot),
     valuationBand: params.historicalValuationBand ?? null,
     peerMultipleRange: computePeerMultipleRange(params.currentPrice, params.secSnapshot, peers),

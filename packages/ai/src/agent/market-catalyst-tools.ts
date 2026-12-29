@@ -1,9 +1,9 @@
 import {
   calculateImpliedExpectations,
+  describeMissingMargin,
   formatFixedOrMissing,
   isoPricePrefix,
   type MarketQuoteSnapshot,
-  MISSING_MARGIN_REASON,
   roundTo,
   type SecSnapshot,
   type ThesisDetail,
@@ -39,7 +39,7 @@ export function runLiveMarketRegimeTool(
   const cur = tickerPricePrefix(thesis.ticker);
   if (hurdle15 === null) {
     return {
-      finding: `15% 安全买点无法计算：${MISSING_MARGIN_REASON}。`,
+      finding: `15% 安全买点无法计算：${describeMissingMargin(thesis.valuation)}。`,
       citation: `${thesis.ticker} 档案估值锚点`,
     };
   }

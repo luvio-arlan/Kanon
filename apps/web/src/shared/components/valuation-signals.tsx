@@ -112,7 +112,7 @@ const STALE_MODEL_HINT =
   "价格已远离建模时的参考价，赔率暂停计算。先按最新财报更新 EPS 与估值倍数。";
 
 const NOTICE_SHELL =
-  "flex gap-2 rounded-control border border-status-warn/40 bg-status-warn-soft text-xs text-status-warn";
+  "flex gap-2 rounded-control border border-status-warn/20 bg-status-warn-soft text-xs text-status-warn";
 
 export function ScenarioBreachNotice({
   summary,

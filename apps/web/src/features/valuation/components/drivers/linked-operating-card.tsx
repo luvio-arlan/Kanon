@@ -46,7 +46,7 @@ function CaseDriverRow(p: {
     <div className="grid grid-cols-2 items-end gap-2.5 py-3 @3xl:grid-cols-3 @5xl:grid-cols-7">
       <div className="col-span-2 flex items-center justify-between @3xl:col-span-3 @5xl:col-span-1 @5xl:block">
         <span className="text-xs font-semibold text-ink-primary">{p.label}</span>
-        <div className="font-figure text-xs text-accent-coral tabular-nums">
+        <div className="font-figure text-xs text-ink-secondary tabular-nums">
           {formatMoney(p.targetPrice, p.currency, { maximumFractionDigits: 1 })} · EPS{" "}
           {formatMoney(p.eps, p.currency, { maximumFractionDigits: 1 })}
         </div>
@@ -90,7 +90,7 @@ function LinkedModelFooter(p: {
           <strong className="text-ink-primary">{fmtCurB(p.base.endingRevenueB, p.currency)}</strong>{" "}
           · 期间累积 FCF{" "}
           <strong className="text-ink-primary">{fmtCurB(p.base.cumulativeFcfB, p.currency)}</strong>{" "}
-          · 年化 <strong className="text-accent-coral">{p.base.cagrPct}%</strong>
+          · 年化 <strong className="text-ink-primary">{p.base.cagrPct}%</strong>
         </span>
         <DisciplineSwitch
           compact

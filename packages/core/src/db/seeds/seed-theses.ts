@@ -57,6 +57,7 @@ export const SEED_THESIS_RECORDS: readonly SeedThesisRecord[] = [
         title: "行业没有重演过度扩产",
         metricLabel: "资本开支占营收",
         threshold: "< 35%",
+        checkBy: "2027-03-31",
         status: "watching",
         note: "最近一季 21%，看着不高是因为营收涨得更快：单季支出 132 亿美元，是去年同期的 2.5 倍。",
       },

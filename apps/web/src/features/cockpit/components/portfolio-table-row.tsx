@@ -22,7 +22,7 @@ import {
 } from "@kanon/ui";
 import { IconArrowUpRight, IconCheck } from "@tabler/icons-react";
 import Link from "next/link";
-import { CompanyMark } from "@/shared/components/company/company-mark";
+import { CompanyIdentityMark } from "@/shared/components/company/company-identity";
 import { oddsBadgeVariant } from "@/shared/components/odds-tone";
 import { OddsTag, ValuationGapText } from "@/shared/components/valuation-signals";
 
@@ -70,7 +70,7 @@ function IdentityCell({
           disabled={!checked && disableCheck}
           onToggle={onToggle}
         />
-        <CompanyMark ticker={thesis.ticker} size={36} />
+        <CompanyIdentityMark thesisId={thesis.id} ticker={thesis.ticker} size={36} />
         <div className="min-w-0">
           <div className="flex items-baseline gap-2 whitespace-nowrap">
             <Link
@@ -182,7 +182,7 @@ export function PortfolioComparisonRow(p: {
     <tr
       className={cn(
         "border-t border-hairline transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-muted/45",
-        p.checked && "bg-accent-coral-soft/20",
+        p.checked && "bg-muted/60",
       )}
     >
       <IdentityCell

@@ -12,6 +12,8 @@ import { Button, WorkbenchShell } from "@kanon/ui";
 import { IconPlus } from "@tabler/icons-react";
 import { useMemo, useState } from "react";
 import type { SettingsTabId } from "@/features/ai-settings";
+import { useWarmChunks } from "@/shared/hooks/use-warm-chunks";
+import { useRememberCompanies } from "@/shared/lib/company/known-companies";
 import { useCockpitState } from "../lib/cockpit-state";
 import type { CockpitViewState } from "../lib/cockpit-view-params";
 import { usePortfolioOverlayState } from "../lib/use-portfolio-overlays";
@@ -29,9 +31,20 @@ export interface CockpitShellProps {
   initialUnreadInboxCount?: number;
 }
 
-function scrollToReviewQueue() {
+const COCKPIT_CHUNKS = [
+  () => import("./thesis-preview-sheet"),
+  () => import("./new-thesis/new-thesis-modal"),
+  () => import("./portfolio-comparison-table"),
+  () => import("./overlays/inbox-and-ledger-sheets"),
+  () => import("@/features/portfolio/public-sheets"),
+  () => import("@kanon/ui/command-menu"),
+];
+const QUEUE_WAIT_FRAMES = 60;
+
+function scrollToReviewQueue(framesLeft = QUEUE_WAIT_FRAMES) {
   const queue = document.getElementById(REVIEW_QUEUE_ID);
-  queue?.scrollIntoView({ block: "start", behavior: "smooth" });
+  if (queue) queue.scrollIntoView({ block: "start", behavior: "smooth" });
+  else if (framesLeft > 0) requestAnimationFrame(() => scrollToReviewQueue(framesLeft - 1));
 }
 
 function buildHeaderProps(
@@ -72,7 +85,7 @@ function buildHeaderProps(
     onFocusReview: () => {
       ui.setViewMode("score");
       ui.resetFilters();
-      requestAnimationFrame(scrollToReviewQueue);
+      requestAnimationFrame(() => scrollToReviewQueue());
     },
     onFocusWarnings: () => {
       ui.setViewMode("score");
@@ -88,6 +101,8 @@ function useCockpitRuntime(
   initialView?: CockpitViewState,
 ) {
   const ui = useCockpitState(initialTheses, glossary, initialView);
+  useWarmChunks(COCKPIT_CHUNKS);
+  useRememberCompanies(initialTheses);
   const [settingsTab, setSettingsTab] = useState<SettingsTabId>("general");
   const [inboxOpen, setInboxOpen] = useState(false);
   const [ledgerOpen, setLedgerOpen] = useState(false);

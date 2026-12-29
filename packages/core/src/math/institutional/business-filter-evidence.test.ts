@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { detectBusinessFilterConflicts } from "./business-filter-evidence";
+import {
+  describeBusinessFilterFacts,
+  detectBusinessFilterConflicts,
+} from "./business-filter-evidence";
 
 const year = (fiscalYear: string, grossMarginPct: number, netIncome: number, fcf: number) => ({
   fiscalYear,
@@ -49,5 +52,23 @@ describe("detectBusinessFilterConflicts", () => {
         cyclical.slice(1, 2),
       ),
     ).toEqual([]);
+  });
+});
+
+describe("describeBusinessFilterFacts", () => {
+  it("states the worst year, the margin floor and cash conversion without a verdict", () => {
+    const rows = cyclical.map((row, i) => ({ ...row, revenue: [100, 50, 80, 120][i] ?? 100 }));
+    const facts = describeBusinessFilterFacts(rows);
+    expect(facts.map((f) => f.key)).toEqual(["recurringRevenue", "pricingPower", "capitalReturn"]);
+    expect(facts[0]?.text).toContain("-50.0%");
+    expect(facts[1]?.text).toContain("-9.1%");
+  });
+
+  it("omits a fact whose figures are missing instead of printing zero", () => {
+    const rows = cyclical.map((row) => ({ ...row, revenue: null, grossMarginPct: null }));
+    const keys = describeBusinessFilterFacts(rows).map((f) => f.key);
+    expect(keys).not.toContain("recurringRevenue");
+    expect(keys).not.toContain("pricingPower");
+    expect(describeBusinessFilterFacts([])).toEqual([]);
   });
 });

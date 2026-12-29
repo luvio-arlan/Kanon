@@ -70,12 +70,19 @@ export {
   type SidebarThemeSwitchProps,
 } from "./components/layout/sidebar-theme-switch";
 export {
+  WORKBENCH_SHEET,
+  WorkbenchRoom,
+  WorkbenchSkeleton,
+  WorkbenchStage,
+} from "./components/layout/workbench-frame";
+export {
   SidebarIconButton,
   SidebarNavItem,
   type SidebarNavItemProps,
   SidebarSearchTrigger,
   SidebarSection,
   type SidebarSectionProps,
+  SidebarTopRow,
 } from "./components/layout/workbench-nav";
 export {
   WorkbenchShell,
@@ -167,4 +174,5 @@ export {
   KANON_TRANSITION_FAST,
   useFirstPaintInitial,
 } from "./lib/motion";
+export { moveRoom, RoomPart, SharedElement } from "./lib/room-motion";
 export { useOpenFocus } from "./lib/use-open-focus";

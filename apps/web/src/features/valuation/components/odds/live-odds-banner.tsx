@@ -3,8 +3,11 @@
 import {
   calculateImpliedExpectations,
   calculatePriceMarkerPosition,
+  describeMissingMargin,
   formatPrice2,
-  MISSING_MARGIN_REASON,
+  isUntouchedScenarioSet,
+  MISSING_VALUE,
+  UNSET_SCENARIO_REASON,
   type ValuationScenarioSummary,
 } from "@kanon/core";
 import { Card, currencyPrefix, RollingNumber } from "@kanon/ui";
@@ -40,7 +43,7 @@ function OddsRangeLegend(p: {
           15% 买点{" "}
           <NullableRollingNumber
             value={hurdle15}
-            reason={MISSING_MARGIN_REASON}
+            reason={describeMissingMargin(summary)}
             prefix={prefix}
             decimals={1}
           />
@@ -153,6 +156,25 @@ function BannerHeadline(p: { summary: ValuationScenarioSummary; prefix: string }
   );
 }
 
+function UnsetBanner({ summary }: { summary: ValuationScenarioSummary }) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <div className="text-sm text-ink-muted">{summary.horizonYears} 年中性目标价</div>
+        <div className="mt-2.5 flex items-baseline gap-4">
+          <span className="font-figure text-5xl font-light leading-none text-ink-muted">
+            {MISSING_VALUE}
+          </span>
+          <span className="text-sm text-ink-secondary">
+            {UNSET_SCENARIO_REASON}，在下方填写 EPS 与 PE 后开始计算
+          </span>
+        </div>
+      </div>
+      <OddsBadge summary={summary} />
+    </div>
+  );
+}
+
 export function LiveOddsBanner(p: {
   thesisId?: string;
   summary: ValuationScenarioSummary;
@@ -160,6 +182,13 @@ export function LiveOddsBanner(p: {
   currency?: string;
 }) {
   const prefix = currencyPrefix(p.currency);
+  if (isUntouchedScenarioSet(p.summary)) {
+    return (
+      <Card className="p-6 @md:p-8">
+        <UnsetBanner summary={p.summary} />
+      </Card>
+    );
+  }
   const expectations = calculateImpliedExpectations({
     summary: p.summary,
     trailingEps: p.trailingEps,

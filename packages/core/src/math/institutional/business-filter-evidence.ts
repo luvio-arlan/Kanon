@@ -1,4 +1,5 @@
 import type { BusinessFilter, SecAnnualFinancial } from "../../schemas/research";
+import { formatPct } from "../display/display-format";
 import { analyzeSecQuality } from "../sec-analytics";
 
 export type EvidenceCheckedKey = "pricingPower" | "capitalReturn";
@@ -52,4 +53,45 @@ export function detectBusinessFilterConflicts(
     });
   }
   return conflicts;
+}
+
+export interface BusinessFilterFact {
+  key: "recurringRevenue" | EvidenceCheckedKey;
+  text: string;
+}
+
+function marginRangeText(annuals: readonly SecAnnualFinancial[]): string | null {
+  const known = annuals.flatMap((row) => (row.grossMarginPct == null ? [] : [row.grossMarginPct]));
+  if (known.length < 2) return null;
+  const latest = known.at(-1) ?? 0;
+  return `毛利率最低 ${formatPct(Math.min(...known))}，最近 ${formatPct(latest)}`;
+}
+
+export function describeBusinessFilterFacts(
+  annuals: readonly SecAnnualFinancial[],
+): BusinessFilterFact[] {
+  const quality = analyzeSecQuality(annuals);
+  if (!quality || annuals.length < 2) return [];
+  const span = `${annuals[0]?.fiscalYear}–${quality.latestFiscalYear}`;
+  const cashSpan = quality.fcfConversionPeriod ?? `${span} 累计`;
+  const worst = annuals.reduce<number | null>((low, row, i) => {
+    const before = annuals[i - 1]?.revenue;
+    if (!before || before <= 0 || row.revenue == null) return low;
+    const change = (row.revenue / before - 1) * 100;
+    return low === null ? change : Math.min(low, change);
+  }, null);
+  const margin = marginRangeText(annuals);
+  const facts: BusinessFilterFact[] = [];
+  if (worst !== null)
+    facts.push({
+      key: "recurringRevenue",
+      text: `${span} 营收同比最低 ${formatPct(worst, 1, { signed: true })}`,
+    });
+  if (margin) facts.push({ key: "pricingPower", text: `${span} ${margin}` });
+  if (quality.fcfConversionPct !== null)
+    facts.push({
+      key: "capitalReturn",
+      text: `${cashSpan}自由现金流为净利润的 ${formatPct(quality.fcfConversionPct)}`,
+    });
+  return facts;
 }

@@ -1,6 +1,7 @@
 import {
   analyzeSecForensics,
   calculateResearchReadiness,
+  describeUnsetScenarios,
   formatFixedOrMissing,
   formatPct,
   type GuidanceCredibility,
@@ -12,6 +13,7 @@ import {
   type SecSnapshot,
   type ThesisDetail,
   tickerPricePrefix,
+  UNSET_SCENARIOS_LABEL,
 } from "@kanon/core";
 import { wrapUntrustedEvidence } from "../copilot/safe-provider-fetch";
 import type { ExternalMcpSource } from "../mcp/external-tools";
@@ -76,10 +78,11 @@ export function buildGuidanceAuditPacket(
   const reviewLines = reviews
     .filter((r) => !r.summary.includes(INTAKE_LOCAL_ONLY_MARKER))
     .slice(0, 4)
-    .map(
-      (r) =>
-        `[${r.quarterLabel}] 目标价 ${money}${r.baseTargetAtReview} (时价 ${money}${r.priceAtReview}): ${r.summary.slice(0, 120)}`,
-    );
+    .map((r) => {
+      const target =
+        r.baseTargetAtReview === null ? UNSET_SCENARIOS_LABEL : `${money}${r.baseTargetAtReview}`;
+      return `[${r.quarterLabel}] 目标价 ${target} (时价 ${money}${r.priceAtReview}): ${r.summary.slice(0, 120)}`;
+    });
   const combined = [...noteLines, ...reviewLines].join("\n");
   return combined
     ? wrapUntrustedEvidence("管理层多季纪要与复盘", combined)
@@ -128,6 +131,14 @@ export function buildPeersPacket(benchmarks: MarketBenchmarkResponse | null | un
   return `${formatConsensusSummary(benchmarks)}; ${formatBandSummary(benchmarks)}; 行业同业: ${peerStr}`;
 }
 
+function scenarioContextLine(thesis: ThesisDetail): string {
+  const { bear, base, bull } = thesis.valuation;
+  const unset = describeUnsetScenarios(thesis.valuation);
+  if (unset) return `三情景目标价与年化回报：${unset}`;
+  const cur = tickerPricePrefix(thesis.ticker);
+  return `三情景：悲观 ${cur}${bear.targetPrice} / 中性 ${cur}${base.targetPrice} (CAGR ${base.cagrPct}%) / 乐观 ${cur}${bull.targetPrice}`;
+}
+
 export function buildFullDossierContext(
   ctx: AutonomousIcContext,
   options?: { includePackets?: boolean; wrapLeafPackets?: boolean },
@@ -138,7 +149,7 @@ export function buildFullDossierContext(
     `核心论点：${ctx.thesis.convictionSummary}`,
     `一致预期观点：${ctx.thesis.businessFilter.consensusView || "未填"} | 我们的预期差：${ctx.thesis.businessFilter.variantPerception || "未填"}`,
     `核心争论：${ctx.thesis.businessFilter.keyDebate || "未填"} | 逆向压力推演：${ctx.thesis.businessFilter.preMortem || "未填"}`,
-    `三情景：悲观 ${cur}${ctx.thesis.valuation.bear.targetPrice} / 中性 ${cur}${ctx.thesis.valuation.base.targetPrice} (CAGR ${ctx.thesis.valuation.base.cagrPct}%) / 乐观 ${cur}${ctx.thesis.valuation.bull.targetPrice}`,
+    scenarioContextLine(ctx.thesis),
     reviewPacket(ctx.thesis, ctx.secSnapshot),
   ];
   if (options?.includePackets === false) return baseLines.join("\n");
@@ -162,21 +173,27 @@ export function computeConvictionScore(thesis: ThesisDetail): number {
   return calculateResearchReadiness(thesis).scorePct;
 }
 
+function scenarioVerdict(thesis: ThesisDetail, sec: SecSnapshot | null): string {
+  const unset = describeUnsetScenarios(thesis.valuation);
+  if (unset) return `${thesis.horizonYears} 年三情景目标价、年化与买点：${unset}。`;
+  const { base } = thesis.valuation;
+  const cur = tickerPricePrefix(thesis.ticker);
+  const { exp } = computeIcExpectations(thesis, sec?.annuals ?? []);
+  return `${thesis.horizonYears} 年中性情景 ${cur}${base.targetPrice.toFixed(1)}，年化 ${base.cagrPct.toFixed(1)}%；相对中性安全边际 ${formatPct(exp.marginOfSafetyPct)}，15% 买点 ${formatFixedOrMissing(exp.hurdleEntry15, 1, cur)}。`;
+}
+
 export function buildLocalSynthesis(
   thesis: ThesisDetail,
   traces: readonly AgentTraceStep[],
   sec: SecSnapshot | null = null,
 ): LocalIcSynthesis {
   const focus = reviewHypotheses(thesis, sec)[0];
-  const base = thesis.valuation.base;
-  const cur = tickerPricePrefix(thesis.ticker);
   const caveat =
     focus && focus.priority <= 3
       ? `先复核 H${focus.index + 1}「${focus.hypothesis.title}」，不能用情景回报抵消反证。`
       : "情景回报取决于假设能否兑现。";
-  const { exp } = computeIcExpectations(thesis, sec?.annuals ?? []);
   return {
-    verdict: `${caveat}${thesis.horizonYears} 年中性情景 ${cur}${base.targetPrice.toFixed(1)}，年化 ${base.cagrPct.toFixed(1)}%；相对中性安全边际 ${formatPct(exp.marginOfSafetyPct)}，15% 买点 ${formatFixedOrMissing(exp.hurdleEntry15, 1, cur)}。`,
+    verdict: `${caveat}${scenarioVerdict(thesis, sec)}`,
     bullSynthesis: `研究者的预期差：${thesis.businessFilter.variantPerception.trim() || "未记录。先比较市场隐含要求与自己的经营假设。"}`,
     bearCritique: focus
       ? `H${focus.index + 1}「${focus.hypothesis.title}」：${focus.evidence}。${thesis.businessFilter.preMortem.trim()}`

@@ -114,7 +114,10 @@ function IdentifyNoteRow(p: { duplicate?: TrackedTickerRef; note: string | null 
   return (
     <div aria-live="polite" className="text-xs leading-relaxed text-ink-muted">
       {p.duplicate ? (
-        <Link href={`/thesis/${p.duplicate.id}`} className="text-accent-coral hover:underline">
+        <Link
+          href={`/thesis/${p.duplicate.id}`}
+          className="font-medium text-ink-primary underline underline-offset-4"
+        >
           {p.duplicate.ticker} 已在跟踪，打开原档案 →
         </Link>
       ) : (

@@ -64,7 +64,7 @@ export function CockpitToolsNav(p: {
   onOpenCalibration: () => void;
   onOpenLedger?: () => void;
 }) {
-  const spin = p.refreshingPrices ? "animate-spin text-accent-coral" : undefined;
+  const spin = p.refreshingPrices ? "animate-spin" : undefined;
   const closeThen = (open: () => void) => () => {
     p.onCloseMobile();
     open();

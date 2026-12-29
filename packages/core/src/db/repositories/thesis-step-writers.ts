@@ -50,6 +50,7 @@ export async function writeHypothesesStep(
     ...h,
     id: resolveSafeChildId(h.id, thesisId, "h", owned, used),
     kpiRule: h.kpiRule ?? null,
+    checkBy: h.checkBy ?? null,
     thesisId,
     sortOrder: idx,
   }));

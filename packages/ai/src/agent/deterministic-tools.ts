@@ -4,6 +4,7 @@ import {
   calculateMultiStageFcffDcf,
   calculateTrueReverseDcf,
   defaultReverseRonic,
+  describeUnsetScenarios,
   evaluateConsecutiveKpiPeriods,
   evaluateSafeKpiExpression,
   type MultiStageFcffInput,
@@ -12,6 +13,7 @@ import {
   roundTo,
   type SecAnnualFinancial,
   type ThesisDetail,
+  UNSET_SCENARIO_REASON,
 } from "@kanon/core";
 
 export function computeIcExpectations(
@@ -22,8 +24,9 @@ export function computeIcExpectations(
   const eps = quality?.latestEps;
   const exp = calculateImpliedExpectations({ summary: thesis.valuation, trailingEps: eps });
   const ronic = defaultReverseRonic(annuals);
+  const unset = describeUnsetScenarios(thesis.valuation) !== null;
   const rdcf =
-    eps != null && eps > 0
+    !unset && eps != null && eps > 0
       ? calculateTrueReverseDcf({
           currentPrice: thesis.currentPrice,
           baseMetricPerShare: eps,
@@ -34,7 +37,8 @@ export function computeIcExpectations(
           ronicPct: ronic,
         })
       : null;
-  return { exp, rdcf, epsPeriod: quality?.epsPeriod, ronic };
+  const rdcfGap = `${unset ? UNSET_SCENARIO_REASON : "暂缺正值每股收益"}，暂未测算 Reverse-DCF 隐含增速`;
+  return { exp, rdcf, rdcfGap, epsPeriod: quality?.epsPeriod, ronic };
 }
 
 export interface PeriodComparisonResult {

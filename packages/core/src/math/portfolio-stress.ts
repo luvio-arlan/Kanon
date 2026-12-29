@@ -1,5 +1,5 @@
 import type { PortfolioRole, ThesisDetail } from "../schemas/research";
-import { comparableOdds, compareOddsDesc } from "./display/display-format";
+import { comparableOdds, compareOddsDesc, isUntouchedScenarioSet } from "./display/display-format";
 import { isOverCap, portfolioSectorOf } from "./portfolio-analytics";
 import { computeHhi, describeCashCushion } from "./risk/concentration";
 import { suggestKellyCappedWeight } from "./sizing/kelly-capped-weight";
@@ -25,7 +25,7 @@ export interface PositionSizingRow {
   kellyMinPct: number;
   kellyMaxPct: number | null;
   unrealizedPnlPct: number | null;
-  baseCagrPct: number;
+  baseCagrPct: number | null;
   riskRewardRatio: number | null;
   overCap: boolean;
 }
@@ -67,7 +67,7 @@ function buildSizingRows(active: readonly ThesisDetail[]): PositionSizingRow[] {
         kellyMinPct: kelly.minPct,
         kellyMaxPct: kelly.unsized ? null : kelly.maxPct,
         unrealizedPnlPct,
-        baseCagrPct: t.valuation.base.cagrPct,
+        baseCagrPct: isUntouchedScenarioSet(t.valuation) ? null : t.valuation.base.cagrPct,
         riskRewardRatio: comparableOdds(t.valuation) ?? null,
         overCap: isOverCap(t.currentWeightPct, t.targetMaxWeightPct),
       };

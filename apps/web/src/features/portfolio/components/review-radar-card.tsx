@@ -11,7 +11,7 @@ import Link from "next/link";
 import { CompanyMark } from "@/shared/components/company/company-mark";
 
 function RadarItemRow({ item }: { item: ThesisReviewRadarItem }) {
-  const tone = item.level === "urgent_review" ? "warn" : "coral";
+  const tone = item.level === "urgent_review" ? "warn" : "default";
   const label = item.level === "urgent_review" ? "待复盘" : "催化临近";
   return (
     <div className="flex flex-wrap items-center justify-between gap-3.5 px-5 py-3.5 transition-colors hover:bg-muted/35">
@@ -57,7 +57,7 @@ export function ReviewRadarCard({ report }: { report: PortfolioReviewRadarReport
     <Card className="overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-5 py-3.5">
         <div className="flex items-center gap-2">
-          <IconAlertTriangle size={16} stroke={1.5} className="text-accent-coral" />
+          <IconAlertTriangle size={16} stroke={1.5} className="text-ink-muted" />
           <span className="text-sm font-semibold text-ink-primary">财报复盘与假设漂移雷达</span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -67,7 +67,7 @@ export function ReviewRadarCard({ report }: { report: PortfolioReviewRadarReport
           {report.staleCount > 0 ? (
             <Badge variant="default">超 30 天未复盘 {report.staleCount}</Badge>
           ) : null}
-          <Badge variant="coral">高影响待验 {report.upcomingHighImpactCount}</Badge>
+          <Badge variant="default">高影响待验 {report.upcomingHighImpactCount}</Badge>
         </div>
       </div>
       <div className="divide-y divide-hairline">

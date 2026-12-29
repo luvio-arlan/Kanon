@@ -1,14 +1,18 @@
 "use client";
 
-import { MAX_VALUATION_EPS, type ValuationScenarioSummary } from "@kanon/core";
+import {
+  isUntouchedScenarioSet,
+  MAX_VALUATION_EPS,
+  type ValuationScenarioSummary,
+} from "@kanon/core";
 import type { CaseKey, CaseMap, CasePair } from "../lib/use-valuation-draft";
 import { ScenarioEditorCard } from "./scenario-editor-card";
 
 const PE_RANGE = { min: 6, max: 60, step: 1 };
 const CASE_META = [
-  { key: "bear" as const, label: "悲观", tone: "warn" as const },
-  { key: "base" as const, label: "中性", tone: "pass" as const },
-  { key: "bull" as const, label: "乐观", tone: "titanium" as const },
+  { key: "bear" as const, label: "悲观" },
+  { key: "base" as const, label: "中性" },
+  { key: "bull" as const, label: "乐观" },
 ];
 
 export function computeStableEpsRange(params: {
@@ -51,18 +55,18 @@ export function ScenarioCardsGrid({
   currency?: string;
   onPatch: (key: CaseKey, next: Partial<CasePair>) => void;
 }) {
+  const unset = isUntouchedScenarioSet(summary);
   return (
     <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-3">
       {CASE_META.map((meta) => (
         <ScenarioEditorCard
           key={meta.key}
           label={`${meta.label} · ${Math.round(cases[meta.key].probability * 100)}%`}
-          tone={meta.tone}
           eps={cases[meta.key].eps}
           peMultiple={cases[meta.key].peMultiple}
           epsRange={epsRange}
           peRange={PE_RANGE}
-          result={summary[meta.key]}
+          result={unset ? null : summary[meta.key]}
           currency={currency}
           targetTestId={meta.key === "base" ? "kanon-scenario-base-target" : undefined}
           onChangeEps={(eps) => onPatch(meta.key, { eps })}

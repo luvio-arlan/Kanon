@@ -11,7 +11,7 @@ export function Textarea({ className, variant = "default", ...props }: TextareaP
       className={cn(
         variant === "editorial"
           ? [
-              "kanon-scroll-thin flex min-h-[104px] w-full resize-none border-0 bg-transparent p-0 text-sm leading-[1.75] text-ink-primary shadow-none",
+              "kanon-scroll-thin flex min-h-14 w-full resize-none [field-sizing:content] border-0 bg-transparent p-0 text-sm leading-[1.75] text-ink-primary shadow-none",
               "placeholder:text-ink-muted/65 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
             ]
           : [

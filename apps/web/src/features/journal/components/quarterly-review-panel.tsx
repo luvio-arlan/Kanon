@@ -5,6 +5,7 @@ import {
   type QuarterlyReview,
   resolveThesisCurrency,
   type ThesisDetail,
+  UNSET_SCENARIOS_LABEL,
 } from "@kanon/core";
 import {
   Badge,
@@ -34,7 +35,9 @@ function ReviewHistoryItem({ review, currency }: { review: QuarterlyReview; curr
           <Badge variant="titanium">{review.quarterLabel}</Badge>
           <span className="font-figure text-ink-secondary tabular-nums">
             复盘现价 {formatMoney(review.priceAtReview, currency)} → 当期目标{" "}
-            {formatTargetPrice(review.baseTargetAtReview, currency)}
+            {review.baseTargetAtReview === null
+              ? UNSET_SCENARIOS_LABEL
+              : formatTargetPrice(review.baseTargetAtReview, currency)}
           </span>
         </div>
         <time className="font-figure text-ink-muted tabular-nums">

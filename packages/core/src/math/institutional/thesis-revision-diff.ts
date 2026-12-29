@@ -1,4 +1,5 @@
 import type { RevisionSnapshot, ThesisRevision } from "../../schemas/research";
+import { reportRevisionScenarios } from "../display/scenario-report";
 import { roundTo } from "../valuation-scenarios";
 
 function numbers(before: number | null = null, after: number | null = null) {
@@ -44,8 +45,10 @@ function compareHypotheses(before: Hypothesis[] = [], after: Hypothesis[] = []) 
 }
 
 export function diffThesisRevisions(fromRev: ThesisRevision, toRev: ThesisRevision) {
-  const a = fromRev.snapshot;
-  const b = toRev.snapshot;
+  const from = reportRevisionScenarios(fromRev);
+  const to = reportRevisionScenarios(toRev);
+  const a = from.snapshot;
+  const b = to.snapshot;
   return {
     meta: {
       fromRevisionId: fromRev.id,
@@ -58,10 +61,7 @@ export function diffThesisRevisions(fromRev: ThesisRevision, toRev: ThesisRevisi
     },
     targetPrices: {
       bear: numbers(a?.bearTarget, b?.bearTarget),
-      base: numbers(
-        a?.baseTarget ?? fromRev.baseTargetPrice,
-        b?.baseTarget ?? toRev.baseTargetPrice,
-      ),
+      base: numbers(a?.baseTarget ?? from.baseTargetPrice, b?.baseTarget ?? to.baseTargetPrice),
       bull: numbers(a?.bullTarget, b?.bullTarget),
     },
     probabilities: {

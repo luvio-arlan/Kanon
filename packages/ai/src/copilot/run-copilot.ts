@@ -1,6 +1,7 @@
 import {
   analyzeSecQuality,
   calculateImpliedExpectations,
+  describeUnsetScenarios,
   formatFixedOrMissing,
   formatPct,
   formatSummaryOdds,
@@ -76,16 +77,21 @@ export function resolveByokModel(
   return hosted ? createProviderModel(hosted) : null;
 }
 
+function scenarioLine(thesis: ThesisDetail, trailingEps: number | null | undefined): string {
+  const { valuation, ticker } = thesis;
+  const unset = describeUnsetScenarios(valuation);
+  if (unset) return `三情景目标价、年化、赔率与安全边际: ${unset}`;
+  const expectations = calculateImpliedExpectations({ summary: valuation, trailingEps });
+  const cur = tickerPricePrefix(ticker);
+  return `三情景目标价: 悲观 ${cur}${valuation.bear.targetPrice} / 中性 ${cur}${valuation.base.targetPrice} / 乐观 ${cur}${valuation.bull.targetPrice} (赔率 ${formatSummaryOdds(valuation)} | 安全边际 ${formatPct(expectations.marginOfSafetyPct)} | 15%买点 ${formatFixedOrMissing(expectations.hurdleEntry15, 2, cur)})`;
+}
+
 function buildContextBrief(
   thesis: ThesisDetail,
   secSnapshot: SecSnapshot | null,
   sourceText?: string,
 ): string {
   const quality = analyzeSecQuality(secSnapshot?.annuals ?? []);
-  const expectations = calculateImpliedExpectations({
-    summary: thesis.valuation,
-    trailingEps: quality?.latestEps,
-  });
   const facts = secSnapshot?.facts
     .map((f) => `${f.label}: ${f.valueFormatted} (${f.period})`)
     .join("; ");
@@ -96,7 +102,7 @@ function buildContextBrief(
   return [
     `标的: ${thesis.companyName} (${thesis.ticker}) | 赛道: ${thesis.sectorTag} | 当前价: ${cur}${thesis.currentPrice}`,
     `核心论点: ${thesis.convictionSummary}`,
-    `三情景目标价: 悲观 ${cur}${thesis.valuation.bear.targetPrice} / 中性 ${cur}${thesis.valuation.base.targetPrice} / 乐观 ${cur}${thesis.valuation.bull.targetPrice} (赔率 ${formatSummaryOdds(thesis.valuation)} | 安全边际 ${formatPct(expectations.marginOfSafetyPct)} | 15%买点 ${formatFixedOrMissing(expectations.hurdleEntry15, 2, cur)})`,
+    scenarioLine(thesis, quality?.latestEps),
     `财务记录（${financialSource(secSnapshot)}）: ${facts || "暂未拉取，严禁编造任何具体财务数字"}`,
     qualityLine,
     reviewPacket(thesis, secSnapshot),

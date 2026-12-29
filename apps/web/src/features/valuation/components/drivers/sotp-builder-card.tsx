@@ -145,7 +145,7 @@ function SotpFooter(p: {
         ) : null}
         <span className="font-figure text-xs text-ink-secondary tabular-nums">
           悲观 {fmtCur(bear, p.currency)} · 中性{" "}
-          <strong className="text-accent-coral">{fmtCur(base, p.currency)}</strong> · 乐观{" "}
+          <strong className="text-ink-primary">{fmtCur(base, p.currency)}</strong> · 乐观{" "}
           {fmtCur(bull, p.currency)}
         </span>
       </div>

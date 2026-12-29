@@ -1,4 +1,9 @@
-import { diffThesisRevisions, IsoDateSchema, SubmitVersionedProposalArgsSchema } from "@kanon/core";
+import {
+  diffThesisRevisions,
+  IsoDateSchema,
+  reportRevisionScenarios,
+  SubmitVersionedProposalArgsSchema,
+} from "@kanon/core";
 import {
   getFactsAsOf,
   getSecurityByTicker,
@@ -57,7 +62,7 @@ export async function handleReadDossierAsOf(db: KanonDb, userId: string, args: u
       thesisId: match.id,
       companyName: match.companyName,
       asOfDate,
-      revisionAsOf,
+      revisionAsOf: revisionAsOf && reportRevisionScenarios(revisionAsOf),
       noRevisionBeforeDate: revisionAsOf === null,
       pitFacts: facts.flat(),
     },

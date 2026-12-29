@@ -2,10 +2,12 @@ import {
   analyzeSecForensics,
   analyzeSecQuality,
   calculateResearchReadiness,
+  describeUnsetScenarios,
   formatFixedOrMissing,
   formatPct,
   type ThesisDetail,
   tickerPricePrefix,
+  UNSET_SCENARIO_REASON,
 } from "@kanon/core";
 import { z } from "zod";
 import { financialSource, reviewHypotheses } from "../../research-review";
@@ -65,8 +67,20 @@ function runForensicsTool({ thesis, secSnapshot }: ResearchContext): ResearchToo
   };
 }
 
+function bearCaseProposal(thesis: ThesisDetail, focusTitle: string): string {
+  const revalue = `若「${focusTitle}」失效，分别重估盈利与估值倍数`;
+  if (describeUnsetScenarios(thesis.valuation)) {
+    return `${revalue}，据此写出悲观情景（${UNSET_SCENARIO_REASON}）。`;
+  }
+  const bear = `${tickerPricePrefix(thesis.ticker)}${thesis.valuation.bear.targetPrice.toFixed(1)}`;
+  return `${revalue}，检查悲观情景 ${bear} 是否仍高估现金流。`;
+}
+
 function runReverseDcfTool({ thesis, secSnapshot }: ResearchContext): ResearchToolOutput {
-  const { exp, rdcf, epsPeriod, ronic } = computeIcExpectations(thesis, secSnapshot?.annuals ?? []);
+  const { exp, rdcf, rdcfGap, epsPeriod, ronic } = computeIcExpectations(
+    thesis,
+    secSnapshot?.annuals ?? [],
+  );
   const gap = rdcf?.expectationsGapPct;
   const gapText =
     gap != null
@@ -74,7 +88,7 @@ function runReverseDcfTool({ thesis, secSnapshot }: ResearchContext): ResearchTo
       : "";
   const growth = rdcf
     ? `反向 DCF（${thesis.horizonYears} 年，折现率 15%，终值 ${thesis.valuation.base.peMultiple}×，RONIC ${ronic}%）隐含 EPS 年化增速 ${rdcf.requiredCagrPct}%${gapText}`
-    : "暂缺正值每股收益，暂未测算 Reverse-DCF 隐含增速";
+    : rdcfGap;
   const finding = `相对中性安全边际 ${formatPct(exp.marginOfSafetyPct)}，15% 买点 ${formatFixedOrMissing(exp.hurdleEntry15, 1, tickerPricePrefix(thesis.ticker))}；${growth}。`;
   const citation = `${thesis.ticker} Reverse-DCF & ${thesis.horizonYears}Y 三情景锚点`;
   const h0Title = reviewHypotheses(thesis, secSnapshot)[0]?.hypothesis.title ?? "核心增长假设";
@@ -84,7 +98,7 @@ function runReverseDcfTool({ thesis, secSnapshot }: ResearchContext): ResearchTo
         target: "pre_mortem",
         title: "复核悲观情景的经营前提",
         beforePreview: "（当前未填写逆向压力推演）",
-        content: `若「${h0Title}」失效，分别重估盈利与估值倍数，检查悲观情景 ${tickerPricePrefix(thesis.ticker)}${thesis.valuation.bear.targetPrice.toFixed(1)} 是否仍高估现金流。`,
+        content: bearCaseProposal(thesis, h0Title),
         rationale: "把经营假设失效与估值收缩分开检验。",
         citation,
       }

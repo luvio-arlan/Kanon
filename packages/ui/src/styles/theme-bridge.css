@@ -187,6 +187,14 @@ html {
   scrollbar-gutter: stable;
 }
 
+html:has(.kanon-room) {
+  scrollbar-gutter: auto;
+}
+
+html:has(.kanon-paper) {
+  background-color: var(--bg-surface);
+}
+
 body {
   font-family: var(--font-sans);
   min-height: 100dvh;

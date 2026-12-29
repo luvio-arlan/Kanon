@@ -7,7 +7,6 @@ import {
 } from "@kanon/core";
 import { cn } from "@kanon/ui";
 import { IconArrowUpRight } from "@tabler/icons-react";
-import type { CSSProperties } from "react";
 import { DIAGNOSIS_VOICE } from "@/shared/components/diagnosis-state";
 
 interface Suggestion {
@@ -35,17 +34,12 @@ function buildSuggestions(diagnosis: ThesisDiagnosis): Suggestion[] {
 
 function SuggestionCard(p: {
   suggestion: Suggestion;
-  order: number;
   selected: boolean;
   onStage: (question: string) => void;
 }) {
   const { question, dimension, fromDiagnosis } = p.suggestion;
   return (
-    <li
-      data-voice={DIAGNOSIS_VOICE[dimension]}
-      style={{ "--voice": p.order } as CSSProperties}
-      className="kanon-voice"
-    >
+    <li data-voice={DIAGNOSIS_VOICE[dimension]}>
       <button
         type="button"
         aria-pressed={p.selected}
@@ -82,11 +76,10 @@ export function AgentSuggestions(p: {
     <section aria-label="推荐质询">
       <h3 className="text-sm font-semibold text-ink-primary">可以从这里问起</h3>
       <ul className="mt-3 grid gap-3 @lg:grid-cols-2 @4xl:grid-cols-3">
-        {buildSuggestions(p.diagnosis).map((suggestion, index) => (
+        {buildSuggestions(p.diagnosis).map((suggestion, _index) => (
           <SuggestionCard
             key={suggestion.question}
             suggestion={suggestion}
-            order={index + 2}
             selected={p.draft.trim() === suggestion.question}
             onStage={p.onStage}
           />

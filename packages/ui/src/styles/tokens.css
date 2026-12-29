@@ -18,6 +18,7 @@
 @import "./theme-bridge.css";
 @import "./editorial.css";
 @import "./overlay-motion.css";
+@import "./room-motion.css";
 @import "./boardui-motion.css";
 @import "./scrollbars.css";
 @import "./touch-targets.css";
@@ -113,16 +114,21 @@
     --range-track: rgba(22, 24, 48, 0.09);
     --range-upside: #0a8a72;
     --range-downside: #b9bed3;
-    --voice-stagger: 70ms;
-    --duration-voice: 760ms;
+    --voice-stagger: 28ms;
+    --duration-voice: 520ms;
     --duration-micro: 90ms;
     --duration-tactile: 140ms;
     --duration-surface: 220ms;
-    --duration-overlay-in: 280ms;
-    --duration-overlay-out: 160ms;
+    --duration-overlay-in: 340ms;
+    --duration-overlay-out: 190ms;
+    --duration-dissolve: 200ms;
+    --duration-room: 320ms;
+    --duration-flight: 420ms;
     --ease-kanon: cubic-bezier(0.22, 1, 0.36, 1);
     --ease-exit: cubic-bezier(0.4, 0, 1, 1);
     --ease-overlay: cubic-bezier(0.32, 0.72, 0, 1);
+    --ease-room: cubic-bezier(0.3, 0.7, 0, 1);
+    --ease-dissolve: cubic-bezier(0.4, 0, 0.2, 1);
     color-scheme: light;
   }
 

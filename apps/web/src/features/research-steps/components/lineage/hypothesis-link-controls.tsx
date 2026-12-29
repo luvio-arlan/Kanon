@@ -75,7 +75,9 @@ export function HypothesisLinkedEvidence({ checks }: { checks: readonly CrossChe
   const conflicts = checks.filter((c) => c.alignment === "divergent");
   const pending = checks.filter((c) => c.alignment === "pending");
   return (
-    <div className="flex flex-wrap items-center gap-1.5 border-t border-hairline bg-canvas/35 px-6 py-2.5 @md:px-7">
+    <div
+      className={cn("flex flex-wrap items-center gap-1.5", conflicts.length > 0 && "basis-full")}
+    >
       <span className="mr-1 inline-flex items-center gap-1 text-xs text-ink-muted">
         <IconGitBranch size={12} stroke={1.5} />
         <span>

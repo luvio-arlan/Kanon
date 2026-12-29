@@ -125,6 +125,12 @@ describe("formatPct", () => {
     expect(formatPct(-5, 0, { signed: true })).toBe("-5%");
     expect(formatPct(1.25, 1, { signed: true, unit: "pct" })).toBe("+1.3pct");
   });
+
+  it("shows a move that rounds to zero without a sign", () => {
+    expect(formatPct(-0.04, 1, { signed: true })).toBe("0.0%");
+    expect(formatPct(0.04, 1, { signed: true })).toBe("0.0%");
+    expect(formatPct(-0.06, 1, { signed: true })).toBe("-0.1%");
+  });
 });
 
 describe("rounding matches the on-screen number format", () => {

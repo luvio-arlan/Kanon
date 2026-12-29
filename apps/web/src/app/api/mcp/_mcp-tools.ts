@@ -6,6 +6,10 @@ import {
   calculateImpliedExpectations,
   calculatePortfolioAnalytics,
   calculateResearchReadiness,
+  reportReviewScenarios,
+  reportScenarioRow,
+  reportScenarioValuation,
+  reportThesisScenarios,
   resolveThesisCurrency,
   summarizeScenarioTargets,
   type ThesisDetail,
@@ -61,10 +65,10 @@ async function handleThesisDossier(
   const live = priceThesis(match, quotes);
   return {
     payload: {
-      thesis: match,
+      thesis: reportThesisScenarios(match),
       snapshotHash: snapshot?.snapshotHash ?? null,
       price: live.price,
-      liveValuation: live.valuation,
+      liveValuation: reportScenarioValuation(live.valuation),
       readiness: calculateResearchReadiness(match),
       expectations: calculateImpliedExpectations({
         summary: live.valuation,
@@ -73,7 +77,7 @@ async function handleThesisDossier(
       secQuality,
       secForensics,
       inboundCrossChecks,
-      quarterlyReviews: reviews,
+      quarterlyReviews: reviews.map(reportReviewScenarios),
       latestAgentBriefing: latestAgentRun?.briefing ?? null,
     },
   };
@@ -92,8 +96,7 @@ async function handlePortfolioSummary(db: KanonDb, userId: string, quotes: LiveQ
       portfolioRole: t.portfolioRole,
       currentWeightPct: t.currentWeightPct,
       ...price,
-      ...summarizeScenarioTargets(t.valuation),
-      baseCagrPct: t.valuation.base.cagrPct,
+      ...reportScenarioRow(t.valuation),
       readinessScorePct: calculateResearchReadiness(t).scorePct,
       upcomingCatalystsCount: t.catalysts.filter((c) => c.status === "upcoming").length,
     })),

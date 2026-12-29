@@ -41,7 +41,7 @@ export function GeneralSettingsPane(p: {
                 <IconRefresh
                   size={15}
                   stroke={1.5}
-                  className={p.refreshingPrices ? "animate-spin text-accent-coral" : undefined}
+                  className={p.refreshingPrices ? "animate-spin" : undefined}
                 />
                 <span>{p.refreshingPrices ? "校准中..." : "立即校准"}</span>
               </Button>

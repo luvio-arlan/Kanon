@@ -86,7 +86,7 @@ function ExitRuleFields(props: {
             <button
               type="button"
               onClick={() => props.onExitRule(props.redTeamHint ?? "")}
-              className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-accent-coral transition-opacity hover:opacity-80"
+              className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-ink-secondary transition-colors duration-150 ease-[var(--ease-kanon)] hover:text-ink-primary"
             >
               <IconSparkles size={13} stroke={1.5} />
               <span>引用空头质询条件</span>

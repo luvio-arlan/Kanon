@@ -162,6 +162,8 @@ export type ReportingCurrency = z.infer<typeof ReportingCurrencySchema>;
 
 export const StreetConsensusSchema = z.object({
   source: z.enum(["live-market", "unavailable"]),
+  fy1PeriodEnd: z.string().optional(),
+  analystCount: z.number().int().nullable().optional(),
   fy1RevenueB: z.number().nullable(),
   fy2RevenueB: z.number().nullable(),
   fy1Eps: z.number().nullable(),

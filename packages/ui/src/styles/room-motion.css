@@ -1,0 +1,131 @@
+/* One continuous room: the old picture stays until the new one is ready, then dissolves into it */
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(room-sheet),
+::view-transition-group(room-dock) {
+  overflow: clip;
+  background: var(--bg-surface);
+}
+
+::view-transition-group(room-sidebar),
+::view-transition-group(room-ribbon) {
+  overflow: clip;
+}
+
+::view-transition-group(room-sheet),
+::view-transition-group(room-sidebar),
+::view-transition-group(room-dock),
+::view-transition-group(room-ribbon) {
+  animation-duration: var(--duration-room);
+  animation-timing-function: var(--ease-room);
+}
+
+::view-transition-old(room-sheet),
+::view-transition-new(room-sheet),
+::view-transition-old(room-sidebar),
+::view-transition-new(room-sidebar),
+::view-transition-old(room-dock),
+::view-transition-new(room-dock),
+::view-transition-old(room-ribbon),
+::view-transition-new(room-ribbon) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: left top;
+  animation-duration: var(--duration-dissolve);
+  animation-timing-function: var(--ease-dissolve);
+}
+
+::view-transition-old(.room-forward) {
+  --room-shift: -20px;
+  animation-name: kanon-room-leave;
+}
+
+::view-transition-new(.room-forward) {
+  --room-shift: 28px;
+  animation-name: kanon-room-arrive;
+}
+
+::view-transition-old(.room-back) {
+  --room-shift: 20px;
+  animation-name: kanon-room-leave;
+}
+
+::view-transition-new(.room-back) {
+  --room-shift: -28px;
+  animation-name: kanon-room-arrive;
+}
+
+::view-transition-old(.room-forward),
+::view-transition-old(.room-back) {
+  animation-duration: var(--duration-tactile);
+}
+
+::view-transition-new(.room-forward),
+::view-transition-new(.room-back) {
+  animation-duration: var(--duration-room);
+  animation-timing-function: var(--ease-room);
+}
+
+::view-transition-old(room-ribbon),
+::view-transition-new(room-ribbon),
+::view-transition-old(room-sidebar),
+::view-transition-new(room-sidebar) {
+  --room-shift: 0px;
+}
+
+::view-transition-new(room-dock):only-child {
+  --room-shift: 56px;
+  animation: kanon-room-arrive var(--duration-room) var(--ease-room) both;
+}
+
+::view-transition-old(room-dock):only-child {
+  --room-shift: 56px;
+  animation: kanon-room-leave var(--duration-dissolve) var(--ease-exit) both;
+}
+
+::view-transition-group(.room-flight) {
+  z-index: 3;
+  animation-duration: var(--duration-flight);
+  animation-timing-function: var(--ease-room);
+}
+
+::view-transition-old(.room-flight),
+::view-transition-new(.room-flight) {
+  height: 100%;
+  animation-duration: var(--duration-dissolve);
+}
+
+@media (width >= 64rem) {
+  ::view-transition-group(room-sheet),
+  ::view-transition-group(room-dock) {
+    border-radius: var(--radius-sheet);
+    box-shadow: var(--shadow-sheet);
+  }
+}
+
+@keyframes kanon-room-leave {
+  to {
+    opacity: 0;
+    transform: translateX(var(--room-shift));
+  }
+}
+
+@keyframes kanon-room-arrive {
+  from {
+    opacity: 0;
+    transform: translateX(var(--room-shift));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 1ms;
+    animation-delay: 0ms;
+  }
+}

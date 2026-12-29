@@ -89,6 +89,28 @@ html::-webkit-scrollbar-thumb:hover {
   background-color: color-mix(in oklab, var(--accent-coral) 62%, var(--ink-primary));
 }
 
+@media (pointer: coarse) {
+  .kanon-scroll-thin {
+    scrollbar-gutter: auto;
+  }
+
+  .kanon-scroll-thin::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+  }
+}
+
+/* Sidebars keep one width on every page: no visible bar, an edge fade marks hidden rows */
+
+.kanon-scroll-quiet {
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.kanon-scroll-quiet::-webkit-scrollbar {
+  display: none;
+}
+
 @property --kanon-fade-start {
   syntax: "<length>";
   inherits: false;
@@ -129,5 +151,17 @@ html::-webkit-scrollbar-thumb:hover {
     );
     animation: kanon-scroll-x-fade linear both;
     animation-timeline: scroll(self inline);
+  }
+
+  .kanon-scroll-quiet {
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      black var(--kanon-fade-start),
+      black calc(100% - var(--kanon-fade-end)),
+      transparent 100%
+    );
+    animation: kanon-scroll-x-fade linear both;
+    animation-timeline: scroll(self block);
   }
 }

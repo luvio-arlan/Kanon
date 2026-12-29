@@ -81,6 +81,7 @@ export const hypothesesTable = pgTable(
     status: text("status").$type<HypothesisStatus>().notNull().default("watching"),
     note: text("note").notNull(),
     kpiRule: jsonb("kpi_rule").$type<HypothesisKpiRule | null>(),
+    checkBy: text("check_by"),
   },
   () => kanonThesisChildPolicies("hypotheses"),
 ).enableRLS();
@@ -203,7 +204,7 @@ export const quarterlyReviewsTable = pgTable(
     summary: text("summary").notNull(),
     hypothesisVerdicts: jsonb("hypothesis_verdicts").$type<R.HypothesisVerdictItem[]>().notNull(),
     priceAtReview: doublePrecision("price_at_review").notNull(),
-    baseTargetAtReview: doublePrecision("base_target_at_review").notNull(),
+    baseTargetAtReview: doublePrecision("base_target_at_review"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   () => kanonThesisChildPolicies("quarterly_reviews"),

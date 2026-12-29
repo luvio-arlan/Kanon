@@ -1,6 +1,7 @@
 import type { SecSnapshot } from "../../schemas/research";
 import { daysBetweenDates } from "./diagnosis-dates";
 import type { DiagnosisFinding, DiagnosisInput, DiagnosisRuleOutput } from "./diagnosis-types";
+import { unsupportedFinding } from "./hypothesis-coverage";
 
 const ONE_SIDED_MIN_CHECKS = 3;
 export const DISCLOSURE_STALE_DAYS = 140;
@@ -61,13 +62,15 @@ export function diagnoseEvidence(input: DiagnosisInput): DiagnosisRuleOutput {
   const findings: DiagnosisFinding[] = [];
   const cross = crossCheckFinding(input);
   if (cross) findings.push(cross);
+  const unsupported = unsupportedFinding(input);
+  if (unsupported) findings.push(unsupported);
   const { secSnapshot, today } = input;
-  if (secSnapshot === undefined) return { findings, checked: 1, skipped: [] };
+  if (secSnapshot === undefined) return { findings, checked: 2, skipped: [] };
   const end = secSnapshot ? latestPeriodEnd(secSnapshot) : null;
   if (!end)
     return {
       findings,
-      checked: 1,
+      checked: 2,
       skipped: [{ check: "财报时效", reason: "没有带报告期的财报数据" }],
     };
   const age = daysBetweenDates(end, today);
@@ -83,5 +86,5 @@ export function diagnoseEvidence(input: DiagnosisInput): DiagnosisRuleOutput {
       question: "最近一期财报里，哪几个数字与我的假设直接相关？",
       step: 3,
     });
-  return { findings, checked: 2, skipped: [] };
+  return { findings, checked: 3, skipped: [] };
 }

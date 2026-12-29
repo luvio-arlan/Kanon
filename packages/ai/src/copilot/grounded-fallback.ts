@@ -1,10 +1,12 @@
 import {
   analyzeSecQuality,
   calculateImpliedExpectations,
+  describeUnsetScenarios,
   formatPct,
   type SecSnapshot,
   type ThesisDetail,
   tickerPricePrefix,
+  UNSET_SCENARIO_REASON,
 } from "@kanon/core";
 import { financialSource, reviewHypotheses } from "../research-review";
 import {
@@ -86,6 +88,35 @@ export function buildGroundedEarningsDigest(
   });
 }
 
+function scenarioChallenge(thesis: ThesisDetail): RedTeamReport["challenges"][number] {
+  const base = { id: "rt-2", severity: "high" as const };
+  if (describeUnsetScenarios(thesis.valuation)) {
+    return {
+      ...base,
+      question: `${UNSET_SCENARIO_REASON}。悲观、中性、乐观三种情景分别由哪项经营假设决定？`,
+      falsificationPath:
+        "先分别写下三种情景的 EPS 与估值倍数，再逐项调整经营输入，找出对结论影响最大的假设。",
+      sourceAnchor: `${thesis.ticker} · 三情景估值（${UNSET_SCENARIO_REASON}）`,
+    };
+  }
+  const { base: neutral, bear } = thesis.valuation;
+  const cur = tickerPricePrefix(thesis.ticker);
+  return {
+    ...base,
+    question: `${thesis.horizonYears} 年中性情景 ${cur}${neutral.targetPrice} 对哪项经营假设最敏感？`,
+    falsificationPath: `只调整受影响的经营输入，保持其他假设不变，再单独调整估值倍数。若结果低于悲观情景 ${cur}${bear.targetPrice}，复核下行情景边界。`,
+    sourceAnchor: `${thesis.ticker} · 三情景估值（假设）`,
+  };
+}
+
+function scenarioVerdict(thesis: ThesisDetail, marginOfSafetyPct: number | null): string {
+  const { bear, base, bull } = thesis.valuation;
+  const cur = tickerPricePrefix(thesis.ticker);
+  const unset = describeUnsetScenarios(thesis.valuation);
+  if (unset) return `参考价 ${cur}${thesis.currentPrice}。三情景目标价、年化与安全边际：${unset}。`;
+  return `参考价 ${cur}${thesis.currentPrice}，悲观 / 中性 / 乐观情景 ${cur}${bear.targetPrice} / ${cur}${base.targetPrice} / ${cur}${bull.targetPrice}。中性年化 ${base.cagrPct}%，相对中性安全边际 ${formatPct(marginOfSafetyPct)}。`;
+}
+
 export function buildGroundedRedTeam(
   thesis: ThesisDetail,
   secSnapshot: SecSnapshot | null,
@@ -93,7 +124,6 @@ export function buildGroundedRedTeam(
   const [focus, other] = reviewHypotheses(thesis, secSnapshot);
   if (!focus) throw new Error("Missing research hypothesis");
   const { hypothesis: h, conflict, index } = focus;
-  const { base, bear } = thesis.valuation;
   return RedTeamReportSchema.parse({
     ticker: thesis.ticker,
     thesisSummary: `待检验的核心论点：${thesis.convictionSummary}`,
@@ -107,13 +137,7 @@ export function buildGroundedRedTeam(
           ? `${conflict.peerCompany} · ${conflict.sourceAnchor}`
           : `研究档案 · H${index + 1}`,
       },
-      {
-        id: "rt-2",
-        severity: "high",
-        question: `${thesis.horizonYears} 年中性情景 ${tickerPricePrefix(thesis.ticker)}${base.targetPrice} 对哪项经营假设最敏感？`,
-        falsificationPath: `只调整受影响的经营输入，保持其他假设不变，再单独调整估值倍数。若结果低于悲观情景 ${tickerPricePrefix(thesis.ticker)}${bear.targetPrice}，复核下行情景边界。`,
-        sourceAnchor: `${thesis.ticker} · 三情景估值（假设）`,
-      },
+      scenarioChallenge(thesis),
       {
         id: "rt-3",
         severity: "moderate",
@@ -137,13 +161,11 @@ export function buildGroundedInvestmentMemo(
     trailingEps: quality?.latestEps,
   });
   const rows = reviewHypotheses(thesis, secSnapshot);
-  const { bear, base, bull } = thesis.valuation;
   const rule = thesis.disciplineEntries[0]?.exitRule.trim();
-  const cur = tickerPricePrefix(thesis.ticker);
   return InvestmentMemoSchema.parse({
     ticker: thesis.ticker,
     headline: `${thesis.companyName}（${thesis.ticker}）· ${thesis.horizonYears} 年情景 · 一页纸投研备忘录`,
-    verdictSummary: `参考价 ${cur}${thesis.currentPrice}，悲观 / 中性 / 乐观情景 ${cur}${bear.targetPrice} / ${cur}${base.targetPrice} / ${cur}${bull.targetPrice}。中性年化 ${base.cagrPct}%，相对中性安全边际 ${formatPct(expectations.marginOfSafetyPct)}。`,
+    verdictSummary: scenarioVerdict(thesis, expectations.marginOfSafetyPct),
     moatAndQuality:
       `研究者判断（待检验）：${thesis.convictionSummary} ${thesis.businessFilter.notes}`.trim(),
     keyEvidence: [

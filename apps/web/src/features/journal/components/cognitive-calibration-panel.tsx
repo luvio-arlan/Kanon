@@ -64,7 +64,7 @@ function AlphaAuditTable({
               </span>
             </div>
             <div className="flex items-center gap-2 font-figure text-xs tabular-nums">
-              <span className={row.deltaPct >= 0 ? "text-status-pass" : "text-accent-coral"}>
+              <span className={row.deltaPct >= 0 ? "text-status-pass" : "text-status-fail"}>
                 {row.deltaPct > 0 ? "+" : ""}
                 {formatPct(row.deltaPct)}
               </span>

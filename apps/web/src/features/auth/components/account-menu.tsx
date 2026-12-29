@@ -1,8 +1,20 @@
 "use client";
 
 import type { PublicUser } from "@kanon/core";
-import { ActionMenu, type ActionMenuItem, cn } from "@kanon/ui";
-import { IconArrowUpRight, IconChevronDown, IconLogout, IconShieldLock } from "@tabler/icons-react";
+import {
+  ActionMenu,
+  type ActionMenuItem,
+  cn,
+  SidebarIconButton,
+  SidebarThemeSwitch,
+} from "@kanon/ui";
+import {
+  IconArrowUpRight,
+  IconChevronDown,
+  IconLogout,
+  IconSettings,
+  IconShieldLock,
+} from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { signOutAndClearLocalData } from "@/shared/lib/account/account-local-data";
@@ -12,10 +24,9 @@ import { logoutAccount } from "../lib/auth-api";
 
 const OFFICIAL_SITE_URL = "https://kanon.hk";
 
-export interface AccountMenuProps {
+interface AccountMenuProps {
   currentUser: PublicUser;
-  collapsed?: boolean;
-  sidebar?: boolean;
+  collapsed: boolean;
   onOpenAccountSettings?: () => void;
 }
 
@@ -80,12 +91,7 @@ function AccountTriggerContent({
   );
 }
 
-export function AccountMenu({
-  currentUser,
-  collapsed = false,
-  sidebar = false,
-  onOpenAccountSettings,
-}: AccountMenuProps) {
+function AccountMenu({ currentUser, collapsed, onOpenAccountSettings }: AccountMenuProps) {
   const router = useRouter();
 
   async function handleSignOut() {
@@ -102,21 +108,49 @@ export function AccountMenu({
     router.refresh();
   }
 
-  const triggerCls = sidebar
-    ? collapsed
-      ? "h-9 w-9 justify-center border-transparent bg-transparent px-0 shadow-none"
-      : "h-9 w-full justify-between border-transparent bg-transparent px-1.5 shadow-none hover:bg-surface/70"
-    : "h-9 px-3";
+  const triggerCls = collapsed
+    ? "h-9 w-9 justify-center border-transparent bg-transparent px-0 shadow-none"
+    : "h-9 w-full justify-between border-transparent bg-transparent px-1.5 shadow-none hover:bg-surface/70";
 
   return (
     <ActionMenu
       ariaLabel="当前登录账号菜单"
-      placement={sidebar ? "top start" : "bottom end"}
+      placement="top start"
       items={buildMemberMenuItems(() => void handleSignOut(), onOpenAccountSettings)}
-      triggerClassName={cn(triggerCls)}
+      triggerClassName={triggerCls}
       trigger={
         <AccountTriggerContent displayName={currentUser.displayName} collapsed={collapsed} />
       }
     />
+  );
+}
+
+export function SidebarAccountBar(p: {
+  currentUser: PublicUser;
+  collapsed: boolean;
+  settingsLabel: string;
+  onOpenSettings: (tab: "general" | "account") => void;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex shrink-0 items-center gap-1 py-3",
+        p.collapsed ? "flex-col px-2" : "px-3",
+      )}
+    >
+      <div className={p.collapsed ? "order-last" : "min-w-0 flex-1"}>
+        <AccountMenu
+          currentUser={p.currentUser}
+          collapsed={p.collapsed}
+          onOpenAccountSettings={() => p.onOpenSettings("account")}
+        />
+      </div>
+      <SidebarThemeSwitch collapsed />
+      <SidebarIconButton
+        label={p.settingsLabel}
+        icon={<IconSettings size={17} stroke={1.5} />}
+        onClick={() => p.onOpenSettings("general")}
+      />
+    </div>
   );
 }

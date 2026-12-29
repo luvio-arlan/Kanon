@@ -20,12 +20,12 @@ function RunningTicker({ ticker, running }: { ticker: string; running: boolean }
   );
 }
 
-interface DockProps extends AgentPanelProps {
+export interface AgentDockProps extends AgentPanelProps {
   onExpand: () => void;
   onClose: () => void;
 }
 
-export function AgentDock({ onExpand, onClose, ...panel }: DockProps) {
+export function AgentDock({ onExpand, onClose, ...panel }: AgentDockProps) {
   const closeOnEscape = (event: KeyboardEvent) => {
     if (event.key !== "Escape" || event.defaultPrevented) return;
     event.stopPropagation();
@@ -36,7 +36,7 @@ export function AgentDock({ onExpand, onClose, ...panel }: DockProps) {
       aria-label={`投研 Agent · ${panel.companyName}`}
       data-agent-dock=""
       onKeyDown={closeOnEscape}
-      className="no-print kanon-dock-enter flex w-[440px] shrink-0 flex-col overflow-hidden rounded-sheet bg-surface shadow-sheet"
+      className="no-print flex w-[440px] shrink-0 flex-col overflow-hidden rounded-sheet bg-surface shadow-sheet"
     >
       <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-hairline pl-5 pr-3">
         <div className="flex min-w-0 items-center gap-2.5">

@@ -1,24 +1,25 @@
 "use client";
 
 import type { GlossaryTerm, InboundCrossCheck, ThesisSummary } from "@kanon/core";
-import dynamic from "next/dynamic";
+import { lazy } from "react";
 import { StepBusinessFilter } from "@/features/research-steps";
 import type { AutoSaveSyncListener } from "@/shared/hooks/use-thesis-step-draft";
 import type { useResearchCanvas } from "../hooks/use-research-canvas";
 import type { StepId } from "./step-rail";
 
-const StepHypotheses = dynamic(() =>
-  import("@/features/research-steps/public-step2").then((m) => m.StepHypotheses),
+const loadStep2 = () => import("@/features/research-steps/public-step2");
+const loadStep3 = () => import("@/features/research-steps/public-step3");
+const loadStep4 = () => import("@/features/valuation");
+const loadStep5 = () => import("@/features/journal");
+
+export const CANVAS_STEP_LOADERS = [loadStep2, loadStep3, loadStep4, loadStep5];
+
+const StepHypotheses = lazy(() => loadStep2().then((m) => ({ default: m.StepHypotheses })));
+const StepFirstPrinciples = lazy(() =>
+  loadStep3().then((m) => ({ default: m.StepFirstPrinciples })),
 );
-const StepFirstPrinciples = dynamic(() =>
-  import("@/features/research-steps/public-step3").then((m) => m.StepFirstPrinciples),
-);
-const ValuationWorkbench = dynamic(() =>
-  import("@/features/valuation").then((m) => m.ValuationWorkbench),
-);
-const DisciplineJournal = dynamic(() =>
-  import("@/features/journal").then((m) => m.DisciplineJournal),
-);
+const ValuationWorkbench = lazy(() => loadStep4().then((m) => ({ default: m.ValuationWorkbench })));
+const DisciplineJournal = lazy(() => loadStep5().then((m) => ({ default: m.DisciplineJournal })));
 
 type CanvasController = ReturnType<typeof useResearchCanvas>;
 
@@ -93,7 +94,6 @@ function EarlySteps(p: EarlyStepsProps) {
         thesis={p.ctrl.thesis}
         glossary={p.glossary}
         annuals={p.ctrl.secSnapshot?.annuals}
-        quarterlies={p.ctrl.secSnapshot?.quarterlies}
         saving={p.ctrl.saving}
         onJumpToStep={p.onSelectStep}
         onSyncChange={p.onSyncChange}

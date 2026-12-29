@@ -8,7 +8,7 @@ import {
 import { Button } from "@kanon/ui";
 import { IconArrowRight } from "@tabler/icons-react";
 import Link from "next/link";
-import { type CSSProperties, useState } from "react";
+import { useState } from "react";
 import { CompanyMark } from "@/shared/components/company/company-mark";
 import { diagnosisStateTone, formatBasisValue } from "@/shared/components/diagnosis-state";
 
@@ -25,14 +25,11 @@ function QueueBasis({ item }: { item: ReviewQueueItem }) {
   );
 }
 
-function QueueRow({ item, voice }: { item: ReviewQueueItem; voice: number }) {
+function QueueRow({ item }: { item: ReviewQueueItem }) {
   const { finding } = item;
   const dimension = DIAGNOSIS_DIMENSION_LABEL[finding.dimension];
   return (
-    <li
-      style={{ "--voice": voice } as CSSProperties}
-      className="kanon-voice group/queue relative grid grid-cols-[40px_minmax(0,1fr)] items-center gap-x-4 gap-y-1 px-3 py-4 transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-muted/60 @4xl:grid-cols-[40px_minmax(0,1.1fr)_minmax(0,1fr)_auto]"
-    >
+    <li className="group/queue relative grid grid-cols-[40px_minmax(0,1fr)] items-center gap-x-4 gap-y-1 px-3 py-4 transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-muted/60 @4xl:grid-cols-[40px_minmax(0,1.1fr)_minmax(0,1fr)_auto]">
       <CompanyMark ticker={item.ticker} size={36} />
       <div className="min-w-0">
         <p className="text-sm font-medium text-ink-primary">{finding.title}</p>
@@ -87,8 +84,8 @@ export function ReviewQueue({ queue }: { queue: readonly ReviewQueueItem[] }) {
         <span className="text-xs text-ink-muted">先看冲突，再看缺依据；同级按仓位排序</span>
       </div>
       <ul className="divide-y divide-hairline border-y border-hairline">
-        {visible.map((item, index) => (
-          <QueueRow key={item.thesisId} item={item} voice={index + 3} />
+        {visible.map((item, _index) => (
+          <QueueRow key={item.thesisId} item={item} />
         ))}
       </ul>
       {hidden > 0 ? (

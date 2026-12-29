@@ -91,16 +91,27 @@ export function ConsensusCard({
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <IconWorld size={15} stroke={1.5} className="text-ink-muted" />
-            <h3 className="text-sm font-semibold text-ink-primary">市场一致预期参照</h3>
+            <h3 className="text-sm font-semibold text-ink-primary">市场一致预期</h3>
+            {c.fy1PeriodEnd ? (
+              <span className="font-figure text-xs text-ink-muted tabular-nums">
+                FY1 截至 {c.fy1PeriodEnd}
+              </span>
+            ) : null}
           </div>
-          <Badge variant="titanium">实时预期</Badge>
+          <Badge variant="titanium">
+            FMP{c.analystCount ? ` · ${c.analystCount} 位分析师` : ""}
+          </Badge>
         </div>
         <LiveConsensusGrid c={c} currency={currency} />
       </Card>
     );
   }
   if (!extrapolation) {
-    return <Card className="flex items-center p-5 text-xs text-ink-muted">外部市场预测未接入</Card>;
+    return (
+      <Card className="flex items-center p-5 text-xs text-ink-muted">
+        分析师预期尚未接入。在设置的「行情接口」选择 FMP 并填入密钥即可显示。
+      </Card>
+    );
   }
   return (
     <Card className="space-y-3 p-5">

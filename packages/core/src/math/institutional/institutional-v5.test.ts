@@ -135,6 +135,25 @@ describe("Institutional v5 Math: Cognitive Calibration & Peer Comps", () => {
     expect(report.calibrationLabel).toBe("高纪律校准");
   });
 
+  it("measures target drift only from reviews that recorded a target", () => {
+    const review = (id: string, baseTargetAtReview: number | null): QuarterlyReview => ({
+      id,
+      thesisId: "t-1",
+      quarterLabel: "FY26 Q3",
+      summary: "Margin beat",
+      hypothesisVerdicts: [
+        { hypothesisId: "h1", title: "H1", verdict: "unchanged", evidence: "ok" },
+      ],
+      priceAtReview: 96,
+      baseTargetAtReview,
+      createdAt: "2026-09-01T00:00:00.000Z",
+    });
+    const drift = (reviews: QuarterlyReview[]) =>
+      calculateCognitiveCalibration(makeThesis(), reviews, 108).avgTargetDriftPct;
+    expect(drift([review("rev-1", null)])).toBeNull();
+    expect(drift([review("rev-1", null), review("rev-2", 180)])).toBe(-40);
+  });
+
   it("computes peer comps table with live extended-hours prices and portfolio medians", () => {
     const mu = makeThesis({ id: "t-mu", ticker: "MU" });
     const nvda = makeThesis({

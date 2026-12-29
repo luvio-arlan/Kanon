@@ -43,7 +43,7 @@ function MemoBulletColumn({
   return (
     <div>
       <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-ink-muted">
-        <span className="font-figure tabular-nums text-accent-coral">{index}</span>
+        <span className="font-figure tabular-nums text-ink-muted">{index}</span>
         <span>{title}</span>
       </div>
       <ul className="mt-2.5 space-y-2 text-sm leading-relaxed text-ink-secondary">

@@ -36,7 +36,7 @@ function RedTeamChallengeRow({
           <button
             type="button"
             onClick={() => onPromoteRule(ch.falsificationPath)}
-            className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-accent-coral transition-opacity hover:opacity-80"
+            className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-ink-secondary transition-colors duration-150 ease-[var(--ease-kanon)] hover:text-ink-primary"
           >
             <span>转为离场条件</span>
             <IconArrowRight size={13} stroke={1.5} />

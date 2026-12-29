@@ -115,7 +115,7 @@ async function markBackupStale(page: Page) {
 test("restores the latest local edit after a failed manual save and reload", async ({ page }) => {
   await loginAsDemo(page);
   await page.getByRole("link", { name: "英伟达" }).click();
-  const notes = page.getByPlaceholder("记录产业链地位、壁垒薄弱环节或潜在风险…");
+  const notes = page.getByLabel("补充研判");
   const initial = await notes.inputValue();
   const { promise, resolve } = Promise.withResolvers<void>();
   await page.route("**/api/theses/**", async (route) => {
@@ -175,7 +175,7 @@ test("saves the profile from settings as a single JSON object", async ({ page })
 test("never rebases a conflicting draft without explicit approval", async ({ page }) => {
   await loginAsDemo(page);
   await page.getByRole("link", { name: "英伟达" }).click();
-  const notes = page.getByPlaceholder("记录产业链地位、壁垒薄弱环节或潜在风险…");
+  const notes = page.getByLabel("补充研判");
   await expect(notes).toBeVisible();
   const url = `/api/theses/${new URL(page.url()).pathname.split("/").at(-1)}`;
   const remoteVersion = "2099-01-01T00:00:00.000Z";

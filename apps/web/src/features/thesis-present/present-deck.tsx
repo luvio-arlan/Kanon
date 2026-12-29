@@ -15,13 +15,9 @@ import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
 import { ThemeOrbButton } from "@/shared/components/theme-orb-button";
 import { syncSlideQuery, usePresentKeyboard } from "./present-keyboard";
-import {
-  type PresentSlideData,
-  SlideConclusion,
-  SlideHypotheses,
-  SlideValuation,
-} from "./present-slide";
+import { type PresentSlideData, SlideConclusion, SlideHypotheses } from "./present-slide";
 import { SlideExit, SlideGuidance, SlideRedline } from "./present-slide-intel";
+import { SlideValuation } from "./present-slide-valuation";
 
 const SLIDE_TITLES = [
   "综合结论",
@@ -173,7 +169,7 @@ export function ThesisPresentDeck({ data, slide }: { data: PresentSlideData; sli
   const slides = buildDeckSlides(data);
 
   return (
-    <div className="kanon-workbench flex min-h-dvh flex-col bg-surface text-ink-primary">
+    <div className="kanon-workbench kanon-paper flex min-h-dvh flex-col bg-surface text-ink-primary">
       <PresentHeader ticker={data.thesis.ticker} index={nav.index} exitHref={exitHref} />
       <main
         onTouchStart={(e) => {

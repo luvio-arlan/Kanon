@@ -18,7 +18,7 @@ function SortableTh(props: {
   dir: ComparisonSortDir;
   onClick: () => void;
 }) {
-  const iconCls = `transition-transform duration-150 ease-[var(--ease-kanon)] ${props.active ? "text-accent-coral" : "opacity-45"} ${props.active && props.dir === "asc" ? "rotate-180" : ""}`;
+  const iconCls = `transition-transform duration-150 ease-[var(--ease-kanon)] ${props.active ? "text-ink-primary" : "opacity-45"} ${props.active && props.dir === "asc" ? "rotate-180" : ""}`;
   return (
     <th
       aria-sort={props.active ? (props.dir === "asc" ? "ascending" : "descending") : "none"}

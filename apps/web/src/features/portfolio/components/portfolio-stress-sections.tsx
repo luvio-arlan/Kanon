@@ -12,6 +12,7 @@ import {
 import { Badge, Button, cn, ProgressBar, RollingNumber, StatCard } from "@kanon/ui";
 import { IconAdjustmentsHorizontal } from "@tabler/icons-react";
 import { CompanyMark } from "@/shared/components/company/company-mark";
+import { formatKellyRange } from "../lib/kelly-range";
 
 const ROLE_LABELS: Record<PositionSizingRow["portfolioRole"], string> = {
   watchlist: "观察",
@@ -106,7 +107,7 @@ export function StressScenarioRow({ scenario }: { scenario: PortfolioStressScena
           <div
             className={cn(
               "text-base font-semibold whitespace-nowrap",
-              positive ? "text-status-pass" : "text-accent-coral",
+              positive ? "text-status-pass" : "text-status-fail",
             )}
           >
             {impactText}
@@ -114,7 +115,7 @@ export function StressScenarioRow({ scenario }: { scenario: PortfolioStressScena
           <div className="whitespace-nowrap text-xs text-ink-muted">持仓部分 {investedText}</div>
         </div>
       </div>
-      <ProgressBar value={barWidth} max={100} tone={positive ? "pass" : "accent"} size="md" />
+      <ProgressBar value={barWidth} max={100} tone={positive ? "pass" : "fail"} size="md" />
       <div className="text-xs text-ink-muted">{scenario.driverNote}</div>
     </div>
   );
@@ -179,8 +180,8 @@ export function SizingLadderRow({
         />
         <div className="mt-1.5 flex flex-wrap items-center gap-3 font-figure text-xs text-ink-muted tabular-nums">
           <span>
-            半凯利{" "}
-            {row.kellyMaxPct === null ? "— 暂不测算" : `${row.kellyMinPct}%–${row.kellyMaxPct}%`}
+            半凯利 {formatKellyRange(row.kellyMinPct, row.kellyMaxPct)}
+            {row.kellyMaxPct === null ? " 暂不测算" : null}
           </span>
           <span>·</span>
           <span>CAGR {formatPct(row.baseCagrPct)}</span>

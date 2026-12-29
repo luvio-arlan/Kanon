@@ -6,6 +6,7 @@ import type {
   DiagnosisRuleOutput,
   DiagnosisSkipped,
 } from "./diagnosis-types";
+import { dueFinding, undatedFinding } from "./hypothesis-coverage";
 
 const MIN_ARGUMENT_LENGTH = 8;
 
@@ -66,22 +67,6 @@ function kpiFinding(
   };
 }
 
-function missingRuleFinding(hypotheses: readonly Hypothesis[]): DiagnosisFinding | null {
-  const missing = hypotheses.filter((h) => !h.kpiRule);
-  if (missing.length === 0) return null;
-  return {
-    id: "hypothesis-no-rule",
-    dimension: "judgement",
-    severity: "watch",
-    title: `${missing.length} 条假设不能自动对照财报`,
-    basis: missing.slice(0, 3).map((h) => ({ label: h.metricLabel, value: h.threshold })),
-    source: "核心假设",
-    nextCheck: "为假设选定指标与数值阈值",
-    question: `「${missing[0]?.title}」可以用哪个已披露指标证伪？`,
-    step: 2,
-  };
-}
-
 function missingArgumentFindings({ thesis }: DiagnosisInput): DiagnosisFinding[] {
   const f = thesis.businessFilter;
   const findings: DiagnosisFinding[] = [];
@@ -122,16 +107,16 @@ export function diagnoseJudgement(input: DiagnosisInput): DiagnosisRuleOutput {
     .map((h, i) => kpiFinding(h, i, input))
     .filter((item): item is DiagnosisFinding | DiagnosisSkipped => item !== null);
   const skipped = measured.filter((m): m is DiagnosisSkipped => !isFinding(m));
-  const noRule = missingRuleFinding(hypotheses);
+  const dated = [dueFinding(input), undatedFinding(input)];
   const ruled = input.secSnapshot === undefined ? 0 : hypotheses.filter((h) => h.kpiRule).length;
   return {
     findings: [
       ...hypotheses.map(statusFinding).filter((f): f is DiagnosisFinding => f !== null),
       ...measured.filter(isFinding),
       ...missingArgumentFindings(input),
-      ...(noRule ? [noRule] : []),
+      ...dated.filter((f): f is DiagnosisFinding => f !== null),
     ],
-    checked: hypotheses.length + 3 + ruled - skipped.length,
+    checked: hypotheses.length + 4 + ruled - skipped.length,
     skipped,
   };
 }

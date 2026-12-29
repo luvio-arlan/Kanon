@@ -94,6 +94,7 @@ export function LiveQuoteSnapshotPanel({ quote }: { quote?: MarketQuoteSnapshot 
       </div>
       {quote.fiftyTwoWeekPositionPct !== null && quote.fiftyTwoWeekLow && quote.fiftyTwoWeekHigh ? (
         <RangePositionBar
+          tone="ink"
           positionPct={quote.fiftyTwoWeekPositionPct}
           lowLabel={`52W ${formatMoney(quote.fiftyTwoWeekLow, quote.currency ?? "USD", { maximumFractionDigits: 0 })}`}
           highLabel={formatMoney(quote.fiftyTwoWeekHigh, quote.currency ?? "USD", {

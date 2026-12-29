@@ -65,6 +65,7 @@ KANON_APP_URL=http://localhost:3000 KANON_DATA_DIR="$PWD/.data/kanon-pg" pnpm in
 | ---------------- | ------------------------------------------------------------------------------------------------------------------- |
 | SEC EDGAR / XBRL | 核对年报、季报与修订披露。配置符合 SEC 要求的 `KANON_SEC_USER_AGENT`。缺少可比期间时不要把缺失值当作零。            |
 | 行情             | 支持 Yahoo、Polygon、FMP、Finnhub。覆盖范围、延迟和盘前盘后权限取决于提供方；报价不是成交确认。                     |
+| 市场一致预期     | 填入 FMP 密钥后显示未来两个财年的营收与 EPS 预期、分析师人数。没有密钥时留空，不用推算值代替。                      |
 | IBKR Flex        | 从 CSV 或 XML 导入台账，核对币种、拆股与现金流。                                                                    |
 | MCP 服务         | 能查到什么取决于你在该服务的账号权限。Agent 只发送简短的查询词；接入前确认你有权使用这些资料。                      |
 | 模型与存储       | 可使用自己的模型密钥。使用外部模型前确认有权发送相关研究材料。本地默认 PGlite，团队部署使用 PostgreSQL 与行级隔离。 |
@@ -90,6 +91,6 @@ marketing       kanon.hk
 | `pnpm test` · `pnpm eval` | 财务数学、数据库隔离、数据适配与离线 AI 评测                                         |
 | `pnpm verify`             | 以上检查，加生产构建、API 契约及浏览器端到端测试。需 Chrome 或 Playwright Chromium。 |
 | `pnpm eval:live`          | 单独调用已配置的真实模型，会产生外部请求与费用                                       |
-| `pnpm perf`               | 本地生产构建的页面加载测量，参见[性能基线](docs/PERF_BASELINE.md)                    |
+| `pnpm perf`               | 本地生产构建的页面加载与操作流畅度测量，参见[性能基线](docs/PERF_BASELINE.md)        |
 
 [产品规格](docs/PRD.md) · [路线图](docs/ROADMAP.md) · [案例与测试依据](docs/demo/CASES.md) · [配置项](.env.example) · [部署与迁移](deploy/README.md) · [视觉规范](.rules/editorial-craft.md) · [回归记录](.rules/postmortems.md)

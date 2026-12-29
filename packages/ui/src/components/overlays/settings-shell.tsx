@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import type { ReactNode } from "react";
 import { cn } from "../../lib/cn";
 import { KANON_LENS_VARIANTS, KANON_TAB_TRANSITION } from "../../lib/motion";
+import { usePressOrigin } from "../../lib/press-origin";
 import { ScrollFade, useScrollFade } from "./scroll-fade";
 import { Tooltip } from "./tooltip";
 
@@ -95,18 +96,11 @@ function SettingsNavButton<T extends string>({
         )}
       >
         {active ? (
-          <>
-            <motion.span
-              layoutId="settings-nav-bg"
-              transition={KANON_TAB_TRANSITION}
-              className="pointer-events-none absolute inset-0 rounded-control border border-hairline bg-surface shadow-pill-active"
-            />
-            <motion.span
-              layoutId="settings-nav-bar"
-              transition={KANON_TAB_TRANSITION}
-              className="pointer-events-none absolute bottom-2 left-0.5 top-2 w-[2.5px] rounded-pill bg-accent-coral"
-            />
-          </>
+          <motion.span
+            layoutId="settings-nav-bg"
+            transition={KANON_TAB_TRANSITION}
+            className="pointer-events-none absolute inset-0 rounded-control bg-surface shadow-pill-active"
+          />
         ) : null}
         <span
           className={cn("relative z-10 shrink-0", active ? "text-ink-primary" : "text-ink-muted")}
@@ -207,6 +201,7 @@ export function SettingsDialogShell<T extends string>({
   children,
 }: SettingsDialogShellProps<T>) {
   const fade = useScrollFade();
+  const origin = usePressOrigin(open);
   return (
     <Modal.Backdrop
       isOpen={open}
@@ -214,6 +209,7 @@ export function SettingsDialogShell<T extends string>({
         if (!next) fade.reset();
         onOpenChange(next);
       }}
+      style={origin}
       className="kanon-backdrop"
     >
       <Modal.Container placement="center" size="lg" className="kanon-dialog-container">

@@ -39,10 +39,10 @@ export function FindingRow(p: {
   onJump?: () => void;
 }) {
   return (
-    <li className="flex items-start gap-4 py-3.5">
+    <li className="flex items-start gap-4 py-2.5">
       <span
         className={cn(
-          "mt-1.5 w-14 shrink-0 text-xs font-medium",
+          "mt-1.5 w-12 shrink-0 text-xs font-medium",
           diagnosisStateTone(p.finding.severity),
         )}
       >

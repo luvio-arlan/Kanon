@@ -1,7 +1,8 @@
 import { resolveThesisCurrency } from "../contracts/intel/primitives";
 import { formatFixedOrMissing, formatPct, formatSummaryOdds } from "../math/display/display-format";
 import { isoPricePrefix } from "../math/display/price-prefix";
-import { calculateImpliedExpectations, MISSING_MARGIN_REASON } from "../math/implied-expectations";
+import { describeUnsetScenarios } from "../math/display/scenario-report";
+import { calculateImpliedExpectations, describeMissingMargin } from "../math/implied-expectations";
 import { analyzeSecQuality } from "../math/sec-analytics";
 import { analyzeSecForensics } from "../math/sec-forensics";
 import { hasInvalidValuationInput } from "../math/valuation-scenarios";
@@ -50,17 +51,23 @@ function buildFilterHtml(thesis: ThesisDetail): string {
 
 function buildScenarioHtml(thesis: ThesisDetail, currency: string): string {
   const { valuation } = thesis;
+  if (hasInvalidValuationInput(thesis)) {
+    return "<p>估值输入待完善，暂不生成三情景估值表。</p>";
+  }
+  const unset = describeUnsetScenarios(valuation);
+  if (unset) return `<p>三情景目标价、年化回报与赔率：${unset}</p>`;
   const rows = [
     ["悲观", valuation.bear],
     ["中性", valuation.base],
     ["乐观", valuation.bull],
   ] as const;
-  return rows
+  const body = rows
     .map(
       ([label, item]) =>
         `<tr><td>${label}</td><td>${fmtPrice(item.eps, currency)}</td><td>${item.peMultiple}x</td><td>${fmtPrice(item.targetPrice, currency)}</td><td>${Math.round(item.probability * 100)}%</td><td>${item.cagrPct}%</td></tr>`,
     )
     .join("");
+  return `<table><thead><tr><th>情景</th><th>EPS</th><th>PE</th><th>目标价</th><th>权重</th><th>年化 CAGR</th></tr></thead><tbody>${body}</tbody></table>`;
 }
 
 function buildExpectationsHtml(
@@ -80,7 +87,7 @@ function buildExpectationsHtml(
     exp.impliedEpsCagrPct !== null
       ? ` ｜ <strong>市场隐含 EPS 增速：</strong>${exp.impliedEpsCagrPct}%`
       : "";
-  return `<p><strong>安全边际：</strong>${formatPct(exp.marginOfSafetyPct)}${exp.marginOfSafetyPct === null ? `（${MISSING_MARGIN_REASON}）` : ""} ｜ <strong>15% CAGR 买点：</strong>${fmtPrice(exp.hurdleEntry15, currency)} ｜ <strong>20% CAGR 买点：</strong>${fmtPrice(exp.hurdleEntry20, currency)}${impliedLine}</p>`;
+  return `<p><strong>安全边际：</strong>${formatPct(exp.marginOfSafetyPct)}${exp.marginOfSafetyPct === null ? `（${describeMissingMargin(thesis.valuation)}）` : ""} ｜ <strong>15% CAGR 买点：</strong>${fmtPrice(exp.hurdleEntry15, currency)} ｜ <strong>20% CAGR 买点：</strong>${fmtPrice(exp.hurdleEntry20, currency)}${impliedLine}</p>`;
 }
 
 function buildForensicsSectionHtml(extras?: ThesisExportExtras): string | null {
@@ -165,16 +172,16 @@ export function formatGoogleDocHtml(thesis: ThesisDetail, extras?: ThesisExportE
     secReportingCurrency: extras?.secSnapshot?.reportingCurrency,
   });
   const ratio = incomplete ? "待完善" : formatSummaryOdds(valuation);
-  const expectedTarget = incomplete ? "待完善" : fmtPrice(valuation.expectedTargetPrice, currency);
+  const unset = describeUnsetScenarios(valuation);
+  const expectedTarget = incomplete
+    ? "待完善"
+    : (unset ?? fmtPrice(valuation.expectedTargetPrice, currency));
   const hypHtml = thesis.hypotheses
     .map(
       (h) =>
         `<li><strong>${escapeHtml(h.title)}</strong>（${escapeHtml(h.metricLabel)}：${escapeHtml(h.threshold)}）<br/>${escapeHtml(h.note)}</li>`,
     )
     .join("");
-  const valuationTableHtml = incomplete
-    ? "<p>估值输入待完善，暂不生成三情景估值表。</p>"
-    : `<table><thead><tr><th>情景</th><th>EPS</th><th>PE</th><th>目标价</th><th>权重</th><th>年化 CAGR</th></tr></thead><tbody>${buildScenarioHtml(thesis, currency)}</tbody></table>`;
 
   return [
     "<!doctype html>",
@@ -189,7 +196,7 @@ export function formatGoogleDocHtml(thesis: ThesisDetail, extras?: ThesisExportE
     buildFilterHtml(thesis),
     `<h2>二、可证伪核心假设（${thesis.hypotheses.length} 条）</h2><ol>${hypHtml}</ol>`,
     `<h2>四、${thesis.horizonYears} 年三情景估值赔率表</h2>`,
-    valuationTableHtml,
+    buildScenarioHtml(thesis, currency),
     ...buildExtraSectionsHtml(thesis, extras),
     buildDisciplineListHtml(thesis, currency),
     "<p><em>由 KANON 卡农生成 · 研究，有自己的节奏。</em></p>",

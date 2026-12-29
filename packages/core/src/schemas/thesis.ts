@@ -15,6 +15,11 @@ export const HypothesisSchema = z.object({
   status: HypothesisStatusSchema,
   note: z.string(),
   kpiRule: HypothesisKpiRuleSchema.nullable().optional(),
+  checkBy: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullable()
+    .optional(),
 });
 export type Hypothesis = z.infer<typeof HypothesisSchema>;
 

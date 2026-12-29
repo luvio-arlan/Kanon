@@ -55,6 +55,7 @@ export const SEED_THESIS_NVDA: SeedThesisRecord = {
       title: "增长靠的是客户自己的钱",
       metricLabel: "应收账款周转天数",
       threshold: "< 60 天",
+      checkBy: "2027-02-28",
       status: "warning",
       note: "第三季度升到 64 天，公司解释为 Rubin 出货时点和部分大客户账期延长。再加上担保，要继续查风险落在谁身上。",
     },

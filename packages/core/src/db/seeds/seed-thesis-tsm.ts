@@ -45,6 +45,7 @@ export const SEED_THESIS_TSM: SeedThesisRecord = {
       title: "海外厂爬坡期毛利率守住 53%",
       metricLabel: "年度毛利率",
       threshold: "> 53%",
+      checkBy: "2027-01-31",
       status: "watching",
       note: "证伪红线：若海外厂折旧与人工成本使年度毛利率跌破 53%，估值倍数需下修。",
     },

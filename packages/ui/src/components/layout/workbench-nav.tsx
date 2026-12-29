@@ -1,6 +1,10 @@
 "use client";
 
-import { IconSearch } from "@tabler/icons-react";
+import {
+  IconLayoutSidebarLeftCollapse,
+  IconLayoutSidebarLeftExpand,
+  IconSearch,
+} from "@tabler/icons-react";
 import { motion } from "framer-motion";
 import type { MouseEvent, ReactNode } from "react";
 import { cn } from "../../lib/cn";
@@ -29,6 +33,32 @@ export function SidebarSection({
         <div aria-hidden="true" className="mx-2 my-1.5 h-px bg-hairline" />
       )}
       <div className="space-y-0.5">{children}</div>
+    </div>
+  );
+}
+
+export function SidebarTopRow(p: {
+  collapsed: boolean;
+  onToggleCollapse: () => void;
+  children: ReactNode;
+}) {
+  const Icon = p.collapsed ? IconLayoutSidebarLeftExpand : IconLayoutSidebarLeftCollapse;
+  return (
+    <div
+      className={cn(
+        "flex items-center pb-1 pt-5",
+        p.collapsed ? "flex-col gap-2.5 px-2" : "h-14 justify-between pl-5 pr-3.5",
+      )}
+    >
+      {p.children}
+      <button
+        type="button"
+        onClick={p.onToggleCollapse}
+        aria-label={p.collapsed ? "展开侧栏" : "收起侧栏"}
+        className="hidden h-8 w-8 cursor-pointer items-center justify-center rounded-control text-ink-muted transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-surface/70 hover:text-ink-primary focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70 lg:flex"
+      >
+        <Icon size={17} stroke={1.5} />
+      </button>
     </div>
   );
 }

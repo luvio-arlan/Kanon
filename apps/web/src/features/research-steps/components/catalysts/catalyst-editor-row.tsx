@@ -12,9 +12,9 @@ import { IconChevronDown, IconTrash } from "@tabler/icons-react";
 
 const STATUS_META: Record<
   CatalystStatus,
-  { label: string; variant: "coral" | "pass" | "default" }
+  { label: string; variant: "pass" | "default" | "titanium" }
 > = {
-  upcoming: { label: "待验证", variant: "coral" },
+  upcoming: { label: "待验证", variant: "titanium" },
   realized: { label: "已兑现", variant: "pass" },
   missed: { label: "未兑现", variant: "default" },
 };

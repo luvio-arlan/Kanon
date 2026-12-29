@@ -102,7 +102,7 @@ export function DisciplineTimeline({
   }
 
   return (
-    <Card className="px-6 py-4">
+    <Card className="overflow-hidden px-6 py-1">
       <div className="divide-y divide-hairline">
         {entries.map((entry) => (
           <TimelineRow

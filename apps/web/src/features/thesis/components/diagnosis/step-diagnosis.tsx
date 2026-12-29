@@ -4,7 +4,6 @@ import { DIAGNOSIS_SEVERITY_LABEL, type DiagnosisFinding, type ThesisDiagnosis }
 import { cn, KANON_TRANSITION_FAST } from "@kanon/ui";
 import { IconChevronDown } from "@tabler/icons-react";
 import { motion } from "framer-motion";
-import { useState } from "react";
 import { DiagnosisDimensionCell } from "@/shared/components/diagnosis-dimension-cell";
 import type { StepId } from "../step-rail";
 import { FindingRow } from "./finding-row";
@@ -52,7 +51,7 @@ function DiagnosisToggle(p: {
       aria-expanded={p.expanded}
       disabled={p.total === 0}
       onClick={p.onToggle}
-      className="col-span-5 inline-flex min-h-9 shrink-0 justify-self-start cursor-pointer items-center gap-1.5 rounded-control px-2.5 text-xs text-ink-secondary transition-colors duration-150 ease-[var(--ease-kanon)] pointer-coarse:min-h-10 hover:bg-muted hover:text-ink-primary focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70 disabled:cursor-default disabled:hover:bg-transparent"
+      className="-mx-2.5 col-span-5 inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 justify-self-start rounded-control px-2.5 @3xl:-mr-2.5 @3xl:ml-auto text-xs text-ink-secondary transition-colors duration-150 ease-[var(--ease-kanon)] pointer-coarse:min-h-10 hover:bg-muted hover:text-ink-primary focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70 disabled:cursor-default disabled:hover:bg-transparent"
     >
       <span className="tabular-nums">{resolveSummary(p.stepCount, p.total)}</span>
       {p.total > 0 ? (
@@ -73,16 +72,18 @@ export function StepDiagnosis(p: {
   diagnosis: ThesisDiagnosis;
   ticker: string;
   activeStep: StepId;
+  expanded: boolean;
+  onToggle: () => void;
   onAsk: (question: string) => void;
   onSelectStep: (step: StepId) => void;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const { expanded } = p;
   const { findings, dimensions } = p.diagnosis;
   const stepFindings = findings.filter((f) => f.step === p.activeStep);
   const visible = expanded ? findings : stepFindings;
   return (
-    <section aria-label="五维诊断" className="no-print mb-10">
-      <div className="grid grid-cols-5 items-center gap-1.5 @3xl:flex @3xl:gap-2.5">
+    <section aria-label="五维诊断" className="no-print border-y border-hairline">
+      <div className="grid grid-cols-5 items-center gap-x-2 @3xl:flex @3xl:gap-x-7">
         {dimensions.map((report) => (
           <DiagnosisDimensionCell key={report.dimension} report={report} />
         ))}
@@ -90,7 +91,7 @@ export function StepDiagnosis(p: {
           expanded={expanded}
           stepCount={stepFindings.length}
           total={findings.length}
-          onToggle={() => setExpanded((v) => !v)}
+          onToggle={p.onToggle}
         />
       </div>
       {visible.length > 0 ? (
@@ -99,7 +100,7 @@ export function StepDiagnosis(p: {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={KANON_TRANSITION_FAST}
-          className="mt-3 rounded-card border border-hairline px-5"
+          className="border-t border-hairline"
         >
           <FindingList {...p} findings={visible} detailed={expanded} />
         </motion.div>

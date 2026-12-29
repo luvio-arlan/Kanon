@@ -1,6 +1,11 @@
 import type { ValuationScenarioSummary } from "../../schemas/thesis";
-import { describeStaleModel, formatPct, isUntouchedScenarioSet } from "../display/display-format";
-import { calculateImpliedExpectations } from "../implied-expectations";
+import {
+  describeStaleModel,
+  formatPct,
+  isUntouchedScenarioSet,
+  MISSING_VALUE,
+} from "../display/display-format";
+import { calculateImpliedExpectations, UNSET_SCENARIO_REASON } from "../implied-expectations";
 import { detectScenarioBreach } from "../scenario-signals";
 import { analyzeSecQuality } from "../sec-analytics";
 import { checkScenarioMonotonicity, roundTo } from "../valuation-scenarios";
@@ -48,7 +53,7 @@ function structureFinding(v: ValuationScenarioSummary): DiagnosisFinding | null 
       id: "scenario-untouched",
       severity: "gap",
       title: "三情景还没有设定",
-      basis: [{ label: "三个目标价", ...price(v.base.targetPrice) }],
+      basis: [{ label: "三个目标价", value: MISSING_VALUE }],
       nextCheck: "分别写下三种情景的 EPS 与倍数",
       question: "悲观、中性、乐观三种情景，分别由哪个经营变量决定？",
     };
@@ -147,11 +152,14 @@ function trailingFindings(input: DiagnosisInput): DiagnosisRuleOutput {
       checked: 0,
       skipped: [{ check: "倍数与增速拆解", reason: "缺少正值的最近财年每股收益" }],
     };
-  if (describeStaleModel(v))
+  const blocked = isUntouchedScenarioSet(v)
+    ? UNSET_SCENARIO_REASON
+    : describeStaleModel(v) && "情景价格已过期，先重估";
+  if (blocked)
     return {
       findings: [],
       checked: 0,
-      skipped: [{ check: "倍数与增速拆解", reason: "情景价格已过期，先重估" }],
+      skipped: [{ check: "倍数与增速拆解", reason: blocked }],
     };
   const rerating = reratingFinding(v, eps);
   const growth = growthFinding(v, eps, input);

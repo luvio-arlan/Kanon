@@ -3,11 +3,12 @@ export const MISSING_VALUE = "—";
 const ODDS_DIGITS = 2;
 
 function toFixedDigits(value: number, decimals: number): string {
-  return value.toLocaleString("en-US", {
+  const digits = value.toLocaleString("en-US", {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
     useGrouping: false,
   });
+  return Number(digits) === 0 ? digits.replace("-", "") : digits;
 }
 
 export function formatOdds(ratio: number | null | undefined): string {
@@ -151,6 +152,7 @@ export function formatPct(
   options?: { signed?: boolean; unit?: "%" | "pct" },
 ): string {
   if (typeof value !== "number" || !Number.isFinite(value)) return MISSING_VALUE;
-  const sign = options?.signed && value > 0 ? "+" : "";
-  return `${sign}${toFixedDigits(value, decimals)}${options?.unit ?? "%"}`;
+  const digits = toFixedDigits(value, decimals);
+  const sign = options?.signed && Number(digits) > 0 ? "+" : "";
+  return `${sign}${digits}${options?.unit ?? "%"}`;
 }

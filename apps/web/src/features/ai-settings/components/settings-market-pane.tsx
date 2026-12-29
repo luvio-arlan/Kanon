@@ -166,7 +166,7 @@ export function MarketSettingsPane({ onChanged }: { onChanged?: () => void }) {
         <SettingsRow label="SEC 财报">
           <Badge variant="pass">已内置</Badge>
         </SettingsRow>
-        <SettingsRow label="付费行情源">
+        <SettingsRow label="付费行情源" description="选 FMP 还会显示分析师预期">
           <Button variant="ghost" size="sm" onClick={toggle}>
             <span>{active ? "更换" : "接入"}</span>
             <IconChevronDown

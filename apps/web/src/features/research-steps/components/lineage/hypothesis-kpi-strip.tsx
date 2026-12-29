@@ -130,7 +130,7 @@ function KpiVerdictReadout({
         <button
           type="button"
           onClick={onSync}
-          className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-accent-coral hover:opacity-80"
+          className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-ink-secondary transition-colors duration-150 ease-[var(--ease-kanon)] hover:text-ink-primary"
         >
           <IconCheck size={12} stroke={1.5} />
           <span>同步状态</span>
@@ -154,26 +154,24 @@ export function HypothesisKpiStrip({
   const rule = item.kpiRule ?? null;
   if (!rule) {
     return (
-      <div className="flex items-center justify-between border-t border-hairline bg-canvas/25 px-6 py-2.5 @md:px-7">
-        <button
-          type="button"
-          onClick={() =>
-            onChange({
-              ...item,
-              kpiRule: { metricKey: "grossMarginPct", operator: ">=", targetValue: 50 },
-            })
-          }
-          className="kanon-hit-area inline-flex cursor-pointer items-center gap-1.5 text-xs text-ink-muted transition-colors hover:text-ink-primary"
-        >
-          <IconLink size={13} stroke={1.5} />
-          <span>绑定财报自动核验红线</span>
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={() =>
+          onChange({
+            ...item,
+            kpiRule: { metricKey: "grossMarginPct", operator: ">=", targetValue: 50 },
+          })
+        }
+        className="kanon-hit-area inline-flex cursor-pointer items-center gap-1.5 text-xs text-ink-muted transition-colors hover:text-ink-primary"
+      >
+        <IconLink size={13} stroke={1.5} />
+        <span>绑定财报自动核验红线</span>
+      </button>
     );
   }
   const evaluation = evaluateHypothesisKpi(item, annuals, quarterlies);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-hairline bg-canvas/35 px-6 py-2.5 @md:px-7">
+    <div className="flex flex-wrap items-center justify-between gap-2.5 grow">
       <KpiRuleEditor
         rule={rule}
         onChange={(nextRule) => onChange({ ...item, kpiRule: nextRule })}

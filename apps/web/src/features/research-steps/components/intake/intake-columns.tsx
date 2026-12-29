@@ -44,8 +44,8 @@ function SourceDocBody(p: { doc: IntakeDocument; cand: IntakeCandidate | null })
         </Badge>
       </div>
       {p.cand ? (
-        <div className="space-y-1.5 rounded-item border border-accent-coral/25 bg-accent-coral-soft/40 p-3">
-          <div className="font-figure text-xs text-accent-coral tabular-nums">
+        <div className="space-y-1.5 rounded-item border border-hairline bg-muted/60 p-3">
+          <div className="font-figure text-xs text-ink-muted tabular-nums">
             {formatIntakeLocation(p.cand)}
           </div>
           <p className="text-xs leading-relaxed text-ink-primary">“{p.cand.quote}”</p>

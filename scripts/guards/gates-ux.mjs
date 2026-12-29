@@ -105,7 +105,21 @@ function checkUiSource(relPath, source, errors) {
   }
 }
 
+const ROOM_MOTION_HOMES = new Set([
+  "packages/ui/src/lib/room-motion.tsx",
+  "packages/ui/src/components/primitives/theme-provider.tsx",
+]);
+const RAW_VIEW_TRANSITION_RE = /<ViewTransition\b|\b(?:addTransitionType|startViewTransition)\(/;
+
 const LINE_RULES = [
+  {
+    id: "one-room-motion",
+    applies: (p) =>
+      /^(?:apps\/web\/src|packages\/ui\/src)\/.*\.tsx?$/.test(p) && !ROOM_MOTION_HOMES.has(p),
+    test: (text) => RAW_VIEW_TRANSITION_RE.test(text),
+    message:
+      "Two uncoordinated view transitions cancel each other mid-flight; use moveRoom/RoomPart/SharedElement, or extend room-motion.tsx with the motion you need.",
+  },
   {
     id: "reliability-no-request-cleanup",
     applies: (p) => /^(?:packages\/core\/src\/db|apps\/web\/src\/app\/api)\//.test(p),

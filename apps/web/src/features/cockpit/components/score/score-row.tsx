@@ -21,7 +21,10 @@ import {
 import { Button, cn, currencyPrefix, ReadinessRing, RollingNumber } from "@kanon/ui";
 import Link from "next/link";
 import { type CSSProperties, memo } from "react";
-import { CompanyMark } from "@/shared/components/company/company-mark";
+import {
+  CompanyIdentityMark,
+  CompanyIdentityName,
+} from "@/shared/components/company/company-identity";
 import { DiagnosisMarks } from "@/shared/components/diagnosis-marks";
 import { ScoreRange } from "./score-range";
 
@@ -31,6 +34,13 @@ export const SCORE_GRID =
 function resolveEntryHref(thesisId: string, readiness: ResearchReadiness): string {
   const next = readiness.steps.find((s) => !s.complete);
   return next ? `/thesis/${thesisId}?step=${next.step}` : `/thesis/${thesisId}`;
+}
+
+const FLAT_CHANGE_PCT = 0.05;
+
+function changeTone(changePct: number): string {
+  if (Math.abs(changePct) < FLAT_CHANGE_PCT) return "text-ink-muted";
+  return changePct < 0 ? "text-status-fail" : "text-status-pass";
 }
 
 function QuoteLine({
@@ -53,10 +63,7 @@ function QuoteLine({
         className="text-ink-secondary"
       />
       {change !== null ? (
-        <span className={change < 0 ? "text-status-fail" : "text-status-pass"}>
-          {change > 0 ? "+" : ""}
-          {formatPct(change)}
-        </span>
+        <span className={changeTone(change)}>{formatPct(change, 1, { signed: true })}</span>
       ) : null}
     </div>
   );
@@ -71,14 +78,16 @@ function IdentityCell(p: {
   const { thesis } = p;
   return (
     <div className="flex min-w-0 items-center gap-3 self-center">
-      <CompanyMark ticker={thesis.ticker} size={40} />
+      <CompanyIdentityMark thesisId={thesis.id} ticker={thesis.ticker} size={40} />
       <div className="min-w-0">
         <div className="flex items-baseline gap-2">
           <Link
             href={p.href}
             className="kanon-touch-exempt truncate text-base font-semibold tracking-[-0.015em] text-ink-primary after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-control focus-visible:after:ring-[1.5px] focus-visible:after:ring-accent-coral/70"
           >
-            {shortCompanyName(thesis.companyName)}
+            <CompanyIdentityName thesisId={thesis.id}>
+              {shortCompanyName(thesis.companyName)}
+            </CompanyIdentityName>
           </Link>
           {thesis.currentWeightPct > 0 ? (
             <span className="shrink-0 font-figure text-xs text-ink-muted tabular-nums">

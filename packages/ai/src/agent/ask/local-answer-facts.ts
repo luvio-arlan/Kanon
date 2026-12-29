@@ -1,5 +1,5 @@
 import type { SecSnapshot, ThesisDetail } from "@kanon/core";
-import { tickerPricePrefix } from "@kanon/core";
+import { describeUnsetScenarios, tickerPricePrefix } from "@kanon/core";
 import { computeIcExpectations } from "../deterministic-tools";
 import { marginWhatIf } from "../tools/model-tools";
 
@@ -25,8 +25,8 @@ function lastMarginShift(question: string, prior?: string): RegExpExecArray | nu
 }
 
 export function reverseDcfGrowthLine(thesis: ThesisDetail, sec: SecSnapshot | null): string {
-  const { rdcf, ronic, epsPeriod } = computeIcExpectations(thesis, sec?.annuals ?? []);
-  if (!rdcf) return "暂缺正值每股收益，暂未测算 Reverse-DCF 隐含增速";
+  const { rdcf, rdcfGap, ronic, epsPeriod } = computeIcExpectations(thesis, sec?.annuals ?? []);
+  if (!rdcf) return rdcfGap;
   const head = `Reverse-DCF 隐含 EPS 年化增速 ${rdcf.requiredCagrPct}%（${thesis.horizonYears} 年，折现率 15%，终值 ${thesis.valuation.base.peMultiple}×，RONIC ${ronic}%）`;
   const gap = rdcf.expectationsGapPct;
   if (rdcf.historicalCagrPct == null || gap == null) return `${head}；暂缺可比历史 EPS 增速`;
@@ -44,6 +44,15 @@ export function hypothesisChecklistFact(question: string, thesis: ThesisDetail):
   return `下季核对清单：${rows.join("；")}。达标只说明指标符合阈值，不证明因果。`;
 }
 
+function scaledTargetLine(thesis: ThesisDetail, deltaPct: number): string {
+  const unset = describeUnsetScenarios(thesis.valuation);
+  if (unset) return `中性情景目标价 ${unset}，不做折算。`;
+  const base = thesis.valuation.base.targetPrice;
+  const cur = tickerPricePrefix(thesis.ticker);
+  const scaled = Math.round(base * (1 + deltaPct / 100) * 10) / 10;
+  return `按同比例折算，中性情景目标价 ${cur}${base.toFixed(1)} 约变为 ${cur}${scaled}。`;
+}
+
 export function marginWhatIfFact(
   question: string,
   thesis: ThesisDetail,
@@ -57,8 +66,5 @@ export function marginWhatIfFact(
   const deltaPts = Number(rawDelta) * (down ? -1 : 1);
   const result = marginWhatIf(thesis, sec, deltaPts);
   if (typeof result === "string") return `${metric}情景测算不可用：${result}`;
-  const base = thesis.valuation.base.targetPrice;
-  const cur = tickerPricePrefix(thesis.ticker);
-  const scaled = Math.round(base * (1 + result.deltaPct / 100) * 10) / 10;
-  return `${metric}${down ? "下降" : "提升"} ${Math.abs(deltaPts)} 个百分点的测算口径：假设全额传导至 EBIT 利润率（基期 ${result.marginPct}% → ${result.scenarioMarginPct}%），其余 FCFF 默认假设不变，每股价值相对变动 ${result.deltaPct}%。按同比例折算，中性情景目标价 ${cur}${base.toFixed(1)} 约变为 ${cur}${scaled}。这是敏感度测算，不是新的目标价；毛利率变化是否全额传导至经营利润需另行核对费用率。`;
+  return `${metric}${down ? "下降" : "提升"} ${Math.abs(deltaPts)} 个百分点的测算口径：假设全额传导至 EBIT 利润率（基期 ${result.marginPct}% → ${result.scenarioMarginPct}%），其余 FCFF 默认假设不变，每股价值相对变动 ${result.deltaPct}%。${scaledTargetLine(thesis, result.deltaPct)}这是敏感度测算，不是新的目标价；毛利率变化是否全额传导至经营利润需另行核对费用率。`;
 }

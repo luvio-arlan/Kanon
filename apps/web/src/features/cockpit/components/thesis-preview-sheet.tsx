@@ -5,10 +5,12 @@ import {
   describeValuationGap,
   formatPct,
   isStarterConviction,
+  isUntouchedScenarioSet,
   type MarketQuoteSnapshot,
   resolveThesisCurrency,
   shortCompanyName,
   type ThesisDetail,
+  UNSET_SCENARIO_REASON,
   type ValuationCaseResult,
 } from "@kanon/core";
 import {
@@ -128,6 +130,36 @@ function HypothesesSection({ thesis }: { thesis: ThesisDetail }) {
   );
 }
 
+function ScenarioSection({ thesis, currency }: { thesis: ThesisDetail; currency: string }) {
+  const { valuation } = thesis;
+  const unset = isUntouchedScenarioSet(valuation);
+  return (
+    <div>
+      <div className="flex items-center justify-between">
+        <h3 className="text-sm font-semibold text-ink-primary">
+          三情景估值赔率表（{thesis.horizonYears} 年）
+        </h3>
+        {unset ? null : (
+          <Badge variant="titanium" className="font-figure tabular-nums">
+            期望目标价 {formatMoney(valuation.expectedTargetPrice, currency)}
+          </Badge>
+        )}
+      </div>
+      {unset ? (
+        <p className="mt-3 border-y border-hairline py-3.5 text-sm text-ink-muted">
+          {UNSET_SCENARIO_REASON}，在画布第 4 步填写后显示。
+        </p>
+      ) : (
+        <div className="mt-3 divide-y divide-hairline border-y border-hairline">
+          <ScenarioRow label="悲观" data={valuation.bear} currency={currency} />
+          <ScenarioRow label="中性" data={valuation.base} currency={currency} emphasized />
+          <ScenarioRow label="乐观" data={valuation.bull} currency={currency} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 function SheetBody(p: {
   thesis: ThesisDetail;
   currency: string;
@@ -135,7 +167,6 @@ function SheetBody(p: {
   onUpdated: (updated: ThesisDetail) => void;
 }) {
   const { thesis, currency, liveQuote, onUpdated } = p;
-  const { valuation } = thesis;
   return (
     <div className="space-y-5">
       {thesis.convictionSummary.trim() && !isStarterConviction(thesis.convictionSummary) ? (
@@ -150,21 +181,7 @@ function SheetBody(p: {
       <QuickPriceCalibrator thesis={thesis} onUpdated={onUpdated} />
       <PositionEditorPanel thesis={thesis} onUpdated={onUpdated} />
       <ExpectationsStrip thesis={thesis} currency={currency} />
-      <div>
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-ink-primary">
-            三情景估值赔率表（{thesis.horizonYears} 年）
-          </h3>
-          <Badge variant="titanium" className="font-figure tabular-nums">
-            期望目标价 {formatMoney(valuation.expectedTargetPrice, currency)}
-          </Badge>
-        </div>
-        <div className="mt-3 divide-y divide-hairline border-y border-hairline">
-          <ScenarioRow label="悲观" data={valuation.bear} currency={currency} />
-          <ScenarioRow label="中性" data={valuation.base} currency={currency} emphasized />
-          <ScenarioRow label="乐观" data={valuation.bull} currency={currency} />
-        </div>
-      </div>
+      <ScenarioSection thesis={thesis} currency={currency} />
       <HypothesesSection thesis={thesis} />
     </div>
   );

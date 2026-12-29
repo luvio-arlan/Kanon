@@ -1,13 +1,14 @@
 import type { QuarterlyReview, ThesisDetail, ThesisRevision } from "@kanon/core";
-import { tickerPricePrefix } from "@kanon/core";
+import { isUnsetRevision, tickerPricePrefix } from "@kanon/core";
 import type { AgentProposal } from "./types";
 
 function computeTargetDrift(ticker: string, revisions: readonly ThesisRevision[]): string {
   const cur = tickerPricePrefix(ticker);
-  if (revisions.length < 2) return "尚无跨期目标价漂移记录";
-  const latest = revisions[0];
-  const earliest = revisions[revisions.length - 1];
-  if (!latest || !earliest || earliest.baseTargetPrice <= 0) return "尚无跨期目标价漂移记录";
+  const valued = revisions.filter((revision) => !isUnsetRevision(revision));
+  const latest = valued[0];
+  const earliest = valued.at(-1);
+  if (valued.length < 2 || !latest || !earliest || earliest.baseTargetPrice <= 0)
+    return "尚无跨期目标价漂移记录";
   const pct =
     ((latest.baseTargetPrice - earliest.baseTargetPrice) / earliest.baseTargetPrice) * 100;
   const sign = pct >= 0 ? "+" : "";

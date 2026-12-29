@@ -8,7 +8,6 @@ interface VariantFieldConfig {
   key: "consensusView" | "variantPerception" | "keyDebate" | "preMortem";
   label: string;
   placeholder: string;
-  starter: string;
 }
 
 const BUY_SIDE_FIELDS: readonly VariantFieldConfig[] = [
@@ -16,67 +15,40 @@ const BUY_SIDE_FIELDS: readonly VariantFieldConfig[] = [
     code: "01",
     key: "consensusView",
     label: "市场一致预期",
-    placeholder: "当前股价正在定价的核心叙事…",
-    starter: "市场当前按传统周期或单一产品折价估值，核心担忧在于未来 4 季增速放缓与竞争加剧。",
+    placeholder: "现在的股价相信什么？例如：增速三年内回落到 10%",
   },
   {
     code: "02",
     key: "variantPerception",
     label: "核心预期差",
-    placeholder: "尚未被充分定价的结构性变化…",
-    starter: "高毛利业务占比提升与长期合约特征正在抬升跨周期盈利中枢，盈利韧性显著强于一致预期。",
+    placeholder: "我的判断和它差在哪里？为什么市场还没看到？",
   },
   {
     code: "03",
     key: "keyDebate",
     label: "18 个月核心分歧",
-    placeholder: "多空双方最关键的验证焦点…",
-    starter:
-      "核心分歧在于新产能与新产品渗透率能否维持毛利率中枢，未来两季分部毛利与管理层指引将成为关键验证。",
+    placeholder: "多空双方争的是哪一个数字？",
   },
   {
     code: "04",
     key: "preMortem",
     label: "逆向压力推演",
-    placeholder: "若出现深度回撤，核心风险传导路径…",
-    starter:
-      "若 18 个月后出现显著回撤，最可能源于下游资本开支放缓叠加价格竞争，引发盈利预期与估值倍数双重承压。",
+    placeholder: "假设 18 个月后判断错了，最可能错在哪里？最早会看到什么信号？",
   },
 ];
 
-function QuadrantHeader({
-  cfg,
-  empty,
-  onFill,
-}: {
-  cfg: VariantFieldConfig;
-  empty: boolean;
-  onFill: () => void;
-}) {
+function QuadrantHeader({ cfg }: { cfg: VariantFieldConfig }) {
   return (
-    <div className="mb-3 flex items-center justify-between gap-2">
-      <label htmlFor={`vp-${cfg.key}`} className="inline-flex items-center gap-2.5">
-        <span className="font-figure text-xs text-ink-muted tabular-nums transition-colors duration-200 ease-[var(--ease-kanon)] group-focus-within/cell:text-accent-coral">
-          {cfg.code}
-        </span>
-        <span className="text-sm font-semibold tracking-[-0.01em] text-ink-primary">
-          {cfg.label}
-        </span>
-        <span
-          aria-hidden="true"
-          className="h-1.5 w-1.5 rounded-pill bg-accent-coral opacity-0 transition-opacity duration-200 group-focus-within/cell:opacity-100"
-        />
-      </label>
-      {empty ? (
-        <button
-          type="button"
-          onClick={onFill}
-          className="shrink-0 cursor-pointer rounded-badge px-2 py-0.5 text-xs text-ink-muted opacity-0 transition-[opacity,background-color,color] duration-150 ease-[var(--ease-kanon)] hover:bg-muted/80 hover:text-ink-primary focus-visible:opacity-100 group-focus-within/cell:opacity-100 group-hover/cell:opacity-100"
-        >
-          填充示例
-        </button>
-      ) : null}
-    </div>
+    <label htmlFor={`vp-${cfg.key}`} className="mb-3 inline-flex items-center gap-2.5">
+      <span className="font-figure text-xs text-ink-muted tabular-nums transition-colors duration-200 ease-[var(--ease-kanon)] group-focus-within/cell:text-accent-coral">
+        {cfg.code}
+      </span>
+      <span className="text-sm font-semibold tracking-[-0.01em] text-ink-primary">{cfg.label}</span>
+      <span
+        aria-hidden="true"
+        className="h-1.5 w-1.5 rounded-pill bg-accent-coral opacity-0 transition-opacity duration-200 group-focus-within/cell:opacity-100"
+      />
+    </label>
   );
 }
 
@@ -99,7 +71,7 @@ function EditorialQuadrantCell({
         index >= 2 && "@3xl:border-t @3xl:border-hairline",
       )}
     >
-      <QuadrantHeader cfg={cfg} empty={!value.trim()} onFill={() => onChange(cfg.starter)} />
+      <QuadrantHeader cfg={cfg} />
       <Textarea
         id={`vp-${cfg.key}`}
         variant="editorial"
@@ -107,7 +79,6 @@ function EditorialQuadrantCell({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={cfg.placeholder}
-        className="min-h-[112px]"
       />
     </div>
   );

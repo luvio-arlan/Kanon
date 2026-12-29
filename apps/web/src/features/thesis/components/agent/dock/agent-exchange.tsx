@@ -56,7 +56,7 @@ export function AgentExchange(p: {
     if (latest) ref.current?.scrollIntoView({ block: "start", behavior: "smooth" });
   }, [latest]);
   return (
-    <article ref={ref} className="kanon-voice scroll-mt-5 space-y-3">
+    <article ref={ref} className="kanon-rise scroll-mt-5 space-y-3">
       <h3 className="rounded-panel bg-muted px-3.5 py-2.5 text-sm font-medium leading-relaxed text-ink-primary">
         {exchange.question}
       </h3>

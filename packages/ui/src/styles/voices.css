@@ -34,14 +34,14 @@
     --voice-active: var(--voice-1);
     --voice-active-soft: var(--voice-soft-1);
     --voice-active-glow: var(--voice-glow-1);
-    --voice-echo-glow: var(--voice-glow-3);
+    --voice-echo-glow: var(--voice-glow-2);
   }
 
   [data-voice="2"] {
     --voice-active: var(--voice-2);
     --voice-active-soft: var(--voice-soft-2);
     --voice-active-glow: var(--voice-glow-2);
-    --voice-echo-glow: var(--voice-glow-4);
+    --voice-echo-glow: var(--voice-glow-1);
   }
 
   [data-voice="3"] {
@@ -55,14 +55,14 @@
     --voice-active: var(--voice-4);
     --voice-active-soft: var(--voice-soft-4);
     --voice-active-glow: var(--voice-glow-4);
-    --voice-echo-glow: var(--voice-glow-3);
+    --voice-echo-glow: var(--voice-glow-1);
   }
 
   [data-voice="5"] {
     --voice-active: var(--voice-5);
     --voice-active-soft: var(--voice-soft-5);
     --voice-active-glow: var(--voice-glow-5);
-    --voice-echo-glow: var(--voice-glow-2);
+    --voice-echo-glow: var(--voice-glow-1);
   }
 }
 

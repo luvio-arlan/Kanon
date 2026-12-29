@@ -1,6 +1,7 @@
 "use client";
 
 import { getResearchStepMeta, type ThesisSummary } from "@kanon/core";
+import { moveRoom } from "@kanon/ui";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useOnUnmount } from "@/shared/hooks/use-on-unmount";
@@ -8,6 +9,7 @@ import type { AutoSaveStatus } from "@/shared/hooks/use-thesis-step-draft";
 import { readByokConfig } from "@/shared/lib/client-provider-storage";
 import type { SaveFailure } from "@/shared/lib/network/save-failure";
 import type { StepId } from "../components/canvas-chrome";
+import { AGENT_DOCK_QUERY } from "./use-agent-surface";
 import { useCanvasShortcuts } from "./use-canvas-shortcuts";
 
 export type CanvasModalKey = "cmd" | "ai" | "del" | "agent";
@@ -73,12 +75,6 @@ function syncCanvasStepUrl(currentId: string, step: StepId, thesis?: ThesisSumma
   if (thesis)
     document.title = `${thesis.ticker} · ${thesis.companyName} · ${getResearchStepMeta(step).title} — KANON 卡农`;
   window.history.replaceState(null, "", `/thesis/${currentId}?step=${step}`);
-  const main = document.querySelector("main");
-  if (main && main.scrollTop > 100) {
-    main.scrollTo({ top: 0, behavior: "smooth" });
-  } else if (window.scrollY > 120) {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
 }
 
 function useSeamlessNavigation(
@@ -87,7 +83,7 @@ function useSeamlessNavigation(
   initialStep: StepId,
 ) {
   const router = useRouter();
-  const [nav, setNav] = useState<{ step: StepId; dir: number }>({ step: initialStep, dir: 1 });
+  const [nav, setNav] = useState<{ step: StepId }>({ step: initialStep });
   const sync = useSyncTracker();
   const jumpToStep = useCallback(
     (step: StepId) => {
@@ -97,7 +93,7 @@ function useSeamlessNavigation(
       } else {
         sync.clearNonErrorSync();
       }
-      setNav((prev) => ({ step, dir: step >= prev.step ? 1 : -1 }));
+      moveRoom(step > nav.step ? "room-forward" : "room-back", () => setNav({ step }));
       syncCanvasStepUrl(
         currentId,
         step,
@@ -129,6 +125,11 @@ function useSeamlessNavigation(
   };
 }
 
+function moveAgent(update: () => void) {
+  if (window.matchMedia(AGENT_DOCK_QUERY).matches) moveRoom("room-reflow", update);
+  else update();
+}
+
 export function useCanvasChromeState(
   currentId: string,
   allTheses: readonly ThesisSummary[],
@@ -143,12 +144,16 @@ export function useCanvasChromeState(
     setHasByok(Boolean(readByokConfig()));
   }, []);
 
-  const toggleFocus = useCallback(() => setFocusMode((v) => !v), []);
-  const toggleAgent = useCallback(() => setModals((prev) => ({ ...prev, agent: !prev.agent })), []);
-  const setModal = useCallback(
-    (key: CanvasModalKey, val: boolean) => setModals((prev) => ({ ...prev, [key]: val })),
+  const toggleFocus = useCallback(() => moveRoom("room-reflow", () => setFocusMode((v) => !v)), []);
+  const toggleAgent = useCallback(
+    () => moveAgent(() => setModals((prev) => ({ ...prev, agent: !prev.agent }))),
     [],
   );
+  const setModal = useCallback((key: CanvasModalKey, val: boolean) => {
+    const apply = () => setModals((prev) => ({ ...prev, [key]: val }));
+    if (key === "agent") moveAgent(apply);
+    else apply();
+  }, []);
 
   useCanvasShortcuts({
     disabled: modals.cmd || modals.ai || modals.del,

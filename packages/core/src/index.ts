@@ -68,6 +68,7 @@ export * from "./math/dcf";
 export * from "./math/diagnosis";
 export * from "./math/display/display-format";
 export * from "./math/display/price-prefix";
+export * from "./math/display/scenario-report";
 export * from "./math/forensics";
 export * from "./math/guidance";
 export {
@@ -79,6 +80,7 @@ export {
 } from "./math/hurdle-ladder";
 export {
   calculateImpliedExpectations,
+  describeMissingMargin,
   describeValuationGap,
   type ImpliedExpectations,
   MISSING_MARGIN_REASON,
@@ -86,6 +88,7 @@ export {
   PROBABILITY_PRESETS,
   type ProbabilityPreset,
   type ProbabilityPresetId,
+  UNSET_SCENARIO_REASON,
   type ValuationGap,
   type ValuationGapKind,
 } from "./math/implied-expectations";

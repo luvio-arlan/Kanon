@@ -10,7 +10,7 @@ import {
   isUntouchedScenarioSet,
 } from "./display/display-format";
 import { calculateHurdleLadder } from "./hurdle-ladder";
-import { calculateImpliedExpectations } from "./implied-expectations";
+import { calculateImpliedExpectations, describeMissingMargin } from "./implied-expectations";
 import { calculatePeerCompsTable } from "./institutional/peer-comps";
 import { calculatePortfolioAnalytics } from "./portfolio-analytics";
 import { suggestKellyCappedWeight } from "./sizing/kelly-capped-weight";
@@ -48,6 +48,18 @@ describe("a placeholder scenario set stays unset after the price moves", () => {
     const ids = diagnoseThesis({ thesis, today: "2026-12-28" }).findings.map((f) => f.id);
     expect(ids).toContain("scenario-untouched");
     expect(ids).not.toContain("price-above_bull");
+  });
+
+  it("has no entry price or margin of safety to show", () => {
+    const { valuation } = placeholder();
+    const exp = calculateImpliedExpectations({ summary: valuation });
+    expect(exp.marginOfSafetyPct).toBeNull();
+    expect(exp.expectedMarginOfSafetyPct).toBeNull();
+    expect(exp.hurdleEntry15).toBeNull();
+    expect(exp.hurdleEntry20).toBeNull();
+    expect(describeMissingMargin(valuation)).toBe("尚未设定三情景");
+    expect(calculateHurdleLadder(valuation)).toBeNull();
+    expect(describeMissingMargin(belowBear().valuation)).not.toBe("尚未设定三情景");
   });
 
   it("does not count as a valued position", () => {

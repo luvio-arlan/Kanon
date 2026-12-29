@@ -18,9 +18,9 @@ function StrategyKindGrid(p: {
     <div
       role="tablist"
       aria-label="策略类型"
-      className="grid grid-cols-3 gap-1 rounded-control border border-hairline bg-muted/80 p-1 shadow-input"
+      className="grid grid-cols-6 gap-1 rounded-control border border-hairline bg-muted/80 p-1 shadow-input"
     >
-      {STRATEGY_TABS.map((tab) => {
+      {STRATEGY_TABS.map((tab, index) => {
         const active = tab.id === p.value;
         return (
           <button
@@ -31,6 +31,7 @@ function StrategyKindGrid(p: {
             onClick={() => p.onChange(tab.id)}
             className={cn(
               "cursor-pointer truncate rounded-item border px-2 py-1.5 text-xs font-medium transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-150 ease-[var(--ease-kanon)]",
+              index < 3 ? "col-span-2" : "col-span-3",
               active
                 ? "border-hairline/80 bg-surface text-ink-primary shadow-button dark:bg-titanium"
                 : "border-transparent text-ink-muted hover:bg-surface/45 hover:text-ink-primary",
@@ -160,7 +161,7 @@ export function LabConfigPanel(p: {
   onRun: () => void;
 }) {
   return (
-    <div className="p-1 [&_input]:bg-surface">
+    <div className="[&_input]:bg-surface">
       <form
         onSubmit={(e) => {
           e.preventDefault();

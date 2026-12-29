@@ -1,5 +1,6 @@
 import type { ValuationScenarioSummary } from "../schemas/thesis";
-import { classifyMissingOdds } from "./display/display-format";
+import { classifyMissingOdds, isUntouchedScenarioSet } from "./display/display-format";
+import { UNSET_SCENARIO_REASON } from "./implied-expectations";
 import { roundTo } from "./valuation-scenarios";
 
 export interface HurdleRung {
@@ -34,12 +35,13 @@ export function breakevenWinRatePct(riskRewardRatio: number | null): number | nu
 }
 
 export function describeHurdleLadderGap(
-  summary: Pick<ValuationScenarioSummary, "currentPrice" | "base">,
+  summary: Pick<ValuationScenarioSummary, "currentPrice" | "bear" | "base" | "bull">,
 ): string | null {
   if (!Number.isFinite(summary.currentPrice) || summary.currentPrice <= 0) return "现价缺失";
   if (!Number.isFinite(summary.base.targetPrice) || summary.base.targetPrice <= 0) {
     return "中性目标价未设定";
   }
+  if (isUntouchedScenarioSet(summary)) return UNSET_SCENARIO_REASON;
   return null;
 }
 

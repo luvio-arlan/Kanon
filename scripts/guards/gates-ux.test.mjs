@@ -174,3 +174,12 @@ assert.equal(
   }).length,
   0,
 );
+
+for (const bad of [
+  "startTransition(() => addTransitionType('slide'));",
+  "document.startViewTransition(() => swap());",
+  'const V = () => <ViewTransition name="x"><p /></ViewTransition>;',
+]) {
+  assert.ok(run({ "apps/web/src/a.tsx": bad }).some((e) => e.includes("one-room-motion")));
+  assert.equal(run({ "packages/ui/src/lib/room-motion.tsx": bad }).length, 0);
+}

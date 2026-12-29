@@ -1,6 +1,7 @@
 "use client";
 
 import type { PublicUser } from "@kanon/core";
+import type { SettingsTabId } from "@/features/ai-settings";
 import { readByokConfig } from "@/shared/lib/client-provider-storage";
 import type { useAgentSurface } from "../../hooks/use-agent-surface";
 import type { useCanvasChromeState } from "../../hooks/use-canvas-chrome";
@@ -20,6 +21,7 @@ interface CanvasOverlaysBridgeProps {
   surface: ReturnType<typeof useAgentSurface>;
   panel: AgentPanelProps;
   currentUser?: PublicUser;
+  settingsTab: SettingsTabId;
 }
 
 export function CanvasOverlaysBridge(p: CanvasOverlaysBridgeProps) {
@@ -29,6 +31,7 @@ export function CanvasOverlaysBridge(p: CanvasOverlaysBridgeProps) {
       <CanvasOverlays
         thesis={ctrl.thesis}
         currentUser={p.currentUser}
+        settingsTab={p.settingsTab}
         deleting={ctrl.deleting}
         commandOpen={ui.modals.cmd}
         aiModalOpen={ui.modals.ai}

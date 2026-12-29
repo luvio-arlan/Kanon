@@ -1,1 +1,1 @@
-export { AccountMenu } from "./components/account-menu";
+export { SidebarAccountBar } from "./components/account-menu";

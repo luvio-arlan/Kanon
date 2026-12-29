@@ -106,7 +106,7 @@ const STRENGTH_TONE = {
   empty: "text-ink-muted",
   weak: "text-status-fail",
   fair: "text-status-warn",
-  good: "text-accent-coral",
+  good: "text-status-pass",
   strong: "text-status-pass",
 } as const;
 

@@ -18,7 +18,7 @@ export function InboundCrossChecksPanel({ items }: { items: readonly InboundCros
       <div className="flex items-center justify-between gap-2 border-b border-hairline px-6 py-3.5 text-xs text-ink-muted">
         <span className="inline-flex items-center gap-1.5 font-medium text-ink-secondary">
           <IconLink size={14} stroke={1.5} />
-          <span>关联标的互证</span>
+          <span>你在其他档案里提到它</span>
         </span>
         <span className="font-figure tabular-nums">{items.length} 条</span>
       </div>

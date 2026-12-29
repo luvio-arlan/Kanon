@@ -144,9 +144,11 @@ export function NoteRowItem({ note, active, deleting, onSelect, onDelete }: Note
             {note.guidanceDelivered || "待验证"}
           </div>
         ) : null}
-        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-secondary">
-          {note.content}
-        </p>
+        {active ? null : (
+          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-secondary">
+            {note.content}
+          </p>
+        )}
       </button>
       <Tooltip content="移除">
         <button

@@ -58,7 +58,7 @@ function isValidHypotheses(items: readonly Hypothesis[]): boolean {
 function StepTwoHeader({ loading, onRun }: { loading: boolean; onRun: () => Promise<void> }) {
   return (
     <StepHeader step={2}>
-      <Button variant="coral" size="sm" loading={loading} onClick={onRun}>
+      <Button variant="outline" size="sm" loading={loading} onClick={onRun}>
         {!loading ? <IconScale size={15} stroke={1.5} /> : null}
         <span>{loading ? "推演中" : "反向质询"}</span>
       </Button>
