@@ -1,6 +1,7 @@
 import type { SecForensicReport } from "@kanon/core";
 import { formatPct as corePct } from "@kanon/core";
-import { formatMoney } from "@kanon/ui";
+
+import { formatFinancialMoney as formatCompact } from "@/shared/components/financial/comparison-format";
 
 export type ForensicCellTone = "primary" | "pass" | "warn" | "muted";
 
@@ -10,13 +11,7 @@ export interface ForensicCellSpec {
   tone: ForensicCellTone;
 }
 
-export function formatCompact(value: number | null): string {
-  if (value === null) return "—";
-  const abs = Math.abs(value);
-  if (abs >= 1e9) return formatMoney(value, "USD", { scale: "B", maximumFractionDigits: 1 });
-  if (abs >= 1e6) return formatMoney(value, "USD", { scale: "M", maximumFractionDigits: 0 });
-  return formatMoney(value, "USD", { maximumFractionDigits: 0 });
-}
+export { formatCompact };
 
 export function formatPct(value: number | null, signed = false, suffix = "%"): string {
   if (value === null) return "—";
@@ -132,4 +127,14 @@ export function buildForensicCells(report: SecForensicReport): ForensicCellSpec[
     },
     ...buildGovernanceCells(report),
   ];
+}
+
+export function financialTone(
+  value: number | null,
+  negative: "text-status-fail" | "text-status-warn" = "text-status-fail",
+  positive: "text-status-pass" | "text-ink-secondary" = "text-status-pass",
+) {
+  if (value === null) return "text-ink-muted";
+  if (value === 0) return "text-ink-secondary";
+  return value > 0 ? positive : negative;
 }

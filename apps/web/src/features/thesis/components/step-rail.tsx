@@ -2,6 +2,7 @@
 
 import {
   calculateResearchReadiness,
+  type MarketQuoteSnapshot,
   RESEARCH_STEP_META,
   type ResearchStepId,
   type ThesisDetail,
@@ -105,7 +106,7 @@ function StepButton(p: StepButtonProps) {
 export function StepRail(p: {
   activeStep: StepId;
   thesis: ThesisDetail;
-  livePrice?: number;
+  quote?: MarketQuoteSnapshot | null;
   collapsed?: boolean;
   layoutId?: string;
   openFindings?: Partial<Record<StepId, number>>;
@@ -136,7 +137,7 @@ export function StepRail(p: {
       {collapsed ? null : (
         <ValuationAnchorCard
           thesis={thesis}
-          livePrice={p.livePrice}
+          quote={p.quote}
           onSetScenarios={
             p.activeStep === VALUATION_STEP ? undefined : () => p.onSelect(VALUATION_STEP)
           }

@@ -1,4 +1,4 @@
-import type { SegmentReport } from "@kanon/core";
+import { type ComparedFiling, hasLocalOnlyMarker, type SegmentReport } from "@kanon/core";
 import { redactUntrustedTags, wrapUntrustedEvidence } from "../../copilot/safe-provider-fetch";
 import { allowsModelRetrieval, type SearchableFilingChunk } from "../../retrieval/hybrid-search";
 
@@ -12,6 +12,8 @@ interface RedlineExcerpt {
 }
 
 export interface AgentRedlineSummary {
+  current?: ComparedFiling;
+  previous?: ComparedFiling;
   currentAccession: string;
   previousAccession: string;
   sectionCode: string;
@@ -69,13 +71,18 @@ function formatPacketBlock(label: string, body: string, wrap: boolean): string {
 }
 
 export function formatRedlinePacket(redline: ExtendedIntel["latestRedline"], wrap = true) {
-  if (!redline) return "";
+  if (!redline || hasLocalOnlyMarker(redline)) return "";
   const { stats } = redline;
   const counts = stats ? ` +${stats.added} −${stats.removed} 修改=${stats.modified}` : "";
   return formatPacketBlock(
-    "年报红线变更",
+    "申报文件措辞对比",
     [
       `${redline.previousAccession} → ${redline.currentAccession} · ${redline.sectionCode} · ${redline.status}${counts}`,
+      ...(redline.current && redline.previous
+        ? [
+            `申报日 ${redline.previous.form} ${redline.previous.filedAt} → ${redline.current.form} ${redline.current.filedAt}，删去措辞不能证明风险消失`,
+          ]
+        : []),
       ...redline.changes.slice(0, 6).map(changeExcerpt),
     ].join("\n"),
     wrap,

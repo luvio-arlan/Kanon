@@ -27,6 +27,7 @@ import {
   CompanyIdentityMark,
   CompanyIdentityName,
 } from "@/shared/components/company/company-identity";
+import { PriceDetails } from "@/shared/components/company/price-details";
 import { QuoteSessionBadge } from "@/shared/components/company/quote-session-badge";
 import { oddsBadgeVariant } from "@/shared/components/odds-tone";
 import type { AutoSaveStatus } from "@/shared/hooks/use-thesis-step-draft";
@@ -55,7 +56,7 @@ function RibbonOutlook({
         />
       </span>
       <Badge key={tone} variant={tone}>
-        {inBuyZone ? "买点内" : `赔率 ${formatSummaryOdds(valuation)}`}
+        {inBuyZone ? "买点内" : `赔率 ${formatSummaryOdds(valuation, { explainMissing: true })}`}
       </Badge>
     </span>
   );
@@ -72,7 +73,6 @@ function RibbonPriceTelemetry({
     () => repriceValuationSummary(thesis.valuation, quote?.effectivePrice),
     [thesis.valuation, quote?.effectivePrice],
   );
-  const live = valuation.currentPrice;
   const prefix = currencyPrefix(
     resolveThesisCurrency({ ticker: thesis.ticker, liveQuoteCurrency: quote?.currency }),
   );
@@ -93,10 +93,11 @@ function RibbonPriceTelemetry({
       </CompanyIdentityName>
       <span className="text-ink-muted">{thesis.ticker}</span>
       {quote ? <QuoteSessionBadge ticker={thesis.ticker} session={quote.sessionState} /> : null}
-      <RollingNumber
-        value={live}
-        prefix={prefix}
-        decimals={2}
+      <PriceDetails
+        ticker={thesis.ticker}
+        referencePrice={thesis.currentPrice}
+        referencePriceSetAt={thesis.referencePriceSetAt}
+        quote={quote}
         className="font-medium text-ink-primary"
       />
       {isUntouchedScenarioSet(valuation) ? null : (
@@ -163,7 +164,10 @@ export function CanvasContextRibbon({
 }) {
   return (
     <RoomPart name="ribbon">
-      <div className="no-print kanon-glass-ribbon z-20 border-b border-hairline @3xl:sticky @3xl:top-0">
+      <div
+        data-room-part="ribbon"
+        className="no-print kanon-glass-ribbon z-20 border-b border-hairline @3xl:sticky @3xl:top-0"
+      >
         <div className="mx-auto flex min-h-16 w-full max-w-[1480px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-5 py-2.5 sm:px-8 lg:px-12">
           <RibbonPriceTelemetry thesis={thesis} quote={liveQuote} />
           <div className="flex shrink-0 items-center gap-2">

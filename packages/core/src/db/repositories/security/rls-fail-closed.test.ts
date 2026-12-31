@@ -1,6 +1,7 @@
 import { eq, getTableName, sql } from "drizzle-orm";
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { utcDateInDays } from "../../../contracts/workflow-contracts";
 import {
   createMemoryKanonDb,
   initExternalPostgres,
@@ -58,7 +59,6 @@ import { createQuarterlyReview, saveAgentRun } from "../review-and-agent-store";
 import { createThesis, updateThesisStep } from "../thesis-mutations";
 import { saveModelVersion } from "../warehouse/model-versions-store";
 import { upsertThesisPeer } from "../warehouse/peers-and-estimates-store";
-import { updateThesisPriceByTicker } from "../warehouse/price-bars-store";
 import { createImmutableForecast, createInboxItem } from "../workflows/inbox-and-forecasts-store";
 import {
   createPortfolioAccount,
@@ -288,7 +288,7 @@ describe("RLS Phase D Fail-Closed Enforcement (PGlite NOBYPASSRLS)", () => {
         thesisId: thesis.id,
         question: "Will revenue grow > 20%?",
         probabilities: [0.7, 0.3],
-        resolveBy: "2027-06-01",
+        resolveBy: utcDateInDays(60),
       });
       await createInboxItem(tx, {
         userId: userA.id,
@@ -478,7 +478,13 @@ describe("RLS Phase D Fail-Closed Enforcement (PGlite NOBYPASSRLS)", () => {
         userB.id,
       ),
     );
-    await withSystemContext(db, "cron_tick", (tx) => updateThesisPriceByTicker(tx, "RLSX", 123.45));
+    const prices = await withSystemContext(db, "cron_tick", (tx) =>
+      tx
+        .select({ price: thesesTable.currentPrice })
+        .from(thesesTable)
+        .where(eq(thesesTable.ticker, "RLSX")),
+    );
+    expect(prices.map(({ price }) => price).sort((a, b) => a - b)).toEqual([95, 100]);
     const [aAfter, bAfter] = await Promise.all([
       withTenantContext(db, userA.id, (tx) =>
         tx
@@ -493,8 +499,8 @@ describe("RLS Phase D Fail-Closed Enforcement (PGlite NOBYPASSRLS)", () => {
           .where(eq(thesesTable.id, tenantBThesis.id)),
       ),
     ]);
-    expect(aAfter[0]?.p).toBe(123.45);
-    expect(bAfter[0]?.p).toBe(123.45);
+    expect(aAfter[0]?.p).toBe(100);
+    expect(bAfter[0]?.p).toBe(95);
 
     const backfillCount = await withSystemContext(db, "migration_seed", async (tx) => {
       const res = await tx.execute(sql`SELECT count(*)::int AS cnt FROM hypotheses`);

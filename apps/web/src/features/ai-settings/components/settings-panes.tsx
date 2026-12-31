@@ -31,7 +31,10 @@ export function GeneralSettingsPane(p: {
             <SidebarThemeSwitch className="w-40" />
           </SettingsRow>
           {p.onRefreshPrices ? (
-            <SettingsRow label="行情收盘校准" description="同步最新参考收盘价并重算赔率">
+            <SettingsRow
+              label="校准参考价"
+              description="按选中的报价更新个人档案，含盘前和盘后时段"
+            >
               <Button
                 variant="outline"
                 size="sm"
@@ -43,7 +46,7 @@ export function GeneralSettingsPane(p: {
                   stroke={1.5}
                   className={p.refreshingPrices ? "animate-spin" : undefined}
                 />
-                <span>{p.refreshingPrices ? "校准中..." : "立即校准"}</span>
+                <span>{p.refreshingPrices ? "校准中…" : "核对差异"}</span>
               </Button>
             </SettingsRow>
           ) : null}

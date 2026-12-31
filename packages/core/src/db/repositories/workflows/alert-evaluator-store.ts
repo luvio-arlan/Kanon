@@ -63,7 +63,7 @@ async function evaluateAlertBatch(params: {
 function createEvalTickCache(): EvalTickCache {
   return {
     securityByTicker: new Map(),
-    priceByTicker: new Map(),
+    barsByTicker: new Map(),
     bandByTicker: new Map(),
     thesisById: new Map(),
     discipline: createDisciplineTickCache(),

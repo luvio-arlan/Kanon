@@ -1,4 +1,8 @@
+"use client";
 import { Command } from "cmdk";
+import { motion } from "framer-motion";
+import { cn } from "../../lib/cn";
+import { KANON_TAB_TRANSITION } from "../../lib/motion";
 import { Kbd } from "../primitives/kbd";
 
 export interface CommandEmptyAction {
@@ -32,7 +36,47 @@ export function CommandEmptyState({ action }: { action?: CommandEmptyAction }) {
   );
 }
 
-export function CommandFooterBar() {
+export function ScopeSwitcher({
+  scope,
+  onScope,
+}: {
+  scope: "main" | "glossary";
+  onScope: (next: "main" | "glossary") => void;
+}) {
+  const tabs: ReadonlyArray<{ id: "main" | "glossary"; label: string }> = [
+    { id: "main", label: "指令" },
+    { id: "glossary", label: "术语" },
+  ];
+  return (
+    <div className="flex shrink-0 items-center gap-0.5 rounded-control border border-hairline bg-muted/75 p-0.5 shadow-input">
+      {tabs.map((tab) => {
+        const active = scope === tab.id;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => onScope(tab.id)}
+            className={cn(
+              "relative h-7 cursor-pointer rounded-badge px-2.5 text-xs font-medium transition-colors duration-150 ease-[var(--ease-kanon)]",
+              active ? "text-ink-primary" : "text-ink-muted hover:text-ink-primary",
+            )}
+          >
+            {active ? (
+              <motion.span
+                layoutId="command-scope-pill"
+                transition={KANON_TAB_TRANSITION}
+                className="pointer-events-none absolute inset-0 rounded-badge border border-hairline bg-surface shadow-pill-active"
+              />
+            ) : null}
+            <span className="relative z-10">{tab.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function CommandFooterBar({ onHelp }: { onHelp?: () => void }) {
   return (
     <div className="flex h-10 items-center justify-between border-t border-hairline bg-canvas/45 px-4 text-xs text-ink-muted">
       <span className="inline-flex items-center gap-1.5">
@@ -40,6 +84,17 @@ export function CommandFooterBar() {
         <Kbd>↓</Kbd>
         <span>切换</span>
       </span>
+      {onHelp ? (
+        <button
+          type="button"
+          aria-label="键盘快捷键"
+          onClick={onHelp}
+          className="kanon-hit-area inline-flex min-h-7 cursor-pointer items-center gap-1.5 hover:text-ink-primary"
+        >
+          <Kbd>?</Kbd>
+          <span>快捷键</span>
+        </button>
+      ) : null}
       <span className="inline-flex items-center gap-1.5">
         <Kbd>↵</Kbd>
         <span>执行</span>

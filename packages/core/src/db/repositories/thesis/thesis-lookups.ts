@@ -2,14 +2,14 @@ import crypto from "node:crypto";
 import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
 import { DEFAULT_WORKSPACE_USER_ID } from "../../../contracts/auth-contracts";
 import { summarizeScenarioTargets } from "../../../math/display/display-format";
-import { stitchLatestPrice } from "../../../math/display/price-history";
 import { tickerPricePrefix } from "../../../math/display/price-prefix";
-import { calculateValuationScenarios, roundTo } from "../../../math/valuation-scenarios";
+import { calculateValuationScenarios } from "../../../math/valuation-scenarios";
 import type { ThesisDetail, ThesisSummary } from "../../../schemas/research";
 import { type KanonDb, runInTransaction } from "../../client";
 import { membershipsTable, thesesTable, valuationScenariosTable } from "../../schema";
 import { recordThesisRevision } from "../revision-queries";
 import { buildValuationInput, hydrateWithChildren, loadThesisChildren } from "../thesis-queries";
+import { applyAnchorWritesInTx, type PriceAnchorUpdate } from "./price-anchor-writer";
 import { buildThesisReadAccessWhere } from "./thesis-access";
 
 export {
@@ -111,50 +111,15 @@ export async function listThesisSummaries(
   });
 }
 
-async function applyAnchorWritesInTx(
-  tx: KanonDb,
-  userId: string,
-  updates: ReadonlyArray<{ thesisId: string; currentPrice: number; label: string }>,
-  now: Date,
-) {
-  const ids = updates.map((u) => u.thesisId);
-  const valRows = await tx
-    .select({
-      thesisId: valuationScenariosTable.thesisId,
-      priceHistory: valuationScenariosTable.priceHistory,
-    })
-    .from(valuationScenariosTable)
-    .where(inArray(valuationScenariosTable.thesisId, ids));
-  const histMap = new Map(valRows.map((v) => [v.thesisId, v.priceHistory]));
-  for (const item of updates) {
-    const price = roundTo(item.currentPrice, 2);
-    await tx
-      .update(thesesTable)
-      .set({ currentPrice: price, lastReviewedLabel: "刚刚校准 · 现价锚点", updatedAt: now })
-      .where(and(eq(thesesTable.id, item.thesisId), eq(thesesTable.userId, userId)));
-    const nextHistory = stitchLatestPrice(histMap.get(item.thesisId) ?? [], {
-      label: item.label,
-      price,
-    });
-    if (nextHistory) {
-      await tx
-        .update(valuationScenariosTable)
-        .set({ priceHistory: [...nextHistory] })
-        .where(eq(valuationScenariosTable.thesisId, item.thesisId));
-    }
-  }
-}
-
 export async function batchUpdatePriceAnchors(
   db: KanonDb,
   userId: string,
-  updates: ReadonlyArray<{ thesisId: string; currentPrice: number; label: string }>,
+  updates: readonly PriceAnchorUpdate[],
 ): Promise<Map<string, ThesisDetail>> {
   if (updates.length === 0) return new Map();
-  const now = new Date();
-  const ids = updates.map((u) => u.thesisId);
   return runInTransaction(db, async (tx) => {
-    await applyAnchorWritesInTx(tx, userId, updates, now);
+    const ids = await applyAnchorWritesInTx(tx, userId, updates);
+    if (ids.length === 0) return new Map<string, ThesisDetail>();
     const [rows, children] = await Promise.all([
       tx
         .select()
@@ -163,6 +128,7 @@ export async function batchUpdatePriceAnchors(
       loadThesisChildren(tx, ids),
     ]);
     const hydratedMap = new Map<string, ThesisDetail>();
+    const labels = new Map(updates.map((u) => [u.thesisId, u.label]));
     for (const row of rows) {
       const detail = hydrateWithChildren(row, children);
       hydratedMap.set(row.id, detail);
@@ -170,7 +136,7 @@ export async function batchUpdatePriceAnchors(
         tx,
         detail,
         "price_anchor",
-        `快速校准当前参考价至 ${tickerPricePrefix(detail.ticker)}${detail.currentPrice.toFixed(2)}`,
+        `${labels.get(row.id) ?? "批量"}校准参考价至 ${tickerPricePrefix(detail.ticker)}${detail.currentPrice.toFixed(2)}`,
       );
     }
     return hydratedMap;

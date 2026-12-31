@@ -101,15 +101,37 @@ function InsiderSignalStrip({ summary }: { summary: SecInsiderSummary }) {
 }
 
 function resolveSourceBadge(source?: SecSnapshot["source"]) {
-  if (source === "sec-edgar-live") return { label: "SEC 实时", variant: "pass" as const };
+  if (source === "sec-edgar-live") return { label: "SEC EDGAR", variant: "pass" as const };
   if (source === "manual-verified") return { label: "手动核验", variant: "pass" as const };
-  return { label: "基准", variant: "default" as const };
+  return { label: source ? "样例快照" : "待同步", variant: "default" as const };
 }
 
 function formatCurrencyBadge(snapshot: SecSnapshot | null): string | null {
   if (!snapshot?.reportingCurrency || snapshot.reportingCurrency === "USD") return null;
   const adr = (snapshot.adrRatio ?? 1) > 1 ? ` · ADR ${snapshot.adrRatio}:1` : "";
   return `${snapshot.reportingCurrency}→USD${adr}`;
+}
+
+function SnapshotMeta({ snapshot, ticker }: Pick<SecFactsPanelProps, "snapshot" | "ticker">) {
+  const srcBadge = resolveSourceBadge(snapshot?.source);
+  const curTag = formatCurrencyBadge(snapshot);
+  return (
+    <div className="flex flex-wrap items-center gap-2.5">
+      <h2 className="text-reading font-semibold tracking-[-0.015em] text-ink-primary">
+        财报与披露档案
+      </h2>
+      <span className="font-figure text-xs text-ink-muted tabular-nums">
+        {snapshot ? `CIK ${snapshot.cik}` : ticker}
+      </span>
+      <Badge variant={srcBadge.variant}>{srcBadge.label}</Badge>
+      {snapshot ? (
+        <time dateTime={snapshot.fetchedAt} className="text-xs text-ink-muted tabular-nums">
+          更新于 {snapshot.fetchedAt.slice(0, 10)}
+        </time>
+      ) : null}
+      {curTag ? <Badge variant="titanium">{curTag}</Badge> : null}
+    </div>
+  );
 }
 
 export function SecFactsPanel({
@@ -120,21 +142,10 @@ export function SecFactsPanel({
   onSync,
   onOpenManual,
 }: SecFactsPanelProps) {
-  const srcBadge = resolveSourceBadge(snapshot?.source);
-  const curTag = formatCurrencyBadge(snapshot);
   return (
     <Card className="overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h2 className="text-reading font-semibold tracking-[-0.015em] text-ink-primary">
-            财报与披露档案
-          </h2>
-          <span className="font-figure text-xs text-ink-muted tabular-nums">
-            {snapshot ? `CIK ${snapshot.cik}` : ticker}
-          </span>
-          <Badge variant={srcBadge.variant}>{srcBadge.label}</Badge>
-          {curTag ? <Badge variant="titanium">{curTag}</Badge> : null}
-        </div>
+        <SnapshotMeta snapshot={snapshot} ticker={ticker} />
         <div className="flex items-center gap-2">
           {thesisId ? (
             <AlertBellToggle
@@ -155,7 +166,13 @@ export function SecFactsPanel({
           </Button>
         </div>
       </div>
-      {snapshot ? <FactsGrid facts={snapshot.facts} /> : null}
+      {snapshot?.facts.length ? (
+        <FactsGrid facts={snapshot.facts} />
+      ) : (
+        <p className="border-t border-hairline px-6 py-4 text-sm text-ink-secondary">
+          — 暂缺年度财务摘要。可同步 SEC 获取披露数据，或手动录入已核对的财报。
+        </p>
+      )}
       {snapshot?.insiderSummary ? <InsiderSignalStrip summary={snapshot.insiderSummary} /> : null}
       {snapshot ? <FilingsRow filings={snapshot.filings} /> : null}
     </Card>

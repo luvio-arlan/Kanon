@@ -1,4 +1,5 @@
 export interface PeriodTag {
+  basis?: "FY" | "CY";
   fy: number | null;
   fp: "FY" | "Q1" | "Q2" | "Q3" | "Q4" | null;
 }
@@ -23,7 +24,7 @@ const TRAILING_PERIOD_RE =
 
 function parseYearFromSlice(slice: string): number | null {
   const explicitMatch = [
-    ...slice.matchAll(/\b(?:FY|fiscal(?:\s+year)?)\s*(\d{2,4})\b|(\d{4})\s*财年/gi),
+    ...slice.matchAll(/\b(?:FY|CY|fiscal(?:\s+year)?)\s*(\d{2,4})\b|(\d{4})\s*财年/gi),
   ].at(-1);
   const rawExplicit = explicitMatch?.[1] ?? explicitMatch?.[2];
   if (rawExplicit) {
@@ -51,14 +52,39 @@ function parseQuarterFromSlice(slice: string, fy: number | null): PeriodTag["fp"
   return fy !== null ? "FY" : null;
 }
 
+const RANGE_PREFIX =
+  /\b((?:FY|CY)\d{2,4}(?:\s+Q[1-4])?)\s*[（(]?\s*[）)]?\s*(?:→|至|到|–|\bto\b)\s*((?:FY|CY)\d{2,4}(?:\s+Q[1-4])?)/gi;
+const FIRST_ENDPOINT =
+  /^[^\d]{0,4}\d[\d.,]*\s*(?:%|亿|万|billion|million)?\s*(?:USD|美元)?\s*(?:→|增至|降至|升至|变为|至|到|\bto\b)/i;
+const SHARE_PERIOD =
+  /^[^\d]{0,4}\d[\d.,]*[^,;。]{0,15}\bout of\b[^,;。]{0,65}?\bin\s+(fiscal(?: year)?\s+\d{4})/i;
+
+function periodTag(slice: string): PeriodTag | null {
+  const fy = parseYearFromSlice(slice);
+  const fp = parseQuarterFromSlice(slice, fy);
+  const cue = [...slice.matchAll(/\b(CY|FY|fiscal)\s*\d{2,4}\b|\d{4}\s*财年/gi)].at(-1);
+  const basis = cue ? (cue[1]?.toUpperCase() === "CY" ? "CY" : "FY") : undefined;
+  return fy === null && fp === null ? null : { fy, fp, basis };
+}
+
 export function parseNearbyPeriod(text: string, index: number): PeriodTag | null {
   const boundary = /[。！？；;\n]|\.\s+/;
   const before =
     text
-      .slice(Math.max(0, index - 80), index)
+      .slice(Math.max(0, index - 240), index)
       .split(boundary)
       .at(-1) ?? "";
-  const after = text.slice(index, index + 80).split(boundary)[0] ?? "";
+  const after = text.slice(index, index + 115).split(boundary)[0] ?? "";
+  const range = [...before.matchAll(RANGE_PREFIX)].at(-1);
+  if (range && !/(?:FY|CY)\s*\d|\bQ[1-4]\b/i.test(before.slice(range.index + range[0].length))) {
+    return periodTag(range[FIRST_ENDPOINT.test(after) ? 1 : 2] ?? "");
+  }
+  const shared = SHARE_PERIOD.exec(after)?.[1];
+  if (shared && parseYearFromSlice(before) === null) return periodTag(shared);
+  return localPeriod(before, after);
+}
+
+function localPeriod(before: string, after: string) {
   const trailing =
     TRAILING_PERIOD_RE.exec(after)?.[1]?.split(/\b(?:to|from|and|versus|vs|compared)\b/i)[0] ?? "";
   const slice =
@@ -67,9 +93,7 @@ export function parseNearbyPeriod(text: string, index: number): PeriodTag | null
       : parseYearFromSlice(before) === null
         ? before + (after.split(/[,，](?!\d{3}\b)/)[0] ?? "")
         : before;
-  const fy = parseYearFromSlice(slice);
-  const fp = parseQuarterFromSlice(slice, fy);
-  return fy === null && fp === null ? null : { fy, fp };
+  return periodTag(slice);
 }
 
 export function periodsCompatible(
@@ -79,6 +103,7 @@ export function periodsCompatible(
   if (!claimPeriod) return true;
   if (!evidencePeriod) return false;
   return (
+    (!claimPeriod.basis || !evidencePeriod.basis || claimPeriod.basis === evidencePeriod.basis) &&
     (claimPeriod.fy === null || claimPeriod.fy === evidencePeriod.fy) &&
     (claimPeriod.fp === null || claimPeriod.fp === evidencePeriod.fp)
   );

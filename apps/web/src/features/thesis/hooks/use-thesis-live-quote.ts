@@ -1,6 +1,6 @@
 "use client";
 
-import type { MarketQuoteSnapshot } from "@kanon/core";
+import { type MarketQuoteSnapshot, resolveUsableQuote } from "@kanon/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuoteRefetchTriggers } from "@/shared/hooks/use-quote-refetch-triggers";
 import {
@@ -38,6 +38,7 @@ export function useThesisLiveQuote(ticker: string) {
       }
       const fresh = cachedQuote(clean, force);
       if (fresh) {
+        setError(null);
         setQuote(fresh);
         setSettled(true);
         return;
@@ -54,7 +55,7 @@ export function useThesisLiveQuote(ticker: string) {
       if (ctrl.signal.aborted) return;
       const outcome = quoteOutcome(res, clean);
       setError(outcome.error);
-      if (outcome.quote) setQuote(outcome.quote);
+      if (res.ok) setQuote(outcome.quote);
     },
     [clean],
   );
@@ -67,5 +68,5 @@ export function useThesisLiveQuote(ticker: string) {
   const refetchIfStale = useCallback(() => void refresh(false), [refresh]);
   useQuoteRefetchTriggers(refetchIfStale);
 
-  return { quote, loading, settled, error, refresh };
+  return { quote: resolveUsableQuote(clean, quote) ?? null, loading, settled, error, refresh };
 }

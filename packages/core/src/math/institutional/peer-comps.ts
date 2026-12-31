@@ -1,4 +1,3 @@
-import { resolveThesisCurrency } from "../../contracts/intel/primitives";
 import type { MarketQuoteSnapshot, MarketSessionState } from "../../contracts/market-contracts";
 import type { ThesisDetail } from "../../schemas/research";
 import {
@@ -8,6 +7,7 @@ import {
 } from "../display/display-format";
 import { calculateImpliedExpectations } from "../implied-expectations";
 import { calculateResearchReadiness } from "../research-readiness";
+import { resolveUsableQuote } from "../scenario-signals";
 import { suggestKellyCappedWeight } from "../sizing/kelly-capped-weight";
 import {
   calculateValuationScenarios,
@@ -22,6 +22,8 @@ export interface PeerCompRow {
   companyName: string;
   sectorTag: string;
   anchorPrice: number;
+  referencePriceSetAt?: string;
+  quote?: MarketQuoteSnapshot;
   livePrice: number;
   sessionState: MarketSessionState | null;
   dayChangePct: number | null;
@@ -67,12 +69,6 @@ function medianOf(values: readonly (number | null)[], decimals = 1): number | nu
   if (sorted.length % 2 === 1) return roundTo(a, decimals);
   const b = sorted[mid - 1] ?? a;
   return roundTo((a + b) / 2, decimals);
-}
-
-function resolveUsableQuote(ticker: string, quote: MarketQuoteSnapshot | undefined) {
-  if (!quote?.effectivePrice || quote.effectivePrice <= 0) return undefined;
-  const expected = resolveThesisCurrency({ ticker });
-  return !quote.currency || quote.currency.toUpperCase() === expected ? quote : undefined;
 }
 
 const UNVALUED_FIELDS = {
@@ -140,6 +136,8 @@ function buildPeerRow(
     companyName: thesis.companyName,
     sectorTag: thesis.sectorTag,
     anchorPrice: thesis.currentPrice,
+    referencePriceSetAt: thesis.referencePriceSetAt,
+    quote,
     livePrice,
     sessionState: quote?.sessionState ?? null,
     dayChangePct: quote?.regularChangePct ?? null,

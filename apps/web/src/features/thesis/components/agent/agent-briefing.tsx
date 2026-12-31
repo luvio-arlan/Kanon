@@ -1,18 +1,19 @@
 "use client";
 
 import type { AgentBriefing, AgentPartialSynthesis } from "@kanon/core";
-import { formatPct } from "@kanon/core";
 import {
   AgentThinking,
   cn,
-  formatMoney,
-  formatQuotePrice,
   KANON_ROW_ITEM,
   KANON_ROW_STAGGER,
   KANON_TRANSITION_FAST,
   ReadinessRing,
 } from "@kanon/ui";
 import { motion, useReducedMotion } from "framer-motion";
+import { AgentPrice, ArchivedPrice } from "./evidence/agent-price";
+
+import { AuditEvidence } from "./evidence/audit-evidence";
+import { GroundedText, GroundingNotice } from "./evidence/grounded-text";
 
 type DebateTone = "pass" | "warn" | "ink" | "muted";
 
@@ -28,69 +29,35 @@ function DebateDossierRow({
   tone,
   body,
   animated = false,
+  briefing,
 }: {
   roleLabel: string;
   tone: DebateTone;
   body: string;
   animated?: boolean;
+  briefing?: AgentBriefing;
 }) {
   const reduce = useReducedMotion() ?? false;
-  if (animated && !reduce) {
-    return (
-      <motion.div
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={KANON_TRANSITION_FAST}
-        className="py-3.5"
-      >
-        <div className="flex items-center gap-2">
-          <span aria-hidden="true" className={cn("h-1.5 w-1.5 rounded-pill", DOT_TONE[tone])} />
-          <span className="text-xs font-semibold tracking-[0.02em] text-ink-primary">
-            {roleLabel}
-          </span>
-        </div>
-        <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">{body}</p>
-      </motion.div>
-    );
-  }
+  const enter =
+    animated && !reduce
+      ? {
+          initial: { opacity: 0, y: 6 },
+          animate: { opacity: 1, y: 0 },
+          transition: KANON_TRANSITION_FAST,
+        }
+      : { variants: KANON_ROW_ITEM };
   return (
-    <motion.div variants={KANON_ROW_ITEM} className="py-3.5">
+    <motion.div {...enter} className="py-3.5 [overflow-wrap:anywhere]">
       <div className="flex items-center gap-2">
         <span aria-hidden="true" className={cn("h-1.5 w-1.5 rounded-pill", DOT_TONE[tone])} />
         <span className="text-xs font-semibold tracking-[0.02em] text-ink-primary">
           {roleLabel}
         </span>
       </div>
-      <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">{body}</p>
+      <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
+        <GroundedText text={body} report={briefing?.groundingReport} traces={briefing?.traces} />
+      </p>
     </motion.div>
-  );
-}
-
-const STALE_PRICE_DRIFT = 0.1;
-
-function PriceBasisLine({
-  basis,
-  livePrice,
-  currency = "USD",
-}: {
-  basis: number;
-  livePrice?: number;
-  currency?: string;
-}) {
-  const drift = livePrice && livePrice > 0 ? (livePrice - basis) / basis : 0;
-  const stale = Math.abs(drift) >= STALE_PRICE_DRIFT;
-  return (
-    <div
-      className={cn(
-        "mt-2 font-figure text-xs tabular-nums",
-        stale ? "text-status-warn" : "text-ink-muted",
-      )}
-    >
-      审计时价格 {formatMoney(basis, currency)}
-      {stale && livePrice
-        ? ` · 现价 ${formatQuotePrice(livePrice, currency)}（${formatPct(drift * 100, 1, { signed: true })}），结论中的赔率与买点可能已过时，建议重新审计。`
-        : null}
-    </div>
   );
 }
 
@@ -106,20 +73,60 @@ function VerdictMonolith({
   return (
     <motion.section variants={KANON_ROW_ITEM}>
       <p className="text-reading font-semibold leading-relaxed tracking-[-0.01em] text-ink-primary">
-        {briefing.verdict}
+        <GroundedText
+          text={briefing.verdict}
+          report={briefing.groundingReport}
+          traces={briefing.traces}
+        />
       </p>
       <p className="mt-2 inline-flex items-center gap-2 font-figure text-xs text-ink-muted tabular-nums">
         <ReadinessRing scorePct={briefing.convictionScore} size={14} />
-        材料完整度 {briefing.convictionScore}%
+        材料完整度 {briefing.convictionScore}% ·{" "}
+        {briefing.engine === "grounded-local" ? "本地审计" : "模型审计"}
+        {briefing.localOnly ? " · 限本地使用" : null}
       </p>
-      {briefing.priceBasis ? (
-        <PriceBasisLine basis={briefing.priceBasis} livePrice={livePrice} currency={currency} />
+      {briefing.priceEvidence ? (
+        <AgentPrice origin="审计" evidence={briefing.priceEvidence} livePrice={livePrice} />
+      ) : briefing.priceBasis ? (
+        <ArchivedPrice basis={briefing.priceBasis} livePrice={livePrice} currency={currency} />
       ) : null}
+      <div className="mt-2">
+        <GroundingNotice report={briefing.groundingReport} showSentences />
+      </div>
       {briefing.fallbackReason ? (
         <div className="mt-2 text-xs text-status-warn">{briefing.fallbackReason}</div>
       ) : null}
     </motion.section>
   );
+}
+
+const ROLES = [
+  ["bullSynthesis", "基本面多头", "pass"],
+  ["bearCritique", "法证空头", "warn"],
+  ["bearRebuttal", "反向质询", "ink"],
+  ["accountingCheck", "财务法证", "muted"],
+] as const;
+
+function DebateRows({
+  briefing,
+  report,
+}: {
+  briefing?: AgentBriefing;
+  report: AgentPartialSynthesis;
+}) {
+  return ROLES.map(([field, label, tone]) => {
+    const body = report[field];
+    return body ? (
+      <DebateDossierRow
+        key={field}
+        roleLabel={label}
+        tone={tone}
+        body={body}
+        briefing={briefing}
+        animated={!briefing}
+      />
+    ) : null;
+  });
 }
 
 export function AgentBriefingCard({
@@ -140,16 +147,12 @@ export function AgentBriefingCard({
       className="space-y-4"
     >
       <VerdictMonolith briefing={briefing} livePrice={livePrice} currency={currency} />
+      <AuditEvidence traces={briefing.traces} />
       <motion.section
         variants={KANON_ROW_STAGGER}
         className="divide-y divide-hairline border-y border-hairline"
       >
-        <DebateDossierRow roleLabel="基本面多头" tone="pass" body={briefing.bullSynthesis} />
-        <DebateDossierRow roleLabel="法证空头" tone="warn" body={briefing.bearCritique} />
-        {briefing.bearRebuttal ? (
-          <DebateDossierRow roleLabel="反向质询" tone="ink" body={briefing.bearRebuttal} />
-        ) : null}
-        <DebateDossierRow roleLabel="财务法证" tone="muted" body={briefing.accountingCheck} />
+        <DebateRows briefing={briefing} report={briefing} />
       </motion.section>
     </motion.div>
   );
@@ -165,35 +168,14 @@ export function AgentStreamingCard({ partial }: { partial: AgentPartialSynthesis
       className="divide-y divide-hairline border-y border-hairline"
     >
       <div className="py-3">
-        <AgentThinking variant="wave" label="投委会辩论推演中" />
+        <AgentThinking variant="wave" label="审计草稿 · 数字待核验" />
       </div>
       {partial.verdict ? (
         <div className="py-3.5 text-reading font-semibold leading-snug text-ink-primary">
           {partial.verdict}
         </div>
       ) : null}
-      {partial.bullSynthesis ? (
-        <DebateDossierRow
-          roleLabel="基本面多头"
-          tone="pass"
-          body={partial.bullSynthesis}
-          animated
-        />
-      ) : null}
-      {partial.bearCritique ? (
-        <DebateDossierRow roleLabel="法证空头" tone="warn" body={partial.bearCritique} animated />
-      ) : null}
-      {partial.bearRebuttal ? (
-        <DebateDossierRow roleLabel="反向质询" tone="ink" body={partial.bearRebuttal} animated />
-      ) : null}
-      {partial.accountingCheck ? (
-        <DebateDossierRow
-          roleLabel="财务法证"
-          tone="muted"
-          body={partial.accountingCheck}
-          animated
-        />
-      ) : null}
+      <DebateRows report={partial} />
     </motion.div>
   );
 }

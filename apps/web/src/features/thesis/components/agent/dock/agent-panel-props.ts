@@ -2,6 +2,7 @@ import type {
   AgentBriefing,
   AgentPartialSynthesis,
   AgentTraceStep,
+  BusinessFilter,
   SavedAgentRun,
   ThesisDiagnosis,
 } from "@kanon/core";
@@ -14,6 +15,7 @@ export interface AgentPanelProps {
   companyName: string;
   currency: string;
   canWrite: boolean;
+  businessFilter: BusinessFilter;
   livePrice?: number;
   diagnosis: ThesisDiagnosis;
   references: readonly ComposerOption[];
@@ -30,6 +32,6 @@ export interface AgentPanelProps {
   onStop: () => void;
   onSelectRun: (runId: string) => void;
   onDeleteRun: (runId: string) => Promise<boolean>;
-  onApplyProposals: (proposalIds: readonly string[]) => Promise<void>;
+  onApplyProposals: (proposalIds: readonly string[]) => Promise<boolean>;
   onSelectStep: (step: StepId) => void;
 }

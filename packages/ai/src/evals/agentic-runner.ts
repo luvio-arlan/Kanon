@@ -4,6 +4,7 @@ import { streamResearchAgent } from "../agent/run-research-agent";
 import type { AgentBriefing } from "../agent/types";
 import { resolveHostedCredentials } from "../copilot/run-copilot";
 import { estimateTokenCostUsdOrNull } from "../models/registry";
+import { splitAnswerIntoClaims, verifyGroundedClaims } from "../verification";
 import type { AgenticTask, AgenticTranscript } from "./agentic-task-schema";
 
 export type AgenticRunMode = "local" | "live";
@@ -74,7 +75,9 @@ async function runIcReview(task: AgenticTask, mode: AgenticRunMode) {
     if (event.type === "briefing_ready") briefing = event.briefing;
   }
   if (!briefing) throw new Error("no briefing");
-  const modelId = briefing.engine === "grounded-local" ? null : liveModelId();
+  const billed = usage.promptTokens + usage.completionTokens > 0;
+  const modelId =
+    mode === "live" && (billed || briefing.engine !== "grounded-local") ? liveModelId() : null;
   return {
     engine: briefing.engine,
     modelId,
@@ -87,11 +90,20 @@ async function runIcReview(task: AgenticTask, mode: AgenticRunMode) {
   };
 }
 
-async function runAsk(task: AgenticTask) {
+function askGrounding(result: Awaited<ReturnType<typeof askResearchIc>>) {
+  if (result.groundingReport) return result.groundingReport.groundingRatePct;
+  if (result.engine !== "grounded-local" || !result.evidence?.length) return null;
+  const chunkMap = new Map(result.evidence.map((row) => [row.citation, row.text]));
+  const claims = splitAnswerIntoClaims(result.answer, result.citations, chunkMap);
+  return verifyGroundedClaims({ claims, chunkMap }).groundingRatePct;
+}
+
+async function runAsk(task: AgenticTask, mode: AgenticRunMode) {
   const dossier = loadDossier(task);
   const res = await askResearchIc({
     thesis: dossier.thesis,
     secSnapshot: dossier.secSnapshot,
+    localOnly: mode === "local",
     question: task.question ?? "",
     history: task.history,
     researchNotes: injectedNotes(task, dossier.thesis.id),
@@ -101,7 +113,7 @@ async function runAsk(task: AgenticTask) {
     modelId: res.modelId ?? null,
     text: res.answer,
     citations: res.citations,
-    groundingRatePct: res.groundingReport?.groundingRatePct ?? null,
+    groundingRatePct: askGrounding(res),
     toolSteps: 1,
     distinctTools: 1,
     promptTokens: res.usage?.promptTokens ?? 0,
@@ -141,7 +153,7 @@ export async function runAgenticTask(
 ): Promise<AgenticTranscript> {
   const started = performance.now();
   try {
-    const out = task.kind === "ask" ? await runAsk(task) : await runIcReview(task, mode);
+    const out = task.kind === "ask" ? await runAsk(task, mode) : await runIcReview(task, mode);
     return {
       taskId: task.id,
       ...out,

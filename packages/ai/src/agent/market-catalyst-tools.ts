@@ -1,9 +1,13 @@
 import {
   calculateImpliedExpectations,
   describeMissingMargin,
+  effectiveQuoteBasis,
   formatFixedOrMissing,
+  formatPct,
   isoPricePrefix,
   type MarketQuoteSnapshot,
+  resolveQuoteTimes,
+  resolveUsableQuote,
   roundTo,
   type SecSnapshot,
   type ThesisDetail,
@@ -12,27 +16,23 @@ import {
 import { reviewHypotheses } from "../research-review";
 import type { ResearchToolOutput } from "./types";
 
-const SESSION_CN = {
-  PRE: "盘前",
-  REGULAR: "盘中",
-  POST: "盘后",
-  CLOSED: "休市",
-} as const;
-
-function sessionPriceNote(quote: MarketQuoteSnapshot): string {
-  const cur = isoPricePrefix(quote.currency);
-  if (quote.sessionState === "PRE" && quote.preMarketPrice !== null) {
-    return `盘前 ${cur}${quote.preMarketPrice.toFixed(2)} (${quote.preMarketChangePct ?? 0}%)`;
-  }
-  if (quote.sessionState === "POST" && quote.postMarketPrice !== null) {
-    return `盘后 ${cur}${quote.postMarketPrice.toFixed(2)} (${quote.postMarketChangePct ?? 0}%)`;
-  }
-  return `${SESSION_CN[quote.sessionState]} ${cur}${quote.regularPrice.toFixed(2)}`;
+function sessionPriceNote(quote: MarketQuoteSnapshot) {
+  const { label, baseLabel, changePct } = effectiveQuoteBasis(quote);
+  const change =
+    changePct === null
+      ? "涨跌幅缺失"
+      : `较${baseLabel} ${formatPct(changePct, 2, { signed: true })}`;
+  return `${label} ${isoPricePrefix(quote.currency)}${quote.effectivePrice.toFixed(2)}（${change}）`;
+}
+function quoteStamp(quote: MarketQuoteSnapshot) {
+  const { quoteAsOf, retrievedAt } = resolveQuoteTimes(quote);
+  if (!quoteAsOf) return retrievedAt ? `抓取 ${retrievedAt}` : "报价时间缺失";
+  return `报价 ${quoteAsOf}${retrievedAt ? ` · 抓取 ${retrievedAt}` : ""}`;
 }
 
 export function runLiveMarketRegimeTool(
   thesis: ThesisDetail,
-  quote: MarketQuoteSnapshot | null | undefined,
+  rawQuote: MarketQuoteSnapshot | null | undefined,
 ): ResearchToolOutput {
   const exp = calculateImpliedExpectations({ summary: thesis.valuation });
   const hurdle15 = exp.hurdleEntry15;
@@ -43,9 +43,10 @@ export function runLiveMarketRegimeTool(
       citation: `${thesis.ticker} 档案估值锚点`,
     };
   }
+  const quote = resolveUsableQuote(thesis.ticker, rawQuote);
   if (!quote) {
     return {
-      finding: `当前基于档案参考价 ${cur}${thesis.currentPrice.toFixed(2)} 核算（距 15% 安全买点 ${formatFixedOrMissing(hurdle15, 1, cur)} 偏离 ${roundTo(((thesis.currentPrice - hurdle15) / hurdle15) * 100, 1)}%），实时盘前/盘后通道离线。`,
+      finding: `当前基于档案参考价 ${cur}${thesis.currentPrice.toFixed(2)} 核算（距 15% 安全买点 ${formatFixedOrMissing(hurdle15, 1, cur)} 偏离 ${roundTo(((thesis.currentPrice - hurdle15) / hurdle15) * 100, 1)}%），未取得匹配的行情快照。`,
       citation: `${thesis.ticker} 档案估值锚点`,
     };
   }
@@ -62,8 +63,8 @@ export function runLiveMarketRegimeTool(
       : `高于 15% 安全买点 ${dist15Pct > 0 ? `+${dist15Pct}` : dist15Pct}%`;
 
   return {
-    finding: `实时行情（${quote.source.toUpperCase()}）${extNote}${range52}；相对 15% 买点 ${cur}${hurdle15.toFixed(1)}，${zoneCue}。`,
-    citation: `${quote.source.toUpperCase()} ${SESSION_CN[quote.sessionState]} · ${thesis.ticker}`,
+    finding: `行情快照（${quote.source.toUpperCase()}）${extNote}${range52}；相对 15% 买点 ${cur}${hurdle15.toFixed(1)}，${zoneCue}。`,
+    citation: `${quote.source.toUpperCase()} · ${thesis.ticker} · ${quoteStamp(quote)}`,
   };
 }
 

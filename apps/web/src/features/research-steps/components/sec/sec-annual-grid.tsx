@@ -4,7 +4,7 @@ import type { SecAnnualFinancial } from "@kanon/core";
 import { formatPct } from "@kanon/core";
 import { formatMoney, Tooltip } from "@kanon/ui";
 import type { ReactNode } from "react";
-import { formatCompact } from "../../lib/forensic-cells";
+import { financialTone, formatCompact } from "../../lib/forensic-cells";
 
 export interface RestatementMarker {
   concept: string;
@@ -65,8 +65,8 @@ function SecAnnualRow({
   row: SecAnnualFinancial;
   restatements: readonly RestatementMarker[];
 }) {
-  const netClass = (row.netIncome ?? 0) < 0 ? "text-status-fail" : "text-ink-secondary";
-  const fcfClass = (row.freeCashFlow ?? 0) < 0 ? "text-status-fail" : "text-status-pass";
+  const netClass = financialTone(row.netIncome, "text-status-fail", "text-ink-secondary");
+  const fcfClass = financialTone(row.freeCashFlow);
   const revMark = findRestatement(restatements, row.periodEndDate, "revenue");
   const niMark = findRestatement(restatements, row.periodEndDate, "net_income");
   const epsMark = findRestatement(restatements, row.periodEndDate, "diluted_eps");
@@ -101,6 +101,9 @@ export function SecTableGrid({
   return (
     <div className="kanon-scroll-thin kanon-scroll-x overflow-x-auto">
       <table className="w-full min-w-[560px] border-collapse font-figure text-sm tabular-nums">
+        <caption className="caption-bottom px-5 py-3 text-left font-sans text-xs text-ink-muted">
+          金额以美元列示。— 表示该年度快照未提供此项数据。
+        </caption>
         <thead>
           <tr className="bg-muted/45 font-sans text-xs text-ink-muted">
             <th className="px-5 py-3 text-left font-medium">财年</th>

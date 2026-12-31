@@ -5,6 +5,7 @@ import {
   computeRangePositionPct,
   type MarketDataAdapter,
   type MarketSnapshotResult,
+  quoteTiming,
 } from "./types";
 
 const FmpQuoteItemSchema = z.object({
@@ -48,16 +49,19 @@ async function tryFmpAftermarket(
   }
 }
 
+function timestampMs(value?: number) {
+  return value && value > 0 ? (value > 1e12 ? value : value * 1000) : undefined;
+}
+
 function resolveFreshAftermarket(
   quoteTs: number | undefined,
   after: { price: number; timestamp?: number } | null,
-): number | null {
+) {
   if (!after) return null;
-  if (typeof quoteTs === "number" && typeof after.timestamp === "number") {
-    const afterSec = after.timestamp > 1e12 ? Math.floor(after.timestamp / 1000) : after.timestamp;
-    if (afterSec < quoteTs) return null;
-  }
-  return after.price;
+  const time = timestampMs(after.timestamp);
+  if (time && (time < (timestampMs(quoteTs) ?? 0) || time > Date.now())) return null;
+  if (!time && quoteTs) return null;
+  return { price: after.price, time };
 }
 
 function buildFmpExtended(
@@ -93,7 +97,7 @@ function buildFmpExtended(
 function buildFmpSnapshot(
   ticker: string,
   item: z.infer<typeof FmpQuoteItemSchema>,
-  afterPrice: number | null,
+  after: ReturnType<typeof resolveFreshAftermarket>,
   sessionHint: "PRE" | "REGULAR" | "POST" | "CLOSED",
   latencyMs: number,
 ): MarketSnapshotResult {
@@ -101,6 +105,7 @@ function buildFmpSnapshot(
     return { ok: false, ticker, source: "fmp", reason: "FMP 未返回有效股价" };
   }
   const regularPrice = roundTo(item.price, 2);
+  const afterPrice = after?.price ?? null;
   const isPre = afterPrice !== null && sessionHint === "PRE";
   const sessionState = sessionHint;
   return {
@@ -118,7 +123,7 @@ function buildFmpSnapshot(
       volume: item.volume ?? null,
       source: "fmp",
       tier: "paid",
-      asOf: new Date(item.timestamp ? item.timestamp * 1000 : Date.now()).toISOString(),
+      ...quoteTiming(after ? after.time : timestampMs(item.timestamp)),
       latencyMs,
     },
   };

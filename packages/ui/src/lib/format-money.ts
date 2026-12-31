@@ -38,9 +38,8 @@ function resolveMinimumDigits(scaled: number, digits: number, scale?: MoneyScale
 }
 
 export function targetPriceDecimals(value: number): number {
-  const magnitude = Math.abs(value);
-  if (magnitude >= 100) return 0;
-  return magnitude >= 10 ? 1 : 2;
+  if (Number.isInteger(value)) return 0;
+  return Math.abs(value) >= 10 ? 1 : 2;
 }
 
 export function formatTargetPrice(

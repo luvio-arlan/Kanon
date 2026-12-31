@@ -1,12 +1,12 @@
 "use client";
 
 import {
-  calculateImpliedExpectations,
   calculateResearchReadiness,
   classifyMissingOdds,
   formatPct,
   formatSummaryOdds,
   formatWeightPct,
+  isInBuyZone,
   isUntouchedScenarioSet,
   type MarketQuoteSnapshot,
   MISSING_ODDS_LABEL,
@@ -18,13 +18,14 @@ import {
   type ThesisDetail,
   type ThesisDiagnosis,
 } from "@kanon/core";
-import { Button, cn, currencyPrefix, ReadinessRing, RollingNumber } from "@kanon/ui";
+import { Button, cn, ReadinessRing } from "@kanon/ui";
 import Link from "next/link";
 import { type CSSProperties, memo } from "react";
 import {
   CompanyIdentityMark,
   CompanyIdentityName,
 } from "@/shared/components/company/company-identity";
+import { PriceDetails } from "@/shared/components/company/price-details";
 import { DiagnosisMarks } from "@/shared/components/diagnosis-marks";
 import { ScoreRange } from "./score-range";
 
@@ -36,45 +37,7 @@ function resolveEntryHref(thesisId: string, readiness: ResearchReadiness): strin
   return next ? `/thesis/${thesisId}?step=${next.step}` : `/thesis/${thesisId}`;
 }
 
-const FLAT_CHANGE_PCT = 0.05;
-
-function changeTone(changePct: number): string {
-  if (Math.abs(changePct) < FLAT_CHANGE_PCT) return "text-ink-muted";
-  return changePct < 0 ? "text-status-fail" : "text-status-pass";
-}
-
-function QuoteLine({
-  thesis,
-  quote,
-  currency,
-}: {
-  thesis: ThesisDetail;
-  quote?: MarketQuoteSnapshot;
-  currency: string;
-}) {
-  const change = quote?.regularChangePct ?? null;
-  return (
-    <div className="mt-0.5 flex h-5 items-center gap-2 whitespace-nowrap font-figure text-xs text-ink-muted tabular-nums">
-      <span className="font-mono">{thesis.ticker}</span>
-      <RollingNumber
-        value={thesis.valuation.currentPrice}
-        prefix={currencyPrefix(currency)}
-        decimals={2}
-        className="text-ink-secondary"
-      />
-      {change !== null ? (
-        <span className={changeTone(change)}>{formatPct(change, 1, { signed: true })}</span>
-      ) : null}
-    </div>
-  );
-}
-
-function IdentityCell(p: {
-  thesis: ThesisDetail;
-  quote?: MarketQuoteSnapshot;
-  currency: string;
-  href: string;
-}) {
+function IdentityCell(p: { thesis: ThesisDetail; quote?: MarketQuoteSnapshot; href: string }) {
   const { thesis } = p;
   return (
     <div className="flex min-w-0 items-center gap-3 self-center">
@@ -98,7 +61,17 @@ function IdentityCell(p: {
             <span className="shrink-0 text-xs text-ink-muted">已归档</span>
           ) : null}
         </div>
-        <QuoteLine thesis={thesis} quote={p.quote} currency={p.currency} />
+        <div className="mt-0.5 flex items-center gap-2 text-xs text-ink-muted">
+          <span className="font-mono">{thesis.ticker}</span>
+          <PriceDetails
+            ticker={thesis.ticker}
+            referencePrice={thesis.currentPrice}
+            referencePriceSetAt={thesis.referencePriceSetAt}
+            quote={p.quote}
+            showChange
+            className="text-ink-secondary"
+          />
+        </div>
       </div>
     </div>
   );
@@ -123,13 +96,12 @@ function MetricCell(p: { label: string; value: string; note?: MetricNote; tone: 
   );
 }
 
-function describeOddsNote(valuation: ThesisDetail["valuation"]): MetricNote | undefined {
+function describeOddsNote(thesis: ThesisDetail): MetricNote | undefined {
+  const { valuation } = thesis;
   const missing = classifyMissingOdds(valuation);
   if (missing === "untouched") return undefined;
   if (missing) return { text: MISSING_ODDS_LABEL[missing], tone: "text-status-warn" };
-  return calculateImpliedExpectations({ summary: valuation }).isBelowHurdle15
-    ? { text: "买点内", tone: "text-status-pass" }
-    : undefined;
+  return isInBuyZone(thesis) ? { text: "买点内", tone: "text-status-pass" } : undefined;
 }
 
 export interface ScoreRowProps {
@@ -161,7 +133,7 @@ function MetricCells({ thesis }: { thesis: ThesisDetail }) {
       <MetricCell
         label="赔率"
         value={odds}
-        note={describeOddsNote(valuation)}
+        note={describeOddsNote(thesis)}
         tone={odds === MISSING_VALUE ? "text-ink-muted" : oddsValueTone(valuation)}
       />
     </>
@@ -185,12 +157,7 @@ export const ScoreRow = memo(function ScoreRow(p: ScoreRowProps) {
           "bg-muted/80 [--score-row:color-mix(in_srgb,var(--bg-muted)_80%,var(--bg-surface))] ring-[1.5px] ring-inset ring-accent-coral/75",
       )}
     >
-      <IdentityCell
-        thesis={thesis}
-        quote={p.quote}
-        currency={currency}
-        href={resolveEntryHref(thesis.id, readiness)}
-      />
+      <IdentityCell thesis={thesis} quote={p.quote} href={resolveEntryHref(thesis.id, readiness)} />
       <ScoreRange valuation={thesis.valuation} axis={p.axis} currency={currency} />
       <div className="mt-1 flex items-start justify-between gap-3 @4xl:contents">
         <MetricCells thesis={thesis} />

@@ -22,7 +22,7 @@ import {
   type UpdateThesisStepInput,
 } from "@kanon/core";
 import { toast } from "sonner";
-import { buildByokHeaders } from "@/shared/lib/client-provider-storage";
+import { buildByokHeaders, buildMarketHeaders } from "@/shared/lib/client-provider-storage";
 import { kanonFetch } from "@/shared/lib/kanon-fetch";
 import { classifyFetchFailure, type SaveFailure } from "@/shared/lib/network/save-failure";
 
@@ -237,7 +237,7 @@ export async function apiAskResearchIc(
     signal,
     body: { thesisId, question, history },
     timeoutMs: 60000,
-    headers: buildByokHeaders(),
+    headers: { ...buildByokHeaders(), ...buildMarketHeaders() },
     fallbackError: "投委会质询失败，请重试",
   });
   if (!res.ok) {

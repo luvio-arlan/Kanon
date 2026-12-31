@@ -49,6 +49,7 @@ export interface AgenticTaskScore {
 
 export interface AgenticReport {
   engines: string[];
+  byEngine: Array<{ engine: string; count: number; passed: number; groundingSamples: number }>;
   taskCount: number;
   passedCount: number;
   successRate: number;

@@ -2,6 +2,28 @@
 
 Re-measure with `pnpm perf` (local prod build, demo seed, median of 3 after warm-up, cache disabled; `KANON_PERF_THROTTLE=1` adds 4× CPU + 10 Mbps / 60 ms RTT). Output: `apps/web/test-results/perf.json`. Earlier baselines live in git history.
 
+## Research workspace (2026-12-31 UTC)
+
+Local production build in Chrome with an isolated demo account and simulated upstream data. No page in this run logged a console error. The table shows median transfers and paint times with cache disabled. Layout shift is the sum observed during page load. Timings exclude production network latency.
+
+| Route        | JS (KiB) | Total (KiB) | LCP (ms) | Layout shift |
+| :----------- | -------: | ----------: | -------: | -----------: |
+| Login        |      356 |         487 |       44 |            0 |
+| Home         |      449 |         612 |      200 |        0.002 |
+| Canvas 1     |      679 |         835 |      160 |            0 |
+| Canvas 2     |      679 |         836 |      164 |            0 |
+| Canvas 3     |      679 |         840 |      172 |            0 |
+| Canvas 4     |      679 |         838 |      168 |            0 |
+| Canvas 5     |      679 |         833 |      120 |            0 |
+| Presentation |      340 |         481 |       52 |            0 |
+| Lab          |      357 |         492 |      112 |            0 |
+
+Canvas transfers include idle prefetch. Script transfers grew by 22 KiB since December 29. Layout shift on the valuation step fell from 0.072 to 0. The diagnosis row stays in place while the quote loads. A separate browser test delays the quote and checks that the reference price field moves less than 2 pixels before the researcher adopts it.
+
+- **Interactions** at 1440 × 900 and 2× CPU slowdown covered 25 actions including inspecting and dismissing a price and keyboard help. The first frame took 18–55 ms and the worst frame took 67 ms. No long tasks were observed. `interaction.json` also records intentional layout changes when a panel opens or closes.
+- **Attribution** at the same CPU setting took 205, 114 and 54 ms from requesting a fresh local audit to displaying the first cited finding. `agent-evidence.json` records each run. This timing excludes remote model generation.
+- **Layout** covered 56 states at 375 and 1440 pixels in both themes with `KANON_SWEEP_SHOTS=1 pnpm ux:sweep`. The DOM checks reported zero findings. The login, registration and sample pages also passed 36 combinations across six viewport widths and two themes with `node scripts/verify-ui-truncation.mjs <local-url> [chromium-path]`.
+
 ## Local production build — KANON 3.0 (2026-12-29)
 
 Chrome, unthrottled. JS is transferred script bytes, not parsed size. Zero console errors on all routes.

@@ -403,6 +403,7 @@ it("binds each proposal to its cited step, never the pooled dossier or another s
       { ...draft, id: "scenario", citation: "T3", content: "不把假设情景当成原始披露" },
       draft,
       { ...draft, id: "proof!" },
+      { ...draft, id: "competition", content: "同一字段的另一个版本，不能覆盖前一条修订" },
     ],
   });
   expect(result).toEqual([{ ...draft, id: "llm-proof", citation: "步骤 1 · SEC 10-Q" }]);

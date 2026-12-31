@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { ignoreKey, ignorePlainShortcut } from "@/shared/lib/shortcuts";
+import { ignoreKey, ignorePlainShortcut, overlayVisible } from "@/shared/lib/shortcuts";
 
 function isInteractiveTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -13,6 +13,7 @@ function shouldIgnoreEvent(event: KeyboardEvent, disabled: boolean): boolean {
     disabled ||
     ignoreKey(event) ||
     ignorePlainShortcut(event) ||
+    overlayVisible() ||
     (event.key === "Enter" && isInteractiveTarget(event.target))
   );
 }

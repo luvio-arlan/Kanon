@@ -41,7 +41,11 @@ test.describe
       expect(synced.restatements[0]?.kind).toBe("restatement");
 
       await expect(page.getByText(/FY202\d/).first()).toBeVisible();
-      await expect(page.getByText("SEC 实时")).toBeVisible();
+      await expect(page.getByText("SEC EDGAR", { exact: true })).toBeVisible();
+      const panel = page.getByRole("region", { name: "对比期间" });
+      await panel.getByRole("radio", { name: "单季环比" }).click();
+      await expect(panel.getByRole("status")).toContainText("至少两期同口径财报");
+      await expect(panel.getByRole("button", { name: "追问这两期" })).toHaveCount(0);
       await context.close();
     });
   });

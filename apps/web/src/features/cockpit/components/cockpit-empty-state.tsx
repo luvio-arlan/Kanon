@@ -19,6 +19,7 @@ export interface CockpitEmptyStateProps {
   query: string;
   totalActiveCount: number;
   onResetFilters: () => void;
+  onMissingQuote: (preset: NewThesisDraft) => void;
   onNewThesis: () => void;
   onCreated: (thesis: ThesisDetail) => void;
 }
@@ -27,6 +28,11 @@ function resolveEmptyCopy(filter: CockpitFilter, query: string) {
   if (query.trim()) {
     return { title: `未找到「${query.trim()}」`, hint: "试试股票代码或清除当前筛选条件" };
   }
+  if (filter === "hurdle")
+    return {
+      title: "暂无进入买点的标的",
+      hint: "只列出估值情景完整、赔率可比且参考价不高于 15% 年化买点的标的",
+    };
   if (filter === "attractive") {
     return { title: "暂无高赔率标的", hint: "赔率 ≥ 2.0× 且具安全边际的标的会自动汇总于此" };
   }
@@ -107,19 +113,21 @@ function KickstartActions({ onNewThesis }: Pick<CockpitEmptyStateProps, "onNewTh
 function ResearchKickstartDesk({
   onNewThesis,
   onCreated,
-}: {
-  onNewThesis: () => void;
-  onCreated: (thesis: ThesisDetail) => void;
-}) {
+  onMissingQuote,
+}: Pick<CockpitEmptyStateProps, "onNewThesis" | "onCreated" | "onMissingQuote">) {
   const [creatingTicker, setCreatingTicker] = useState<string | null>(null);
 
   async function handleQuickStart(preset: NewThesisDraft) {
     if (creatingTicker) return;
     setCreatingTicker(preset.ticker);
     const live = await apiBootstrapTicker(preset.ticker, { quiet: true });
-    const created = await apiCreateThesis(mergeLiveIntoPreset(preset, live)).finally(() =>
-      setCreatingTicker(null),
-    );
+    const draft = mergeLiveIntoPreset(preset, live);
+    if (!draft.currentPrice) {
+      setCreatingTicker(null);
+      onMissingQuote(draft);
+      return;
+    }
+    const created = await apiCreateThesis(draft).finally(() => setCreatingTicker(null));
     if (created) onCreated(created);
   }
 
@@ -148,7 +156,7 @@ function ResearchKickstartDesk({
 
 export function CockpitEmptyState(props: CockpitEmptyStateProps) {
   if (props.totalActiveCount === 0 && !props.query.trim()) {
-    return <ResearchKickstartDesk onNewThesis={props.onNewThesis} onCreated={props.onCreated} />;
+    return <ResearchKickstartDesk {...props} />;
   }
   const copy = resolveEmptyCopy(props.filter, props.query);
   return (

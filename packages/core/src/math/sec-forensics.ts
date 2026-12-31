@@ -1,4 +1,5 @@
 import type { SecAnnualFinancial, SecQuarterlyFinancial } from "../schemas/research";
+import { quarterlyChanges } from "./periods";
 import {
   buildLeverageFlag,
   type CapitalAllocationProfile,
@@ -199,7 +200,7 @@ export function analyzeSecForensics(
   if (!latest) return null;
   const ret = computeReturnMetrics(latest);
   const sbc = computeSbcAndShares(annuals, latest);
-  const latestQ = quarterlies[quarterlies.length - 1];
+  const latestQ = quarterlyChanges(quarterlies).at(-1)?.row;
   const sloanAccrualPct = computeSloanAccrualPct(latest);
   const redFlags = detectForensicFlags({
     annuals,

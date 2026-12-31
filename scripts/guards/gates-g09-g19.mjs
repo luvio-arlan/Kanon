@@ -181,7 +181,8 @@ const DB_CONTEXT_FILE = "apps/web/src/app/api/_lib/db-context.ts";
 const DB_CONTEXT_CALL_NAMES = new Set(["withDb", "withUserDb", "withSystemDb"]);
 const BANNED_LLM_FUNCS = new Set(["streamText", "generateText", "generateObject", "streamObject"]);
 const SYSTEM_ONLY_DB_FUNCS = new Set([
-  "updateThesisPriceByTicker",
+  "upsertPriceBars",
+  "replacePriceBarsForSecurity",
   "enqueueWatchlistJobs",
   "evaluateAlertRules",
   "listThesisWatchersByTicker",

@@ -5,9 +5,10 @@ import { IconPlayerStop, IconRefresh } from "@tabler/icons-react";
 import { AgentBriefingCard, AgentStreamingCard } from "../agent-briefing";
 import { AgentHistoryBar } from "../agent-history-bar";
 import { AgentTraceLogSection } from "../agent-trace-log";
+import { AuditEvidence } from "../evidence/audit-evidence";
+import { ProposalReview } from "../review/proposal-review";
 import { AgentOpening } from "./agent-opening";
 import type { AgentPanelProps } from "./agent-panel-props";
-import { ProposalReview } from "./proposal-review";
 
 function AuditError({ error, onRun }: { error: string; onRun: () => Promise<void> }) {
   return (
@@ -24,6 +25,7 @@ function AuditError({ error, onRun }: { error: string; onRun: () => Promise<void
 function RunningAudit(p: AgentPanelProps) {
   return (
     <section className="space-y-4">
+      <AuditEvidence traces={p.traces} running />
       <AgentTraceLogSection
         traces={p.traces}
         running
@@ -61,9 +63,16 @@ export function AgentAudit(p: AgentPanelProps) {
         onDelete={p.onDeleteRun}
         onRerun={p.canWrite ? p.onRun : undefined}
       />
-      <AgentBriefingCard briefing={p.briefing} livePrice={p.livePrice} currency={p.currency} />
+      <AgentBriefingCard
+        key={p.activeRunId}
+        briefing={p.briefing}
+        livePrice={p.livePrice}
+        currency={p.currency}
+      />
       <ProposalReview
+        key={`review-${p.activeRunId}`}
         proposals={p.briefing.proposals}
+        businessFilter={p.businessFilter}
         appliedIds={p.appliedIds}
         canWrite={p.canWrite}
         onApply={p.onApplyProposals}

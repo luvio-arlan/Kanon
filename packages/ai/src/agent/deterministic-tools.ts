@@ -1,5 +1,4 @@
 import {
-  analyzeSecQuality,
   calculateImpliedExpectations,
   calculateMultiStageFcffDcf,
   calculateTrueReverseDcf,
@@ -7,21 +6,22 @@ import {
   describeUnsetScenarios,
   evaluateConsecutiveKpiPeriods,
   evaluateSafeKpiExpression,
+  financialDelta,
   type MultiStageFcffInput,
   type MultiStageFcffResult,
-  relativeChangePct,
   roundTo,
   type SecAnnualFinancial,
   type ThesisDetail,
   UNSET_SCENARIO_REASON,
+  valuationEps,
 } from "@kanon/core";
 
 export function computeIcExpectations(
   thesis: ThesisDetail,
-  annuals: readonly SecAnnualFinancial[],
+  sec: Parameters<typeof valuationEps>[1],
 ) {
-  const quality = analyzeSecQuality(annuals);
-  const eps = quality?.latestEps;
+  const annuals = sec?.annuals ?? [];
+  const { value: eps, reason, epsCagrPct, epsPeriod } = valuationEps(thesis.ticker, sec);
   const exp = calculateImpliedExpectations({ summary: thesis.valuation, trailingEps: eps });
   const ronic = defaultReverseRonic(annuals);
   const unset = describeUnsetScenarios(thesis.valuation) !== null;
@@ -33,12 +33,12 @@ export function computeIcExpectations(
           horizonYears: thesis.horizonYears,
           hurdleRatePct: 15,
           terminalMultiple: thesis.valuation.base.peMultiple,
-          historicalCagrPct: quality?.epsCagrPct ?? null,
+          historicalCagrPct: epsCagrPct,
           ronicPct: ronic,
         })
       : null;
-  const rdcfGap = `${unset ? UNSET_SCENARIO_REASON : "暂缺正值每股收益"}，暂未测算 Reverse-DCF 隐含增速`;
-  return { exp, rdcf, rdcfGap, epsPeriod: quality?.epsPeriod, ronic };
+  const rdcfGap = `${unset ? UNSET_SCENARIO_REASON : reason}，暂未测算 Reverse-DCF 隐含增速`;
+  return { exp, rdcf, rdcfGap, epsPeriod, ronic };
 }
 
 export interface PeriodComparisonResult {
@@ -77,17 +77,13 @@ export function compareSecPeriodsTool(
   const a = annuals.find((r) => r.fiscalYear === fromFiscalYear);
   const b = annuals.find((r) => r.fiscalYear === toFiscalYear);
   if (!a || !b) return null;
-  const grossMarginDeltaBps =
-    a.grossMarginPct !== null && b.grossMarginPct !== null
-      ? Math.round((b.grossMarginPct - a.grossMarginPct) * 100)
-      : null;
   return {
     fromYear: a.fiscalYear,
     toYear: b.fiscalYear,
-    revenueDeltaPct: relativeChangePct(a.revenue, b.revenue),
-    grossMarginDeltaBps,
-    fcfDeltaPct: relativeChangePct(a.freeCashFlow, b.freeCashFlow),
-    epsDeltaPct: relativeChangePct(a.dilutedEps, b.dilutedEps),
+    revenueDeltaPct: financialDelta("revenue", a.revenue, b.revenue),
+    grossMarginDeltaBps: financialDelta("grossMarginPct", a.grossMarginPct, b.grossMarginPct),
+    fcfDeltaPct: financialDelta("freeCashFlow", a.freeCashFlow, b.freeCashFlow),
+    epsDeltaPct: financialDelta("dilutedEps", a.dilutedEps, b.dilutedEps),
   };
 }
 

@@ -503,14 +503,18 @@ secData
   .intercept({ path: /^\/submissions\/CIK\d+\.json$/, method: "GET" })
   .reply((opts) => {
     recordCall(`data.sec.gov${opts.path}`);
-    return jsonReply(buildNvdaSubmissions());
+    return opts.path.endsWith("/CIK0001045810.json")
+      ? jsonReply(buildNvdaSubmissions())
+      : jsonReply({}, 404);
   })
   .persist();
 secData
   .intercept({ path: /^\/api\/xbrl\/companyfacts\/CIK\d+\.json$/, method: "GET" })
   .reply((opts) => {
     recordCall(`data.sec.gov${opts.path}`);
-    return jsonReply(buildNvdaCompanyFacts());
+    return opts.path.endsWith("/CIK0001045810.json")
+      ? jsonReply(buildNvdaCompanyFacts())
+      : jsonReply({}, 404);
   })
   .persist();
 

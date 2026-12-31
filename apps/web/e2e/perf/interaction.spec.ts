@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Page, test } from "@playwright/test";
 import { loginAsDemo } from "../support/demo-login";
 
 const WINDOW_MS = 1_200;
@@ -16,6 +16,7 @@ interface FrameLog {
 declare global {
   interface Window {
     kanonFrameLog?: FrameLog;
+    stopKanonObservers?: () => void;
   }
 }
 
@@ -30,14 +31,22 @@ interface Reading {
 function startLog() {
   const log: FrameLog = { frames: [], long: [], shifts: 0, from: performance.now() };
   window.kanonFrameLog = log;
-  new PerformanceObserver((list) => {
-    for (const e of list.getEntries()) log.long.push({ at: e.startTime, ms: e.duration });
-  }).observe({ type: "longtask" });
-  new PerformanceObserver((list) => {
-    for (const e of list.getEntries() as (PerformanceEntry & { value: number })[]) {
-      log.shifts += e.value;
-    }
-  }).observe({ type: "layout-shift" });
+  const observe = (type: string, record: (entry: PerformanceEntry) => void) => {
+    const observer = new PerformanceObserver((list) => list.getEntries().forEach(record));
+    observer.observe({ type });
+    return () => {
+      observer.takeRecords().forEach(record);
+      observer.disconnect();
+    };
+  };
+  const tasks = observe("longtask", (e) => log.long.push({ at: e.startTime, ms: e.duration }));
+  const shifts = observe("layout-shift", (e) => {
+    if ("value" in e && typeof e.value === "number") log.shifts += e.value;
+  });
+  window.stopKanonObservers = () => {
+    tasks();
+    shifts();
+  };
   const tick = (now: number) => {
     log.frames.push(now);
     if (window.kanonFrameLog === log) requestAnimationFrame(tick);
@@ -50,6 +59,8 @@ function readLog(windowMs: number): Promise<FrameLog> {
     const settle = () => {
       const log = window.kanonFrameLog;
       if (log && performance.now() - log.from >= windowMs) {
+        window.stopKanonObservers?.();
+        window.stopKanonObservers = undefined;
         window.kanonFrameLog = undefined;
         resolve(log);
       } else requestAnimationFrame(settle);
@@ -83,8 +94,7 @@ function assertNoStalls(readings: Record<string, Reading>) {
   expect(stalled, "every interaction stays under the stall budget").toEqual([]);
 }
 
-test("interaction smoothness", async ({ browser, baseURL }) => {
-  test.setTimeout(120_000);
+async function openCockpit(browser: Browser, baseURL?: string) {
   const context = await browser.newContext({
     baseURL,
     viewport: { width: 1440, height: 900 },
@@ -92,10 +102,17 @@ test("interaction smoothness", async ({ browser, baseURL }) => {
   });
   const page = await context.newPage();
   await loginAsDemo(page);
+  await page.locator("[data-quotes-pending]").first().waitFor({ state: "detached" });
   const cdp = await context.newCDPSession(page);
   await cdp.send("Emulation.setCPUThrottlingRate", {
     rate: Number(process.env.KANON_PERF_CPU ?? 2),
   });
+  return page;
+}
+
+test("interaction smoothness", async ({ browser, baseURL }) => {
+  test.setTimeout(120_000);
+  const page = await openCockpit(browser, baseURL);
   const out: Record<string, Reading> = {};
   const run = async (label: string, act: () => Promise<void>) => {
     out[label] = await record(page, act);
@@ -103,6 +120,10 @@ test("interaction smoothness", async ({ browser, baseURL }) => {
   const pressEscape = () => page.keyboard.press("Escape");
   const firstDossier = page.getByRole("region", { name: "跟踪标的列表" }).getByRole("link").first();
 
+  await run("inspect quote", () => button(page, "查看 NVDA 估值用价").click());
+  await run("close quote", pressEscape);
+  await run("keyboard help", () => page.keyboard.press("Shift+?"));
+  await run("close keyboard help", pressEscape);
   await run("home → dossier", () => firstDossier.click());
   await page.waitForURL(/\/thesis\//);
   await page.getByRole("heading", { level: 1 }).waitFor();

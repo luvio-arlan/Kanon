@@ -7,6 +7,7 @@ import {
   type ThesisDetail,
   tickerPricePrefix,
   UNSET_SCENARIO_REASON,
+  valuationEps,
 } from "@kanon/core";
 import { financialSource, reviewHypotheses } from "../research-review";
 import {
@@ -158,7 +159,7 @@ export function buildGroundedInvestmentMemo(
   const quality = analyzeSecQuality(secSnapshot?.annuals ?? []);
   const expectations = calculateImpliedExpectations({
     summary: thesis.valuation,
-    trailingEps: quality?.latestEps,
+    trailingEps: valuationEps(thesis.ticker, secSnapshot).value,
   });
   const rows = reviewHypotheses(thesis, secSnapshot);
   const rule = thesis.disciplineEntries[0]?.exitRule.trim();

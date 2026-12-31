@@ -1,11 +1,12 @@
 import {
+  describeMissingOdds,
   formatPct,
   formatSummaryOdds,
   type SamplePoint,
   type StaticSampleDossier,
 } from "@kanon/core";
 import { cn, formatMoney, formatQuotePrice } from "@kanon/ui";
-import { IconArrowUpRight } from "@tabler/icons-react";
+import { IconArrowDown, IconArrowUpRight } from "@tabler/icons-react";
 import { CompanyMark } from "@/shared/components/company/company-mark";
 import { SAMPLE_BODY, SAMPLE_ITEM_TITLE, SAMPLE_META, SAMPLE_SECTION } from "./sample-layout";
 
@@ -30,6 +31,14 @@ export function SampleMasthead({ sample }: { sample: StaticSampleDossier }) {
       <p className="max-w-[34em] text-2xl font-medium leading-[1.55] tracking-[-0.02em] text-ink-primary">
         {thesis.convictionSummary}
       </p>
+      {sample.secSnapshot ? (
+        <a
+          href="#sample-comparison"
+          className="inline-flex min-h-10 items-center gap-1.5 font-medium text-sm text-ink-primary underline decoration-hairline underline-offset-4 hover:decoration-current"
+        >
+          对比两期财报 <IconArrowDown aria-hidden size={15} stroke={1.5} />
+        </a>
+      ) : null}
     </header>
   );
 }
@@ -50,7 +59,11 @@ export function SampleKpiStrip({ sample, currency }: SampleProps) {
       value: formatMoney(valuation.base.targetPrice, currency, { maximumFractionDigits: 0 }),
       note: `年化 ${formatPct(valuation.base.cagrPct, 1, { signed: true })}`,
     },
-    { label: "赔率", value: formatSummaryOdds(valuation), note: "中性涨幅 ÷ 悲观跌幅" },
+    {
+      label: "赔率",
+      value: formatSummaryOdds(valuation),
+      note: describeMissingOdds(valuation) ?? "中性涨幅 ÷ 悲观跌幅",
+    },
   ];
   return (
     <dl aria-label="估值快照" className="grid grid-cols-2 gap-px bg-hairline sm:grid-cols-4">

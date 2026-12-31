@@ -1,6 +1,7 @@
 "use client";
 
 import { addTransitionType, type ReactNode, startTransition, ViewTransition } from "react";
+import { flushSync } from "react-dom";
 
 export type RoomMotion = "room-reflow" | "room-dissolve" | "room-forward" | "room-back";
 
@@ -14,7 +15,43 @@ const ROOM_UPDATE = {
 
 const ROOM_PRESENCE = { "room-reflow": "room-reflow", default: "none" };
 
+let reflowSequence = 0;
+
+function reflowRoom(update: () => void) {
+  if (
+    typeof document === "undefined" ||
+    !document.startViewTransition ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  )
+    return update();
+  const root = document.documentElement;
+  const sequence = ++reflowSequence;
+  root.dataset.roomReflow = "";
+  const release = () => {
+    if (reflowSequence === sequence) delete root.dataset.roomReflow;
+  };
+  let applied = false;
+  const commit = () => {
+    if (applied) return;
+    applied = true;
+    flushSync(update);
+  };
+  try {
+    const transition = document.startViewTransition(commit);
+    void transition.ready.then(release, release);
+    void transition.finished.catch(commit);
+  } catch (error) {
+    release();
+    if (applied) throw error;
+    commit();
+  }
+}
+
 export function moveRoom(motion: RoomMotion, update: () => void): void {
+  if (motion === "room-reflow") {
+    reflowRoom(update);
+    return;
+  }
   startTransition(() => {
     addTransitionType(motion);
     update();

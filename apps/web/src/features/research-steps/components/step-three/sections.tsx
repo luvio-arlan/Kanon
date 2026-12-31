@@ -51,10 +51,11 @@ export function StepThreeFactsBody({
         onSync={props.onSyncSec}
         onOpenManual={() => s.setManualOpen(true)}
       />
-      {props.secSnapshot?.annuals.length ? (
+      {props.secSnapshot &&
+      (props.secSnapshot.annuals.length || props.secSnapshot.quarterlies.length) ? (
         <SecAnnualsTable
-          annuals={props.secSnapshot.annuals}
-          quarterlies={props.secSnapshot.quarterlies}
+          snapshot={props.secSnapshot}
+          onAsk={props.onAsk}
           restatements={props.restatements}
           currentPrice={props.thesis.currentPrice}
           title="历史财务轨迹"

@@ -1,6 +1,11 @@
 import { type MarketSessionState, roundTo, usEquitySession } from "@kanon/core";
 import { z } from "zod";
-import { computePriceDelta, type MarketDataAdapter, type MarketSnapshotResult } from "./types";
+import {
+  computePriceDelta,
+  type MarketDataAdapter,
+  type MarketSnapshotResult,
+  quoteTiming,
+} from "./types";
 
 const PolygonSnapshotSchema = z.object({
   ticker: z
@@ -77,7 +82,7 @@ function buildPolygonSnapshot(
   }
   const regularPrice = roundTo(rawRegular, 2);
   const effectivePrice = roundTo(liveTrade ?? regularPrice, 2);
-  const asOfMs = snap.updated ? Math.floor(snap.updated / 1_000_000) : Date.now();
+  const asOfMs = snap.updated ? Math.floor(snap.updated / 1_000_000) : undefined;
   const sessionState = usEquitySession(new Date()).session;
   return {
     ok: true,
@@ -96,7 +101,7 @@ function buildPolygonSnapshot(
       volume: snap.day?.v ?? null,
       source: "polygon",
       tier: "paid",
-      asOf: new Date(asOfMs).toISOString(),
+      ...quoteTiming(asOfMs),
       latencyMs,
     },
   };

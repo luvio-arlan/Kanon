@@ -9,6 +9,7 @@ import {
   getSecSnapshotForUser,
   getSecurityByTicker,
   type KanonDb,
+  ManualSnapshotConflict,
   markSecuritySecStatus,
 } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
@@ -185,16 +186,23 @@ export async function PUT(request: Request, context: RouteContext) {
   if (!parsed.ok) return parsed.response;
   const sortedAnnuals = normalizeManualAnnualsForStorage(parsed.data);
   const manualFacts = buildManualFacts(sortedAnnuals, parsed.data.reportingCurrency);
-  const saved = await auth.withDb((tx) =>
-    saveManualSecOverride(
-      tx,
-      auth.user.id,
-      parsedTicker.data,
-      parsed.data,
-      sortedAnnuals,
-      manualFacts,
-    ),
-  );
+  const saved = await auth
+    .withDb((tx) =>
+      saveManualSecOverride(
+        tx,
+        auth.user.id,
+        parsedTicker.data,
+        parsed.data,
+        sortedAnnuals,
+        manualFacts,
+      ),
+    )
+    .catch((error: unknown) => {
+      if (error instanceof ManualSnapshotConflict) return error;
+      throw error;
+    });
+  if (saved instanceof ManualSnapshotConflict)
+    return jsonError(saved.message, 409, startedAt, saved.code);
   return jsonOk(
     { snapshot: saved, notice: `已保存 ${saved.entityName} 个人核验财务数据` },
     startedAt,

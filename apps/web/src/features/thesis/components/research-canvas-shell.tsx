@@ -44,7 +44,7 @@ export function ResearchCanvasShell(props: ResearchCanvasShellProps) {
           <ResearchSidebar
             {...{ thesis: ctrl.thesis, allTheses: props.allTheses, activeStep: ui.nav.step }}
             currentUser={props.currentUser}
-            livePrice={b.live.quote?.effectivePrice}
+            quote={b.live.quote}
             collapsed={ctx.collapsed}
             isMobile={ctx.isMobile}
             onToggleCollapse={ctx.onToggleCollapse}

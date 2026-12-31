@@ -14,16 +14,13 @@ import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import type { SettingsTabId } from "@/features/ai-settings";
 import { FrictionNoteHost } from "@/features/feedback";
-import { useCommandShortcut, useHasOpened } from "@/shared/hooks/use-has-opened";
+import { WorkspaceCommands } from "@/shared/components/commands/workspace-commands";
+import { useHasOpened } from "@/shared/hooks/use-has-opened";
 import { resolveCockpitHref } from "@/shared/lib/cockpit-return";
-import { withCommandUsage } from "@/shared/lib/usage-tracker";
 import { buildCanvasCommandGroups } from "../data/canvas-commands";
 import type { useResearchCanvas } from "../hooks/use-research-canvas";
 import type { StepId } from "./canvas-chrome";
 
-const CommandMenu = dynamic(() => import("@kanon/ui/command-menu").then((m) => m.CommandMenu), {
-  ssr: false,
-});
 const AiSettingsModal = dynamic(
   () => import("@/features/ai-settings").then((m) => m.AiSettingsModal),
   { ssr: false },
@@ -194,8 +191,6 @@ export interface CanvasOverlaysProps {
 }
 
 export function CanvasOverlays(props: CanvasOverlaysProps) {
-  useCommandShortcut(props.commandOpen, props.onCommandOpen);
-  const cmdMounted = useHasOpened(props.commandOpen);
   const aiMounted = useHasOpened(props.aiModalOpen);
   const ctx = {
     id: props.thesis.id,
@@ -204,14 +199,15 @@ export function CanvasOverlays(props: CanvasOverlaysProps) {
   };
   return (
     <>
-      {cmdMounted ? (
-        <CommandMenu
-          open={props.commandOpen}
-          onOpenChange={props.onCommandOpen}
-          groups={withCommandUsage(props.commandGroups)}
-          placeholder="搜索步骤、标的或术语..."
-        />
-      ) : null}
+      <WorkspaceCommands
+        canvas
+        owner={props.currentUser?.id}
+        open={props.commandOpen}
+        onOpenChange={props.onCommandOpen}
+        groups={props.commandGroups}
+        placeholder="搜索步骤、标的或术语..."
+      />
+
       {aiMounted ? (
         <AiSettingsModal
           open={props.aiModalOpen}

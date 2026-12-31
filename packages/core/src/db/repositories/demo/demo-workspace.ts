@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { normalizeChinaPhone } from "../../../contracts/auth-contracts";
+import { utcDateInDays } from "../../../contracts/workflow-contracts";
 import type { KanonDb } from "../../bootstrap";
 import { thesesTable, usersTable } from "../../schema";
 import {
@@ -116,13 +117,12 @@ async function seedDemoLibrary(
     }
     const forecast = DEMO_FORECASTS[ticker];
     if (!forecast) continue;
-    const resolveBy = new Date(now.getTime() + forecast.resolveInDays * 86_400_000);
     await createImmutableForecast(db, {
       userId,
       thesisId,
       question: forecast.question,
       probabilities: forecast.probabilities,
-      resolveBy: resolveBy.toISOString().slice(0, 10),
+      resolveBy: utcDateInDays(forecast.resolveInDays, now),
     });
   }
 }

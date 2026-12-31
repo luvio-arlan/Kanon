@@ -96,7 +96,13 @@ export function ScoreView(p: {
   useEffect(() => {
     if (p.selectedIndex < 0) return;
     const row = listRef.current?.children[p.selectedIndex];
-    if (row instanceof HTMLElement) row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (row instanceof HTMLElement)
+      row.scrollIntoView({
+        block: "nearest",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      });
   }, [p.selectedIndex]);
   return (
     <section aria-label="跟踪标的列表" className="@container -mx-3">

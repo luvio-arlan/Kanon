@@ -1,8 +1,11 @@
 import { z } from "zod";
+import { SecAnnualFinancialSchema, SecSourceKindSchema } from "./sec-annual";
+
+export * from "./sec-annual";
+
 import { HypothesisStatusSchema } from "./thesis";
 import {
   LinkedOperatingDriversSchema,
-  ReportingCurrencySchema,
   SecInsiderSummarySchema,
   SotpSegmentSchema,
 } from "./v7-research-os";
@@ -33,58 +36,11 @@ export const ValuationDriverInputsSchema = z.object({
 });
 export type ValuationDriverInputs = z.infer<typeof ValuationDriverInputsSchema>;
 
-const nativeValue = z.number().finite().nullable().optional();
-export const ManualNativeAnnualValuesSchema = z.object({
-  revenue: nativeValue,
-  netIncome: nativeValue,
-  freeCashFlow: nativeValue,
-  dilutedEps: nativeValue,
-  dilutedShares: nativeValue,
-});
-
-export const SecAnnualFinancialSchema = z.object({
-  nativeValues: ManualNativeAnnualValuesSchema.optional(),
-  fiscalYear: z.string().min(1),
-  periodEndDate: z.string().optional(),
-  revenue: z.number().nullable(),
-  grossProfit: z.number().nullable(),
-  grossMarginPct: z.number().nullable(),
-  operatingIncome: z.number().nullable().optional(),
-  rdExpense: z.number().nullable().optional(),
-  netIncome: z.number().nullable(),
-  operatingCashFlow: z.number().nullable(),
-  capex: z.number().nullable(),
-  sbc: z.number().nullable().optional(),
-  freeCashFlow: z.number().nullable(),
-  dilutedEps: z.number().nullable(),
-  dilutedShares: z.number().nullable().optional(),
-  cashAndEquiv: z.number().nullable().optional(),
-  totalDebt: z.number().nullable().optional(),
-  stockholdersEquity: z.number().nullable().optional(),
-  inventory: z.number().nullable().optional(),
-  accountsReceivable: z.number().nullable().optional(),
-  costOfRevenue: z.number().nullable().optional(),
-  accountsPayable: z.number().nullable().optional(),
-  shareRepurchases: z.number().nullable().optional(),
-  dividendsPaid: z.number().nullable().optional(),
-  pretaxIncome: z.number().nullable().optional(),
-  incomeTaxExpense: z.number().nullable().optional(),
-  operatingLeaseLiability: z.number().nullable().optional(),
-  goodwill: z.number().nullable().optional(),
-  totalAssets: z.number().nullable().optional(),
-  currentAssets: z.number().nullable().optional(),
-  currentLiabilities: z.number().nullable().optional(),
-  totalLiabilities: z.number().nullable().optional(),
-  retainedEarnings: z.number().nullable().optional(),
-  ppeNet: z.number().nullable().optional(),
-  depreciation: z.number().nullable().optional(),
-  sgaExpense: z.number().nullable().optional(),
-  sharesOutstanding: z.number().nullable().optional(),
-});
-export type SecAnnualFinancial = z.infer<typeof SecAnnualFinancialSchema>;
-
 export const SecQuarterlyFinancialSchema = z.object({
   periodLabel: z.string().min(1),
+  operatingCashFlow: z.number().nullable().optional(),
+  capex: z.number().nullable().optional(),
+  derivedMetrics: z.array(z.string()).optional(),
   endDate: z.string().min(1),
   revenue: z.number().nullable(),
   grossProfit: z.number().nullable(),
@@ -198,16 +154,20 @@ export const SecFinancialFactSchema = z.object({
 });
 export type SecFinancialFact = z.infer<typeof SecFinancialFactSchema>;
 
-export const SecSnapshotSchema = z.object({
-  ticker: z.string().min(1),
-  cik: z.string().min(1),
-  entityName: z.string().min(1),
-  source: z.enum(["sec-edgar-live", "cached-seed", "manual-verified"]),
+export const SecSourceSchema = z.object({
+  source: SecSourceKindSchema,
   reportingCurrency: z.string().min(2).max(8).optional(),
   fxToUsd: z.number().finite().positive().optional(),
   adrRatio: z.number().finite().positive().optional(),
-  sicCode: z.string().max(12).optional(),
   fetchedAt: z.string().min(1),
+});
+
+export const SecSnapshotSchema = SecSourceSchema.extend({
+  quarterlySource: SecSourceSchema.optional(),
+  ticker: z.string().min(1),
+  cik: z.string().min(1),
+  entityName: z.string().min(1),
+  sicCode: z.string().max(12).optional(),
   filings: z.array(SecFilingItemSchema),
   facts: z.array(SecFinancialFactSchema),
   annuals: z.array(SecAnnualFinancialSchema).default([]),
@@ -215,13 +175,3 @@ export const SecSnapshotSchema = z.object({
   insiderSummary: SecInsiderSummarySchema.nullable().optional(),
 });
 export type SecSnapshot = z.infer<typeof SecSnapshotSchema>;
-
-export const UpsertManualSecSnapshotSchema = z.object({
-  valueBasis: z.enum(["native", "usd"]).default("usd"),
-  entityName: z.string().trim().min(1).max(80),
-  reportingCurrency: ReportingCurrencySchema.default("USD"),
-  fxToUsd: z.number().finite().positive().max(100).default(1),
-  adrRatio: z.number().finite().positive().max(100).default(1),
-  annuals: z.array(SecAnnualFinancialSchema).min(1).max(10),
-});
-export type UpsertManualSecSnapshotInput = z.input<typeof UpsertManualSecSnapshotSchema>;

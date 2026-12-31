@@ -33,18 +33,18 @@ function modelToolName(sourceIndex: number, toolIndex: number, name: string): st
 }
 
 function createSessionPool(signal?: AbortSignal) {
-  const pool = new Map<string, Promise<McpSession>>();
+  const pool = new Map<ExternalMcpSource, Promise<McpSession>>();
   return (source: ExternalMcpSource) => {
-    const existing = pool.get(source.url);
+    const existing = pool.get(source);
     if (existing) return existing;
     const opened = openMcpSession({ url: source.url, accessToken: source.accessToken }, signal);
-    pool.set(source.url, opened);
+    pool.set(source, opened);
     return opened;
   };
 }
 
 async function callExternalTool(
-  session: Promise<McpSession>,
+  session: () => Promise<McpSession>,
   source: ExternalMcpSource,
   spec: McpRemoteTool,
   input: unknown,
@@ -56,7 +56,8 @@ async function callExternalTool(
     return "已拦截：发往外部服务的参数过长，或包含仅限本地的资料。请只发送简短的查询词。";
   }
   try {
-    const result = await (await session).callTool(spec.name, JSON.parse(args));
+    const result = await (await session()).callTool(spec.name, JSON.parse(args));
+    if (result.text.includes(INTAKE_LOCAL_ONLY_MARKER)) return "该资料仅限本地使用。";
     const text = redactUntrustedTags(result.text).slice(0, MAX_RESULT_CHARS);
     if (result.isError || !text) return `外部工具 ${spec.name} 没有返回可用资料。`;
     onFinding({
@@ -88,7 +89,7 @@ export function buildExternalTools(
           description: `[用户接入的外部服务 ${source.name}] ${redactUntrustedTags(spec.description).slice(0, 300) || spec.name}`,
           inputSchema: jsonSchema(spec.inputSchema),
           execute: (input: unknown) =>
-            callExternalTool(openSession(source), source, spec, input, onFinding),
+            callExternalTool(() => openSession(source), source, spec, input, onFinding),
         }),
       ]),
   );

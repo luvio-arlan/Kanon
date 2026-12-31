@@ -753,6 +753,7 @@ describe("KANON PostgreSQL Repository & DDL Parity", () => {
           },
           {
             id: "p-var",
+            beforePreview: target.businessFilter.variantPerception,
             target: "variant_perception",
             title: "补全核心预期差",
             content: "市场低估定制 ASIC 全栈软件生态与互联带宽粘性。",
@@ -761,6 +762,7 @@ describe("KANON PostgreSQL Repository & DDL Parity", () => {
           },
           {
             id: "p-pre",
+            beforePreview: target.businessFilter.preMortem,
             target: "pre_mortem",
             title: "补全逆向推演",
             content: "若头部云厂转向通用 GPU 方案，AI 收入增长将显著低于一致预期。",

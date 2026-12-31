@@ -1,14 +1,19 @@
 import { z } from "zod";
 import { TickerSymbolSchema } from "../schemas/research";
-import { IsoDateSchema } from "./intel/primitives";
 
-export const todayIsoUtc = () => new Date().toISOString().slice(0, 10);
+export const todayIsoUtc = () => utcDateInDays(0);
+export function utcDateInDays(days: number, from = new Date()) {
+  return new Date(from.getTime() + days * 86_400_000).toISOString().slice(0, 10);
+}
+export const IsoCalendarDateSchema = z.iso.date({
+  error: "日期必须为有效的 YYYY-MM-DD 日历日期。",
+});
 
 const CLIENT_DAY_TOLERANCE_MS = 36 * 3_600_000;
 
 export function resolveClientAsOfDate(raw: string | null | undefined, now = new Date()): string {
   const utcToday = now.toISOString().slice(0, 10);
-  if (!raw || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return utcToday;
+  if (!raw || !IsoCalendarDateSchema.safeParse(raw).success) return utcToday;
   const clientMs = Date.parse(`${raw}T12:00:00Z`);
   if (!Number.isFinite(clientMs)) return utcToday;
   return Math.abs(clientMs - now.getTime()) <= CLIENT_DAY_TOLERANCE_MS ? raw : utcToday;
@@ -31,8 +36,6 @@ export const SubmitVersionedProposalArgsSchema = z.object({
 });
 export const maxTradeDateIsoUtc14 = () =>
   new Date(Date.now() + 14 * 3600 * 1000).toISOString().slice(0, 10);
-
-export const IsoCalendarDateSchema = IsoDateSchema;
 
 export const ForecastCreateRequestSchema = z
   .object({

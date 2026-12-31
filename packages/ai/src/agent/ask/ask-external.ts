@@ -1,3 +1,4 @@
+import { ASK_EXCERPT_LIMIT, INTAKE_LOCAL_ONLY_MARKER } from "@kanon/core";
 import { generateText, type LanguageModel, stepCountIs } from "ai";
 import {
   buildExternalTools,
@@ -7,7 +8,6 @@ import {
 
 const EXTERNAL_TIMEOUT_MS = 14_000;
 const EXTERNAL_EVIDENCE_LIMIT = 2;
-const EXTERNAL_EVIDENCE_CHARS = 1_200;
 const EVIDENCE_LIMIT = 8;
 
 const LOOKUP_SYSTEM =
@@ -22,8 +22,8 @@ function toEvidence(findings: readonly ExternalFinding[]): Map<string, string> {
   const evidence = new Map<string, string>();
   for (const finding of findings) {
     if (evidence.size === EXTERNAL_EVIDENCE_LIMIT) break;
-    if (evidence.has(finding.citation)) continue;
-    evidence.set(finding.citation, finding.text.slice(0, EXTERNAL_EVIDENCE_CHARS));
+    if (evidence.has(finding.citation) || finding.text.includes(INTAKE_LOCAL_ONLY_MARKER)) continue;
+    evidence.set(finding.citation, finding.text.slice(0, ASK_EXCERPT_LIMIT));
   }
   return evidence;
 }

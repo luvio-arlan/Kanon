@@ -1,5 +1,13 @@
-import { and, desc, eq, sql } from "drizzle-orm";
-import type { RedlineChange, RedlineSection, RedlineStats } from "../../../contracts/intel";
+import { and, desc, eq, inArray, lt, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import type {
+  ComparedFiling,
+  FilingChangePair,
+  FilingChangeScope,
+  RedlineChange,
+  RedlineSection,
+  RedlineStats,
+} from "../../../contracts/intel";
 import type { KanonDb } from "../../bootstrap";
 import { type FilingRedlineDbStatus, filingRedlinesTable, filingsTable } from "../../schema";
 
@@ -39,24 +47,56 @@ export async function getFilingRedline(
   return row ? mapRedlineRow(row) : null;
 }
 
+function mapFiling(row: typeof filingsTable.$inferSelect): ComparedFiling {
+  const { accession, form, filedAt, periodEnd, fiscalYear, fiscalPeriod, primaryDocUrl } = row;
+  return {
+    accession,
+    form,
+    filedAt,
+    periodEnd,
+    fiscalYear,
+    fiscalPeriod,
+    documentUrl: primaryDocUrl,
+  };
+}
 export async function getLatestFilingRedline(
   db: KanonDb,
   securityId: string,
-): Promise<StoredFilingRedline | null> {
+  scope?: FilingChangeScope,
+): Promise<(StoredFilingRedline & FilingChangePair) | null> {
+  const prior = alias(filingsTable, "earlier_filing");
   const [row] = await db
-    .select({ redline: filingRedlinesTable })
+    .select({ redline: filingRedlinesTable, current: filingsTable, previous: prior })
     .from(filingRedlinesTable)
     .innerJoin(filingsTable, eq(filingRedlinesTable.currentAccession, filingsTable.accession))
+    .innerJoin(
+      prior,
+      and(
+        eq(filingRedlinesTable.previousAccession, prior.accession),
+        eq(prior.securityId, securityId),
+        lt(prior.filedAt, filingsTable.filedAt),
+      ),
+    )
     .where(
       and(
         eq(filingsTable.securityId, securityId),
+        scope ? eq(filingRedlinesTable.sectionCode, scope.sectionCode) : undefined,
+        scope?.forms?.length ? inArray(filingsTable.form, scope.forms) : undefined,
+        scope?.fiscalYear ? eq(filingsTable.fiscalYear, scope.fiscalYear) : undefined,
+        scope?.fiscalPeriod ? eq(filingsTable.fiscalPeriod, scope.fiscalPeriod) : undefined,
         eq(filingRedlinesTable.status, "ready"),
         eq(filingRedlinesTable.algoVersion, "redline/2"),
       ),
     )
     .orderBy(desc(filingsTable.filedAt), desc(filingRedlinesTable.computedAt))
     .limit(1);
-  return row ? mapRedlineRow(row.redline) : null;
+  return row
+    ? {
+        ...mapRedlineRow(row.redline),
+        current: mapFiling(row.current),
+        previous: mapFiling(row.previous),
+      }
+    : null;
 }
 
 function mapRedlineRow(row: typeof filingRedlinesTable.$inferSelect): StoredFilingRedline {

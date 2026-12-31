@@ -6,7 +6,7 @@ import {
   type ImpliedExpectations,
   MISSING_MARGIN_REASON,
 } from "@kanon/core";
-import { RollingNumber } from "@kanon/ui";
+import { RollingNumber, targetPriceDecimals } from "@kanon/ui";
 import { AlertBellToggle } from "@/shared/components/alert-bell-toggle";
 import { NullableRollingNumber } from "@/shared/components/valuation-signals";
 
@@ -90,7 +90,7 @@ function Hurdle15Cell(p: { exp: ImpliedExpectations; thesisId?: string; prefix: 
           value={exp.hurdleEntry15}
           reason={MISSING_MARGIN_REASON}
           prefix={prefix}
-          decimals={1}
+          decimals={targetPriceDecimals(exp.hurdleEntry15 ?? 0)}
         />
       </div>
     </div>
@@ -114,7 +114,7 @@ export function ExpectationsRow(p: {
             value={exp.hurdleEntry20}
             reason={MISSING_MARGIN_REASON}
             prefix={prefix}
-            decimals={1}
+            decimals={targetPriceDecimals(exp.hurdleEntry20 ?? 0)}
           />
         </div>
       </div>

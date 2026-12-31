@@ -3,26 +3,21 @@ import {
   fiscalYearForDate,
   lastCompletedFiscalYear,
   parseFiscalYearLabel,
-  type ReportingCurrency,
+  ReportingCurrencySchema,
   type SecAnnualFinancial,
 } from "@kanon/core";
 import { numberFieldValue } from "../../../../shared/lib/input-values";
 
-export const CURRENCY_FX: Record<ReportingCurrency, number> = {
-  USD: 1,
-  HKD: 0.128,
-  CNY: 0.138,
-  EUR: 1.08,
-  TWD: 0.031,
-  JPY: 0.0066,
-  GBP: 1.27,
-  CHF: 1.13,
-  CAD: 0.72,
-  DKK: 0.145,
-  KRW: 0.00072,
-};
-
-export const CURRENCIES = Object.keys(CURRENCY_FX) as ReportingCurrency[];
+export const CURRENCIES = ReportingCurrencySchema.options;
+export const manualFields = {
+  revenueB: "revenue",
+  netIncomeB: "netIncome",
+  fcfB: "freeCashFlow",
+  eps: "dilutedEps",
+  dilutedSharesM: "dilutedShares",
+  grossMarginPct: "grossMarginPct",
+} as const;
+export type DraftField = keyof typeof manualFields;
 
 export interface ManualRowDraft {
   id: string;
@@ -34,6 +29,10 @@ export interface ManualRowDraft {
   eps: string;
   dilutedSharesM: string;
   needsLegacyReview?: boolean;
+  missingNative?: DraftField[];
+  localOnly?: true;
+  periodEndDate?: string;
+  initialYear?: string;
 }
 
 function display(value: number | null | undefined, unit = 1) {
@@ -44,18 +43,27 @@ export function toManualRowDraft(
   row: SecAnnualFinancial,
   idx: number,
   reportingCurrency: string,
+  adrRatio = 1,
 ): ManualRowDraft {
-  const { values, status } = extractManualNativeRow(row, reportingCurrency);
+  const { values, status } = extractManualNativeRow(row, reportingCurrency, adrRatio);
+  const missingNative = (Object.keys(manualFields) as DraftField[]).filter((field) => {
+    const key = manualFields[field];
+    return key !== "grossMarginPct" && row[key] != null && values?.[key] == null;
+  });
   return {
     id: `row-${row.fiscalYear}-${idx}`,
     fiscalYear: row.fiscalYear,
+    initialYear: row.fiscalYear,
+    periodEndDate: row.periodEndDate,
+    localOnly: row.localOnly,
+    missingNative,
     needsLegacyReview: status === "legacy_converted_review_required",
     revenueB: display(values?.revenue, 1e9),
     netIncomeB: display(values?.netIncome, 1e9),
     grossMarginPct: values ? display(row.grossMarginPct) : "",
     fcfB: display(values?.freeCashFlow, 1e9),
     eps: display(values?.dilutedEps),
-    dilutedSharesM: values ? display(values.dilutedShares ?? row.dilutedShares, 1e6) : "",
+    dilutedSharesM: display(values?.dilutedShares, 1e6),
   };
 }
 
@@ -113,7 +121,7 @@ export function parseManualRowToNativeAnnual(row: ManualRowDraft): SecAnnualFina
   const freeCashFlow = parseScaled(row.fcfB, 1e9);
   const dilutedEps = parseOptionalFiniteNumber(row.eps);
   const margin = parseOptionalFiniteNumber(row.grossMarginPct);
-  const grossMarginPct = margin !== null && margin >= 0 && margin <= 100 ? margin : null;
+  const grossMarginPct = margin !== null && margin <= 100 ? margin : null;
   const shares = parseScaled(row.dilutedSharesM, 1e6);
   const dilutedShares = shares !== null && shares > 0 ? shares : null;
   if (
@@ -125,6 +133,8 @@ export function parseManualRowToNativeAnnual(row: ManualRowDraft): SecAnnualFina
     return null;
   return {
     fiscalYear: row.fiscalYear.trim(),
+    localOnly: row.localOnly,
+    periodEndDate: row.fiscalYear.trim() === row.initialYear ? row.periodEndDate : undefined,
     revenue,
     grossMarginPct,
     netIncome,

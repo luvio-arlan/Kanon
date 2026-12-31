@@ -18,6 +18,7 @@ describe("packages/ai SEC EDGAR Multi-Year XBRL & Copilot Contracts", () => {
       if (url.includes("/submissions/")) {
         return new Response(
           JSON.stringify({
+            cik: "0000723125",
             name: "MICRON TECHNOLOGY INC",
             filings: {
               recent: {
@@ -35,6 +36,7 @@ describe("packages/ai SEC EDGAR Multi-Year XBRL & Copilot Contracts", () => {
       }
       return new Response(
         JSON.stringify({
+          cik: 723125,
           facts: {
             "us-gaap": {
               Revenues: {
@@ -86,6 +88,7 @@ describe("packages/ai SEC EDGAR Multi-Year XBRL & Copilot Contracts", () => {
       if (String(input).includes("/submissions/")) {
         return new Response(
           JSON.stringify({
+            cik: "0001046179",
             name: "TAIWAN SEMICONDUCTOR MANUFACTURING CO LTD",
             filings: {
               recent: {
@@ -103,6 +106,7 @@ describe("packages/ai SEC EDGAR Multi-Year XBRL & Copilot Contracts", () => {
       }
       return new Response(
         JSON.stringify({
+          cik: 1046179,
           facts: {
             "ifrs-full": {
               Revenue: { units: { USD: [{ val: 90_080_000_000, form: "20-F", fy: 2024 }] } },

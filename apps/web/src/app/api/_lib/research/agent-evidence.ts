@@ -4,7 +4,13 @@ import {
   fetchMarketQuote,
   planBilingualQuery,
 } from "@kanon/ai";
-import { computeGuidanceCredibility, type ThesisDetail } from "@kanon/core";
+import {
+  computeGuidanceCredibility,
+  hasLocalOnlyMarker,
+  restrictedFinancials,
+  type SecSnapshot,
+  type ThesisDetail,
+} from "@kanon/core";
 import {
   detectFactRestatements,
   getLatestAgentRun,
@@ -29,13 +35,17 @@ export type WithDbFn = <T>(fn: (tx: KanonDb) => Promise<T>) => Promise<T>;
 export interface AgentStreamParams {
   withDb: WithDbFn;
   thesis: ThesisDetail;
+  secSnapshot?: SecSnapshot | null;
   userId: string;
   request: Request;
   sourceText?: string;
   byok: ByokCredentials | undefined;
 }
 
-export type EvidenceParams = Pick<AgentStreamParams, "withDb" | "thesis" | "userId"> & {
+export type EvidenceParams = Pick<
+  AgentStreamParams,
+  "withDb" | "thesis" | "userId" | "secSnapshot"
+> & {
   request?: Request;
 };
 
@@ -118,50 +128,58 @@ function loadAgentBenchmarks(
         Promise.all(peerTickers.map((pt) => getSecSnapshotForUser(tx, pt, params.userId))),
       );
       const map = new Map<string, NonNullable<(typeof snaps)[number]>>();
-      for (const s of snaps) if (s) map.set(s.ticker.toUpperCase(), s);
+      for (const s of snaps) if (s && !restrictedFinancials(s)) map.set(s.ticker.toUpperCase(), s);
       return map;
     },
     creds: marketCreds,
   }).catch(() => null);
 }
 
+function loadResearchHistory(params: EvidenceParams) {
+  return params.withDb(async (tx) => {
+    const [
+      secSnapshot,
+      reviews,
+      revisions,
+      cachedFilings,
+      researchNotes,
+      guidanceItems,
+      extended,
+      priorRun,
+    ] = await Promise.all([
+      params.secSnapshot === undefined
+        ? getSecSnapshotForUser(tx, params.thesis.ticker, params.userId)
+        : params.secSnapshot,
+      listQuarterlyReviews(tx, params.thesis.id),
+      listThesisRevisions(tx, params.thesis.id),
+      listCachedSecFilingDocsByTicker(tx, params.thesis.ticker, 3),
+      listResearchNotes(tx, params.thesis.id, 12),
+      listGuidanceCommitments(tx, params.thesis.id),
+      loadExtendedEvidence(tx, params),
+      getLatestAgentRun(tx, params.thesis.id),
+    ]);
+    return {
+      ...extended,
+      priorRun,
+      secSnapshot,
+      reviews,
+      revisions,
+      cachedFilings,
+      researchNotes,
+      guidanceCredibility: computeGuidanceCredibility(
+        guidanceItems.filter((item) => !hasLocalOnlyMarker(item)),
+      ),
+    };
+  });
+}
+
 export async function loadAgentEvidence(params: EvidenceParams) {
   const marketCreds = params.request ? parseMarketHeaders(params.request) : undefined;
   const [dbBundle, quoteRes] = await Promise.all([
-    params.withDb(async (tx) => {
-      const [
-        secSnapshot,
-        reviews,
-        revisions,
-        cachedFilings,
-        researchNotes,
-        guidanceItems,
-        extended,
-        priorRun,
-      ] = await Promise.all([
-        getSecSnapshotForUser(tx, params.thesis.ticker, params.userId),
-        listQuarterlyReviews(tx, params.thesis.id),
-        listThesisRevisions(tx, params.thesis.id),
-        listCachedSecFilingDocsByTicker(tx, params.thesis.ticker, 3),
-        listResearchNotes(tx, params.thesis.id, 12),
-        listGuidanceCommitments(tx, params.thesis.id),
-        loadExtendedEvidence(tx, params),
-        getLatestAgentRun(tx, params.thesis.id),
-      ]);
-      return {
-        ...extended,
-        priorRun,
-        secSnapshot,
-        reviews,
-        revisions,
-        cachedFilings,
-        researchNotes,
-        guidanceCredibility: computeGuidanceCredibility(guidanceItems),
-      };
-    }),
-    fetchMarketQuote(params.thesis.ticker, { creds: marketCreds }),
+    loadResearchHistory(params),
+    fetchMarketQuote(params.thesis.ticker, { creds: marketCreds }).catch(() => null),
   ]);
-  const marketQuote = quoteRes.ok ? quoteRes.quote : null;
+  const marketQuote = quoteRes?.ok ? quoteRes.quote : null;
   const benchmarks = await loadAgentBenchmarks(
     params,
     marketQuote,

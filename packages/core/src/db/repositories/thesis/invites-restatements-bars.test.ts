@@ -547,6 +547,7 @@ describe("Invites, restatement grouping, price bars and honest valuation default
         proposals: [
           {
             id: "prop-pm",
+            beforePreview: thesis.businessFilter.preMortem,
             target: "pre_mortem",
             title: "Pre-mortem update",
             content: "新事前推演内容：若大客户自研芯片加速将压缩毛利率",

@@ -18,8 +18,15 @@ New entry: one line under the right heading — `**Rule** — cause in one claus
 - **Backtests count every trial** — dropped zero-variance variants understated the DSR trial count; noise PBO is judged across seeds. No leverage, margin or short fields exist in config. Gate: G52, `honesty.test.ts`, `backtest.test.ts`.
 - **One value, one formatter** — odds were formatted in 15 places with 1 or 2 decimals and `0.00×` / `∞` for "missing", so one thesis showed four different odds. Use `formatOdds` / `describeMissingOdds` from `@kanon/core`. Gate: `ux-single-odds-format`, `display-format.test.ts`.
 - **An empty sample is `—`, never 100%** — calibration showed 100% discipline from zero trades; open positions without a close price showed `+0.0%`. Return `null` (or a `markIsFallback` flag); score priors carry `@kanon-score-prior`. Gate: `ux-missing-is-not-full`, `portfolio-calibration.test.ts`.
-- **A quote never joins a series it does not belong to** — calibration overwrote a months-old sparkline's last point with today's price, drawing a fake spike. Gate: `price-history.test.ts`.
+- **A quote never joins a series it does not belong to** — calibration overwrote a months-old sparkline's last point with today's price, drawing a fake spike. Historical points now survive every calibration. Gates `price-anchor-writer.test.ts` and `G6`.
+- **Market bars and model references have different owners** — syncing one ticker overwrote every portfolio's reference, and an alert cached another dossier's fallback. Gates `on-demand-sync.test.ts`, `split-alerts-calendar-totp.test.ts` and `price-batch.spec.ts`.
+- **Compare the entire overlap** — a matching first bar hid later split adjustments. Gate `on-demand-sync.test.ts`.
 - **Templates scaffold, they never conclude** — starter hypotheses and valuations marked steps complete before the user wrote anything. Gate: `thesis-starters.test.ts`.
+- **An extended-hours price was shown with the regular-session percentage.** `effectiveQuoteBasis` pairs the price and change with the right baseline. Covered by `scenario-signals.test.ts` and `ux-consistent-quote-basis`.
+- **Comparisons mixed fiscal quarters and calendar quarters, and a missing base could read as growth.** `financial-periods` and `comparison` validate the period and return an explicit reason for missing values. Covered by the period and Agent tests.
+- **A mismatched SEC feed could replace a company's history with another issuer's figures.** Verify the CIK on both submissions and company facts before saving. Covered by `edgar-client.test.ts`.
+- **A converted EPS could be reused as a native amount or reconstructed from rounded values.** Preserve originals separately. Require matching currency and share units. Covered by `valuation-eps.test.ts` and `manual-financials.test.ts`.
+- **A fractional entry threshold could round to different prices across the same workspace.** Share target precision and explain missing odds. Covered by `target-price.test.ts` and `display-format.test.ts`.
 
 ## AI grounding
 
@@ -32,6 +39,9 @@ New entry: one line under the right heading — `**Rule** — cause in one claus
 - **Meter AI usage through `meterAiUsage`; reserve hosted quota first** — concurrent requests overran quota; metering failures dropped results. Gate: G41, G45, `ai-quota.test.ts`.
 
 - **A model can finish with no text** — reasoning used the whole output budget, `res.output` threw and Ask returned 500. Read output inside the guard, fall back to local evidence and keep the usage record. Gate: `agent-usage.test.ts`.
+- **An old committee proposal could overwrite a newer research edit.** The saved original must match the locked field before any proposal in the batch is applied. Covered by `proposal-write.test.ts`.
+- **An evaluation could pass without a required grounding score.** Fail missing scores and separate engine counts and measured coverage. Covered by `agentic-eval.test.ts`.
+- **The evaluator could reject a trading call that the live preview still displayed.** Use the same check on model answers, streamed synthesis, repairs and copilot reports. Covered by `research-output.test.ts`, `ask-repair.test.ts` and `agent-usage.test.ts`.
 
 ## Security, RLS and the database
 
@@ -46,6 +56,8 @@ New entry: one line under the right heading — `**Rule** — cause in one claus
 - **Validate BYOK URLs before reserving quota; guard against SSRF** — Gate: `createSafeByokFetch` tests.
 - **Bound every parser and export** — IBKR, PDF, XLSX and CSV lacked size caps or formula-injection neutralization. Gate: G48.
 - **MCP write tools require `read_write` scope and OCC** — Gate: `pnpm test:api`.
+- **Adopted private material could lose its outbound restriction on a later edit.** Keep the original permission on each affected financial year and exclude restricted summaries from external models and MCP. Covered by `intake-store.test.ts` and `private-snapshot.test.ts`.
+- **The quote-provider form retained the previous provider’s key on switch.** Restore only a matching saved key and discard superseded connection checks. Covered by `provider-settings.spec.ts`.
 
 ## Client state and autosave
 
@@ -54,6 +66,10 @@ New entry: one line under the right heading — `**Rule** — cause in one claus
 - **On 409 "use local", resend the local draft** — it silently loaded remote state. Cancel pending autosave before explicit archive; surface flush errors after unmount. Gate: `autosave-engine.test.ts`.
 - **Multi-proposal writes commit in one transaction** — sequential client patches read stale closures. Gate: `applyAgentProposalsAtomic` tests.
 - **Step names come from `RESEARCH_STEP_META`** — five local maps drifted. Gate: `single-source-step-names`.
+- **A quote arriving after a ticker switch could overwrite a manual price.** Keep per-symbol drafts and accept a response only for its own symbol and untouched fields. Covered by `new-thesis-draft.spec.ts`.
+- **A manual financial update could discard cash flows or overwrite a later edit.** Verify the original snapshot under the override lock and preserve undisplayed fields in a matching personal snapshot. Covered by `manual-override.test.ts` and the concurrent API contract.
+- **Late market responses could populate a replacement provider’s cache.** Use an independent revision for each saved configuration and discard obsolete responses before caching. Covered by `fetch-market-quotes.test.ts`.
+- **Opening a dock could drop an edit typed before the first snapshot.** Keep input events enabled during capture and commit the layout inside the native transition. Covered by `agent-draft.spec.ts`.
 
 ## UI and visual craft
 
@@ -73,6 +89,7 @@ See [editorial craft](editorial-craft.md) for the standing rules.
 - **Server components cannot call functions exported from a client file** — the sample page returned 500. Keep pure helpers in their own module, as in `diagnosis-state.ts`.
 - **`sr-only` text widened the page** — it is absolutely positioned and escaped an unpositioned scroll parent. Give the parent `relative`. Gate: UX sweep horizontal overflow.
 - **Viewport breakpoints broke when the Agent docked** — the canvas lost 400px but kept its desktop columns. Use container breakpoints. Gate: `ux-container-breakpoints`.
+- **A late quote moved the valuation input and a post-market quote appeared as a reference price.** Keep the diagnosis row stable through loading and name the session before adoption. Covered by `valuation-price.spec.ts`.
 
 ## Tooling
 

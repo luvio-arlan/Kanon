@@ -43,6 +43,25 @@ export const FilingRefSchema = z.object({
 });
 export type FilingRef = z.infer<typeof FilingRefSchema>;
 
+export interface FilingChangeScope {
+  sectionCode: RedlineSection;
+  forms?: string[];
+  fiscalYear?: number;
+  fiscalPeriod?: string;
+}
+export interface ComparedFiling extends FilingRef {
+  fiscalYear: number | null;
+  fiscalPeriod: string | null;
+  documentUrl: string;
+}
+export interface FilingChangePair {
+  current: ComparedFiling;
+  previous: ComparedFiling;
+  sectionCode: RedlineSection;
+  status: string;
+  changes: readonly RedlineChange[];
+}
+
 export const RedlineStatsSchema = z.object({
   added: z.number().int().min(0),
   removed: z.number().int().min(0),

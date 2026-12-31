@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { extractPitFactsFromCompanyFacts, fetchSecEdgarWithPitFacts } from "./edgar-client";
+import { resolvePrimaryDocUrl } from "./redline/primary-doc";
 import { fetchSecWithRetry } from "./sec-http";
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -20,6 +21,7 @@ describe("SEC EDGAR client", () => {
       }
       if (url.includes("submissions/CIK0001067983.json")) {
         return jsonResponse({
+          cik: "0001067983",
           name: "BERKSHIRE HATHAWAY INC",
           filings: {
             recent: {
@@ -34,7 +36,7 @@ describe("SEC EDGAR client", () => {
         });
       }
       if (url.includes("companyfacts/CIK0001067983.json")) {
-        return jsonResponse({ facts: { "us-gaap": {} } });
+        return jsonResponse({ cik: 1067983, facts: { "us-gaap": {} } });
       }
       return jsonResponse({}, 404);
     }) as unknown as typeof fetch;
@@ -115,4 +117,37 @@ describe("SEC EDGAR client", () => {
     expect(res.ok).toBe(true);
     expect(slotSpy).toHaveBeenCalledTimes(1);
   });
+});
+it.each([
+  ["0001045810", 320193],
+  ["0000320193", 1045810],
+  ["0001045810", 1045810],
+  [undefined, 320193],
+  ["0000320193", undefined],
+  ["0000320193", "320193x"],
+])(
+  "rejects a missing or mismatched CIK in either EDGAR source (%s / %s)",
+  async (submissions, facts) => {
+    const res = await fetchSecEdgarWithPitFacts("AAPL", async (input) =>
+      jsonResponse(
+        String(input).includes("companyfacts")
+          ? { cik: facts, facts: {} }
+          : { cik: submissions, name: "Invalid issuer" },
+      ),
+    );
+    expect(res).toMatchObject({ ok: false, errorKind: "transient" });
+    expect(res).not.toHaveProperty("data");
+    expect(res).not.toHaveProperty("pitFacts");
+  },
+);
+
+it("rejects a matching accession from a different issuer in a primary document lookup", async () => {
+  const accession = "0000320193-25-000123";
+  const res = await resolvePrimaryDocUrl("320193", accession, undefined, async () =>
+    jsonResponse({
+      cik: "0001045810",
+      filings: { recent: { accessionNumber: [accession], primaryDocument: ["report.htm"] } },
+    }),
+  );
+  expect(res).toBeNull();
 });

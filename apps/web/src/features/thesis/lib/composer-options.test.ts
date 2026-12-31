@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { ThesisDetail } from "@kanon/core";
+import { INTAKE_LOCAL_ONLY_MARKER, type ResearchNote, type ThesisDetail } from "@kanon/core";
 import { type AskExchange, buildAskHistory } from "./ask-history";
 import {
   applyComposerOption,
@@ -65,4 +65,28 @@ test("only answered exchanges reach the model as history, newest three", () => {
     history.map((t) => t.question),
     ["问题 3", "问题 5", "问题 6"],
   );
+});
+
+test("excludes restricted titles and local-only answers before any client truncation", () => {
+  const hidden = {
+    id: "hidden",
+    periodLabel: "2026 Q1",
+    title: "confidential title",
+    content: `${INTAKE_LOCAL_ONLY_MARKER}\nconfidential data`,
+  } as ResearchNote;
+  const visible = { ...hidden, id: "visible", title: "public", content: "allowed" };
+  const refs = buildReferenceOptions(THESIS, [hidden, visible]);
+  assert.ok(refs.some((r) => r.id === "visible"));
+  assert.ok(!refs.some((r) => r.id === "hidden"));
+  const answer = {
+    engine: "grounded-local" as const,
+    answer: "a".repeat(1700),
+    citations: ["source"],
+  };
+  const exchange = { id: 0, error: null, question: "财报", status: "answered" as const };
+  const history = buildAskHistory([
+    { ...exchange, response: { ...answer, localOnly: true } },
+    { ...exchange, response: { ...answer, answer: answer.answer + INTAKE_LOCAL_ONLY_MARKER } },
+  ]);
+  assert.deepEqual(history, []);
 });

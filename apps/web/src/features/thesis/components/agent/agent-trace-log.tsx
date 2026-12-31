@@ -158,7 +158,7 @@ function TraceDisclosureHeader(p: { doneCount: number; expanded: boolean; onTogg
       type="button"
       onClick={p.onToggle}
       aria-expanded={p.expanded}
-      className="-mx-2 flex min-h-9 w-[calc(100%+16px)] cursor-pointer items-center justify-between gap-3 rounded-control px-2 text-left transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-muted/60"
+      className="-mx-2 flex min-h-10 w-[calc(100%+16px)] cursor-pointer items-center justify-between gap-3 rounded-control px-2 text-left transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-muted/60"
     >
       <span className="inline-flex items-center gap-2.5 text-xs font-medium text-ink-primary">
         <span className="flex h-4 w-4 items-center justify-center rounded-pill bg-status-pass-soft text-status-pass">

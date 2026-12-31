@@ -53,7 +53,9 @@ export function AgentSources() {
           )}
         >
           <IconPlugConnected size={14} stroke={1.5} />
-          <span>{usable.length > 0 ? `${usable.length} 个服务` : "接入服务"}</span>
+          <span className="hidden sm:inline">
+            {usable.length > 0 ? `${usable.length} 个服务` : "接入服务"}
+          </span>
         </button>
       </Tooltip>
       {mounted ? <AiSettingsModal open={open} initialTab="mcp" onOpenChange={setOpen} /> : null}

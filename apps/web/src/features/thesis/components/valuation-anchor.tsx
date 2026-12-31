@@ -7,8 +7,9 @@ import {
   formatSummaryOdds,
   type ImpliedExpectations,
   isUntouchedScenarioSet,
+  type MarketQuoteSnapshot,
   MISSING_VALUE,
-  repriceValuationSummary,
+  priceResearchThesis,
   resolveThesisCurrency,
   type ThesisDetail,
   UNSET_SCENARIO_REASON,
@@ -72,17 +73,20 @@ function ScenarioTrack({ valuation }: { valuation: ValuationScenarioSummary }) {
   );
 }
 
-function AnchorMetrics(p: {
+interface AnchorMetricsProps {
   valuation: ValuationScenarioSummary;
   exp: ImpliedExpectations;
+  priceLabel: string;
   currency: string;
   prefix: string;
-}) {
+}
+
+function AnchorMetrics(p: AnchorMetricsProps) {
   const { exp } = p;
   return (
     <dl className="mt-3.5 space-y-1.5 text-xs">
       <MetricRow
-        label="当前参考"
+        label={p.priceLabel}
         value={
           <span className="font-medium text-ink-primary">
             {formatQuotePrice(p.valuation.currentPrice, p.currency)}
@@ -101,7 +105,7 @@ function AnchorMetrics(p: {
         }
       />
       <MetricRow
-        label="15% 安全买点"
+        label="15% 年化买点"
         value={
           <span
             className={
@@ -139,24 +143,17 @@ function UnsetAnchor({ onSetScenarios }: { onSetScenarios?: () => void }) {
 
 const ANCHOR_FIGURE = "font-figure text-2xl font-medium tracking-[-0.04em]";
 
-export function ValuationAnchorCard(p: {
-  thesis: ThesisDetail;
-  livePrice?: number;
-  onSetScenarios?: () => void;
+function AnchorHeader({
+  valuation,
+  prefix,
+  unset,
+}: {
+  valuation: ValuationScenarioSummary;
+  prefix: string;
+  unset: boolean;
 }) {
-  const currency = resolveThesisCurrency({ ticker: p.thesis.ticker });
-  const prefix = currencyPrefix(currency);
-  const valuation = useMemo(
-    () => repriceValuationSummary(p.thesis.valuation, p.livePrice),
-    [p.thesis.valuation, p.livePrice],
-  );
-  const exp = useMemo(() => calculateImpliedExpectations({ summary: valuation }), [valuation]);
-  const unset = isUntouchedScenarioSet(valuation);
   return (
-    <section
-      aria-label="估值锚"
-      className="rounded-card border border-hairline bg-surface/70 px-4 py-3.5"
-    >
+    <>
       <div className="flex items-baseline justify-between gap-2 text-xs text-ink-muted">
         <span>{valuation.horizonYears} 年中性目标价</span>
         <span>赔率</span>
@@ -175,15 +172,44 @@ export function ValuationAnchorCard(p: {
         <span
           className={cn("font-figure text-sm font-semibold tabular-nums", oddsTextTone(valuation))}
         >
-          {formatSummaryOdds(valuation)}
+          {formatSummaryOdds(valuation, { explainMissing: true })}
         </span>
       </div>
+    </>
+  );
+}
+
+export function ValuationAnchorCard(p: {
+  thesis: ThesisDetail;
+  quote?: MarketQuoteSnapshot | null;
+  onSetScenarios?: () => void;
+}) {
+  const currency = resolveThesisCurrency({ ticker: p.thesis.ticker });
+  const prefix = currencyPrefix(currency);
+  const {
+    thesis: { valuation },
+    priceEvidence,
+  } = useMemo(() => priceResearchThesis(p.thesis, p.quote), [p.thesis, p.quote]);
+  const exp = useMemo(() => calculateImpliedExpectations({ summary: valuation }), [valuation]);
+  const unset = isUntouchedScenarioSet(valuation);
+  return (
+    <section
+      aria-label="估值锚"
+      className="rounded-card border border-hairline bg-surface/70 px-4 py-3.5"
+    >
+      <AnchorHeader valuation={valuation} prefix={prefix} unset={unset} />
       {unset ? (
         <UnsetAnchor onSetScenarios={p.onSetScenarios} />
       ) : (
         <>
           <ScenarioTrack valuation={valuation} />
-          <AnchorMetrics valuation={valuation} exp={exp} currency={currency} prefix={prefix} />
+          <AnchorMetrics
+            priceLabel={priceEvidence.label}
+            valuation={valuation}
+            exp={exp}
+            currency={currency}
+            prefix={prefix}
+          />
         </>
       )}
     </section>

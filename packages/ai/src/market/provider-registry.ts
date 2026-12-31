@@ -6,6 +6,7 @@ import {
   type MarketDataSource,
   type MarketProviderPreference,
   type MarketProviderTestResponse,
+  resolveUsableQuote,
 } from "@kanon/core";
 import { finnhubAdapter } from "./finnhub-adapter";
 import { fmpAdapter } from "./fmp-adapter";
@@ -77,6 +78,16 @@ export function clearMarketQuoteCache(): void {
   snapshotCache.clear();
 }
 
+function validateQuote(ticker: string, res: MarketSnapshotResult): MarketSnapshotResult {
+  if (!res.ok || resolveUsableQuote(ticker, res.quote)) return res;
+  return {
+    ok: false,
+    ticker,
+    source: res.quote.source,
+    reason: "报价的代码、币种或单位与研究档案不匹配",
+  };
+}
+
 export async function fetchMarketQuote(
   rawTicker: string,
   options?: {
@@ -105,7 +116,7 @@ export async function fetchMarketQuote(
     const adapter = chain[i];
     if (!adapter) continue;
     const apiKey = i === 0 ? options?.creds?.apiKey : undefined;
-    const res = await adapter.fetchQuote(ticker, apiKey, fetchImpl);
+    const res = validateQuote(ticker, await adapter.fetchQuote(ticker, apiKey, fetchImpl));
     if (res.ok) {
       const enriched: MarketSnapshotResult = {
         ok: true,
@@ -153,7 +164,7 @@ export async function testMarketProviderConnection(params: {
   const target: MarketDataSource = params.provider === "auto" ? "yahoo" : params.provider;
   const adapter = ADAPTER_MAP[target];
   const started = performance.now();
-  const res = await adapter.fetchQuote(ticker, params.apiKey, fetchImpl);
+  const res = validateQuote(ticker, await adapter.fetchQuote(ticker, params.apiKey, fetchImpl));
   const latencyMs = Math.max(1, Math.round(performance.now() - started));
 
   if (!res.ok) {

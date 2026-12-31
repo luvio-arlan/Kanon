@@ -42,7 +42,7 @@ export function FindingRow(p: {
     <li className="flex items-start gap-4 py-2.5">
       <span
         className={cn(
-          "mt-1.5 w-12 shrink-0 text-xs font-medium",
+          "mt-1.5 w-14 shrink-0 whitespace-nowrap text-xs font-medium",
           diagnosisStateTone(p.finding.severity),
         )}
       >
@@ -59,16 +59,23 @@ export function FindingRow(p: {
             <IconArrowRight size={13} stroke={1.5} />
           </Button>
         ) : null}
-        <Button
-          variant="ghost"
-          size="xs"
-          onClick={p.onAsk}
-          aria-label={`就「${p.finding.title}」追问`}
-        >
-          <AgentStaves size={14} />
-          <span>追问</span>
-        </Button>
+        <AskFinding title={p.finding.title} onAsk={p.onAsk} />
       </div>
     </li>
+  );
+}
+
+export function AskFinding(p: { title: string; onAsk: () => void }) {
+  return (
+    <Button
+      variant="ghost"
+      size="xs"
+      className="shrink-0"
+      onClick={p.onAsk}
+      aria-label={`就「${p.title}」追问`}
+    >
+      <AgentStaves size={14} />
+      <span>追问</span>
+    </Button>
   );
 }

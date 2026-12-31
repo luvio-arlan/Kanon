@@ -46,15 +46,7 @@ export function buildStarterValuation(
     bullEps: eps,
     bullPe: pe,
     bullProb: 0.25,
-    priceHistory:
-      priceHistory && priceHistory.length >= 2
-        ? [...priceHistory]
-        : [
-            { label: "6M前", price: roundTo(price * 0.88, 2) },
-            { label: "4M前", price: roundTo(price * 0.94, 2) },
-            { label: "2M前", price: roundTo(price * 0.97, 2) },
-            { label: "现价", price: roundTo(price, 2) },
-          ],
+    priceHistory: [...(priceHistory ?? [])],
   };
 }
 
@@ -72,6 +64,7 @@ export function buildNewThesisRow(
     companyName: parsed.companyName,
     sectorTag: parsed.sectorTag,
     currentPrice: parsed.currentPrice,
+    priceAsOf: new Date(),
     horizonYears: 3,
     convictionSummary:
       parsed.convictionSummary ??

@@ -34,6 +34,7 @@ export function AgentDock({ onExpand, onClose, ...panel }: AgentDockProps) {
   return (
     <aside
       aria-label={`投研 Agent · ${panel.companyName}`}
+      data-room-part="dock"
       data-agent-dock=""
       onKeyDown={closeOnEscape}
       className="no-print flex w-[440px] shrink-0 flex-col overflow-hidden rounded-sheet bg-surface shadow-sheet"

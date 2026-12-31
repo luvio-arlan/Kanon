@@ -1,5 +1,6 @@
 "use client";
 
+import { hasLocalOnlyMarker } from "@kanon/core";
 import { useEffect, useState } from "react";
 
 const MIN_SELECTION_LENGTH = 4;
@@ -24,6 +25,10 @@ function readSelection(): SelectionAnchor | null {
   const text = selection.toString().replace(/\s+/g, " ").trim();
   if (
     text.length < MIN_SELECTION_LENGTH ||
+    hasLocalOnlyMarker(text) ||
+    Array.from(document.querySelectorAll("[data-local-only]")).some((el) =>
+      selection.containsNode(el, true),
+    ) ||
     isExcluded(selection.anchorNode) ||
     isExcluded(selection.focusNode)
   )

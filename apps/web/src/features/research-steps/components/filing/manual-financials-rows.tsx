@@ -3,10 +3,10 @@
 import type { ReportingCurrency } from "@kanon/core";
 import { ActionMenu, Input } from "@kanon/ui";
 import { IconChevronDown, IconTrash } from "@tabler/icons-react";
-import { CURRENCIES, type ManualRowDraft } from "./manual-financials-helpers";
+import { CURRENCIES, type DraftField, type ManualRowDraft } from "./manual-financials-helpers";
 
 const NUM_COLS: ReadonlyArray<{
-  key: Exclude<keyof ManualRowDraft, "id" | "fiscalYear" | "needsLegacyReview">;
+  key: DraftField;
   label: string;
   step: number;
 }> = [
@@ -66,9 +66,11 @@ export function CurrencyControlsRow(p: {
           inputMode="decimal"
           step={0.001}
           aria-label="对 USD 汇率"
+          readOnly={p.currency === "USD"}
+          placeholder="请填写"
           value={p.fxToUsd}
           onChange={(e) => p.onFx(e.target.value)}
-          className="h-8 font-figure text-xs tabular-nums"
+          className="h-8 text-right font-figure text-xs tabular-nums"
         />
       </div>
       <div className="space-y-1">
@@ -80,7 +82,7 @@ export function CurrencyControlsRow(p: {
           aria-label="ADR 换股比"
           value={p.adrRatio}
           onChange={(e) => p.onAdr(e.target.value)}
-          className="h-8 font-figure text-xs tabular-nums"
+          className="h-8 text-right font-figure text-xs tabular-nums"
         />
       </div>
     </div>
@@ -88,52 +90,55 @@ export function CurrencyControlsRow(p: {
 }
 
 const ROW_GRID_CLASS =
-  "grid grid-cols-[minmax(0,1fr)_repeat(6,minmax(0,1fr))_20px] items-center gap-2";
+  "grid-cols-2 @2xl:grid-cols-[minmax(0,1fr)_repeat(6,minmax(0,1fr))_24px] items-center gap-2";
 
-function ManualAnnualRowEditor({
-  row,
-  canDelete,
-  onPatch,
-  onDelete,
-}: {
+interface RowEditorProps {
   row: ManualRowDraft;
   canDelete: boolean;
   onPatch: (p: Partial<ManualRowDraft>) => void;
   onDelete: () => void;
-}) {
+}
+
+function ManualAnnualRowEditor({ row, canDelete, onPatch, onDelete }: RowEditorProps) {
   return (
-    <div className={ROW_GRID_CLASS}>
+    <fieldset
+      aria-label={row.fiscalYear || "新增财年"}
+      className={`grid min-w-0 border-b border-hairline pb-4 last:border-0 last:pb-0 @2xl:border-0 @2xl:pb-0 ${ROW_GRID_CLASS}`}
+    >
       <Input
         aria-label="财年"
         value={row.fiscalYear}
         onChange={(e) => onPatch({ fiscalYear: e.target.value })}
-        className="min-w-0 h-8 px-1 font-mono text-xs"
+        className="min-w-0 h-9 px-2 font-mono text-xs"
       />
       {NUM_COLS.map((c) => (
-        <Input
-          key={c.key}
-          type="text"
-          inputMode="decimal"
-          step={c.step}
-          aria-label={c.label}
-          value={row[c.key]}
-          onChange={(e) => onPatch({ [c.key]: e.target.value })}
-          className="min-w-0 h-8 px-1 font-mono text-xs"
-        />
+        <label htmlFor={`${row.id}-${c.key}`} key={c.key} className="min-w-0 space-y-1">
+          <span className="text-xs text-ink-muted @2xl:hidden">{c.label}</span>
+          <Input
+            type="text"
+            inputMode="decimal"
+            id={`${row.id}-${c.key}`}
+            step={c.step}
+            aria-label={c.label}
+            value={row[c.key]}
+            onChange={(e) => onPatch({ [c.key]: e.target.value })}
+            className="h-9 w-full min-w-0 px-2 text-right font-figure text-xs tabular-nums"
+          />
+        </label>
       ))}
       {canDelete ? (
         <button
           type="button"
           aria-label={`删除 ${row.fiscalYear || "当前"} 财年记录`}
           onClick={onDelete}
-          className="flex justify-center cursor-pointer text-ink-muted hover:text-status-fail"
+          className="col-start-2 row-start-1 flex size-8 cursor-pointer items-center justify-center justify-self-end text-ink-muted hover:text-status-fail @2xl:col-auto @2xl:row-auto"
         >
           <IconTrash size={13} stroke={1.5} />
         </button>
       ) : (
-        <span aria-hidden="true" />
+        <span aria-hidden="true" className="col-start-2 row-start-1 @2xl:col-auto @2xl:row-auto" />
       )}
-    </div>
+    </fieldset>
   );
 }
 
@@ -144,8 +149,8 @@ export function ManualRowsSection(p: {
 }) {
   return (
     <div className="space-y-2.5">
-      <div className={`${ROW_GRID_CLASS} text-xs text-ink-muted`}>
-        <span>财年</span>
+      <div className={`${ROW_GRID_CLASS} hidden text-right text-xs text-ink-muted @2xl:grid`}>
+        <span className="text-left">财年</span>
         <span>营收(十亿)</span>
         <span>毛利%</span>
         <span>净利(十亿)</span>

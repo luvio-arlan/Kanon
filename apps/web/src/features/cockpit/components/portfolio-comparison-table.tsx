@@ -1,14 +1,13 @@
 "use client";
 
-import type { ThesisDetail } from "@kanon/core";
+import type { MarketQuoteSnapshot, ThesisDetail } from "@kanon/core";
 import { Button, Card } from "@kanon/ui";
 import { IconChevronDown, IconColumns3 } from "@tabler/icons-react";
-import { useState } from "react";
+import { useEffect, useRef } from "react";
 import {
   COMPARISON_SORT_COLS,
   type ComparisonSortDir,
   type ComparisonSortKey,
-  compareForComparisonTable,
 } from "../lib/sorting/comparison-sort";
 import { PortfolioComparisonRow } from "./portfolio-table-row";
 
@@ -45,7 +44,12 @@ function TableHeaderBar({
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-5 py-3.5">
-      <div className="text-sm font-medium text-ink-secondary">勾选 2–3 只标的即可发起并排对比</div>
+      <div className="text-sm font-medium text-ink-secondary">
+        勾选 2–3 只标的并排对比
+        <span className="ml-3 hidden text-xs text-ink-muted @3xl:inline">
+          J / K 切换行 · Enter 打开档案
+        </span>
+      </div>
       {selectedCount >= 2 ? (
         <Button variant="primary" size="sm" onClick={onOpenCompare}>
           <IconColumns3 size={15} stroke={1.5} />
@@ -86,39 +90,53 @@ function ComparisonTableHead({
   );
 }
 
-export function PortfolioComparisonTable({
-  theses,
-  selectedIds,
-  onToggleCompare,
-  onOpenCompare,
-  onQuickInspect,
-}: {
+interface MatrixProps {
   theses: readonly ThesisDetail[];
   selectedIds: readonly string[];
+  quotes: Record<string, MarketQuoteSnapshot>;
+  focusedIndex: number;
+  sort: {
+    sortKey: ComparisonSortKey;
+    sortDir: ComparisonSortDir;
+    onSort: (key: ComparisonSortKey) => void;
+  };
   onToggleCompare: (id: string) => void;
   onOpenCompare: () => void;
   onQuickInspect: (thesis: ThesisDetail) => void;
-}) {
-  const [sortKey, setSortKey] = useState<ComparisonSortKey>("odds");
-  const [sortDir, setSortDir] = useState<ComparisonSortDir>("desc");
-  const handleSort = (nextKey: ComparisonSortKey) => {
-    if (nextKey === sortKey) return setSortDir((d) => (d === "desc" ? "asc" : "desc"));
-    setSortKey(nextKey);
-    setSortDir("desc");
-  };
-  const sorted = [...theses].sort((a, b) => compareForComparisonTable(a, b, sortKey, sortDir));
+}
 
+export function PortfolioComparisonTable({
+  theses,
+  selectedIds,
+  quotes,
+  sort,
+  focusedIndex,
+  onToggleCompare,
+  onOpenCompare,
+  onQuickInspect,
+}: MatrixProps) {
+  const rows = useRef<HTMLTableSectionElement>(null);
+  useEffect(() => {
+    if (focusedIndex < 0) return;
+    rows.current?.rows[focusedIndex]?.scrollIntoView({
+      block: "nearest",
+      inline: "nearest",
+      behavior: "instant",
+    });
+  }, [focusedIndex]);
   return (
     <Card className="overflow-hidden">
       <TableHeaderBar selectedCount={selectedIds.length} onOpenCompare={onOpenCompare} />
       <div className="kanon-scroll-thin kanon-scroll-x overflow-x-auto">
-        <table className="w-full min-w-[820px] border-collapse text-left">
-          <ComparisonTableHead sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
-          <tbody>
-            {sorted.map((thesis) => (
+        <table aria-label="标的估值对比" className="w-full min-w-[820px] border-collapse text-left">
+          <ComparisonTableHead {...sort} />
+          <tbody ref={rows}>
+            {theses.map((thesis, index) => (
               <PortfolioComparisonRow
                 key={thesis.id}
                 thesis={thesis}
+                focused={index === focusedIndex}
+                quote={quotes[thesis.ticker]}
                 checked={selectedIds.includes(thesis.id)}
                 disableCheck={selectedIds.length >= 3}
                 onToggle={() => onToggleCompare(thesis.id)}

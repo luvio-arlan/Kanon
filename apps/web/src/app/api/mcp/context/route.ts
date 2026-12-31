@@ -1,6 +1,4 @@
 import {
-  analyzeSecForensics,
-  analyzeSecQuality,
   calculateImpliedExpectations,
   calculatePortfolioAnalytics,
   calculateResearchReadiness,
@@ -9,6 +7,7 @@ import {
   reportScenarioValuation,
   reportThesisScenarios,
   TickerSymbolSchema,
+  valuationEps,
 } from "@kanon/core";
 import {
   getLatestAgentRun,
@@ -22,6 +21,7 @@ import {
 import { requireMcpAuthContext } from "../../_lib/auth-session";
 import { jsonError, jsonOk } from "../../_lib/http";
 import { checkPersistentRateLimit, checkPrincipalRateLimit } from "../../_lib/request-guards";
+import { shareableFacts } from "../_mcp-evidence";
 import { type LiveQuotes, loadLiveQuotes, priceTheses, priceThesis } from "../_mcp-pricing";
 
 export const dynamic = "force-dynamic";
@@ -40,11 +40,7 @@ async function buildSingleTickerContext(
     getLatestAgentRun(db, thesis.id),
     listInboundCrossChecks(db, thesis.id, userId),
   ]);
-  const secQuality = analyzeSecQuality(secSnapshot?.annuals ?? []);
-  const secForensics = analyzeSecForensics(
-    secSnapshot?.annuals ?? [],
-    secSnapshot?.quarterlies ?? [],
-  );
+  const facts = shareableFacts(secSnapshot, latestAgentRun);
   const live = priceThesis(thesis, quotes);
   return {
     schemaVersion: "kanon-mcp-context/v1",
@@ -55,13 +51,11 @@ async function buildSingleTickerContext(
     readiness: calculateResearchReadiness(thesis),
     expectations: calculateImpliedExpectations({
       summary: live.valuation,
-      trailingEps: secQuality?.latestEps,
+      trailingEps: facts.secQuality ? valuationEps(thesis.ticker, secSnapshot).value : null,
     }),
-    secQuality,
-    secForensics,
+    ...facts,
     inboundCrossChecks,
     quarterlyReviews: reviews.map(reportReviewScenarios),
-    latestAgentBriefing: latestAgentRun?.briefing ?? null,
   };
 }
 

@@ -1,4 +1,13 @@
-import type { MarketQuoteSnapshot, SavedAgentRun, ThesisRevision } from "@kanon/core";
+import {
+  type AgentPriceEvidence,
+  hasLocalOnlyMarker,
+  type MarketQuoteSnapshot,
+  priceResearchThesis,
+  proposalWithOriginal,
+  restrictedFinancials,
+  type SavedAgentRun,
+  type ThesisRevision,
+} from "@kanon/core";
 import type { LanguageModel } from "ai";
 import { type ByokCredentials, resolveByokModel } from "../copilot/run-copilot";
 import {
@@ -49,6 +58,7 @@ function finalizeBriefing(params: {
   traces: AgentTraceStep[];
   proposals: AgentProposal[];
   outcome: SynthesisOutcome;
+  priceEvidence: AgentPriceEvidence;
 }): AgentBriefing {
   const { ctx } = params;
   const dossier =
@@ -62,6 +72,9 @@ function finalizeBriefing(params: {
   const groundingReport = verifyBriefingGrounding({ synth: params.outcome.synth, sources });
   return AgentBriefingSchema.parse({
     ticker: ctx.thesis.ticker,
+    localOnly: restrictedContext(ctx) ? true : undefined,
+    priceBasis: params.priceEvidence.currentPrice,
+    priceEvidence: params.priceEvidence,
     engine: params.outcome.engine,
     ...(params.outcome.fallbackReason ? { fallbackReason: params.outcome.fallbackReason } : {}),
     verdict: params.outcome.synth.verdict,
@@ -71,7 +84,7 @@ function finalizeBriefing(params: {
     accountingCheck: params.outcome.synth.accountingCheck,
     convictionScore: computeConvictionScore(ctx.thesis),
     traces: params.traces,
-    proposals: finalProposals,
+    proposals: finalProposals.map((p) => proposalWithOriginal(p, ctx.thesis.businessFilter)),
     groundingReport,
   });
 }
@@ -116,21 +129,40 @@ async function* resolveSynthesisOutcome(
   });
 }
 
+type AgentInput = AutonomousIcContext & {
+  revisions?: readonly ThesisRevision[];
+  marketQuote?: MarketQuoteSnapshot | null;
+  priorRun?: SavedAgentRun | null;
+  byok?: ByokCredentials;
+  localOnly?: boolean;
+  onUsage?: ReportUsage;
+  abortSignal?: AbortSignal;
+};
+type FurtherEvidence = Omit<AutonomousIcContext, "thesis" | "secSnapshot" | "sourceText"> &
+  Pick<AgentInput, "marketQuote" | "revisions" | "priorRun">;
+function restrictedContext(ctx: AutonomousIcContext) {
+  return restrictedFinancials(ctx.secSnapshot) || hasLocalOnlyMarker([ctx.thesis, ctx.sourceText]);
+}
+function resolveResearchModel(params: AgentInput) {
+  if (params.localOnly || params.abortSignal?.aborted || restrictedContext(params)) return null;
+  return resolveByokModel(params.byok, params.sourceText, JSON.stringify(params.thesis));
+}
 export async function* streamResearchAgent(
-  params: AutonomousIcContext & {
-    revisions?: readonly ThesisRevision[];
-    marketQuote?: MarketQuoteSnapshot | null;
-    priorRun?: SavedAgentRun | null;
-    byok?: ByokCredentials;
-    localOnly?: boolean;
-    onUsage?: ReportUsage;
-    abortSignal?: AbortSignal;
-  },
+  input: AgentInput,
+  loadAfterFinancials?: () => Promise<FurtherEvidence>,
 ): AsyncGenerator<AgentStreamEvent> {
+  let priced = priceResearchThesis(input.thesis, input.marketQuote);
+  let params = { ...input, thesis: priced.thesis };
   const traces: AgentTraceStep[] = [];
   const proposals: AgentProposal[] = [];
   for (const [idx, toolSpec] of PIPELINE_TOOL_SEQUENCE.entries()) {
     if (params.abortSignal?.aborted) return;
+    if (idx === 1 && loadAfterFinancials) {
+      const evidence = await loadAfterFinancials();
+      if (params.abortSignal?.aborted) return;
+      priced = priceResearchThesis(input.thesis, evidence.marketQuote);
+      params = { ...input, ...evidence, thesis: priced.thesis };
+    }
     const stepIndex = idx + 1;
     yield { type: "trace_start", stepIndex, toolName: toolSpec.name, label: toolSpec.label };
     const { trace, proposal } = await executeToolStep(toolSpec, stepIndex, params);
@@ -139,9 +171,7 @@ export async function* streamResearchAgent(
     yield { type: "trace_done", trace };
   }
   const outcome = yield* resolveSynthesisOutcome(
-    params.localOnly
-      ? null
-      : resolveByokModel(params.byok, params.sourceText, JSON.stringify(params.thesis)),
+    resolveResearchModel(params),
     params,
     traces,
     params.abortSignal,
@@ -151,6 +181,7 @@ export async function* streamResearchAgent(
     type: "briefing_ready",
     briefing: finalizeBriefing({
       ctx: params,
+      priceEvidence: priced.priceEvidence,
       traces,
       proposals,
       outcome,

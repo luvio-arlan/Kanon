@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { agentDock } from "../support/agent-dock";
+import { agentDock, checkAuditEvidence } from "../support/agent-dock";
 import { loginAsDemo } from "../support/demo-login";
 import { headingsShown, openWithLateChunks, untilShown } from "../support/page-takeover";
 import { openStep, walkFalsificationGate } from "../support/thesis-steps";
@@ -96,6 +96,7 @@ test("supports IC audit fullscreen toggle, clean audit progress, and history run
   await expect.poll(async () => (await dock.boundingBox())?.width ?? 0).toBeLessThanOrEqual(440);
   await dock.getByRole("button", { name: "重新审计" }).click();
   await expect(dock.getByText("2 条")).toBeVisible({ timeout: 15_000 });
+  await checkAuditEvidence(dock);
   await dock.getByRole("button", { name: /2 条/ }).click();
   await dock.getByRole("button", { name: "删除该条审计记录" }).nth(1).click();
   await dock.getByRole("button", { name: "确认删除" }).click();

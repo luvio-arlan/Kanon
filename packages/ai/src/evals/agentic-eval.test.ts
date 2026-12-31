@@ -104,3 +104,37 @@ describe("agentic eval · local deterministic engine", () => {
     expect(report.passedTaskIds).toEqual(expect.arrayContaining(baseline.passedTaskIds));
   });
 });
+it("counts missing required grounding as a failure including for a local response", () => {
+  for (const engine of ["grounded-local", "vercel-ai-sdk"]) {
+    const score = scoreAgenticTask(
+      task,
+      transcript({ engine, text: "ROIC", citations: ["10-K"], groundingRatePct: null }),
+    );
+    expect(score.passed).toBe(false);
+    expect(score.failures).toContain("required grounding not measured");
+  }
+});
+it("reports final engine counts and how many tasks were numerically checked", () => {
+  const local = {
+    ...task,
+    id: "AG-98",
+    expect: { ...task.expect, minGroundingRatePct: undefined },
+  };
+  const runs = [
+    transcript({ taskId: task.id, text: "ROIC", citations: ["10-K"] }),
+    transcript({
+      taskId: local.id,
+      engine: "grounded-local",
+      text: "ROIC",
+      citations: ["10-K"],
+      groundingRatePct: null,
+    }),
+  ];
+  const report = buildAgenticReport([task, local], runs);
+  expect(report.byEngine).toEqual([
+    { engine: "grounded-local", count: 1, passed: 1, groundingSamples: 0 },
+    { engine: "vercel-ai-sdk", count: 1, passed: 1, groundingSamples: 1 },
+  ]);
+  expect(formatAgenticReport(report)).toContain("grounded-local 1/1");
+  expect(formatAgenticReport(report)).toContain("1/2 measured");
+});

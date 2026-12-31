@@ -1,5 +1,21 @@
 /* One continuous room: the old picture stays until the new one is ready, then dissolves into it */
 
+:root[data-room-reflow] [data-room-part="sheet"] {
+  view-transition-name: room-sheet;
+}
+
+:root[data-room-reflow] [data-room-part="sidebar"] {
+  view-transition-name: room-sidebar;
+}
+
+:root[data-room-reflow] [data-room-part="ribbon"] {
+  view-transition-name: room-ribbon;
+}
+
+:root[data-room-reflow] [data-room-part="dock"] {
+  view-transition-name: room-dock;
+}
+
 ::view-transition {
   pointer-events: none;
 }

@@ -18,6 +18,7 @@ import { useCockpitState } from "../lib/cockpit-state";
 import type { CockpitViewState } from "../lib/cockpit-view-params";
 import { usePortfolioOverlayState } from "../lib/use-portfolio-overlays";
 import { CockpitHeader } from "./cockpit-header";
+import { headerQuotes } from "./cockpit-header-telemetry";
 import { CockpitSidebar } from "./cockpit-sidebar";
 import { CockpitOverlays } from "./overlays/cockpit-overlays";
 import { REVIEW_QUEUE_ID } from "./score/review-queue";
@@ -43,7 +44,13 @@ const QUEUE_WAIT_FRAMES = 60;
 
 function scrollToReviewQueue(framesLeft = QUEUE_WAIT_FRAMES) {
   const queue = document.getElementById(REVIEW_QUEUE_ID);
-  if (queue) queue.scrollIntoView({ block: "start", behavior: "smooth" });
+  if (queue)
+    queue.scrollIntoView({
+      block: "start",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
   else if (framesLeft > 0) requestAnimationFrame(() => scrollToReviewQueue(framesLeft - 1));
 }
 
@@ -61,12 +68,7 @@ function buildHeaderProps(
   return {
     analytics,
     reviewCount: diagnosis.queue.length,
-    quotes: {
-      fetchedAt: market.fetchedAt,
-      settled: market.settled,
-      error: market.error,
-      unavailable: market.activeSource === "none",
-    },
+    quotes: headerQuotes(market, ui.theses),
     theses: ui.theses,
     filter: ui.filter,
     viewMode: ui.viewMode,
@@ -79,7 +81,8 @@ function buildHeaderProps(
     onNewThesis: () => ui.setModal("create", true),
     onFocusBuyZone: () => {
       ui.setViewMode("score");
-      ui.setFilter("attractive");
+      ui.setQuery("");
+      ui.setFilter("hurdle");
       ui.setSortBy("margin");
     },
     onFocusReview: () => {
@@ -89,6 +92,7 @@ function buildHeaderProps(
     },
     onFocusWarnings: () => {
       ui.setViewMode("score");
+      ui.setQuery("");
       ui.setFilter("attention");
     },
     onOpenStressTest: () => ext.setStressOpen(true),
@@ -160,7 +164,7 @@ function buildSidebarProps(
     onSelectFilter: r.ui.setFilter,
     onSelectViewMode: r.ui.setViewMode,
     onOpenCommand: () => r.ui.setModal("cmd", true),
-    onRefreshPrices: () => void r.ext.refreshPrices(),
+    onRefreshPrices: () => r.ext.setPriceOpen(true),
     onOpenStressTest: () => r.ext.setStressOpen(true),
     onOpenCalibration: () => r.ext.setCalibrationOpen(true),
     onOpenLedger: () => r.setLedgerOpen(true),

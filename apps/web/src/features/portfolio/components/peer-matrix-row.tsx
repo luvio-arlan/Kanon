@@ -8,10 +8,11 @@ import {
   type PeerCompRow,
   shortCompanyName,
 } from "@kanon/core";
-import { buttonVariants, cn, formatQuotePrice, formatTargetPrice } from "@kanon/ui";
+import { buttonVariants, cn, formatTargetPrice } from "@kanon/ui";
 import { IconArrowUpRight } from "@tabler/icons-react";
 import Link from "next/link";
 import { CompanyMark } from "@/shared/components/company/company-mark";
+import { PriceDetails } from "@/shared/components/company/price-details";
 import { QuoteSessionBadge } from "@/shared/components/company/quote-session-badge";
 import { OddsTag, ValuationGapText } from "@/shared/components/valuation-signals";
 
@@ -109,9 +110,13 @@ function PriceCell({ row, currency }: { row: PeerCompRow; currency: string }) {
         {row.sessionState ? (
           <QuoteSessionBadge ticker={row.ticker} session={row.sessionState} />
         ) : null}
-        <span className="font-semibold text-ink-primary">
-          {formatQuotePrice(row.livePrice, currency)}
-        </span>
+        <PriceDetails
+          ticker={row.ticker}
+          referencePrice={row.anchorPrice}
+          referencePriceSetAt={row.referencePriceSetAt}
+          quote={row.quote}
+          className="font-semibold text-ink-primary"
+        />
       </div>
       <div
         className={cn(

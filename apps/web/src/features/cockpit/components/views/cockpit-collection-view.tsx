@@ -51,6 +51,7 @@ function renderCollectionBody({ ui, ext, market, analytics, diagnosis }: Cockpit
         query={ui.query}
         totalActiveCount={analytics.activeCount}
         onResetFilters={ui.resetFilters}
+        onMissingQuote={ui.requestPrice}
         onNewThesis={() => ui.setModal("create", true)}
         onCreated={ext.onCreated}
       />
@@ -59,7 +60,10 @@ function renderCollectionBody({ ui, ext, market, analytics, diagnosis }: Cockpit
   if (ui.viewMode === "table") {
     return (
       <PortfolioComparisonTable
-        theses={ui.visibleTheses}
+        theses={ui.matrix.ordered}
+        focusedIndex={ui.selectedIndex}
+        sort={ui.matrix.sort}
+        quotes={market.quotes}
         selectedIds={ext.compareIds}
         onToggleCompare={ext.toggleCompare}
         onOpenCompare={() => ext.setCompareOpen(true)}

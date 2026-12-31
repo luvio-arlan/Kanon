@@ -17,7 +17,7 @@ export const DEFAULT_COCKPIT_VIEW: CockpitViewState = {
 const MAX_QUERY_LENGTH = 80;
 
 const VIEW_MODES: readonly CockpitViewMode[] = ["score", "table", "catalysts", "comps"];
-const FILTERS: readonly CockpitFilter[] = ["all", "attractive", "attention", "archived"];
+const FILTERS: readonly CockpitFilter[] = ["all", "hurdle", "attractive", "attention", "archived"];
 const SORTS: readonly CockpitSortBy[] = ["index", "odds", "cagr", "margin"];
 
 type RawSearchParams = Record<string, string | string[] | undefined>;

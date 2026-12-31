@@ -1,11 +1,18 @@
 "use client";
 
-import type { ForensicRedFlag, SecForensicReport, SecQuarterlyFinancial } from "@kanon/core";
+import {
+  type ForensicRedFlag,
+  formatFinancialChange,
+  quarterlyChanges,
+  type SecForensicReport,
+  type SecQuarterlyFinancial,
+} from "@kanon/core";
 import { Badge, formatMoney, ProvenancePopover, ReadinessRing } from "@kanon/ui";
 import { IconAlertTriangle, IconShieldCheck } from "@tabler/icons-react";
 import {
   buildForensicCells,
   type ForensicCellTone,
+  financialTone,
   formatCompact,
   formatPct,
 } from "../lib/forensic-cells";
@@ -39,14 +46,21 @@ function MetricCell({
   );
 }
 
-function ForensicFlagList({ flags }: { flags: readonly ForensicRedFlag[] }) {
+function ForensicFlagList({
+  flags,
+  partial,
+}: {
+  flags: readonly ForensicRedFlag[];
+  partial: boolean;
+}) {
+  if (flags.length === 0 && partial) {
+    return <p className="text-xs text-ink-secondary">已有数据未触发提示，仍有项目尚待核验。</p>;
+  }
   if (flags.length === 0) {
     return (
       <div className="flex items-center gap-2 text-xs text-status-pass">
         <IconShieldCheck size={15} stroke={1.5} />
-        <span>
-          财务法证审阅通过：未检出 SBC 过度稀释、股本异常扩张、负真实 FCF 或存货/应收异常背离。
-        </span>
+        <span>本次核验未发现股本、现金流、存货或应收账款异常。</span>
       </div>
     );
   }
@@ -101,7 +115,7 @@ export function SecForensicsView({ report }: { report: SecForensicReport }) {
             label={`${report.forensicScore}`}
           />
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-ink-primary">盈利质量评级</span>
+            <span className="text-xs font-semibold text-ink-primary">年度盈利质量评级</span>
             <Badge variant={gradeBadgeTone(report.forensicGrade)}>
               {report.forensicGradeLabel}
             </Badge>
@@ -119,7 +133,7 @@ export function SecForensicsView({ report }: { report: SecForensicReport }) {
         ))}
       </div>
       <div className="px-5 py-4">
-        <ForensicFlagList flags={report.redFlags} />
+        <ForensicFlagList flags={report.redFlags} partial={report.unavailableChecks.length > 0} />
         {report.unavailableChecks.length > 0 ? (
           <p className="mt-3 text-xs text-ink-muted">
             数据不足未能核验：{report.unavailableChecks.join("、")}。未亮红旗不代表已通过。
@@ -130,18 +144,22 @@ export function SecForensicsView({ report }: { report: SecForensicReport }) {
   );
 }
 
-function QuarterlyRow({ q }: { q: SecQuarterlyFinancial }) {
-  const revClass = (q.revenueYoYPct ?? 0) >= 0 ? "text-status-pass" : "text-status-fail";
-  const gmClass = (q.grossMarginYoYBps ?? 0) >= 0 ? "text-status-pass" : "text-status-warn";
-  const gmDelta =
-    q.grossMarginYoYBps !== null
-      ? `${q.grossMarginYoYBps > 0 ? "+" : ""}${q.grossMarginYoYBps}bps`
-      : "—";
+function QuarterlyRow({ change }: { change: ReturnType<typeof quarterlyChanges>[number] }) {
+  const { row: q, basis } = change;
+  const revClass = financialTone(q.revenueYoYPct);
+  const gmClass = financialTone(q.grossMarginYoYBps, "text-status-warn");
+  const gmDelta = formatFinancialChange({ key: "grossMarginPct", delta: q.grossMarginYoYBps });
+  const revDelta = formatFinancialChange({ key: "revenue", delta: q.revenueYoYPct });
   return (
     <tr className="border-t border-hairline transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/55">
-      <td className="px-5 py-2.5 font-semibold text-ink-primary">{q.periodLabel}</td>
+      <th scope="row" className="px-5 py-2.5 text-left font-semibold text-ink-primary">
+        {q.periodLabel}
+        {basis === "snapshot" ? (
+          <span className="ml-1 text-xs font-normal text-ink-muted">快照</span>
+        ) : null}
+      </th>
       <td className="px-3 py-2.5 text-right text-ink-primary">{formatCompact(q.revenue)}</td>
-      <td className={`px-3 py-2.5 text-right ${revClass}`}>{formatPct(q.revenueYoYPct, true)}</td>
+      <td className={`px-3 py-2.5 text-right ${revClass}`}>{revDelta}</td>
       <td className="px-3 py-2.5 text-right text-ink-primary">{formatPct(q.grossMarginPct)}</td>
       <td className={`px-3 py-2.5 text-right ${gmClass}`}>{gmDelta}</td>
       <td className="px-5 py-2.5 text-right font-medium text-ink-primary">
@@ -159,13 +177,21 @@ export function SecQuarterliesTable({
   if (quarterlies.length === 0) {
     return (
       <div className="px-5 py-8 text-center text-xs text-ink-muted">
-        暂无 10-Q 季度拐点记录，点击上方「同步 SEC 实时数据」自动拉取近 8 个单季数据。
+        — 暂无单季数据。可点击「同步 SEC」查找近 8 个季度的披露记录。
       </div>
     );
   }
+  const rows = quarterlyChanges(quarterlies);
   return (
     <div className="kanon-scroll-thin kanon-scroll-x overflow-x-auto">
       <table className="w-full min-w-[580px] border-collapse font-figure text-xs tabular-nums">
+        <caption className="caption-bottom px-5 py-3 text-left font-sans text-xs leading-relaxed text-ink-muted">
+          同比按两期表内值计算。
+          {rows.some((change) => change.basis === "snapshot")
+            ? "标「快照」的行沿用已存同比，缺少上年同期原值。"
+            : null}
+          — 表示缺少可比数据或基期为零。
+        </caption>
         <thead>
           <tr className="bg-muted/45 font-sans text-ink-muted">
             <th className="px-5 py-2.5 text-left font-medium">季度</th>
@@ -177,8 +203,8 @@ export function SecQuarterliesTable({
           </tr>
         </thead>
         <tbody>
-          {quarterlies.map((q) => (
-            <QuarterlyRow key={q.periodLabel} q={q} />
+          {rows.map((change) => (
+            <QuarterlyRow key={change.row.periodLabel} change={change} />
           ))}
         </tbody>
       </table>

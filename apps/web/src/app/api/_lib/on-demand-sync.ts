@@ -16,7 +16,6 @@ import {
   recordCorporateAction,
   replacePriceBarsForSecurity,
   skipJob,
-  updateThesisPriceByTicker,
   upsertPriceBars,
   upsertSecurity,
 } from "@kanon/core/db";
@@ -45,7 +44,7 @@ function logSyncFailure(route: string, code: string, err: unknown, startedAt: nu
   });
 }
 
-function hasBarBasisDrift(
+export function hasBarBasisDrift(
   bars: DailyPriceBarsBundle["bars"],
   byDate: ReadonlyMap<string, { source: string; close: number; adjClose: number }>,
 ): boolean {
@@ -56,7 +55,7 @@ function hasBarBasisDrift(
     const closeDiff = Math.abs(bar.close - dbBar.close) / Math.max(1e-9, Math.abs(dbBar.close));
     const adjDiff =
       Math.abs(bar.adjClose - dbBar.adjClose) / Math.max(1e-9, Math.abs(dbBar.adjClose));
-    return closeDiff > REBASE_REL_DIFF_THRESHOLD || adjDiff > REBASE_REL_DIFF_THRESHOLD;
+    if (closeDiff > REBASE_REL_DIFF_THRESHOLD || adjDiff > REBASE_REL_DIFF_THRESHOLD) return true;
   }
   return false;
 }
@@ -140,10 +139,6 @@ export async function runSyncDailyBarsForTicker(
       const mapped = bundle.bars.map((b) => ({ ...b, securityId: security.id }));
       if (fullReplace) await replacePriceBarsForSecurity(tx, security.id, mapped);
       else await upsertPriceBars(tx, mapped);
-      const latestBar = bundle.bars[bundle.bars.length - 1];
-      if (latestBar && Number.isFinite(latestBar.close) && latestBar.close > 0) {
-        await updateThesisPriceByTicker(tx, ticker, latestBar.close);
-      }
     }
     await persistBundleCorporateActions(tx, security.id, bundle);
   });

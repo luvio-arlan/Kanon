@@ -29,18 +29,32 @@ test("sign-up fits one screen and its field notes never move the layout", async 
   expect((await submit.boundingBox())?.y).toBeCloseTo(before?.y ?? 0, 0);
 });
 
-test("login explains blocked submission and supports keyboard controls", async ({ page }) => {
+test("login explains blocked submission and supports keyboard controls", async ({
+  page,
+  browserName,
+}) => {
+  const nextControl = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
   await page.goto("/login");
   const submit = page.getByRole("button", { name: "进入工作台" });
   await expect(submit).toBeDisabled();
   await expect(submit).toHaveAccessibleDescription(/手机号/);
   const phone = page.getByLabel("手机号", { exact: true });
   await phone.fill("13");
-  await phone.press("Tab");
-  await expect(page.getByRole("button", { name: "清空手机号" })).toBeFocused();
+  const clear = page.getByRole("button", { name: "清空手机号" });
+  await expect(clear).toBeVisible();
+  await phone.press(nextControl);
+  await expect(clear).toBeFocused();
   await expect(phone).toHaveAccessibleDescription(/还差/);
-  await page.getByLabel("密码", { exact: true }).press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(phone).toHaveValue("");
+  await expect(phone).toBeFocused();
+  const password = page.getByLabel("密码", { exact: true });
+  await password.press(nextControl);
   await expect(page.getByRole("button", { name: "显示密码" })).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(password).toHaveAttribute("type", "text");
+  await page.keyboard.press("Space");
+  await expect(password).toHaveAttribute("type", "password");
 });
 test("a second factor stays with its account", async ({ page }) => {
   await page.route("**/api/auth/login", (r) =>

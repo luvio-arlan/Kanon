@@ -225,7 +225,7 @@ const SCRIPT_ROLES = {
   "scripts/guards/repo-hygiene.mjs":
     "Directory density (<=12), expand-only migrations, AGENTS.md link/command parity, CSS and copy hygiene",
   "scripts/verify-ui-truncation.mjs":
-    "Playwright DOM truncation and overflow check across desktop viewports and themes",
+    "Playwright DOM truncation and overflow check across mobile, tablet and desktop viewports in both themes",
 };
 
 function collectGuards(root) {

@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  analyzeSecQuality,
   calculateImpliedExpectations,
   calculateTrueReverseDcf,
   defaultReverseRonic,
@@ -10,6 +9,7 @@ import {
   type ReverseDcfResult,
   type SecAnnualFinancial,
   type ValuationScenarioSummary,
+  type valuationEps,
 } from "@kanon/core";
 import { Badge, ButtonGroup, ButtonGroupItem, Card, RollingNumber } from "@kanon/ui";
 import { useState } from "react";
@@ -151,15 +151,15 @@ function ReverseDcfCard(props: {
 interface ReversePanelInputs {
   summary: ValuationScenarioSummary;
   annuals: readonly SecAnnualFinancial[];
-  trailingEps: number | null;
+  earnings: ReturnType<typeof valuationEps>;
   currency?: string;
 }
 
-function useReverseDcf({ summary, annuals, trailingEps }: ReversePanelInputs) {
+function useReverseDcf({ summary, annuals, earnings }: ReversePanelInputs) {
   const [hurdle, setHurdle] = useState<number>(15);
   const [mult, setMult] = useState<number>(() => summary.base.peMultiple);
   const [ronic, setRonic] = useState<number>(() => defaultReverseRonic(annuals));
-  const quality = analyzeSecQuality(annuals);
+  const trailingEps = earnings.value;
   const exp = calculateImpliedExpectations({ summary, trailingEps });
   const implied =
     trailingEps != null && trailingEps > 0
@@ -169,20 +169,21 @@ function useReverseDcf({ summary, annuals, trailingEps }: ReversePanelInputs) {
           horizonYears: summary.horizonYears,
           hurdleRatePct: hurdle,
           terminalMultiple: mult,
-          historicalCagrPct: quality?.epsCagrPct ?? null,
+          historicalCagrPct: earnings.epsCagrPct,
           ronicPct: ronic > 0 ? ronic : null,
         })
       : null;
   return {
     implied,
-    quality,
+    quality: earnings,
     exp,
     controls: { hurdle, mult, ronic, onHurdle: setHurdle, onMult: setMult, onRonic: setRonic },
   };
 }
 
 export function ValuationReverseDcfPanel(props: ReversePanelInputs) {
-  const { summary, trailingEps } = props;
+  const { summary } = props;
+  const trailingEps = props.earnings.value;
   const { implied, quality, exp, controls } = useReverseDcf(props);
   return (
     <div className="space-y-4">
@@ -191,7 +192,7 @@ export function ValuationReverseDcfPanel(props: ReversePanelInputs) {
           <ReverseDcfCard baseMultiple={summary.base.peMultiple} result={implied} {...controls} />
         ) : (
           <Card className="flex items-center p-6 text-xs text-ink-muted">
-            暂缺正值每股收益，暂未测算 Reverse-DCF 隐含增速
+            {quality.reason}，暂未测算 Reverse-DCF 隐含增速
           </Card>
         )}
         <TsrDecompositionCard summary={summary} trailingEps={trailingEps} />

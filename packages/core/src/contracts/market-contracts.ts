@@ -7,6 +7,18 @@ export type MarketSessionState = z.infer<typeof MarketSessionStateSchema>;
 export const MarketDataSourceSchema = z.enum(["yahoo", "finnhub", "fmp", "polygon"]);
 export type MarketDataSource = z.infer<typeof MarketDataSourceSchema>;
 
+export const AgentPriceEvidenceSchema = z.object({
+  currentPrice: z.number().positive(),
+  referencePrice: z.number().positive(),
+  referencePriceSetAt: z.iso.datetime().optional(),
+  source: z.union([MarketDataSourceSchema, z.literal("reference")]),
+  currency: z.string().min(1),
+  label: z.string().min(1),
+  quoteAsOf: z.string().nullable(),
+  retrievedAt: z.string().optional(),
+});
+export type AgentPriceEvidence = z.infer<typeof AgentPriceEvidenceSchema>;
+
 export const MarketProviderPreferenceSchema = z.enum([
   "auto",
   "yahoo",
@@ -46,6 +58,8 @@ export const MarketQuoteSnapshotSchema = z.object({
   licenseClass: DataLicenseClassSchema.optional(),
   tier: MarketProviderTierSchema,
   asOf: z.string().min(1),
+  timeBasis: z.enum(["market", "retrieved"]).optional(),
+  retrievedAt: z.string().min(1).optional(),
   latencyMs: z.number().nonnegative(),
 });
 export type MarketQuoteSnapshot = z.infer<typeof MarketQuoteSnapshotSchema>;
@@ -87,8 +101,26 @@ export const MarketProviderTestResponseSchema = z.object({
 });
 export type MarketProviderTestResponse = z.infer<typeof MarketProviderTestResponseSchema>;
 
-export const RefreshPricesRequestSchema = z.object({
-  mode: z.enum(["regular", "extended"]).default("regular"),
+const PriceChoiceSchema = z.object({
+  thesisId: z.string().min(1).max(160),
+  ticker: z.string().min(1).max(12),
+  expectedUpdatedAt: z.iso.datetime(),
+  price: z.number().finite().positive(),
+  source: MarketDataSourceSchema,
+  basis: z.enum(["regular", "pre", "post", "trade"]),
+});
+export type PriceChoice = z.infer<typeof PriceChoiceSchema>;
+
+export const RefreshPricesRequestSchema = z.strictObject({
+  mode: z.enum(["regular", "extended"]),
+  selection: z
+    .array(PriceChoiceSchema)
+    .min(1)
+    .max(60)
+    .refine(
+      (items) => new Set(items.map((item) => item.thesisId)).size === items.length,
+      "标的不能重复",
+    ),
 });
 export type RefreshPricesRequest = z.input<typeof RefreshPricesRequestSchema>;
 

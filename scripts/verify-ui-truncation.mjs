@@ -1,6 +1,10 @@
 #!/usr/bin/env node
+import { createRequire } from "node:module";
+
 const BASE_URL = process.argv[2] || "http://127.0.0.1:3141";
 const VIEWPORTS = [
+  { width: 375, height: 812 },
+  { width: 768, height: 1024 },
   { width: 1024, height: 768 },
   { width: 1280, height: 800 },
   { width: 1440, height: 900 },
@@ -30,7 +34,12 @@ function collectOverflowIssues() {
 async function auditPage(page, route, vp, theme) {
   await page.setViewportSize(vp);
   await page.emulateMedia({ colorScheme: theme });
-  await page.goto(`${BASE_URL}${route}`, { waitUntil: "networkidle", timeout: 25_000 });
+  const response = await page.goto(`${BASE_URL}${route}`, {
+    waitUntil: "networkidle",
+    timeout: 25_000,
+  });
+  if (!response?.ok() || new URL(page.url()).pathname !== route)
+    throw new Error(`${route} did not load (${response?.status() ?? "no response"})`);
   await page.evaluate((mode) => {
     document.documentElement.classList.toggle("dark", mode === "dark");
   }, theme);
@@ -38,9 +47,11 @@ async function auditPage(page, route, vp, theme) {
 }
 
 async function main() {
-  const pwModule = "playwright";
-  const { chromium } = await import(pwModule);
-  const browser = await chromium.launch();
+  const requireWeb = createRequire(new URL("../apps/web/package.json", import.meta.url));
+  const { chromium } = requireWeb("@playwright/test");
+  const browser = await chromium.launch({
+    executablePath: process.argv[3],
+  });
   const page = await browser.newPage();
   const failures = [];
   try {

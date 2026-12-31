@@ -48,8 +48,8 @@ describe("KANON Multi-Provider Market Data Engine", () => {
                   post: { start: nowSec + 25000, end: nowSec + 39000 },
                 },
               },
-              timestamp: [nowSec - 600, nowSec - 60],
-              indicators: { quote: [{ close: [169.1, 170.0] }] },
+              timestamp: [nowSec - 600, nowSec - 60, nowSec + 1800],
+              indicators: { quote: [{ close: [169.1, 170.0, 199.0] }] },
             },
           ],
         },
@@ -63,6 +63,7 @@ describe("KANON Multi-Provider Market Data Engine", () => {
     expect(res.quote.preMarketPrice).toBe(170);
     expect(res.quote.effectivePrice).toBe(170);
     expect(res.quote.preMarketChangePct).toBe(3);
+    expect(res.quote.asOf).toBe(new Date((nowSec - 60) * 1000).toISOString());
     expect(res.quote.fiftyTwoWeekPositionPct).toBe(70);
     expect(res.quote.tier).toBe("free");
   });
@@ -195,4 +196,41 @@ describe("KANON Multi-Provider Market Data Engine", () => {
     expect(quoteSeen[0]?.url).not.toContain("apiKey=");
     expect(quoteSeen[0]?.auth).toBe("Bearer secret-poly-token");
   });
+});
+it("uses the timestamp of the extended-hours trade and rejects stale or future data", async () => {
+  vi.useFakeTimers();
+  const now = Date.parse("2026-11-25T22:00:00Z");
+  vi.setSystemTime(now);
+  try {
+    for (const [after, expected] of [
+      [now - 10000, 145],
+      [now - 5000000, 142],
+      [now + 300000, 142],
+    ] as const) {
+      const result = await fmpAdapter.fetchQuote("NVDA", "fmp-key", async (url) =>
+        mockJsonResponse(
+          String(url).includes("aftermarket-trade")
+            ? [{ price: 145, timestamp: after }]
+            : [{ price: 142, timestamp: (now - 3600000) / 1000 }],
+        ),
+      );
+      if (!result.ok) throw new Error(result.reason);
+      expect(result.quote.effectivePrice).toBe(expected);
+      expect(result.quote.asOf).toBe(
+        new Date(expected === 145 ? after : now - 3600000).toISOString(),
+      );
+      expect(result.quote.timeBasis).toBe("market");
+    }
+  } finally {
+    vi.useRealTimers();
+  }
+});
+it("discards incompatible quote currency before caching or repricing", async () => {
+  const fetchImpl = async () =>
+    mockJsonResponse({
+      chart: { result: [{ meta: { currency: "USD", regularMarketPrice: 115 } }] },
+    });
+  const result = await fetchMarketQuote("0700.HK", { creds: { provider: "yahoo" }, fetchImpl });
+  expect(result.ok).toBe(false);
+  if (!result.ok) expect(result.reason).toContain("币种");
 });

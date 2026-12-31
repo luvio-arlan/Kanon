@@ -69,6 +69,36 @@ async function verifySameDayDedup(request: APIRequestContext, thesisId: string):
   return recreated.thesis.id;
 }
 
+test("recovers from missing preset quotes with the ticker prefilled and no synthetic price", async ({
+  browser,
+  baseURL,
+}) => {
+  if (!baseURL) throw new Error("baseURL required");
+  const { context } = await createAuthenticatedContext(browser, baseURL, GOLDEN_ACTORS.owner);
+  const page = await context.newPage();
+  let creates = 0;
+  await page.route("**/api/market/bootstrap?*", (route) =>
+    route.fulfill({ status: 503, json: { error: "offline" } }),
+  );
+  await page.route("**/api/theses", (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    creates++;
+    return route.fulfill({ status: 503, json: { error: "unexpected" } });
+  });
+  try {
+    await page.goto("/");
+    await page.getByRole("button", { name: /TSM.*台积电/ }).click();
+    await expect(page.getByLabel("股票代码")).toHaveValue("TSM");
+    await expect(page.getByLabel("当前参考价", { exact: true })).toHaveValue("");
+    await expect(page.getByLabel("公司名称", { exact: true })).toHaveValue("台积电");
+    await expect(page.getByLabel("核心投资逻辑")).toHaveValue(/^待完善 .*？$/);
+    await expect(page.getByRole("button", { name: "创建并开始研究" })).toBeDisabled();
+    expect(creates).toBe(0);
+  } finally {
+    await context.close();
+  }
+});
+
 test.describe
   .serial("02 · Thesis Creation, Auto-Bootstrap & Queue Deduplication", () => {
     test("creates NVDA via modal with blur bootstrap and verifies Q5-8 same-day dedup", async ({

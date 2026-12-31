@@ -94,3 +94,41 @@ test("session-only keys live in sessionStorage and replace a stored local copy",
   assert.equal(readByokPersistence(), "session");
   assert.equal(readByokConfig()?.apiKey, "test-key-c");
 });
+
+test("remembers only command ids in the current account session and clears them on sign-out", async () => {
+  const { rememberCommand, recentGroups, readRecents } = await import("./recent-commands");
+  const groups = [
+    {
+      heading: "档案",
+      items: ["a", "b", "c", "d", "e"].map((id) => ({ id, label: "内部标题", onSelect: () => {} })),
+    },
+  ];
+  for (const id of ["a", "b", "c", "d", "e", "d"]) rememberCommand("A", id);
+  assert.deepEqual(readRecents("A"), ["d", "e", "c", "b"]);
+  assert.deepEqual(readRecents("B"), []);
+  assert.equal(local.length, 0);
+  assert.equal(session.length, 1);
+  assert.ok(!session.getItem(session.key(0) ?? "")?.includes("内部标题"));
+  const ordered = recentGroups(groups, ["unknown", "c", "b"]);
+  assert.deepEqual(
+    ordered.map((g) => g.items.map((i) => i.id)),
+    [
+      ["c", "b"],
+      ["a", "d", "e"],
+    ],
+  );
+  clearAccountLocalData();
+  assert.deepEqual(readRecents("A"), []);
+});
+
+test("recency never elevates paid actions and leaves the glossary separate", async () => {
+  const { recentGroups, rememberCommand, readRecents } = await import("./recent-commands");
+  const item = { id: "run-red-team", label: "执行", onSelect: () => {} };
+  const groups = [
+    { heading: "补充", secondary: true, items: [{ ...item, id: "entry" }] },
+    { heading: "命令", items: [item] },
+  ];
+  rememberCommand("A", item.id);
+  assert.deepEqual(readRecents("A"), []);
+  assert.deepEqual(recentGroups(groups, ["entry", "run-red-team"]), groups);
+});

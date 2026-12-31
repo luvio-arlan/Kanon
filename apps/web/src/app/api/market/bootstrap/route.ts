@@ -1,5 +1,12 @@
 import { fetchMarketQuote, fetchMarketSparkline, fetchSecEdgarSnapshot } from "@kanon/ai";
-import { MarketBootstrapResponseSchema, type MarketQuoteSnapshot } from "@kanon/core";
+import {
+  effectiveQuoteBasis,
+  MarketBootstrapResponseSchema,
+  type MarketQuoteSnapshot,
+  resolveQuoteTimes,
+  resolveUsableQuote,
+  valuationEps,
+} from "@kanon/core";
 import { getSecSnapshotForUser, type KanonDb, upsertSecSnapshot } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
 import { jsonError, jsonOk, resolveRequestId } from "../../_lib/http";
@@ -11,14 +18,6 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const BOOTSTRAP_RATE_POLICY = { bucket: "market_bootstrap", maxRequests: 25, windowMs: 60 * 1000 };
-
-function latestAnnualEps(annuals: ReadonlyArray<{ dilutedEps: number | null }>): number | null {
-  for (let i = annuals.length - 1; i >= 0; i -= 1) {
-    const eps = annuals[i]?.dilutedEps;
-    if (typeof eps === "number" && eps > 0) return eps;
-  }
-  return null;
-}
 
 function displayCompanyName(secName: string | undefined, quoteName: string | undefined): string {
   if (quoteName?.trim()) return quoteName.trim();
@@ -33,20 +32,22 @@ const quotedAmount = (value: number, currency: string) => `${currency} ${value.t
 
 function buildBootstrapNotice(
   years: number,
-  latestEps: number | null,
+  manual: boolean,
+  eps: ReturnType<typeof valuationEps>,
   quote: MarketQuoteSnapshot | null,
 ) {
   const parts: string[] = [];
-  if (years > 0) parts.push(`已匹配 ${years} 年 SEC 财务`);
-  if (latestEps !== null) parts.push(`最新 EPS ${quotedAmount(latestEps, "USD")}`);
+  if (years > 0) parts.push(`已匹配 ${years} 年${manual ? "手工财报" : "SEC 财务"}`);
+  if (eps.value !== null)
+    parts.push(`${eps.fiscalYear} EPS ${quotedAmount(eps.value, eps.currency)}`);
+  else if (years && eps.reason) parts.push(eps.reason);
   if (quote) {
-    const ext =
-      quote.sessionState === "PRE" && quote.preMarketPrice
-        ? `（盘前 ${quotedAmount(quote.preMarketPrice, quote.currency)}）`
-        : quote.sessionState === "POST" && quote.postMarketPrice
-          ? `（盘后 ${quotedAmount(quote.postMarketPrice, quote.currency)}）`
-          : "";
-    parts.push(`现价 ${quotedAmount(quote.regularPrice, quote.currency)}${ext}`);
+    const { label } = effectiveQuoteBasis(quote);
+    const { quoteAsOf, retrievedAt } = resolveQuoteTimes(quote);
+    const stamp = quoteAsOf ? `报价 ${quoteAsOf}` : `抓取 ${retrievedAt ?? "— 缺少时间"}`;
+    parts.push(
+      `${label} ${quotedAmount(quote.effectivePrice, quote.currency)}（${quote.source} · ${stamp}）`,
+    );
   }
   return parts.length > 0
     ? parts.join(" · ")
@@ -82,18 +83,18 @@ async function buildBootstrapPayload(
     fetchMarketSparkline(rawTicker).catch(() => []),
   ]);
   const snapshot = await resolveBootstrapSec(auth.withDb, secLive, secCached);
-  const quote = quoteRes.ok ? quoteRes.quote : null;
-  const latestEps = latestAnnualEps(snapshot?.annuals ?? []);
+  const quote = quoteRes.ok ? (resolveUsableQuote(rawTicker, quoteRes.quote) ?? null) : null;
+  const eps = valuationEps(rawTicker, snapshot);
   const years = snapshot?.annuals.length ?? 0;
   return MarketBootstrapResponseSchema.parse({
     ticker: rawTicker,
     companyName: displayCompanyName(snapshot?.entityName, quote?.companyName),
     currentPrice: quote?.effectivePrice ?? null,
     priceSource: quote?.source ?? "none",
-    latestEps,
+    latestEps: eps.value,
     secYearsCovered: years,
     secCached: Boolean(snapshot),
-    notice: buildBootstrapNotice(years, latestEps, quote),
+    notice: buildBootstrapNotice(years, snapshot?.source === "manual-verified", eps, quote),
     quote,
     sparkline: sparkline.length >= 2 ? sparkline : undefined,
   });

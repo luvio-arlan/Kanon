@@ -12,7 +12,7 @@ import {
   SettingsRow,
 } from "@kanon/ui";
 import { IconChevronDown } from "@tabler/icons-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   type KeyPersistence,
@@ -48,7 +48,9 @@ interface PaidSourceState {
 function PaidSourceFooter(p: PaidSourceState) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <span className="min-w-0 truncate text-xs text-status-fail">{p.error}</span>
+      <span role="alert" className="min-w-0 break-words text-xs text-status-fail">
+        {p.error}
+      </span>
       <div className="flex shrink-0 items-center gap-2">
         {p.configured ? (
           <Button variant="ghost" size="sm" onClick={p.onReset}>
@@ -103,58 +105,98 @@ function PaidSourcePanel(p: PaidSourceState) {
   );
 }
 
-function usePaidSource(onChanged?: () => void) {
-  const initial = readMarketConfig();
-  const initialPaid = isPaid(initial?.provider) && initial?.apiKey ? initial.provider : null;
-  const [active, setActive] = useState<PaidSource | null>(initialPaid);
-  const [open, setOpen] = useState(false);
-  const [source, setSource] = useState<PaidSource>(initialPaid ?? "finnhub");
-  const [apiKey, setApiKey] = useState(initialPaid ? (initial?.apiKey ?? "") : "");
+function useProviderCheck(onSaved: (next: PaidSource | null) => void) {
+  const pending = useRef<AbortController | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [persistence, setPersistence] = useState<KeyPersistence>(readMarketPersistence);
+  useEffect(() => () => pending.current?.abort(), []);
 
-  const save = async () => {
+  function cancel() {
+    pending.current?.abort();
+    pending.current = null;
+    setSaving(false);
+    setError(null);
+  }
+
+  async function save(provider: PaidSource, apiKey: string, persistence: KeyPersistence) {
+    cancel();
+    const ctrl = new AbortController();
+    pending.current = ctrl;
     setSaving(true);
-    setError(null);
-    const res = await apiTestMarketProvider({ provider: source, apiKey: apiKey.trim() }).finally(
-      () => setSaving(false),
-    );
+    const config = { provider, apiKey: apiKey.trim() };
+    const res = await apiTestMarketProvider(config, ctrl.signal);
+    if (ctrl.signal.aborted) return;
+    pending.current = null;
+    setSaving(false);
     if (!res?.ok) return setError(res?.message ?? "无法连接");
-    if (!writeMarketConfig({ provider: source, apiKey }, persistence)) {
-      return setError("浏览器存储不可用，密钥未保存");
+    if (res.provider !== provider || res.quote?.source !== provider) {
+      return setError("返回的行情源与选择不符，未保存");
     }
-    setActive(source);
-    setOpen(false);
-    toast.success(`已连接 ${MARKET_PROVIDER_LICENSES[source].displayName}`);
+    if (!writeMarketConfig(config, persistence)) return setError("浏览器存储不可用，密钥未保存");
+    toast.success(`已连接 ${MARKET_PROVIDER_LICENSES[provider].displayName}`);
+    onSaved(provider);
+  }
+
+  function reset() {
+    cancel();
+    if (!writeMarketConfig(null)) return setError("浏览器存储不可用，未能恢复默认");
+    onSaved(null);
+  }
+
+  return { save, reset, cancel, saving, error };
+}
+
+type SourceDraft = Pick<PaidSourceState, "source" | "apiKey" | "persistence">;
+
+function storedProvider() {
+  const saved = readMarketConfig();
+  return isPaid(saved?.provider) && saved?.apiKey ? saved.provider : null;
+}
+
+function sourceDraft(source: PaidSource, persistence = readMarketPersistence()): SourceDraft {
+  const saved = readMarketConfig();
+  return { source, persistence, apiKey: saved?.provider === source ? saved.apiKey : "" };
+}
+
+function usePaidSource(onChanged?: () => void) {
+  const [active, setActive] = useState<PaidSource | null>(storedProvider);
+  const [draft, setDraft] = useState<SourceDraft | null>(null);
+  const check = useProviderCheck((next) => {
+    setActive(next);
+    setDraft(null);
     onChanged?.();
-  };
-  const reset = () => {
-    writeMarketConfig(null);
-    setActive(null);
-    setApiKey("");
-    setError(null);
-    setOpen(false);
-    onChanged?.();
-  };
-  const panel: PaidSourceState = {
-    source,
-    apiKey,
-    saving,
-    error,
-    configured: active !== null,
-    persistence,
-    onPersistence: setPersistence,
-    onSource: setSource,
-    onApiKey: setApiKey,
-    onReset: reset,
-    onSave: () => void save(),
-  };
-  return { active, open, toggle: () => setOpen((v) => !v), panel };
+  });
+
+  function toggle() {
+    check.cancel();
+    setDraft(draft ? null : sourceDraft(active ?? "finnhub"));
+  }
+
+  function edit(next: Partial<SourceDraft>) {
+    check.cancel();
+    setDraft((prev) => prev && { ...prev, ...next });
+  }
+
+  const panel: PaidSourceState | null = draft
+    ? {
+        ...draft,
+        saving: check.saving,
+        error: check.error,
+        configured: active !== null,
+        onPersistence: (persistence) => edit({ persistence }),
+        onSource: (next) => {
+          if (next !== draft.source) edit(sourceDraft(next, draft.persistence));
+        },
+        onApiKey: (apiKey) => edit({ apiKey }),
+        onReset: check.reset,
+        onSave: () => void check.save(draft.source, draft.apiKey, draft.persistence),
+      }
+    : null;
+  return { active, toggle, panel };
 }
 
 export function MarketSettingsPane({ onChanged }: { onChanged?: () => void }) {
-  const { active, open, toggle, panel } = usePaidSource(onChanged);
+  const { active, toggle, panel } = usePaidSource(onChanged);
   return (
     <div className="space-y-5">
       <SettingsCard>
@@ -167,17 +209,17 @@ export function MarketSettingsPane({ onChanged }: { onChanged?: () => void }) {
           <Badge variant="pass">已内置</Badge>
         </SettingsRow>
         <SettingsRow label="付费行情源" description="选 FMP 还会显示分析师预期">
-          <Button variant="ghost" size="sm" onClick={toggle}>
+          <Button variant="ghost" size="sm" onClick={toggle} aria-expanded={!!panel}>
             <span>{active ? "更换" : "接入"}</span>
             <IconChevronDown
               size={15}
               stroke={1.5}
-              className={open ? "rotate-180 transition-transform" : "transition-transform"}
+              className={panel ? "rotate-180 transition-transform" : "transition-transform"}
             />
           </Button>
         </SettingsRow>
       </SettingsCard>
-      {open ? <PaidSourcePanel {...panel} /> : null}
+      {panel ? <PaidSourcePanel {...panel} /> : null}
     </div>
   );
 }

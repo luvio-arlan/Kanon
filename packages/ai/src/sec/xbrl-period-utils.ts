@@ -3,14 +3,21 @@ import { z } from "zod";
 const tolerant = <T extends z.ZodType>(schema: T) => schema.optional().catch(undefined);
 const tolerantStrings = () => tolerant(z.array(z.string().catch("")));
 
+export const SecIssuerIdSchema = z
+  .union([z.number().int().positive(), z.string()])
+  .transform(String)
+  .pipe(z.string().regex(/^(?!0+$)\d{1,10}$/))
+  .transform((n) => n.padStart(10, "0"));
+
 export const SecTickerTableSchema = z.record(
   z.string(),
   z.object({
     ticker: z.string().optional(),
-    cik_str: z.union([z.number(), z.string()]).optional(),
+    cik_str: tolerant(SecIssuerIdSchema),
   }),
 );
 export const SecSubmissionsSchema = z.object({
+  cik: SecIssuerIdSchema.optional(),
   name: tolerant(z.string()),
   filings: tolerant(
     z.object({
@@ -46,6 +53,7 @@ const SecNamespaceSchema = z.record(
   z.object({ units: z.record(z.string(), z.array(SecFactUnitSchema).optional()).optional() }),
 );
 export const SecCompanyFactsSchema = z.object({
+  cik: SecIssuerIdSchema.optional(),
   facts: z.object({
     "us-gaap": SecNamespaceSchema.optional(),
     "ifrs-full": SecNamespaceSchema.optional(),
@@ -168,6 +176,7 @@ export function isBetterFiling(
 }
 
 export interface QuarterPoint extends YtdBucket {
+  derived?: boolean;
   periodLabel: string;
 }
 
@@ -205,6 +214,7 @@ export function decumulateYtd(
       out.set(label, {
         periodLabel: label,
         endDate: cumulative.endDate,
+        derived: true,
         val: cumulative.val - prior.val,
         filed: cumulative.filed,
       });

@@ -19,7 +19,7 @@ test("a dossier without scenarios shows no target, odds or entry price on any pa
   await page.goto(`/thesis/${thesis.id}?step=1`);
   const sidebar = page.locator("aside").first();
   await expect(sidebar).toContainText(UNSET);
-  await expect(sidebar).not.toContainText("安全买点");
+  await expect(sidebar).not.toContainText(/(?:安全|年化)买点/);
   await sidebar.getByRole("button", { name: "去设定" }).click();
   await expect(page).toHaveURL(/step=4/);
   await expect(page.getByRole("main")).toContainText(UNSET);

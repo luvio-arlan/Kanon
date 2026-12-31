@@ -128,10 +128,8 @@ export function hydrateThesis(params: {
     valuationModelMode: valuationRow?.modelMode ?? "pe",
     valuationDriverInputs: valuationRow?.driverInputs ?? null,
     valuation: calculateValuationScenarios(valInput),
-    priceHistory: valuationRow?.priceHistory ?? [
-      { label: "起点", price: row.currentPrice * 0.92 },
-      { label: "现价", price: row.currentPrice },
-    ],
+    priceHistory: valuationRow?.priceHistory ?? [],
+    referencePriceSetAt: row.priceAsOf?.toISOString(),
     disciplineEntries: disciplineRows.map(
       ({ thesisId: _, createdAt, ...rest }): DisciplineEntry => ({
         ...rest,
@@ -205,7 +203,10 @@ export async function listTheses(
     db,
     rows.map((r) => r.id),
   );
-  return rows.map((row) => hydrateWithChildren(row, children));
+  return rows.map((row) => ({
+    ...hydrateWithChildren(row, children),
+    ownedByViewer: row.userId === userId,
+  }));
 }
 
 export async function getThesisById(
@@ -220,5 +221,8 @@ export async function getThesisById(
   const [row] = await db.select().from(thesesTable).where(where).limit(1);
   if (!row) return null;
   const children = await loadThesisChildren(db, [row.id]);
-  return hydrateWithChildren(row, children);
+  return {
+    ...hydrateWithChildren(row, children),
+    ownedByViewer: userId ? row.userId === userId : undefined,
+  };
 }

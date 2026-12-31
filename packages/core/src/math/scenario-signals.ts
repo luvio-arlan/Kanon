@@ -1,4 +1,7 @@
-import type { ValuationScenarioSummary } from "../schemas/thesis";
+import { resolveThesisCurrency } from "../contracts/intel/primitives";
+import type { AgentPriceEvidence, MarketQuoteSnapshot } from "../contracts/market-contracts";
+import type { ThesisDetail } from "../schemas/research";
+import { MAX_VALUATION_PRICE, type ValuationScenarioSummary } from "../schemas/thesis";
 import { repriceValuationSummary, roundTo } from "./valuation-scenarios";
 
 export type ScenarioBreach =
@@ -54,12 +57,10 @@ export function scenarioBreachMessage(
 
 export function repriceWithQuotes<
   T extends { ticker: string; valuation: ValuationScenarioSummary },
->(
-  items: readonly T[],
-  quotes: Readonly<Record<string, { effectivePrice: number } | undefined>>,
-): T[] {
+>(items: readonly T[], quotes: Readonly<Record<string, RepricingQuote | undefined>>): T[] {
   return items.map((item) => {
-    const valuation = repriceValuationSummary(item.valuation, quotes[item.ticker]?.effectivePrice);
+    const quote = resolveUsableQuote(item.ticker, quotes[item.ticker]);
+    const valuation = repriceValuationSummary(item.valuation, quote?.effectivePrice);
     return valuation === item.valuation ? item : { ...item, valuation };
   });
 }
@@ -84,4 +85,133 @@ export function resolvePriceBasis(
     };
   }
   return { currentPrice: referencePrice, referencePrice, basis: "reference", quoteAsOf: null };
+}
+type RepricingQuote = Pick<MarketQuoteSnapshot, "effectivePrice"> &
+  Partial<Pick<MarketQuoteSnapshot, "ticker" | "currency">>;
+
+export function resolveUsableQuote<T extends RepricingQuote>(
+  ticker: string,
+  quote: T | null | undefined,
+): T | undefined {
+  if (
+    !quote ||
+    !Number.isFinite(quote.effectivePrice) ||
+    quote.effectivePrice <= 0 ||
+    quote.effectivePrice > MAX_VALUATION_PRICE
+  )
+    return undefined;
+  const key = ticker.trim().toUpperCase();
+  if (quote.ticker && quote.ticker.trim().toUpperCase() !== key) return undefined;
+  const currency = quote.currency?.trim();
+  if (currency === "GBp") return undefined;
+  if (currency && currency.toUpperCase() !== resolveThesisCurrency({ ticker: key }))
+    return undefined;
+  return quote;
+}
+
+export function resolveQuoteTimes(
+  quote?: Pick<MarketQuoteSnapshot, "asOf" | "retrievedAt" | "timeBasis">,
+) {
+  const retrievalOnly = quote?.timeBasis === "retrieved";
+  return {
+    quoteAsOf: quote && !retrievalOnly ? quote.asOf : null,
+    retrievedAt: quote?.retrievedAt ?? (retrievalOnly ? quote.asOf : undefined),
+  };
+}
+
+export function priceResearchThesis(thesis: ThesisDetail, raw?: MarketQuoteSnapshot | null) {
+  const candidate = resolveUsableQuote(thesis.ticker, raw);
+  const valuation = repriceValuationSummary(thesis.valuation, candidate?.effectivePrice);
+  const quote =
+    candidate && Math.abs(valuation.currentPrice - candidate.effectivePrice) <= 0.005
+      ? candidate
+      : undefined;
+  const priceEvidence: AgentPriceEvidence = {
+    currentPrice: valuation.currentPrice,
+    referencePrice: thesis.currentPrice,
+    referencePriceSetAt: thesis.referencePriceSetAt,
+    source: quote?.source ?? "reference",
+    currency: resolveThesisCurrency({ ticker: thesis.ticker }),
+    label: quote ? effectiveQuoteBasis(quote).label : "档案参考价",
+    ...resolveQuoteTimes(quote),
+  };
+  return { thesis: { ...thesis, valuation, currentPrice: valuation.currentPrice }, priceEvidence };
+}
+
+export function computePriceDelta(
+  current: number | null,
+  reference: number | null,
+): { change: number | null; changePct: number | null } {
+  if (current === null || reference === null || reference <= 0) {
+    return { change: null, changePct: null };
+  }
+  const change = roundTo(current - reference, 2);
+  const changePct = roundTo(((current - reference) / reference) * 100, 2);
+  return { change, changePct };
+}
+
+type QuoteTerms = Pick<
+  MarketQuoteSnapshot,
+  | "sessionState"
+  | "effectivePrice"
+  | "regularPrice"
+  | "previousClose"
+  | "regularChangePct"
+  | "preMarketPrice"
+  | "preMarketChangePct"
+  | "postMarketPrice"
+  | "postMarketChangePct"
+>;
+
+function quoteChange(current: number, base: number | null, reported: number | null) {
+  return reported === null ? null : computePriceDelta(current, base).changePct;
+}
+
+export const PRICE_CHOICE_LABEL = {
+  pre: "盘前价",
+  post: "盘后价",
+  regular: "常规价",
+  trade: "最新成交价",
+} as const;
+
+export function effectiveQuoteBasis(q: QuoteTerms) {
+  const { effectivePrice, regularPrice, sessionState } = q;
+  if (sessionState === "PRE" && effectivePrice === q.preMarketPrice) {
+    return {
+      kind: "pre",
+      label: PRICE_CHOICE_LABEL.pre,
+      changePct: quoteChange(effectivePrice, regularPrice, q.preMarketChangePct),
+      baseline: regularPrice,
+      baseLabel: "常规价",
+    } as const;
+  }
+  if (
+    (sessionState === "POST" || sessionState === "CLOSED") &&
+    effectivePrice === q.postMarketPrice &&
+    (sessionState === "POST" || effectivePrice !== regularPrice)
+  ) {
+    return {
+      kind: "post",
+      label: PRICE_CHOICE_LABEL.post,
+      changePct: quoteChange(effectivePrice, regularPrice, q.postMarketChangePct),
+      baseline: regularPrice,
+      baseLabel: "常规价",
+    } as const;
+  }
+  if (effectivePrice === regularPrice) {
+    return {
+      kind: "regular",
+      label: PRICE_CHOICE_LABEL.regular,
+      changePct: quoteChange(effectivePrice, q.previousClose, q.regularChangePct),
+      baseline: q.previousClose,
+      baseLabel: "前收盘",
+    } as const;
+  }
+  return {
+    kind: "trade",
+    label: PRICE_CHOICE_LABEL.trade,
+    changePct: null,
+    baseline: null,
+    baseLabel: "比较基准",
+  } as const;
 }

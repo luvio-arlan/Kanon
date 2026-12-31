@@ -1,5 +1,4 @@
-import { eq } from "drizzle-orm";
-import { roundTo } from "../../math/valuation-scenarios";
+import { eq, sql } from "drizzle-orm";
 import type { UpdateThesisStepInput } from "../../schemas/research";
 import type { KanonDb } from "../client";
 import {
@@ -145,23 +144,6 @@ export async function writeCrossChecksStep(
   return `更新产业链一阶交叉验证（共 ${parsed.crossChecks.length} 条记录）`;
 }
 
-function resolveValuationHistory(
-  provided: Extract<UpdateThesisStepInput, { step: "valuation" }>["priceHistory"],
-  existing: Array<{ label: string; price: number }> | undefined,
-  currentPrice: number,
-) {
-  if (provided) return provided;
-  if (existing) {
-    return existing.map((pt, idx, arr) =>
-      idx === arr.length - 1 ? { ...pt, price: currentPrice } : pt,
-    );
-  }
-  return [
-    { label: "起点", price: roundTo(currentPrice * 0.92, 2) },
-    { label: "现价", price: currentPrice },
-  ];
-}
-
 export async function writeValuationStep(
   tx: KanonDb,
   thesisId: string,
@@ -174,6 +156,8 @@ export async function writeValuationStep(
     .update(thesesTable)
     .set({
       currentPrice: input.currentPrice,
+      priceAsOf: sql`case when ${thesesTable.currentPrice} = ${input.currentPrice}
+        then ${thesesTable.priceAsOf} else ${now.toISOString()}::timestamptz end`,
       horizonYears,
       lastReviewedLabel: "刚刚更新 · 三情景赔率",
       updatedAt: now,
@@ -196,11 +180,7 @@ export async function writeValuationStep(
     modelMode: parsed.modelMode ?? existing?.modelMode ?? "pe",
     driverInputs:
       parsed.driverInputs !== undefined ? parsed.driverInputs : (existing?.driverInputs ?? null),
-    priceHistory: resolveValuationHistory(
-      parsed.priceHistory,
-      existing?.priceHistory,
-      input.currentPrice,
-    ),
+    priceHistory: parsed.priceHistory ?? existing?.priceHistory ?? [],
   };
   await tx
     .insert(valuationScenariosTable)

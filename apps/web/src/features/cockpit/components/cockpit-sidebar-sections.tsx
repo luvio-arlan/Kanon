@@ -28,7 +28,7 @@ export function QuickThesesNav(p: {
             key={t.id}
             label={shortCompanyName(t.companyName)}
             icon={<CompanyMark ticker={t.ticker} size={24} />}
-            badge={formatSummaryOdds(t.valuation)}
+            badge={formatSummaryOdds(t.valuation, { explainMissing: true })}
             onClick={() => {
               p.onCloseMobile();
               router.push(`/thesis/${t.id}`);
@@ -96,10 +96,10 @@ export function CockpitToolsNav(p: {
       />
       <StrategyLabNavItem collapsed={p.collapsed} onCloseMobile={p.onCloseMobile} />
       <SidebarNavItem
-        label={p.refreshingPrices ? "校准收盘价中..." : "校准收盘参考价"}
+        label={p.refreshingPrices ? "正在校准参考价…" : "批量校准参考价"}
         icon={<IconRefresh size={17} stroke={1.5} className={spin} />}
         collapsed={p.collapsed}
-        onClick={p.onRefreshPrices}
+        onClick={closeThen(p.onRefreshPrices)}
       />
     </SidebarSection>
   );

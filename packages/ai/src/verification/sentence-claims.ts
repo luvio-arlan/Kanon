@@ -1,6 +1,6 @@
 import { countSharedContentWords } from "./citation-relevance";
 import type { GroundedClaimInput } from "./claim-verifier";
-import { extractCnAndEnNumbers } from "./cn-number-units";
+import { extractCnAndEnNumbers, ISO_DATE } from "./cn-number-units";
 
 const SENTENCE_BOUNDARY_RE = /(?<=[。！？；!?])|(?<=\.)(?=\s)|\n+/;
 
@@ -16,8 +16,10 @@ export function splitAnswerIntoClaims(
   citations: readonly string[],
   evidence: ReadonlyMap<string, string>,
 ): GroundedClaimInput[] {
-  return splitSentences(answer)
-    .filter((text) => extractCnAndEnNumbers(text).length > 0)
+  const locators = new Set(citations.filter((id) => evidence.has(id) && /·\s*¶\d+$/.test(id)));
+  const body = answer.replace(/\[([^[\]\n]+)\]/g, (whole, id) => (locators.has(id) ? " " : whole));
+  return splitSentences(body)
+    .filter((text) => extractCnAndEnNumbers(text).length > 0 || Boolean(text.match(ISO_DATE)))
     .map((text) => {
       const relevant = citations.filter((cid) => {
         const chunk = evidence.get(cid);

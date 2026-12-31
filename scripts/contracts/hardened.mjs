@@ -109,13 +109,31 @@ async function verifySecAndMarketHardening(ctx, createdId, nvdaId, cookieA, cook
     cookieA,
   );
   assert.equal(refreshCsrf.status, 403);
+  const priceUrl = "/api/market/refresh-prices";
+  const unconfirmed = { method: "POST", body: JSON.stringify({ mode: "regular" }) };
+  assert.equal((await fetchJson(priceUrl, unconfirmed)).status, 401);
+  assert.equal((await fetchJson(priceUrl, unconfirmed, cookieA)).status, 400);
+  const selection = [
+    {
+      thesisId: nvdaId,
+      ticker: "NVDA",
+      expectedUpdatedAt: "2000-01-01T00:00:00.000Z",
+      price: 127,
+      source: "yahoo",
+      basis: "regular",
+    },
+  ];
   const refreshOk = await fetchJson(
-    "/api/market/refresh-prices",
-    { method: "POST", body: JSON.stringify({ mode: "regular" }) },
+    priceUrl,
+    { method: "POST", body: JSON.stringify({ mode: "regular", selection }) },
     cookieA,
   );
   assert.equal(refreshOk.status, 200);
   assert.ok(Array.isArray(refreshOk.data.updatedTheses));
+  assert.equal(refreshOk.data.updatedCount, 0);
+  assert.deepEqual(refreshOk.data.skippedTickers, ["NVDA"]);
+  const nvda = refreshOk.data.updatedTheses.find((row) => row.id === nvdaId);
+  assert.equal(nvda.currentPrice, singleThesis.data.thesis.currentPrice);
 }
 
 async function verifyCronWorkflowsAndOrgs(ctx, createdId, nvdaId, cookieA) {
@@ -264,7 +282,7 @@ async function verifyCronWorkflowsAndOrgs(ctx, createdId, nvdaId, cookieA) {
       body: JSON.stringify({
         question: "FY27 数据中心毛利率是否保持 70% 以上？",
         probabilities: [0.7, 0.3],
-        resolveBy: "2027-03-01",
+        resolveBy: new Date(Date.now() + 60 * 86_400_000).toISOString().slice(0, 10),
       }),
     },
     cookieA,

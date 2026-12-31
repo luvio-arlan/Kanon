@@ -202,7 +202,7 @@ export const UpdateThesisStepSchema = z.discriminatedUnion("step", [
   }),
   z.object({
     step: z.literal("price_anchor"),
-    currentPrice: z.number().finite().positive().max(MAX_VALUATION_PRICE),
+    currentPrice: z.number().finite().min(0.01).max(MAX_VALUATION_PRICE),
     label: z.string().trim().min(1).max(20).optional(),
   }),
   z.object({

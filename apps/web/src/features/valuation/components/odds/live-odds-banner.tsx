@@ -10,7 +10,7 @@ import {
   UNSET_SCENARIO_REASON,
   type ValuationScenarioSummary,
 } from "@kanon/core";
-import { Card, currencyPrefix, RollingNumber } from "@kanon/ui";
+import { Card, currencyPrefix, RollingNumber, targetPriceDecimals } from "@kanon/ui";
 import {
   NullableRollingNumber,
   ScenarioBreachNotice,
@@ -18,6 +18,10 @@ import {
 } from "@/shared/components/valuation-signals";
 import { OddsBadge } from "./odds-badge";
 import { ExpectationsRow } from "./odds-expectations-row";
+
+function TargetAmount({ value, prefix }: { value: number; prefix: string }) {
+  return <RollingNumber value={value} prefix={prefix} decimals={targetPriceDecimals(value)} />;
+}
 
 function OddsRangeLegend(p: {
   summary: ValuationScenarioSummary;
@@ -28,7 +32,8 @@ function OddsRangeLegend(p: {
   return (
     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 font-figure text-xs tabular-nums">
       <span className="text-ink-muted">
-        悲观 <RollingNumber value={summary.bear.targetPrice} prefix={prefix} decimals={1} />（
+        悲观 <TargetAmount value={summary.bear.targetPrice} prefix={prefix} />
+        （
         <RollingNumber
           value={summary.bear.returnPct}
           suffix="%"
@@ -45,7 +50,7 @@ function OddsRangeLegend(p: {
             value={hurdle15}
             reason={describeMissingMargin(summary)}
             prefix={prefix}
-            decimals={1}
+            decimals={targetPriceDecimals(hurdle15 ?? 0)}
           />
         </span>
         <span className="inline-flex items-center gap-1.5 font-medium text-accent-coral">
@@ -54,7 +59,7 @@ function OddsRangeLegend(p: {
         </span>
       </span>
       <span className="text-ink-muted">
-        乐观 <RollingNumber value={summary.bull.targetPrice} prefix={prefix} decimals={1} />
+        乐观 <TargetAmount value={summary.bull.targetPrice} prefix={prefix} />
       </span>
     </div>
   );
@@ -123,13 +128,13 @@ function BannerHeadline(p: { summary: ValuationScenarioSummary; prefix: string }
       <div>
         <div className="text-sm text-ink-muted">
           {summary.horizonYears} 年中性目标价 · 概率期望{" "}
-          <RollingNumber value={summary.expectedTargetPrice} prefix={prefix} decimals={1} />
+          <TargetAmount value={summary.expectedTargetPrice} prefix={prefix} />
         </div>
         <div className="mt-2.5 flex flex-wrap items-baseline gap-4">
           <RollingNumber
             value={summary.base.targetPrice}
             prefix={prefix}
-            decimals={1}
+            decimals={targetPriceDecimals(summary.base.targetPrice)}
             className="text-5xl font-light leading-none tracking-[-0.045em] text-ink-primary"
           />
           <span className="font-sans text-xs text-ink-muted">较参考价</span>

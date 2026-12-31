@@ -3,6 +3,7 @@
 import {
   formatPrice2,
   MAX_VALUATION_PRICE,
+  type MarketQuoteSnapshot,
   PROBABILITY_PRESETS,
   type ProbabilityPreset,
   type ValuationModelMode,
@@ -105,25 +106,25 @@ function ProbabilityPresetRow(props: {
 
 function PriceContextChips(p: {
   currentPrice: number;
-  livePrice?: number | null;
+  quote?: MarketQuoteSnapshot | null;
   currency?: string;
   latestSecEps?: number | null;
   onPrice: (next: number) => void;
 }) {
   return (
     <>
-      {hasLiveDrift(p.currentPrice, p.livePrice) ? (
-        <LivePriceSyncChip
-          currentPrice={p.currentPrice}
-          livePrice={p.livePrice}
-          currency={p.currency}
-          onPrice={p.onPrice}
-        />
-      ) : null}
       {p.latestSecEps && p.latestSecEps > 0 ? (
         <span className="rounded-pill border border-hairline bg-titanium-subtle px-2.5 py-1 font-figure text-xs tabular-nums text-ink-secondary">
           年报 EPS {formatMoney(p.latestSecEps, p.currency)}
         </span>
+      ) : null}
+      {p.quote && hasLiveDrift(p.currentPrice, p.quote.effectivePrice) ? (
+        <LivePriceSyncChip
+          currentPrice={p.currentPrice}
+          quote={p.quote}
+          currency={p.currency}
+          onPrice={p.onPrice}
+        />
       ) : null}
     </>
   );
@@ -131,7 +132,7 @@ function PriceContextChips(p: {
 
 function CurrentPriceControl(p: {
   currentPrice: number;
-  livePrice?: number | null;
+  quote?: MarketQuoteSnapshot | null;
   currency?: string;
   latestSecEps?: number | null;
   onPrice: (next: number) => void;
@@ -145,7 +146,7 @@ function CurrentPriceControl(p: {
     if (Number.isFinite(parsed) && parsed > 0 && parsed <= MAX_VALUATION_PRICE) p.onPrice(parsed);
   };
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex min-h-14 flex-wrap items-center gap-3">
       <label htmlFor="kanon-current-price" className="text-sm font-medium text-ink-primary">
         当前参考价
       </label>
@@ -180,7 +181,7 @@ function CurrentPriceControl(p: {
 
 export function ValuationControlsBar(props: {
   currentPrice: number;
-  livePrice?: number | null;
+  quote?: MarketQuoteSnapshot | null;
   currency?: string;
   horizonYears: number;
   latestSecEps?: number | null;
@@ -200,7 +201,7 @@ export function ValuationControlsBar(props: {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <CurrentPriceControl
           currentPrice={props.currentPrice}
-          livePrice={props.livePrice}
+          quote={props.quote}
           currency={props.currency}
           latestSecEps={props.latestSecEps}
           onPrice={props.onPrice}

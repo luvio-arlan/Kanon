@@ -1,6 +1,11 @@
 "use client";
 
-import type { ResearchNote, ResearchNoteKind } from "@kanon/core";
+import {
+  hasLocalOnlyMarker,
+  INTAKE_LOCAL_ONLY_MARKER,
+  type ResearchNote,
+  type ResearchNoteKind,
+} from "@kanon/core";
 import { ActionMenu, Badge, Button, Input, Textarea, Tooltip } from "@kanon/ui";
 import { IconChevronDown, IconTrash } from "@tabler/icons-react";
 import { calendarQuarterLabel } from "@/shared/lib/input-values";
@@ -124,8 +129,10 @@ interface NoteRowItemProps {
 }
 
 export function NoteRowItem({ note, active, deleting, onSelect, onDelete }: NoteRowItemProps) {
+  const restricted = hasLocalOnlyMarker(note);
   return (
     <div
+      data-local-only={restricted ? "" : undefined}
       className={`group/note flex items-start justify-between gap-3 border-l-2 px-6 py-3.5 transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-canvas/55 @md:px-7 ${
         active ? "border-l-accent-coral bg-muted/45" : "border-l-transparent"
       }`}
@@ -133,6 +140,7 @@ export function NoteRowItem({ note, active, deleting, onSelect, onDelete }: Note
       <button type="button" onClick={onSelect} className="min-w-0 flex-1 cursor-pointer text-left">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant={active ? "coral" : "titanium"}>{NOTE_KIND_LABELS[note.kind]}</Badge>
+          {restricted ? <Badge variant="mono">仅本地</Badge> : null}
           <span className="font-figure text-xs text-ink-muted tabular-nums">
             {note.periodLabel}
           </span>
@@ -146,7 +154,7 @@ export function NoteRowItem({ note, active, deleting, onSelect, onDelete }: Note
         ) : null}
         {active ? null : (
           <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-secondary">
-            {note.content}
+            {note.content.replaceAll(INTAKE_LOCAL_ONLY_MARKER, "").trim()}
           </p>
         )}
       </button>

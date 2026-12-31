@@ -181,6 +181,7 @@ describe("Wave O RBAC Matrix, Invitation Isolation & Queue Resilience", () => {
         proposals: [
           {
             id: "prop-1",
+            beforePreview: thesis.businessFilter.variantPerception,
             target: "variant_perception",
             title: "Update VP",
             content: "Market underestimates recurring revenue.",

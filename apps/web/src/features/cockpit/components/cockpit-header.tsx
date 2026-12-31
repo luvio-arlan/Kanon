@@ -15,7 +15,7 @@ const CockpitWorkflowSheets = dynamic(
   { ssr: false },
 );
 
-export type CockpitFilter = "all" | "attractive" | "attention" | "archived";
+export type CockpitFilter = "all" | "hurdle" | "attractive" | "attention" | "archived";
 export type CockpitViewMode = "score" | "table" | "catalysts" | "comps";
 export type CockpitSortBy = "index" | "odds" | "cagr" | "margin";
 
@@ -58,6 +58,7 @@ const VIEW_TITLES: Record<string, string> = {
   catalysts: "催化剂日程",
   comps: "同业预期横评",
   all: "研究总览",
+  hurdle: "买点内 · 15% 年化门槛",
   attractive: "高赔率机会",
   attention: "假设预警",
   archived: "已归档观察",

@@ -172,11 +172,24 @@ describe("Split bands, edge alerts, calendar tokens and TOTP rotation", () => {
       configJson: { targetPrice: 90, direction: "below" },
     });
 
+    const own = await createThesis(
+      db,
+      { ticker: "EDGE", companyName: "Edge Corp", sectorTag: "Tech", currentPrice: 120 },
+      member.id,
+    );
+    await upsertAlertRule(db, {
+      userId: member.id,
+      thesisId: own.id,
+      kind: "price_hurdle",
+      configJson: { targetPrice: 90, direction: "below" },
+    });
     await evaluateAlertRules(db, new Date("2026-12-01T12:00:00Z"));
     await evaluateAlertRules(db, new Date("2026-12-02T12:00:00Z"));
     await evaluateAlertRules(db, new Date("2026-12-03T12:00:00Z"));
     const memberInbox = await listInboxItems(db, member.id);
-    expect(memberInbox.filter((i) => i.kind === "price_hurdle")).toHaveLength(1);
+    const hits = memberInbox.filter((i) => i.kind === "price_hurdle");
+    expect(hits.map((i) => i.thesisId)).toEqual([thesis.id]);
+    expect(hits[0]?.body).toContain("档案参考价");
   });
 
   it("Q4: rejects DB hash as calendar URL token, folds RFC 5545 lines, blocks negative sell cash & backdated sells & BRK-B alias bypass", async () => {

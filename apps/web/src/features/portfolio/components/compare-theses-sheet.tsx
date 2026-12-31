@@ -113,7 +113,7 @@ function buildRiskAndReadinessRows(theses: readonly ThesisDetail[]): CompareRowS
       label: "安全边际 / 赔率",
       cells: theses.map((t) => {
         const exp = calculateImpliedExpectations({ summary: t.valuation });
-        const ratio = formatSummaryOdds(t.valuation);
+        const ratio = formatSummaryOdds(t.valuation, { explainMissing: true });
         return {
           id: t.id,
           content: (

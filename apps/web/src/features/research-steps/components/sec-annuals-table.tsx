@@ -3,10 +3,10 @@
 import {
   analyzeSecForensics,
   analyzeSecQuality,
-  formatPct,
   type SecAnnualFinancial,
   type SecQualitySummary,
   type SecQuarterlyFinancial,
+  type SecSnapshot,
 } from "@kanon/core";
 import {
   Badge,
@@ -15,14 +15,15 @@ import {
   type SecChartDatum,
   SegmentedTabs,
   segmentedPanelProps,
-  Tooltip,
   useFirstPaintInitial,
 } from "@kanon/ui";
 import { motion } from "framer-motion";
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
+import { PeriodComparison } from "@/shared/components/financial/period-comparison";
 import { ForensicScorecardStrip } from "./sec/forensic-scorecard-strip";
 import { type RestatementMarker, SecTableGrid } from "./sec/sec-annual-grid";
+import { SecQualityStrip } from "./sec/sec-quality-strip";
 import { SecForensicsView, SecQuarterliesTable } from "./sec-forensics-views";
 
 const SecFinancialChart = dynamic(
@@ -33,7 +34,7 @@ const SecFinancialChart = dynamic(
   },
 );
 
-type DisplayMode = "table" | "quarters" | "chart" | "forensics";
+type DisplayMode = "compare" | "table" | "quarters" | "chart" | "forensics";
 
 function toChartData(annuals: readonly SecAnnualFinancial[]): SecChartDatum[] {
   return annuals.map((row) => ({
@@ -52,56 +53,6 @@ function gradeBadgeVariant(grade: SecQualitySummary["qualityGrade"]) {
   return "default" as const;
 }
 
-function fcfConversionTone(pct: number | null): string {
-  if (pct === null) return "text-ink-primary";
-  if (pct >= 80) return "text-status-pass";
-  if (pct < 50) return "text-status-warn";
-  return "text-ink-primary";
-}
-
-function formatPctOrDash(value: number | null): string {
-  return value !== null ? `${formatPct(value)}` : "—";
-}
-
-function SecQualityStrip({
-  quality,
-  annuals,
-}: {
-  quality: SecQualitySummary;
-  annuals: readonly SecAnnualFinancial[];
-}) {
-  const latestYear = annuals.at(-1)?.fiscalYear ?? "";
-  const span = `${annuals[0]?.fiscalYear ?? ""}–${latestYear}`;
-  const cells = [
-    { label: `营收复合增速 · ${span}`, value: quality.revenueCagrPct, tone: "text-ink-primary" },
-    { label: `均值毛利率 · ${span}`, value: quality.avgGrossMarginPct, tone: "text-ink-primary" },
-    {
-      label: `FCF 转化率 · ${quality.fcfConversionPeriod ?? span}`,
-      value: quality.fcfConversionPct,
-      tone: fcfConversionTone(quality.fcfConversionPct),
-      title: "累计自由现金流 ÷ 累计净利润；≥80% 视为利润含金量充足，<50% 需核查资本开支与营运资本",
-    },
-    {
-      label: `CapEx 强度 · ${latestYear}`,
-      value: quality.capexIntensityPct,
-      tone: "text-ink-secondary",
-      title: "最新财年资本开支 ÷ 营业收入",
-    },
-  ];
-  return (
-    <div className="grid grid-cols-2 divide-x divide-hairline border-b border-hairline bg-canvas/45 font-figure text-xs tabular-nums @md:grid-cols-4">
-      {cells.map((c) => (
-        <div key={c.label} className="px-6 py-4">
-          <Tooltip content={c.title}>
-            <div className="font-sans text-ink-muted">{c.label}</div>
-          </Tooltip>
-          <div className={`mt-1 text-base font-medium ${c.tone}`}>{formatPctOrDash(c.value)}</div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 function SecTabContent({
   mode,
   annuals,
@@ -118,7 +69,9 @@ function SecTabContent({
   restatements: readonly RestatementMarker[];
 }) {
   const inner =
-    mode === "chart" ? (
+    mode === "forensics" && !forensics ? (
+      <p className="p-6 text-sm text-ink-secondary">— 缺少可比财报，暂时无法进行法证检查。</p>
+    ) : mode === "chart" ? (
       <SecFinancialChart data={chartData} />
     ) : mode === "quarters" ? (
       <SecQuarterliesTable quarterlies={quarterlies} />
@@ -157,7 +110,7 @@ function SecTableHeader(props: {
         </h3>
         {props.quality ? (
           <Badge variant={gradeBadgeVariant(props.quality.qualityGrade)}>
-            {props.quality.qualityLabel}
+            年度 · {props.quality.qualityLabel}
           </Badge>
         ) : null}
         {props.flagCount > 0 ? (
@@ -166,7 +119,7 @@ function SecTableHeader(props: {
             onClick={() => props.onMode("forensics")}
             className="cursor-pointer"
           >
-            <Badge variant="warn">{props.flagCount} 项提示</Badge>
+            <Badge variant="warn">年度 {props.flagCount} 项提示</Badge>
           </button>
         ) : null}
       </div>
@@ -176,6 +129,7 @@ function SecTableHeader(props: {
         value={props.mode}
         onChange={props.onMode}
         items={[
+          { id: "compare", label: "两期对比" },
           { id: "table", label: "年度" },
           { id: "quarters", label: "季度", count: props.quarterCount || undefined },
           { id: "chart", label: "趋势" },
@@ -186,27 +140,33 @@ function SecTableHeader(props: {
   );
 }
 
-export function SecAnnualsTable({
-  annuals,
-  quarterlies = [],
-  restatements = [],
-  currentPrice,
-  title = "SEC 多年度基本面质量轨迹",
-}: {
-  annuals: readonly SecAnnualFinancial[];
-  quarterlies?: readonly SecQuarterlyFinancial[];
+interface SecAnnualsTableProps {
+  snapshot: SecSnapshot;
+  onAsk?: (question: string) => void;
   restatements?: readonly RestatementMarker[];
   currentPrice?: number;
   title?: string;
-}) {
-  const [mode, setMode] = useState<DisplayMode>("table");
+}
+
+export function SecAnnualsTable(p: SecAnnualsTableProps) {
+  const {
+    snapshot,
+    onAsk,
+    restatements = [],
+    currentPrice,
+    title = "SEC 多年度基本面质量轨迹",
+  } = p;
+  const { annuals, quarterlies } = snapshot;
+  const [mode, setMode] = useState<DisplayMode>(
+    annuals.length >= 2 || quarterlies.length >= 2 ? "compare" : "table",
+  );
   const quality = useMemo(() => analyzeSecQuality(annuals), [annuals]);
   const forensics = useMemo(
     () => analyzeSecForensics(annuals, quarterlies),
     [annuals, quarterlies],
   );
   const chartData = useMemo(() => toChartData(annuals), [annuals]);
-  if (annuals.length === 0) return null;
+  if (!annuals.length && !quarterlies.length) return null;
 
   return (
     <Card className="overflow-hidden">
@@ -218,17 +178,21 @@ export function SecAnnualsTable({
         quarterCount={quarterlies.length}
         onMode={setMode}
       />
-      {quality ? <SecQualityStrip quality={quality} annuals={annuals} /> : null}
-      <ForensicScorecardStrip annuals={annuals} currentPrice={currentPrice} />
+      {quality && mode !== "compare" && mode !== "quarters" ? (
+        <SecQualityStrip quality={quality} annuals={annuals} />
+      ) : null}
+      {mode === "table" ? (
+        <ForensicScorecardStrip annuals={annuals} currentPrice={currentPrice} />
+      ) : null}
       <div {...segmentedPanelProps(`sec-view-${title}`, mode)}>
-        <SecTabContent
-          mode={mode}
-          annuals={annuals}
-          quarterlies={quarterlies}
-          chartData={chartData}
-          forensics={forensics}
-          restatements={restatements}
-        />
+        {mode === "compare" ? (
+          <PeriodComparison snapshot={snapshot} onAsk={onAsk} />
+        ) : (
+          <SecTabContent
+            mode={mode}
+            {...{ annuals, quarterlies, chartData, forensics, restatements }}
+          />
+        )}
       </div>
     </Card>
   );

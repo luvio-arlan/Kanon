@@ -1,5 +1,6 @@
 import { type CrossCheck, formatPct, type StaticSampleDossier } from "@kanon/core";
 import { Badge, cn, formatMoney } from "@kanon/ui";
+import { PeriodComparison } from "@/shared/components/financial/period-comparison";
 import { SAMPLE_BODY, SAMPLE_ITEM_TITLE, SAMPLE_META, SampleStep } from "./sample-layout";
 
 const QUARTERS_SHOWN = 7;
@@ -138,10 +139,59 @@ function AnnualTable({ sample, currency }: SampleProps) {
   );
 }
 
+function InteractiveComparison({ sample }: { sample: StaticSampleDossier }) {
+  const sec = sample.secSnapshot;
+  if (!sec) return null;
+  const {
+    ticker,
+    source,
+    fetchedAt,
+    reportingCurrency,
+    fxToUsd,
+    adrRatio,
+    annuals,
+    quarterlies,
+    quarterlySource,
+  } = sec;
+  return (
+    <section
+      id="sample-comparison"
+      aria-labelledby="sample-comparison-name"
+      className="scroll-mt-20"
+    >
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h3 className={SAMPLE_ITEM_TITLE} id="sample-comparison-name">
+          对比两期财报
+        </h3>
+        <span className={SAMPLE_META}>
+          {ticker} · 样例截至 {sample.asOfDate}
+        </span>
+      </div>
+      <div className="-mx-4 border-y border-hairline sm:mx-0">
+        <PeriodComparison
+          sample
+          snapshot={{
+            ticker,
+            source,
+            fetchedAt,
+            reportingCurrency,
+            fxToUsd,
+            adrRatio,
+            annuals,
+            quarterlies,
+            quarterlySource,
+          }}
+        />
+      </div>
+    </section>
+  );
+}
+
 export function SampleEvidence({ sample, currency }: SampleProps) {
   return (
     <SampleStep step={3}>
       <RevenueBars sample={sample} currency={currency} />
+      <InteractiveComparison sample={sample} />
       <ul className="divide-y divide-hairline border-t border-hairline">
         {sample.thesis.crossChecks.map((check) => (
           <CrossCheckRow key={check.id} check={check} />

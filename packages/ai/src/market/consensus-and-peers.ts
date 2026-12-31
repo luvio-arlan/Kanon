@@ -8,6 +8,7 @@ import {
   type PeerMultipleRange,
   roundTo,
   type SecSnapshot,
+  valuationEps,
 } from "@kanon/core";
 import { fetchStreetConsensus } from "./consensus-client";
 import { PEER_CATALOG, PEER_GRAPH } from "./peer-catalog";
@@ -56,7 +57,7 @@ function buildHistoricalExtrapolation(
   const revenueCagrPct = analyzeSecQuality(annuals)?.revenueCagrPct ?? null;
   const clampedGrowth =
     revenueCagrPct !== null ? Math.max(-30, Math.min(60, revenueCagrPct)) : null;
-  const trailingEps = latest.dilutedEps && latest.dilutedEps > 0 ? latest.dilutedEps : null;
+  const trailingEps = secSnapshot ? valuationEps(secSnapshot.ticker, secSnapshot).value : null;
   const metrics = computeExtrapolatedMetrics(
     currentPrice,
     latest.revenue,
@@ -95,11 +96,8 @@ function computePeerMultipleRange(
   const useTrailing = trailingPes.length >= 2;
   const peerPes = useTrailing ? trailingPes : forwardPes;
   if (peerPes.length < 2) return null;
-  const latest = secSnapshot?.annuals[secSnapshot.annuals.length - 1];
-  const currentPe =
-    useTrailing && latest?.dilutedEps && latest.dilutedEps > 0 && currentPrice > 0
-      ? roundTo(currentPrice / latest.dilutedEps, 1)
-      : null;
+  const eps = secSnapshot ? valuationEps(secSnapshot.ticker, secSnapshot).value : null;
+  const currentPe = useTrailing && eps && currentPrice > 0 ? roundTo(currentPrice / eps, 1) : null;
   return {
     metricLabel: "P/E",
     current: currentPe,
@@ -115,12 +113,13 @@ function resolvePeerMultiples(
   cachedSnap: SecSnapshot | null | undefined,
 ) {
   const latest = cachedSnap?.annuals[cachedSnap.annuals.length - 1];
+  const basis = cachedSnap ? valuationEps(cachedSnap.ticker, cachedSnap) : null;
   const marketCap =
-    livePrice && latest?.dilutedShares && latest.dilutedShares > 0
+    basis?.currency === "USD" && livePrice && latest?.dilutedShares && latest.dilutedShares > 0
       ? livePrice * latest.dilutedShares
       : null;
   const marketCapB = marketCap !== null ? roundTo(marketCap / 1e9, 1) : null;
-  const trailingEps = latest?.dilutedEps && latest.dilutedEps > 0 ? latest.dilutedEps : null;
+  const trailingEps = basis?.value;
   const trailingPe = livePrice && trailingEps ? roundTo(livePrice / trailingEps, 1) : null;
   const evFcf =
     marketCap !== null &&

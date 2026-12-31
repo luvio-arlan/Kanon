@@ -1,7 +1,7 @@
 {
   "schemaVersion": "kanon-agentic-baseline/1",
   "engine": "grounded-local",
-  "recordedAt": "2026-12-17",
+  "recordedAt": "2026-12-31",
   "successRate": 1,
   "passedTaskIds": [
     "AG-01",
@@ -19,8 +19,12 @@
     "AG-13",
     "AG-14",
     "AG-15",
-    "AG-16"
+    "AG-16",
+    "AG-17",
+    "AG-18",
+    "AG-19",
+    "AG-20"
   ],
   "meanGroundingRatePct": 100,
-  "meanToolSteps": 3
+  "meanToolSteps": 2.8
 }

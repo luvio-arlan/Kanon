@@ -59,6 +59,7 @@ it("compares working capital and operating cash with source, period and explicit
     {
       ...sec.annuals[0],
       fiscalYear: "FY2024",
+      periodEndDate: "2024-01-28",
       operatingCashFlow: 100,
       inventory: 0,
       accountsReceivable: null,
@@ -67,6 +68,7 @@ it("compares working capital and operating cash with source, period and explicit
     {
       ...sec.annuals[0],
       fiscalYear: "FY2025",
+      periodEndDate: "2025-01-26",
       operatingCashFlow: 80,
       inventory: 30,
       accountsReceivable: 60,
@@ -83,4 +85,23 @@ it("compares working capital and operating cash with source, period and explicit
   expect(out?.finding).toContain("应收账款 —（缺少 FY2024）");
   expect(out?.citation).toContain(sec.fetchedAt);
   expect(out?.citation).toContain(sec.source);
+});
+it("attributes the lead forensic finding to its actual snapshot and explains unavailable checks", async () => {
+  const tool = PIPELINE_TOOL_SEQUENCE.find((t) => t.name === "inspect_sec_forensics");
+  const sec = ctx.secSnapshot;
+  if (!tool || !sec) throw new Error("sample");
+  const partial = {
+    ...sec,
+    annuals: sec.annuals.map((row) => ({
+      ...row,
+      accountsReceivable: null,
+      inventory: null,
+      sbc: null,
+      operatingCashFlow: null,
+    })),
+  };
+  const result = await tool.execute({ ...ctx, secSnapshot: partial }, {});
+  expect(result.citation).toContain(sec.fetchedAt.slice(0, 10));
+  expect(result.finding).toMatch(/无法核验|数据不足/);
+  expect(result.finding).not.toMatch(/—%/);
 });

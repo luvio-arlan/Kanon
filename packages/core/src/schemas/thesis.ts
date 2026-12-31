@@ -106,6 +106,8 @@ export const ThesisCardSchema = z.object({
   convictionSummary: z.string().min(1),
   hypotheses: z.array(HypothesisSchema).min(3).max(5),
   valuation: ValuationScenarioSummarySchema,
-  priceHistory: z.array(SparklinePointSchema).min(2),
+  priceHistory: z.array(SparklinePointSchema),
+  referencePriceSetAt: z.iso.datetime().optional(),
+  ownedByViewer: z.boolean().optional(),
 });
 export type ThesisCard = z.infer<typeof ThesisCardSchema>;

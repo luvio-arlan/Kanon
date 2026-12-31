@@ -3,6 +3,7 @@ import {
   comparableOdds,
   compareOddsDesc,
   isAttractiveOdds,
+  isInBuyZone,
   isUntouchedScenarioSet,
   type ThesisDetail,
 } from "@kanon/core";
@@ -45,6 +46,7 @@ export function matchesFilter(thesis: ThesisDetail, filter: CockpitFilter, query
   if (!matchesQuery(thesis, query)) return false;
   if (filter === "archived") return thesis.status === "archived_veto";
   if (thesis.status === "archived_veto") return false;
+  if (filter === "hurdle") return isInBuyZone(thesis);
   if (filter === "attractive") return isAttractiveOdds(thesis.valuation);
   if (filter === "attention") return thesis.hypotheses.some((h) => h.status === "warning");
   return true;
@@ -56,6 +58,7 @@ export function computeFilterCounts(
 ): CockpitFilterCounts {
   let all = 0;
   let attractive = 0;
+  let hurdle = 0;
   let attention = 0;
   let archived = 0;
   for (const t of theses) {
@@ -65,10 +68,11 @@ export function computeFilterCounts(
       continue;
     }
     all += 1;
+    if (isInBuyZone(t)) hurdle++;
     if (isAttractiveOdds(t.valuation)) attractive += 1;
     if (t.hypotheses.some((h) => h.status === "warning")) attention += 1;
   }
-  return { all, attractive, attention, archived };
+  return { all, hurdle, attractive, attention, archived };
 }
 
 export function compareNullableDesc(a: number | null, b: number | null): number {

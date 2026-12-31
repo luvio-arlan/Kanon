@@ -54,12 +54,15 @@ function runForensicsTool({ thesis, secSnapshot }: ResearchContext): ResearchToo
       citation: `SEC EDGAR · ${thesis.ticker}（待拉取）`,
     };
   }
+  const missing = forensics.unavailableChecks.length
+    ? `数据不足，无法核验${forensics.unavailableChecks.join("、")}。`
+    : "";
   const flagSummary =
     forensics.redFlags.length > 0
       ? `触发 ${forensics.redFlags.length} 项法证提醒（${forensics.redFlags.map((f) => f.label).join("、")}）。`
-      : "未触发核心财务法证警示。";
-  const citation = `${financialSource(secSnapshot)} · ${thesis.ticker} · ${quality.latestFiscalYear}`;
-  const finding = `${quality.yearsCovered}年画像「${quality.qualityLabel}」· 法证 ${forensics.forensicScore}分(${forensics.forensicGradeLabel})：ROIC ${forensics.roicPct ?? "—"}%，ROIIC ${forensics.roiicPct ?? "—"}%，Rule of 40 ${forensics.ruleOf40Score ?? "—"}，Sloan 应计 ${forensics.sloanAccrualPct ?? "—"}%，SBC/OCF ${forensics.sbcPctOfOcf ?? "—"}%。${flagSummary}`;
+      : "已核对项目未触发提醒。";
+  const citation = `${financialSource(secSnapshot)} · ${thesis.ticker} · ${quality.latestFiscalYear} · ${secSnapshot?.fetchedAt.slice(0, 10) ?? "日期缺失"}`;
+  const finding = `${quality.yearsCovered}年画像「${quality.qualityLabel}」· 法证 ${forensics.forensicScore}分(${forensics.forensicGradeLabel})：ROIC ${formatPct(forensics.roicPct)}，ROIIC ${formatPct(forensics.roiicPct)}，Rule of 40 ${forensics.ruleOf40Score ?? "—"}，Sloan 应计 ${formatPct(forensics.sloanAccrualPct)}，SBC/OCF ${formatPct(forensics.sbcPctOfOcf)}。${flagSummary}${missing}`;
   return {
     finding,
     citation,
@@ -77,10 +80,7 @@ function bearCaseProposal(thesis: ThesisDetail, focusTitle: string): string {
 }
 
 function runReverseDcfTool({ thesis, secSnapshot }: ResearchContext): ResearchToolOutput {
-  const { exp, rdcf, rdcfGap, epsPeriod, ronic } = computeIcExpectations(
-    thesis,
-    secSnapshot?.annuals ?? [],
-  );
+  const { exp, rdcf, rdcfGap, epsPeriod, ronic } = computeIcExpectations(thesis, secSnapshot);
   const gap = rdcf?.expectationsGapPct;
   const gapText =
     gap != null

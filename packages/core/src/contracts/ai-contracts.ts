@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { HypothesisSchema } from "../schemas/thesis";
+import { FinancialComparisonSchema } from "../math/periods/comparison";
+import { AgentProposalSchema } from "./agent/proposals";
+
+export * from "./agent/proposals";
+
+import { AgentPriceEvidenceSchema } from "./market-contracts";
 
 export const RedTeamChallengeSchema = z.object({
   id: z.string().min(1),
@@ -80,44 +85,6 @@ export type CopilotRequest = z.infer<typeof CopilotRequestSchema>;
 export const CopilotEngineModeSchema = z.enum(["vercel-ai-sdk", "grounded-local"]);
 export type CopilotEngineMode = z.infer<typeof CopilotEngineModeSchema>;
 
-export const AgentProposalTargetSchema = z.enum([
-  "variant_perception",
-  "key_debate",
-  "pre_mortem",
-  "exit_rule",
-  "hypothesis_update",
-  "cross_check_draft",
-  "catalyst_draft",
-]);
-export type AgentProposalTarget = z.infer<typeof AgentProposalTargetSchema>;
-
-export const AgentProposalSchema = z.object({
-  id: z.string().min(1),
-  target: AgentProposalTargetSchema,
-  title: z.string().min(4),
-  beforePreview: z.string().optional(),
-  content: z.string().min(8),
-  rationale: z.string().min(6),
-  citation: z.string().min(2),
-  meta: z
-    .object({
-      hypothesisId: z.string().min(1).optional(),
-      expectedHypothesis: HypothesisSchema.optional(),
-      hypothesisIndex: z.number().int().min(0).max(4).optional(),
-      hypothesisStatus: z.enum(["validated", "watching", "warning"]).optional(),
-      peerCompany: z.string().optional(),
-      peerRole: z.enum(["upstream", "downstream", "competitor", "primary"]).optional(),
-      topic: z.string().optional(),
-      catalystCategory: z
-        .enum(["earnings", "product", "capital", "regulatory", "macro"])
-        .optional(),
-      catalystDateLabel: z.string().optional(),
-      catalystMetric: z.string().optional(),
-    })
-    .optional(),
-});
-export type AgentProposal = z.infer<typeof AgentProposalSchema>;
-
 export const AgentTraceStepSchema = z.object({
   stepIndex: z.number().int().positive(),
   toolName: z.string().min(1),
@@ -144,6 +111,7 @@ const GroundingVerificationReportSchema = z.object({
 });
 
 export const AgentBriefingSchema = z.object({
+  localOnly: z.literal(true).optional(),
   ticker: z.string().min(1),
   engine: CopilotEngineModeSchema,
   fallbackReason: z.string().optional(),
@@ -156,6 +124,7 @@ export const AgentBriefingSchema = z.object({
   traces: z.array(AgentTraceStepSchema),
   proposals: z.array(AgentProposalSchema).max(8),
   priceBasis: z.number().positive().optional(),
+  priceEvidence: AgentPriceEvidenceSchema.optional(),
   groundingReport: GroundingVerificationReportSchema.optional(),
 });
 export type AgentBriefing = z.infer<typeof AgentBriefingSchema>;
@@ -177,7 +146,6 @@ export const AgentRequestSchema = z.object({
 export type AgentRequest = z.infer<typeof AgentRequestSchema>;
 
 export const ASK_QUESTION_MAX_LENGTH = 400;
-
 export const ASK_HISTORY_MAX_TURNS = 3;
 export const ASK_HISTORY_ANSWER_MAX_LENGTH = 1200;
 
@@ -195,10 +163,24 @@ export const AgentAskRequestSchema = z.object({
 });
 export type AgentAskRequest = z.infer<typeof AgentAskRequestSchema>;
 
+export const SecArchiveUrlSchema = z
+  .string()
+  .max(2048)
+  .regex(/^https:\/\/(?:www\.)?sec\.gov\/Archives\//i);
+export const ASK_EXCERPT_LIMIT = 700;
 export const AgentAskResponseSchema = z.object({
+  localOnly: z.literal(true).optional(),
+  priceEvidence: AgentPriceEvidenceSchema.optional(),
+  comparison: FinancialComparisonSchema.optional(),
   groundingReport: GroundingVerificationReportSchema.optional(),
   evidence: z
-    .array(z.object({ citation: z.string(), text: z.string().max(700) }))
+    .array(
+      z.object({
+        citation: z.string(),
+        text: z.string().max(ASK_EXCERPT_LIMIT),
+        url: SecArchiveUrlSchema.optional(),
+      }),
+    )
     .max(6)
     .optional(),
   answer: z.string().min(8),

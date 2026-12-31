@@ -8,7 +8,7 @@ export interface ParsedNumericToken {
 }
 
 const SEC_FORM_TOKEN_RE =
-  /\b(?:10-K\/A|10-Q\/A|20-F\/A|10-K|10-Q|8-K|20-F|6-K|NT\s*10-K|DEF\s*14A|S-1|Form\s+4|Item\s+\d+(?:\.\d+)?)\b/gi;
+  /\b(?:10-K\/A|10-Q\/A|20-F\/A|10-K|10-Q|8-K|20-F|6-K|NT\s*10-K|DEF\s*14A|S-1|(?:Form\s+)?13[FHG](?:-HR)?|Form\s+4|Item\s+\d+(?:\.\d+)?)\b/gi;
 
 const PCT_UNITS = new Set([
   "%",
@@ -44,8 +44,12 @@ const UNIT_MULTIPLIER: Record<string, number> = {
 const NUM_WITH_UNIT_RE =
   /(?<![a-zA-Z0-9])(?:(?:(?:HK|US|NT|CA|AU)?\$|€|£|¥)(?=\())?(?:(\()\s*)?(?:([-−])\s*)?(?:(?:(?:HK|US|NT|CA|AU)?\$|€|£|¥|USD|EUR|GBP|CNY|RMB|JPY|TWD|HKD)\s*)?([-−]?\d+(?:,\d{3})*(?:\.\d+)?)\s*(\))?\s*([%％]|pct|percentage\s+points?|pp\b|个百分点|百分点|个基点|基点|bps|trillion|billion|million|bn|mn|万亿|十亿|千万|百万|十万|亿|万|倍|×|[XTBMK](?![a-zA-Z]))?\s*(\))?/gi;
 
+export const ISO_DATE = /(?<![\d$])(?:19|20)\d\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])(?!\d)/g;
+
 export function sanitizeFormTokens(text: string): string {
-  return text.replace(SEC_FORM_TOKEN_RE, (m) => " ".repeat(m.length));
+  return text
+    .replace(ISO_DATE, (m) => " ".repeat(m.length))
+    .replace(SEC_FORM_TOKEN_RE, (m) => " ".repeat(m.length));
 }
 
 function classifyUnitValue(
@@ -86,6 +90,9 @@ function financialUnit(m: RegExpExecArray, unit: string) {
   if (PCT_UNITS.has(unit) || BPS_UNITS.has(unit)) return "points";
   if (["x", "倍", "×"].includes(unit)) return "multiple";
   const suffix = m.input.slice(m.index + m[0].length, m.index + m[0].length + 10);
+  if (!unit && /^\s*(?:天|days?\b)/i.test(suffix)) return "days";
+  if (!unit && /^\s*(?:年(?!度)|(?:years?|yrs?|y)\b)/i.test(suffix) && Number(m[3]) < 100)
+    return "years";
   const currency = (
     m[0].match(/(?:HK|US|NT|CA|AU)?\$|€|£|¥|USD|EUR|GBP|CNY|RMB|JPY|TWD|HKD/i)?.[0] ??
     suffix.match(
@@ -100,7 +107,8 @@ function financialUnit(m: RegExpExecArray, unit: string) {
 function accountingBasis(m: RegExpExecArray) {
   const clause = m.input
     .slice(Math.max(0, m.index - 48), m.index)
-    .split(/[。；;\n]|\.\s/)
+    .replace(/(?:stock[- ]+)?split[- ]adjusted|经调整拆股|经调整分股/gi, "")
+    .split(/[。；;，、\n]|,(?!\d{3}\b)|\.\s/)
     .at(-1);
   const cue = [...(clause ?? "").matchAll(/(?:non[- ]?|非)?GAAP|IFRS|adjusted|经调整/gi)].at(
     -1,

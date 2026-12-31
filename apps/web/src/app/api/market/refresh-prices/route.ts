@@ -1,101 +1,67 @@
-import { fetchMarketQuotes } from "@kanon/ai";
 import {
+  calibrationChoice,
   type MarketQuoteSnapshot,
+  matchesPriceChoice,
+  PRICE_CHOICE_LABEL,
+  type RefreshPricesRequest,
   RefreshPricesRequestSchema,
   RefreshPricesResponseSchema,
+  resolveQuoteTimes,
   type ThesisDetail,
 } from "@kanon/core";
-import {
-  batchUpdatePriceAnchors,
-  buildMarketQuoteCacheKey,
-  type KanonDb,
-  listTheses,
-  upsertCachedMarketQuotes,
-} from "@kanon/core/db";
+import { batchUpdatePriceAnchors, listTheses } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
-import { jsonOk } from "../../_lib/http";
+import { jsonOk, readValidatedBody } from "../../_lib/http";
 import { parseMarketHeaders } from "../../_lib/market-headers";
 import { checkPrincipalRateLimit, verifySameOrigin } from "../../_lib/request-guards";
+import { resolveLiveQuotes } from "../_live-quotes";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const REFRESH_RATE_POLICY = { bucket: "market_refresh", maxRequests: 20, windowMs: 60 * 1000 };
 
-function formatAnchorLabel(date: Date, mode: "regular" | "extended"): string {
-  const md = `${date.getMonth() + 1}/${date.getDate()}`;
-  return mode === "extended" ? `${md}盘前/后` : `${md}收盘`;
+function eligible(theses: ThesisDetail[], request: RefreshPricesRequest) {
+  const byId = new Map(theses.map((row) => [row.id, row]));
+  return request.selection.flatMap((choice) => {
+    const row = byId.get(choice.thesisId);
+    if (
+      !row?.ownedByViewer ||
+      row.status !== "active" ||
+      row.ticker !== choice.ticker ||
+      row.updatedAt !== choice.expectedUpdatedAt
+    )
+      return [];
+    return [{ row, choice }];
+  });
 }
 
-function buildRefreshNotice(
-  updatedCount: number,
-  skippedTickers: readonly string[],
-  mode: "regular" | "extended",
-): string {
-  if (updatedCount === 0) return "外部行情接口暂不可用，已保留全部现有参考价。";
-  const skipSuffix = skippedTickers.length > 0 ? `（${skippedTickers.join("/")} 保留原价）` : "";
-  const modeLabel = mode === "extended" ? "最新含盘前/盘后价" : "收盘参考价";
-  return `已校准 ${updatedCount} 只标的${modeLabel}${skipSuffix}`;
-}
-
-async function parseMode(request: Request): Promise<"regular" | "extended"> {
-  const raw: unknown = await request.json().catch(() => null);
-  const parsed = RefreshPricesRequestSchema.safeParse(raw);
-  return parsed.success ? parsed.data.mode : "regular";
-}
-
-async function applyMarketQuotes(params: {
-  db: KanonDb;
-  userId: string;
-  active: readonly ThesisDetail[];
-  rawQuotes: Map<
-    string,
-    Awaited<ReturnType<typeof fetchMarketQuotes>> extends Map<string, infer V> ? V : never
-  >;
-  mode: "regular" | "extended";
-  label: string;
-}) {
-  let updatedCount = 0;
-  const skippedTickers: string[] = [];
-  const quotesRecord: Record<string, MarketQuoteSnapshot> = {};
-  const batchEntries: Array<{ thesisId: string; currentPrice: number; label: string }> = [];
-
-  for (const item of params.active) {
-    const res = params.rawQuotes.get(item.ticker);
-    if (!res?.ok) {
-      skippedTickers.push(item.ticker);
-      continue;
-    }
-    quotesRecord[item.ticker] = res.quote;
-    const nextPrice =
-      params.mode === "extended" ? res.quote.effectivePrice : res.quote.regularPrice;
-    if (Math.abs(nextPrice - item.currentPrice) >= 0.01) {
-      batchEntries.push({ thesisId: item.id, currentPrice: nextPrice, label: params.label });
-    }
-    updatedCount += 1;
-  }
-  const updatedMap = await batchUpdatePriceAnchors(params.db, params.userId, batchEntries);
-  return { updatedCount, skippedTickers, updatedMap, quotesRecord };
-}
-
-async function persistRefreshedQuotes(
-  tx: KanonDb,
-  params: Parameters<typeof applyMarketQuotes>[0] & {
-    creds: ReturnType<typeof parseMarketHeaders>;
-  },
+function confirmedEdits(
+  candidates: ReturnType<typeof eligible>,
+  quotes: Record<string, MarketQuoteSnapshot>,
+  mode: RefreshPricesRequest["mode"],
 ) {
-  const applied = await applyMarketQuotes(params);
-  if (!params.creds?.apiKey) {
-    const providerPref = params.creds?.provider ?? "auto";
-    await upsertCachedMarketQuotes(
-      tx,
-      Object.values(applied.quotesRecord).map((quote) => ({
-        cacheKey: buildMarketQuoteCacheKey(quote.ticker, providerPref),
-        quote,
-      })),
-    );
-  }
-  return applied;
+  return candidates.flatMap(({ row, choice }) => {
+    const quote = quotes[row.ticker];
+    if (!quote || !matchesPriceChoice(choice, calibrationChoice(row, quote, mode))) return [];
+    const { quoteAsOf, retrievedAt } = resolveQuoteTimes(quote);
+    const stamp = quoteAsOf ? `报价 ${quoteAsOf}` : `抓取 ${retrievedAt ?? "—"}`;
+    return [
+      {
+        thesisId: row.id,
+        currentPrice: choice.price,
+        label: `${PRICE_CHOICE_LABEL[choice.basis]} · ${choice.source} · ${stamp} · `,
+        expectedUpdatedAt: row.updatedAt,
+      },
+    ];
+  });
+}
+
+function buildRefreshNotice(count: number, skipped: string[]) {
+  if (!skipped.length) return `已校准 ${count} 份档案的参考价`;
+  const names = skipped.slice(0, 3).join("、");
+  const noun = skipped.length > 3 ? `${names} 等 ${skipped.length} 份档案` : names;
+  return `已校准 ${count} 份。${noun} 未通过行情或档案复核，已保留原值。`;
 }
 
 export async function POST(request: Request) {
@@ -106,36 +72,36 @@ export async function POST(request: Request) {
   if (!auth.ok) return auth.response;
   const rateErr = await checkPrincipalRateLimit(auth.user.id, REFRESH_RATE_POLICY, startedAt);
   if (rateErr) return rateErr;
-
-  const mode = await parseMode(request);
-  const creds = parseMarketHeaders(request);
+  const parsed = await readValidatedBody(
+    request,
+    startedAt,
+    RefreshPricesRequestSchema,
+    "请先核对要校准的参考价",
+  );
+  if (!parsed.ok) return parsed.response;
+  const { mode, selection } = parsed.data;
   const all = await auth.withDb((tx) => listTheses(tx, auth.user.id));
-  const active = all.filter((item) => item.status === "active");
-  const rawQuotes = await fetchMarketQuotes(
-    active.map((item) => item.ticker),
-    { creds, bypassCache: true },
-  );
-  const label = formatAnchorLabel(new Date(), mode);
-  const { updatedCount, skippedTickers, updatedMap, quotesRecord } = await auth.withDb((tx) =>
-    persistRefreshedQuotes(tx, {
-      db: tx,
-      userId: auth.user.id,
-      active,
-      rawQuotes,
-      mode,
-      label,
-      creds,
-    }),
-  );
-  const updatedTheses = all.map((item) => updatedMap.get(item.id) ?? item);
+  const candidates = eligible(all, parsed.data);
+  const { quotes } = await resolveLiveQuotes({
+    withDb: auth.withDb,
+    tickers: candidates.map(({ row }) => row.ticker),
+    creds: parseMarketHeaders(request),
+    bypassCache: true,
+  });
+  const edits = confirmedEdits(candidates, quotes, mode);
+  const { updated, updatedTheses } = await auth.withDb(async (tx) => {
+    const updated = await batchUpdatePriceAnchors(tx, auth.user.id, edits);
+    return { updated, updatedTheses: await listTheses(tx, auth.user.id) };
+  });
+  const skippedTickers = selection.filter((c) => !updated.has(c.thesisId)).map((c) => c.ticker);
   return jsonOk(
     RefreshPricesResponseSchema.parse({
       updatedTheses,
-      updatedCount,
+      updatedCount: updated.size,
       skippedTickers,
       sessionMode: mode,
-      quotes: quotesRecord,
-      notice: buildRefreshNotice(updatedCount, skippedTickers, mode),
+      quotes,
+      notice: buildRefreshNotice(updated.size, skippedTickers),
     }),
     startedAt,
   );

@@ -25,6 +25,12 @@ for (const width of [375, 1440]) {
 
     await page.keyboard.press("3");
     await expect(page.getByRole("heading", { name: "每个数字，都有出处。" })).toBeInViewport();
+    const example = page.getByRole("link", { name: "免登录试用财报对比" });
+    await expect(example).toHaveAttribute(
+      "href",
+      "https://app.kanon.hk/sample/nvda#sample-comparison",
+    );
+    await expect(example).toBeInViewport();
     await page.keyboard.press("5");
     await expect(page.getByRole("heading", { name: "规则先定好，心就不慌。" })).toBeInViewport();
 

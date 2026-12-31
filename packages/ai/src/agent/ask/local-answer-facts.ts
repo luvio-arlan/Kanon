@@ -4,11 +4,11 @@ import { computeIcExpectations } from "../deterministic-tools";
 import { marginWhatIf } from "../tools/model-tools";
 
 const CHECKLIST_INTENT_RE = /核对|核验|证伪|阈值|哪些指标|下季|下一季/;
-const METRIC_RE = /毛利率|EBIT\s*利润率|利润率/g;
+const METRIC_RE = /毛利率|(?:EBIT\s*|运营|经营|营业)?利润率/gi;
 const SHIFT_AMOUNT_RE = /\d+(?:\.\d+)?\s*(?:个百分点|pct|%)/i;
 const CLAUSE_SPLIT_RE = /[。？?！!；;]/;
 const MARGIN_SHIFT_RE =
-  /(毛利率|利润率|EBIT\s*利润率)[^。？?]{0,16}?(低|下降|下滑|减少|收窄|高|提升|上升|扩张)\s*(\d+(?:\.\d+)?)\s*(?:个百分点|pct|%)/i;
+  /(毛利率|(?:EBIT\s*|运营|经营|营业)?利润率)[^。？?]{0,16}?(低|下降|下滑|减少|收窄|高|提升|上升|扩张)\s*(\d+(?:\.\d+)?)\s*(?:个百分点|pct|%)/i;
 
 function lastMetric(text: string): string | undefined {
   return [...text.matchAll(METRIC_RE)].at(-1)?.[0];
@@ -25,7 +25,7 @@ function lastMarginShift(question: string, prior?: string): RegExpExecArray | nu
 }
 
 export function reverseDcfGrowthLine(thesis: ThesisDetail, sec: SecSnapshot | null): string {
-  const { rdcf, rdcfGap, ronic, epsPeriod } = computeIcExpectations(thesis, sec?.annuals ?? []);
+  const { rdcf, rdcfGap, ronic, epsPeriod } = computeIcExpectations(thesis, sec);
   if (!rdcf) return rdcfGap;
   const head = `Reverse-DCF 隐含 EPS 年化增速 ${rdcf.requiredCagrPct}%（${thesis.horizonYears} 年，折现率 15%，终值 ${thesis.valuation.base.peMultiple}×，RONIC ${ronic}%）`;
   const gap = rdcf.expectationsGapPct;
@@ -39,7 +39,7 @@ export function hypothesisChecklistFact(question: string, thesis: ThesisDetail):
     .slice(0, 5)
     .map(
       (h, i) =>
-        `H${i + 1}「${h.title}」核对 ${h.metricLabel || "观测指标未填"}，证伪阈值 ${h.threshold || "未填"}`,
+        `H${i + 1}「${h.title}」核对 ${h.metricLabel || "观测指标未填"} 的证伪阈值 ${h.threshold || "未填"}`,
     );
   return `下季核对清单：${rows.join("；")}。达标只说明指标符合阈值，不证明因果。`;
 }
@@ -66,5 +66,8 @@ export function marginWhatIfFact(
   const deltaPts = Number(rawDelta) * (down ? -1 : 1);
   const result = marginWhatIf(thesis, sec, deltaPts);
   if (typeof result === "string") return `${metric}情景测算不可用：${result}`;
-  return `${metric}${down ? "下降" : "提升"} ${Math.abs(deltaPts)} 个百分点的测算口径：假设全额传导至 EBIT 利润率（基期 ${result.marginPct}% → ${result.scenarioMarginPct}%），其余 FCFF 默认假设不变，每股价值相对变动 ${result.deltaPct}%。${scaledTargetLine(thesis, result.deltaPct)}这是敏感度测算，不是新的目标价；毛利率变化是否全额传导至经营利润需另行核对费用率。`;
+  const shift = `${down ? "下降" : "提升"} ${Math.abs(deltaPts)} 个百分点`;
+  const transmission =
+    metric === "毛利率" ? `假设全额传导至 EBIT 利润率，EBIT 利润率亦${shift}。` : "";
+  return `${metric}${shift}的敏感度测算。${transmission}EBIT 利润率（基期 ${result.marginPct}% → ${result.scenarioMarginPct}%），其余 FCFF 默认假设不变，每股价值相对变动 ${result.deltaPct}%。${scaledTargetLine(thesis, result.deltaPct)}这是敏感度测算，不是新的目标价。${metric === "毛利率" ? "这里的基期与情景值均为 EBIT 利润率，需核对费用率能否支持全额传导。" : "需核对经营利润率变化能否持续。"}`;
 }

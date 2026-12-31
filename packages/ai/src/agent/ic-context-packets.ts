@@ -178,7 +178,7 @@ function scenarioVerdict(thesis: ThesisDetail, sec: SecSnapshot | null): string 
   if (unset) return `${thesis.horizonYears} 年三情景目标价、年化与买点：${unset}。`;
   const { base } = thesis.valuation;
   const cur = tickerPricePrefix(thesis.ticker);
-  const { exp } = computeIcExpectations(thesis, sec?.annuals ?? []);
+  const { exp } = computeIcExpectations(thesis, sec);
   return `${thesis.horizonYears} 年中性情景 ${cur}${base.targetPrice.toFixed(1)}，年化 ${base.cagrPct.toFixed(1)}%；相对中性安全边际 ${formatPct(exp.marginOfSafetyPct)}，15% 买点 ${formatFixedOrMissing(exp.hurdleEntry15, 1, cur)}。`;
 }
 

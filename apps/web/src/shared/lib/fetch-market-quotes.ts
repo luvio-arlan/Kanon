@@ -2,6 +2,7 @@ import {
   type MarketQuoteSnapshot,
   type MarketQuotesResponse,
   MarketQuotesResponseSchema,
+  resolveQuoteTimes,
 } from "@kanon/core";
 import { buildMarketHeaders, marketConfigFingerprint } from "./client-provider-storage";
 import { kanonFetch } from "./kanon-fetch";
@@ -64,18 +65,22 @@ export function rememberQuotes(
 }
 
 export async function fetchMarketQuotes(tickerKey: string, force: boolean, signal: AbortSignal) {
+  const provider = marketConfigFingerprint();
   const url = `/api/market/quotes?tickers=${encodeURIComponent(tickerKey)}${force ? "&refresh=1" : ""}`;
   const res = await kanonFetch(url, MarketQuotesResponseSchema, {
     headers: buildMarketHeaders(),
     fallbackError: "实时行情暂不可用",
     signal,
   });
+  if (signal.aborted || marketConfigFingerprint() !== provider) {
+    return { ok: false, status: 0, code: "ABORTED", error: "行情请求已取消" } as const;
+  }
   if (!res.ok) return res;
   const data = {
     ...res.data,
     fetchedAt: oldestQuoteTime(res.data.quotes, res.data.fetchedAt) ?? res.data.fetchedAt,
   };
-  rememberQuotes(quoteCacheKey(tickerKey, marketConfigFingerprint()), data);
+  rememberQuotes(quoteCacheKey(tickerKey, provider), data);
   return { ...res, data };
 }
 
@@ -88,19 +93,38 @@ export interface QuoteFreshnessInput {
   settled: boolean;
   unavailable: boolean;
   error?: string | null;
+  missingCount?: number;
 }
 
-function clockOf(iso: string | null): string | null {
+export function quoteClock(iso: string | null | undefined, withZone = false): string | null {
   if (!iso) return null;
   const at = new Date(iso);
-  if (Number.isNaN(at.getTime())) return null;
-  return `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
+  if (!Number.isFinite(at.getTime())) return null;
+  const offset = -at.getTimezoneOffset();
+  const local = new Date(at.getTime() + offset * 60000)
+    .toISOString()
+    .slice(0, 16)
+    .replace("T", " ");
+  if (!withZone) return local;
+  const minutes = Math.abs(offset) % 60;
+  const zone = `UTC${offset < 0 ? "−" : "+"}${Math.floor(Math.abs(offset) / 60)}${minutes ? `:${String(minutes).padStart(2, "0")}` : ""}`;
+  return `${local} ${zone}`;
+}
+
+export function quoteStamp(
+  quote: Pick<MarketQuoteSnapshot, "timeBasis" | "asOf" | "retrievedAt">,
+): string {
+  const { quoteAsOf, retrievedAt } = resolveQuoteTimes(quote);
+  const marketTime = quoteClock(quoteAsOf, true);
+  if (marketTime) return `报价时间 ${marketTime}`;
+  const retrieved = quoteClock(retrievedAt, true);
+  return retrieved ? `抓取时间 ${retrieved}` : "报价时间 — 来源未提供";
 }
 
 export function describeQuoteFreshness(
   q: QuoteFreshnessInput,
 ): { text: string; tone: "text-ink-muted" | "text-status-warn" } | null {
-  const clock = clockOf(q.fetchedAt);
+  const clock = quoteClock(q.fetchedAt);
   if (!q.settled) return { text: "行情更新中", tone: "text-ink-muted" };
   if (q.error) {
     return {
@@ -111,5 +135,8 @@ export function describeQuoteFreshness(
   if (q.unavailable || !q.fetchedAt) {
     return { text: "行情不可用 · 显示上次保存价", tone: "text-status-warn" };
   }
-  return clock ? { text: `行情 ${clock}`, tone: "text-ink-muted" } : null;
+  if (!clock) return { text: "行情时间缺失", tone: "text-status-warn" };
+  if (q.missingCount)
+    return { text: `行情 ${clock} · ${q.missingCount} 家用保存价`, tone: "text-status-warn" };
+  return { text: `行情 ${clock}`, tone: "text-ink-muted" };
 }

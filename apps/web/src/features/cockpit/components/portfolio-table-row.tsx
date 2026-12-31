@@ -8,21 +8,16 @@ import {
   formatSummaryOdds,
   formatWeightPct,
   isUntouchedScenarioSet,
+  type MarketQuoteSnapshot,
   resolveThesisCurrency,
   shortCompanyName,
   type ThesisDetail,
 } from "@kanon/core";
-import {
-  Button,
-  buttonVariants,
-  cn,
-  formatQuotePrice,
-  formatTargetPrice,
-  ReadinessRing,
-} from "@kanon/ui";
+import { Button, buttonVariants, cn, formatTargetPrice, ReadinessRing } from "@kanon/ui";
 import { IconArrowUpRight, IconCheck } from "@tabler/icons-react";
 import Link from "next/link";
 import { CompanyIdentityMark } from "@/shared/components/company/company-identity";
+import { PriceDetails } from "@/shared/components/company/price-details";
 import { oddsBadgeVariant } from "@/shared/components/odds-tone";
 import { OddsTag, ValuationGapText } from "@/shared/components/valuation-signals";
 
@@ -37,9 +32,10 @@ function CompareCheckbox(p: {
       type="button"
       onClick={p.onToggle}
       disabled={p.disabled}
+      aria-pressed={p.checked}
       aria-label={`选择对比 ${p.ticker}`}
       className={cn(
-        "flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-badge border transition-[background-color,border-color,color] duration-150 ease-[var(--ease-kanon)] focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70 disabled:cursor-not-allowed disabled:opacity-35",
+        "kanon-hit-area flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-badge border transition-[background-color,border-color,color] duration-150 ease-[var(--ease-kanon)] focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-accent-coral/70 disabled:cursor-not-allowed disabled:opacity-35",
         p.checked
           ? "border-ink-primary bg-ink-primary text-ink-inverse"
           : "border-strong bg-surface hover:border-ink-primary",
@@ -94,15 +90,34 @@ function IdentityCell({
   );
 }
 
-function ValuationMetricCells({ thesis }: { thesis: ThesisDetail }) {
+interface RowValueProps {
+  thesis: ThesisDetail;
+  quote?: MarketQuoteSnapshot;
+}
+
+function QuoteCellValue({ thesis, quote }: RowValueProps) {
+  return (
+    <PriceDetails
+      ticker={thesis.ticker}
+      referencePrice={thesis.currentPrice}
+      referencePriceSetAt={thesis.referencePriceSetAt}
+      quote={quote}
+    />
+  );
+}
+
+function ValuationMetricCells({ thesis, quote }: RowValueProps) {
   const { valuation } = thesis;
   const exp = calculateImpliedExpectations({ summary: valuation });
-  const currency = resolveThesisCurrency({ ticker: thesis.ticker });
+  const currency = resolveThesisCurrency({
+    ticker: thesis.ticker,
+    liveQuoteCurrency: quote?.currency,
+  });
   const unset = isUntouchedScenarioSet(valuation);
   return (
     <>
       <td className="whitespace-nowrap px-3 py-3.5 text-right font-figure text-sm text-ink-primary tabular-nums">
-        <div>{formatQuotePrice(valuation.currentPrice, currency)}</div>
+        <QuoteCellValue thesis={thesis} quote={quote} />
         <div className="mt-1 text-xs leading-4 text-ink-muted">
           买点 {formatTargetPrice(exp.hurdleEntry15, currency)}
         </div>
@@ -170,6 +185,8 @@ function RowActionsCell({
 }
 
 export function PortfolioComparisonRow(p: {
+  focused: boolean;
+  quote?: MarketQuoteSnapshot;
   thesis: ThesisDetail;
   checked: boolean;
   disableCheck: boolean;
@@ -180,9 +197,11 @@ export function PortfolioComparisonRow(p: {
   const readiness = calculateResearchReadiness(p.thesis);
   return (
     <tr
+      aria-selected={p.focused}
       className={cn(
         "border-t border-hairline transition-colors duration-150 ease-[var(--ease-kanon)] hover:bg-muted/45",
         p.checked && "bg-muted/60",
+        p.focused && "bg-muted ring-1 ring-inset ring-strong",
       )}
     >
       <IdentityCell
@@ -191,7 +210,7 @@ export function PortfolioComparisonRow(p: {
         disableCheck={p.disableCheck}
         onToggle={p.onToggle}
       />
-      <ValuationMetricCells thesis={p.thesis} />
+      <ValuationMetricCells thesis={p.thesis} quote={p.quote} />
       <td className="whitespace-nowrap px-3 py-3.5 text-right">
         <OddsTag
           text={formatSummaryOdds(valuation)}

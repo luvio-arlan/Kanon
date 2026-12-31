@@ -2,6 +2,7 @@ import { AgentApplyRequestSchema, AgentApplyResponseSchema } from "@kanon/core";
 import {
   applyAgentProposalsAtomic,
   getAgentRunThesisId,
+  StaleFieldProposalError,
   StaleHypothesisProposalError,
 } from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../../_lib/auth-session";
@@ -56,11 +57,12 @@ export async function POST(request: Request) {
       return { ok: true as const, applied };
     })
     .catch((err: unknown) => {
-      if (!(err instanceof StaleHypothesisProposalError)) throw err;
+      if (!(err instanceof StaleHypothesisProposalError || err instanceof StaleFieldProposalError))
+        throw err;
       return {
         ok: false as const,
         response: jsonError(
-          "假设已变化或旧提案无法定位，未写入本批修订。请重新运行投委会。",
+          "档案内容已变更或提案无法核对。本批修订均未写入，请重新审计。",
           409,
           startedAt,
           "CONFLICT",

@@ -1,7 +1,7 @@
 import { tickerPricePrefix } from "../math/display/price-prefix";
 import { calculateImpliedExpectations } from "../math/implied-expectations";
 import { calculateResearchReadiness } from "../math/research-readiness";
-import { analyzeSecQuality } from "../math/sec-analytics";
+import { analyzeSecQuality, valuationEps } from "../math/sec-analytics";
 import type { ThesisDetail } from "../schemas/research";
 import { formatGoogleDocHtml, type ThesisExportExtras } from "./formatters-html";
 import { formatMarkdownExtras } from "./formatters-sections";
@@ -101,7 +101,7 @@ export function formatThesisArchiveJson(thesis: ThesisDetail, extras?: ThesisExp
   const secQuality = analyzeSecQuality(extras?.secSnapshot?.annuals ?? []);
   const expectations = calculateImpliedExpectations({
     summary: thesis.valuation,
-    trailingEps: secQuality?.latestEps,
+    trailingEps: valuationEps(thesis.ticker, extras?.secSnapshot).value,
   });
   return JSON.stringify(
     {

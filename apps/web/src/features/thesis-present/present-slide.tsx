@@ -95,7 +95,9 @@ export function SlideConclusion({ data }: { data: PresentSlideData }) {
   const unset = isUntouchedScenarioSet(thesis.valuation);
   const kpis: KpiStripItem[] = [
     {
-      label: `参考价 · ${thesis.updatedAt.slice(0, 10)} 保存`,
+      label: thesis.referencePriceSetAt
+        ? `参考价 · ${thesis.referencePriceSetAt.slice(0, 10)} 保存`
+        : "参考价 · 保存日期未记录",
       value: formatQuotePrice(thesis.currentPrice, currency),
     },
     {
@@ -105,7 +107,7 @@ export function SlideConclusion({ data }: { data: PresentSlideData }) {
     },
     {
       label: "赔率",
-      value: formatSummaryOdds(thesis.valuation),
+      value: formatSummaryOdds(thesis.valuation, { explainMissing: true }),
       tone: isOddsAtLeast(comparableOdds(thesis.valuation), 2) ? "pass" : undefined,
     },
     { label: "期限", value: thesis.horizonLabel },

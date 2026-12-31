@@ -6,11 +6,7 @@ function IdentifyButton(p: { busy: boolean; disabled: boolean; onClick: () => vo
   return (
     <Tooltip
       content={
-        p.disabled
-          ? "请先输入股票代码"
-          : p.busy
-            ? "正在识别"
-            : "自动匹配 SEC CIK、近 5 年 XBRL 与收盘价"
+        p.disabled ? "请先输入股票代码" : p.busy ? "正在识别" : "识别公司并获取可用财报与报价"
       }
     >
       <Button
@@ -51,7 +47,7 @@ export function TickerInputControl(props: {
             onBlur={props.onBlur}
             autoComplete="off"
             spellCheck={false}
-            maxLength={12}
+            maxLength={10}
             onKeyDown={(e) => {
               if (
                 !e.nativeEvent.isComposing &&

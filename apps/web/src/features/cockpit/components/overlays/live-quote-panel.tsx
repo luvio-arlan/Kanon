@@ -1,29 +1,30 @@
 "use client";
 
 import type { MarketQuoteSnapshot, ThesisDetail } from "@kanon/core";
+import { effectiveQuoteBasis, formatPrice2 } from "@kanon/core";
 import { Button, formatMoney, formatQuotePrice, Input, RangePositionBar } from "@kanon/ui";
 import { IconCheck } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { QuoteSessionBadge } from "@/shared/components/company/quote-session-badge";
+import { quoteStamp } from "@/shared/lib/fetch-market-quotes";
 import { numberFieldValue } from "@/shared/lib/input-values";
 import { apiCalibratePriceAnchor } from "../../lib/cockpit-api";
 
-function formatPriceInput(price: number): string {
-  return String(Math.round(price * 100) / 100);
-}
-
 function useQuickCalibrate(thesis: ThesisDetail, onUpdated: (updated: ThesisDetail) => void) {
-  const [priceText, setPriceText] = useState(formatPriceInput(thesis.currentPrice));
+  const [priceText, setPriceText] = useState(formatPrice2(thesis.currentPrice));
   const [saving, setSaving] = useState(false);
-  useEffect(() => setPriceText(formatPriceInput(thesis.currentPrice)), [thesis.currentPrice]);
+  useEffect(() => setPriceText(formatPrice2(thesis.currentPrice)), [thesis.currentPrice]);
   const numeric = numberFieldValue(priceText);
   const canCalibrate =
-    !saving && Number.isFinite(numeric) && numeric > 0 && numeric !== thesis.currentPrice;
+    !saving &&
+    Number.isFinite(numeric) &&
+    numeric >= 0.01 &&
+    formatPrice2(numeric) !== formatPrice2(thesis.currentPrice);
   async function submit() {
     if (!canCalibrate) return;
     setSaving(true);
-    const updated = await apiCalibratePriceAnchor(thesis.id, numeric).finally(() =>
-      setSaving(false),
+    const updated = await apiCalibratePriceAnchor(thesis.id, thesis.updatedAt, numeric).finally(
+      () => setSaving(false),
     );
     if (updated) onUpdated(updated);
   }
@@ -80,10 +81,12 @@ export function LiveQuoteSnapshotPanel({ quote }: { quote?: MarketQuoteSnapshot 
           <span className="font-mono text-xs text-ink-muted uppercase">{quote.source}</span>
         </div>
         <span className="font-figure text-sm font-semibold text-ink-primary tabular-nums">
-          {formatQuotePrice(quote.effectivePrice, quote.currency ?? "USD")}
+          {effectiveQuoteBasis(quote).label}{" "}
+          {formatQuotePrice(quote.effectivePrice, quote.currency)}
         </span>
       </div>
       <div className="flex flex-wrap gap-x-3 gap-y-1 font-figure text-xs text-ink-secondary tabular-nums">
+        <span>{quoteStamp(quote)}</span>
         <span>常规 {formatQuotePrice(quote.regularPrice, quote.currency ?? "USD")}</span>
         {quote.preMarketPrice !== null ? (
           <span>盘前 {formatMoney(quote.preMarketPrice, quote.currency ?? "USD")}</span>

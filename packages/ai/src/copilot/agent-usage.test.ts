@@ -7,13 +7,17 @@ import { askResearchIc } from "../agent/ask-ic";
 import { streamResearchAgent } from "../agent/run-research-agent";
 import * as copilot from "./run-copilot";
 
-function mockModel(valid: boolean, currentPrice: number, finish: "stop" | "length" = "stop") {
+function mockModel(
+  valid: boolean,
+  currentPrice: number,
+  finish: "stop" | "length" = "stop",
+  text = "Grounded committee synthesis",
+) {
   const usage = {
     inputTokens: { total: 17, noCache: 17, cacheRead: 0, cacheWrite: 0 },
     outputTokens: { total: 3, text: 3, reasoning: 0 },
   };
   const finishReason = { unified: finish, raw: finish } as const;
-  const text = "Grounded committee synthesis";
   const object = valid
     ? {
         verdict: text,
@@ -176,7 +180,8 @@ it.each(["E2", "E7"])(
         question: "FY2025 gross margin?",
         sourceText: `FY2025 gross margin was 72%. ${"data ".repeat(150)} FY2025 gross margin was 99%.`,
       });
-      expect(result.usage?.completionTokens).toBe(4);
+      expect(model.doGenerateCalls).toHaveLength(id === "E2" ? 2 : 1);
+      expect(result.usage?.completionTokens).toBe(id === "E2" ? 8 : 4);
       expect(result.evidence?.some((e) => e.text.includes("99%"))).toBe(false);
       if (id === "E2") {
         expect(result.citations).toHaveLength(1);
@@ -305,6 +310,25 @@ it("verifies all 5 IC briefing fields and runs a single repair turn when synthes
     }
     expect(briefing?.verdict).not.toContain("$999.9B");
     expect(briefing?.groundingReport?.unverifiedClaims).toBe(0);
+  } finally {
+    resolve.mockRestore();
+  }
+});
+it("suppresses unsafe partial and final synthesis while retaining both usage stages", async () => {
+  const thesis = await getThesisById(memory.db, "thesis-mu");
+  if (!thesis) throw new Error("Missing test thesis");
+  const model = mockModel(true, thesis.currentPrice, "stop", "根据模型，建议立即买入这只股票。");
+  const resolve = vi.spyOn(copilot, "resolveByokModel").mockReturnValue(model);
+  const onUsage = vi.fn();
+  try {
+    const events = [];
+    for await (const e of streamResearchAgent({ thesis, secSnapshot: null, onUsage }))
+      events.push(e);
+    expect(JSON.stringify(events)).not.toContain("建议立即买入");
+    expect(events.find((e) => e.type === "briefing_ready")).toMatchObject({
+      briefing: { engine: "grounded-local", fallbackReason: expect.stringContaining("交易") },
+    });
+    expect(onUsage).toHaveBeenLastCalledWith({ promptTokens: 55, completionTokens: 9 });
   } finally {
     resolve.mockRestore();
   }

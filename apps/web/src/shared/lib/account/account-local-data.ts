@@ -1,5 +1,6 @@
 import { clearProviderSecrets } from "../client-provider-storage";
 import { DRAFT_KEY_PREFIX } from "../draft-storage";
+import { RECENT_COMMANDS_KEY } from "./recent-commands";
 
 export const SESSION_OWNER_KEY = "kanon-session-owner";
 
@@ -31,6 +32,7 @@ export function clearAccountLocalData(): void {
     try {
       removeDraftKeys(store);
       store.removeItem(SESSION_OWNER_KEY);
+      store.removeItem(RECENT_COMMANDS_KEY);
     } catch (err) {
       void err;
     }

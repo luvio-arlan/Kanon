@@ -133,6 +133,7 @@ export {
 } from "./repositories/sec/filing-docs-cache-store";
 export {
   getSecSnapshotForUser,
+  ManualSnapshotConflict,
   upsertUserSecOverride,
 } from "./repositories/sec/user-sec-overrides-store";
 export * from "./repositories/security/ai-credentials-and-usage-store";
@@ -220,7 +221,6 @@ export {
   listPriceBars,
   recordCorporateAction,
   replacePriceBarsForSecurity,
-  updateThesisPriceByTicker,
   upsertPriceBars,
 } from "./repositories/warehouse/price-bars-store";
 export {

@@ -41,7 +41,7 @@ async function loadDynamicCikMap(
     const map = new Map<string, string>();
     for (const row of Object.values(parsedTable.data)) {
       if (row.ticker && row.cik_str !== undefined) {
-        map.set(normalizeCanonicalTicker(row.ticker), String(row.cik_str).padStart(10, "0"));
+        map.set(normalizeCanonicalTicker(row.ticker), row.cik_str);
       }
     }
     dynamicCikCache = { expiresAt: Date.now() + CIK_CACHE_TTL_MS, map };
@@ -76,7 +76,7 @@ export type SecEdgarPitResult =
   | { ok: true; data: SecSnapshot; pitFacts: ExtractedPitFact[] }
   | { ok: false; error: string; errorKind: SecEdgarErrorKind };
 
-async function parseEdgarResponses(subRes: Response, factsRes: Response) {
+async function parseEdgarResponses(cik: string, subRes: Response, factsRes: Response) {
   if (!subRes.ok) {
     return {
       ok: false as const,
@@ -107,6 +107,13 @@ async function parseEdgarResponses(subRes: Response, factsRes: Response) {
       error: "SEC XBRL 财务数据格式异常，已保留本地缓存。",
     };
   }
+  if (subParsed.data.cik !== cik || factsParsed.data.cik !== cik) {
+    return {
+      ok: false as const,
+      errorKind: "transient" as const,
+      error: "SEC 申报索引或财报的发行人编号不匹配，已保留本地缓存。",
+    };
+  }
   return { ok: true as const, sub: subParsed.data, factsPayload: factsParsed.data.facts };
 }
 
@@ -117,7 +124,7 @@ async function buildSnapshotWithPitFromResponses(
   factsRes: Response,
   fetchImpl: typeof fetch,
 ): Promise<SecEdgarPitResult> {
-  const parsed = await parseEdgarResponses(subRes, factsRes);
+  const parsed = await parseEdgarResponses(cik, subRes, factsRes);
   if (!parsed.ok) return parsed;
   const norm = resolveCurrencyNormalization(parsed.factsPayload, upper);
   const annuals = extractAnnualHistory(parsed.factsPayload, norm);

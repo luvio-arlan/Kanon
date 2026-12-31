@@ -1,13 +1,12 @@
 import { desc, eq, sql } from "drizzle-orm";
 import {
   INTAKE_LOCAL_ONLY_MARKER,
-  type IntakeMetric,
   intakeFinancialYear,
   intakeGuidanceInput,
   invalidIntake,
 } from "../../../contracts/intel";
-import { manualGrossProfit } from "../../../math/models/manual-financials";
-import type { SecAnnualFinancial, SecSnapshot } from "../../../schemas/research";
+import { annualFacts, mergeAnnualRows } from "../../../math/periods/intake-financials";
+import type { SecSnapshot } from "../../../schemas/research";
 import type { KanonDb } from "../../client";
 import type { intakeCandidatesTable, intakeDocumentsTable } from "../../schema";
 import { fxRatesDailyTable } from "../../schema";
@@ -51,19 +50,6 @@ export async function adoptIntoResearchNote(
   return note.id;
 }
 
-const FINANCIAL_FIELD_MAP: Readonly<Partial<Record<IntakeMetric, keyof SecAnnualFinancial>>> = {
-  revenue: "revenue",
-  gross_profit: "grossProfit",
-  gross_margin: "grossMarginPct",
-  operating_income: "operatingIncome",
-  net_income: "netIncome",
-  diluted_eps: "dilutedEps",
-  free_cash_flow: "freeCashFlow",
-  capex: "capex",
-  cash: "cashAndEquiv",
-  total_debt: "totalDebt",
-};
-
 export async function adoptIntoGuidanceCommitment(
   tx: KanonDb,
   params: {
@@ -83,79 +69,6 @@ export async function adoptIntoGuidanceCommitment(
     input,
   });
   return draft.id;
-}
-
-function updateNative(
-  merged: SecAnnualFinancial,
-  prior: SecAnnualFinancial,
-  field: keyof SecAnnualFinancial,
-  native: number,
-  fx: number,
-  adr: number,
-) {
-  if (["revenue", "netIncome", "freeCashFlow", "dilutedEps"].includes(field)) {
-    const fromUsd = (n: number | null) => (n === null ? null : n / fx);
-    const existing = prior.nativeValues ?? {
-      revenue: fromUsd(prior.revenue),
-      netIncome: fromUsd(prior.netIncome),
-      freeCashFlow: fromUsd(prior.freeCashFlow),
-      dilutedEps: prior.dilutedEps === null ? null : prior.dilutedEps / fx / adr,
-      dilutedShares: prior.dilutedShares == null ? null : prior.dilutedShares * adr,
-    };
-    merged.nativeValues = { ...existing, [field]: native };
-  }
-}
-function updateDerived(merged: SecAnnualFinancial, field: keyof SecAnnualFinancial, value: number) {
-  if (field === "grossMarginPct" && merged.revenue !== null)
-    merged.grossProfit = manualGrossProfit(merged.revenue, value);
-  if (
-    merged.revenue !== null &&
-    merged.revenue > 0 &&
-    merged.grossProfit !== null &&
-    (field === "revenue" || field === "grossProfit")
-  ) {
-    merged.grossMarginPct = Number(((merged.grossProfit / merged.revenue) * 100).toFixed(2));
-  }
-}
-function mergeAnnualRows(
-  rows: readonly SecAnnualFinancial[],
-  fiscalYear: string,
-  cand: IntakeCandRow,
-  native: number,
-  fx: number,
-  adr: number,
-): SecAnnualFinancial[] {
-  const field = FINANCIAL_FIELD_MAP[cand.metric];
-  if (!field) {
-    invalidIntake("UNSUPPORTED_FINANCIAL_METRIC", `指标 ${cand.metric} 无法映射。`);
-  }
-  const blank: SecAnnualFinancial = {
-    fiscalYear,
-    revenue: null,
-    grossProfit: null,
-    grossMarginPct: null,
-    netIncome: null,
-    operatingCashFlow: null,
-    capex: null,
-    freeCashFlow: null,
-    dilutedEps: null,
-  };
-  const next = [...rows];
-  const idx = next.findIndex((r) => r.fiscalYear === fiscalYear);
-  const prior = next[idx] ?? blank;
-  const usd = native * fx;
-  const value =
-    field === "grossMarginPct"
-      ? native
-      : field === "dilutedEps"
-        ? Number((usd * adr).toFixed(2))
-        : usd;
-  const merged: SecAnnualFinancial = { ...prior, [field]: value };
-  updateDerived(merged, field, value);
-  updateNative(merged, prior, field, native, fx, adr);
-  if (idx >= 0) next[idx] = merged;
-  else next.push(merged);
-  return next.sort((a, b) => a.fiscalYear.localeCompare(b.fiscalYear));
 }
 
 async function resolveFx(tx: KanonDb, currency: string, current: SecSnapshot | null) {
@@ -178,28 +91,16 @@ async function resolveFx(tx: KanonDb, currency: string, current: SecSnapshot | n
   );
 }
 
-function annualFacts(row: SecAnnualFinancial | undefined) {
-  if (!row) return [];
-  return Object.values(FINANCIAL_FIELD_MAP).flatMap((field) => {
-    const value = row[field];
-    if (typeof value !== "number") return [];
-    const metric = field.charAt(0).toUpperCase() + field.slice(1);
-    const valueFormatted = field === "grossMarginPct" ? `${value}%` : `USD ${value}`;
-    return [
-      {
-        metric,
-        label: metric,
-        valueFormatted,
-        period: row.fiscalYear,
-        sourceTag: `manual:${metric}`,
-      },
-    ];
-  });
+interface ManualAdoption {
+  userId: string;
+  ticker: string;
+  companyName: string;
+  cand: IntakeCandRow;
+  doc: IntakeDocRow;
 }
-
 export async function adoptIntoManualFinancial(
   tx: KanonDb,
-  params: { userId: string; ticker: string; companyName: string; cand: IntakeCandRow },
+  params: ManualAdoption,
 ): Promise<string> {
   const { cand } = params;
   const fiscalYear = intakeFinancialYear(cand);
@@ -219,10 +120,12 @@ export async function adoptIntoManualFinancial(
   const annuals = mergeAnnualRows(
     current?.annuals ?? [],
     fiscalYear,
-    cand,
+    cand.metric,
     cand.value,
     fxToUsd,
     adrRatio,
+    Boolean(outboundPrefix(params.doc)),
+    reportingCurrency,
   );
   const snapshot: SecSnapshot = {
     ticker,

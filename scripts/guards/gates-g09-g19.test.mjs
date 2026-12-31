@@ -245,7 +245,7 @@ expectCaught(
   (e) =>
     checkG12SystemContextAllowlistAst(
       "apps/web/src/app/api/market/refresh-prices/route.ts",
-      'auth.withDb((tx) => updateThesisPriceByTicker(tx, "NVDA", 120));',
+      "auth.withDb((tx) => upsertPriceBars(tx, bars));",
       e,
     ),
   "G12-system-context-allowlist",

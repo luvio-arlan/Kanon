@@ -9,6 +9,10 @@ import type {
 
 export const INTAKE_LOCAL_ONLY_MARKER = "[LOCAL_ONLY_NO_OUTBOUND_LLM]";
 
+export function hasLocalOnlyMarker(input: unknown): boolean {
+  return Boolean(input && JSON.stringify(input)?.includes(INTAKE_LOCAL_ONLY_MARKER));
+}
+
 export const IntakeSourceKindSchema = z.enum(["hkex_pdf", "earnings_transcript", "filing_text"]);
 export type IntakeSourceKind = z.infer<typeof IntakeSourceKindSchema>;
 

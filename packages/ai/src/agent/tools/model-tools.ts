@@ -154,6 +154,11 @@ function cite(ctx: ResearchContext, source: string) {
   return `${ctx.thesis.ticker} · ${source}`;
 }
 
+function periodSource(sec: SecSnapshot | null, from: string) {
+  const origin = /Q/i.test(from) ? (sec?.quarterlySource ?? sec) : sec;
+  return origin ? `${origin.source} · ${origin.fetchedAt}` : "无财报快照";
+}
+
 export const MODEL_TOOLS = [
   defineResearchTool({
     name: "run_valuation_what_if",
@@ -175,16 +180,13 @@ export const MODEL_TOOLS = [
   }),
   defineResearchTool({
     name: "compare_sec_periods",
-    label: "年度财报对比",
+    label: "两期财报对比",
     description:
-      "比较指定财年的营收、毛利率、FCF、EPS、净利润、经营现金流、应收账款和存货，核对盈利与现金流是否背离。",
+      "比较两个财年或两个单季的营收、毛利率、FCF、EPS、净利润与经营现金流，年度另含应收和存货。传入由早到晚的同口径标签，例 FY2025、FY2025 Q2、CY2025 Q2。",
     input: z.object({ fromFiscalYear: z.string().min(2), toFiscalYear: z.string().min(2) }),
     run: (ctx, { fromFiscalYear, toFiscalYear }) => ({
-      finding: periodComparison(sortedAnnuals(ctx), fromFiscalYear, toFiscalYear),
-      citation: cite(
-        ctx,
-        ctx.secSnapshot ? `${ctx.secSnapshot.source} · ${ctx.secSnapshot.fetchedAt}` : "无财报快照",
-      ),
+      finding: periodComparison(ctx.secSnapshot, fromFiscalYear, toFiscalYear),
+      citation: cite(ctx, periodSource(ctx.secSnapshot, fromFiscalYear)),
     }),
   }),
   defineResearchTool({

@@ -1,7 +1,16 @@
-import { askResearchIc, contextualAskQuery, planBilingualQuery } from "@kanon/ai";
+import {
+  askResearchIc,
+  contextualAskQuery,
+  fetchMarketQuote,
+  filingChangeRequest,
+  planAskExecution,
+  planBilingualQuery,
+} from "@kanon/ai";
 import { AgentAskRequestSchema, type AskTurn } from "@kanon/core";
 import {
+  getLatestFilingRedline,
   getSecSnapshotForUser,
+  getSecurityByTicker,
   getThesisById,
   type KanonDb,
   listCachedSecFilingDocsByTicker,
@@ -11,12 +20,14 @@ import {
 import { requireWorkspaceContext } from "../../../_lib/auth-session";
 import {
   checkHostedAiQuota,
+  isHostedAiConfigured,
   meterAiUsage,
   releaseHostedAiQuota,
   resolveEffectiveByok,
   validateByokBaseUrl,
 } from "../../../_lib/byok-headers";
 import { jsonError, jsonOk, readValidatedBody } from "../../../_lib/http";
+import { parseMarketHeaders } from "../../../_lib/market-headers";
 import { loadExternalSources } from "../../../_lib/mcp/connection-service";
 import { checkPrincipalRateLimit, verifySameOrigin } from "../../../_lib/request-guards";
 import { requireThesisAccess } from "../../../_lib/thesis-guard";
@@ -26,40 +37,77 @@ export const maxDuration = 60;
 
 const ASK_IC_RATE_POLICY = { bucket: "ai_agent_ask", maxRequests: 25, windowMs: 60 * 1000 };
 
-async function loadAskContextInTx(
-  tx: KanonDb,
-  params: { thesisId: string; userId: string; request: Request; tsQuery: string },
-) {
-  const thesis = await getThesisById(tx, params.thesisId, params.userId);
-  if (!thesis) return null;
-  const [secSnapshot, cachedFilings, researchNotes, ftsRows, byok] = await Promise.all([
-    getSecSnapshotForUser(tx, thesis.ticker, params.userId),
-    listCachedSecFilingDocsByTicker(tx, thesis.ticker, 3),
-    listResearchNotes(tx, thesis.id, 12),
-    searchFilingChunksFts(tx, { ticker: thesis.ticker, tsQuery: params.tsQuery }),
-    resolveEffectiveByok(tx, params.userId, params.request),
-  ]);
-  return { thesis, secSnapshot, cachedFilings, researchNotes, warehouseChunks: ftsRows, byok };
+async function loadFilingChanges(tx: KanonDb, ticker: string, question: string) {
+  const scope = filingChangeRequest(question);
+  if (!scope || scope.unsupported) return null;
+  const security = await getSecurityByTicker(tx, ticker);
+  return security ? getLatestFilingRedline(tx, security.id, scope) : null;
 }
 
+async function loadAskContextInTx(tx: KanonDb, params: LoadParams) {
+  const { question, history, sourceText, userId } = params;
+  const thesis = await getThesisById(tx, params.thesisId, userId);
+  if (!thesis) return null;
+  const secSnapshot = await getSecSnapshotForUser(tx, thesis.ticker, userId);
+  const policy = planAskExecution({ thesis, secSnapshot, question, sourceText, history });
+  const paired = filingChangeRequest(question);
+  const [cachedFilings, researchNotes, ftsRows, byok, redline] = await Promise.all([
+    paired ? [] : listCachedSecFilingDocsByTicker(tx, thesis.ticker, 3),
+    paired ? [] : listResearchNotes(tx, thesis.id, 12),
+    paired ? [] : searchFilingChunksFts(tx, { ticker: thesis.ticker, tsQuery: params.tsQuery }),
+    policy.local ? undefined : resolveEffectiveByok(tx, userId, params.request),
+    loadFilingChanges(tx, thesis.ticker, question),
+  ]);
+  return {
+    thesis,
+    secSnapshot,
+    cachedFilings,
+    researchNotes,
+    warehouseChunks: ftsRows,
+    byok,
+    redline,
+    policy,
+  };
+}
+interface LoadParams {
+  thesisId: string;
+  userId: string;
+  request: Request;
+  tsQuery: string;
+  question: string;
+  history?: AskTurn[];
+  sourceText?: string;
+  startedAt: number;
+}
 async function runAskAndMeter(params: {
   loaded: NonNullable<Awaited<ReturnType<typeof loadAskContextInTx>>>;
   userId: string;
+  request: Request;
   question: string;
   history?: AskTurn[];
   sourceText?: string;
   abortSignal?: AbortSignal;
   withDb: <T>(fn: (tx: KanonDb) => Promise<T>) => Promise<T>;
 }) {
+  const { loaded, question, history, sourceText, abortSignal } = params;
+  const input = { ...loaded, question, history, sourceText, abortSignal };
+  if (loaded.policy.local) return askResearchIc({ ...input, localOnly: true });
   let result: Awaited<ReturnType<typeof askResearchIc>>;
   try {
+    const [externalSources, quote] = await Promise.all([
+      loaded.byok || isHostedAiConfigured()
+        ? loadExternalSources(params.withDb, params.userId)
+        : undefined,
+      loaded.policy.needsQuote
+        ? fetchMarketQuote(loaded.thesis.ticker, {
+            creds: parseMarketHeaders(params.request),
+          }).catch(() => null)
+        : null,
+    ]);
     result = await askResearchIc({
-      ...params.loaded,
-      externalSources: await loadExternalSources(params.withDb, params.userId),
-      question: params.question,
-      history: params.history,
-      sourceText: params.sourceText,
-      abortSignal: params.abortSignal,
+      ...input,
+      externalSources,
+      marketQuote: quote?.ok ? quote.quote : null,
     });
   } catch (err) {
     await releaseHostedAiQuota(params.withDb, params.userId, params.loaded.byok);
@@ -76,16 +124,7 @@ async function runAskAndMeter(params: {
   return result;
 }
 
-async function resolveAskLoaded(
-  tx: KanonDb,
-  params: {
-    thesisId: string;
-    userId: string;
-    request: Request;
-    tsQuery: string;
-    startedAt: number;
-  },
-) {
+async function resolveAskLoaded(tx: KanonDb, params: LoadParams) {
   const ctx = await loadAskContextInTx(tx, params);
   if (!ctx) {
     return {
@@ -93,6 +132,7 @@ async function resolveAskLoaded(
       response: jsonError("未找到对应标的档案。", 404, params.startedAt, "NOT_FOUND"),
     };
   }
+  if (ctx.policy.local) return { ok: true as const, ctx };
   const baseUrlErr = validateByokBaseUrl(ctx.byok, params.startedAt);
   if (baseUrlErr) return { ok: false as const, response: baseUrlErr };
   const quotaErr = await checkHostedAiQuota(tx, params.userId, ctx.byok, params.startedAt);
@@ -130,6 +170,9 @@ export async function POST(request: Request) {
       userId: auth.user.id,
       request,
       tsQuery: plan.tsQuery,
+      question: parsed.data.question,
+      history: parsed.data.history,
+      sourceText: parsed.data.sourceText,
       startedAt,
     });
   });
@@ -137,6 +180,7 @@ export async function POST(request: Request) {
   const signal = AbortSignal.any([request.signal, AbortSignal.timeout(55_000)]);
   const payload = await runAskAndMeter({
     loaded: loaded.ctx,
+    request,
     userId: auth.user.id,
     question: parsed.data.question,
     history: parsed.data.history,

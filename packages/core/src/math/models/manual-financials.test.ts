@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { UpsertManualSecSnapshotSchema } from "../../schemas/v4-extensions";
+import { mergeAnnualRows } from "../periods/intake-financials";
 import { extractManualNativeRow, normalizeManualAnnualsForStorage } from "./manual-financials";
 
 const row = {
@@ -81,4 +82,31 @@ it("retains zero EPS, converts OCF/CapEx & ADR shares, and rejects nonpositive s
     dilutedShares: 2e9,
     nativeValues: { dilutedShares: 10e9 },
   });
+});
+it("does not invent native EPS or shares when adopting an unrelated metric into a legacy ADR", () => {
+  const [changed] = mergeAnnualRows([row], row.fiscalYear, "revenue", 90e9, 0.128, 4, false, "HKD");
+  if (!changed) throw new Error("row");
+  expect(changed.nativeValues?.revenue).toBe(90e9);
+  expect(changed.nativeValues?.dilutedEps).toBeUndefined();
+  expect(changed.nativeValues?.dilutedShares).toBeUndefined();
+  expect(changed.dilutedEps).toEqual(-1.25);
+  expect(extractManualNativeRow(changed, "HKD", 4)).toMatchObject({
+    status: "legacy_converted_review_required",
+    values: { revenue: 90e9 },
+  });
+  expect(extractManualNativeRow(row, "USD", 4).values?.dilutedEps).toBeUndefined();
+  const [exact] = mergeAnnualRows([row], row.fiscalYear, "revenue", 90e9, 1, 1, false, "USD");
+  expect(exact?.nativeValues?.dilutedEps).toBe(-1.25);
+});
+
+it("rejects contradictory native FX, silently defaulting a foreign FX, and duplicate manual years", () => {
+  const input = { entityName: "USD", annuals: [row], valueBasis: "native" };
+  for (const invalid of [
+    { ...input, reportingCurrency: "USD", fxToUsd: 0.128 },
+    { ...input, reportingCurrency: "HKD" },
+    { ...input, annuals: [row, { ...row, fiscalYear: "2025" }] },
+    { ...input, annuals: [row, { ...row, fiscalYear: "fy25" }] },
+  ])
+    expect(UpsertManualSecSnapshotSchema.safeParse(invalid).success).toBe(false);
+  expect(UpsertManualSecSnapshotSchema.parse(input).fxToUsd).toBe(1);
 });

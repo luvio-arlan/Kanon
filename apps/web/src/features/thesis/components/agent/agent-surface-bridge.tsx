@@ -31,6 +31,7 @@ type AgentSurface = ReturnType<typeof useAgentSurface>;
 function AgentDockPlaceholder() {
   return (
     <aside
+      data-room-part="dock"
       aria-label="正在打开投研 Agent"
       className="flex w-[440px] shrink-0 flex-col gap-4 rounded-sheet bg-surface p-5 shadow-sheet"
     >

@@ -1,5 +1,4 @@
 import { streamResearchAgent } from "@kanon/ai";
-import { repriceValuationSummary } from "@kanon/core";
 import { saveAgentRun } from "@kanon/core/db";
 import { resolveRequestId } from "../../_lib/http";
 import { logStructuredApiEvent } from "../../_lib/logger";
@@ -26,29 +25,28 @@ async function pumpAgentEvents(
   meter: AgentMeter,
 ) {
   enqueue(": connected\n\n");
-  const [evidence, externalSources] = await Promise.all([
-    loadAgentEvidence(params),
-    loadExternalSources(params.withDb, params.userId),
-  ]);
-  if (signal.aborted) return;
-  const valuation = repriceValuationSummary(
-    params.thesis.valuation,
-    evidence.marketQuote?.effectivePrice,
-  );
-  for await (const event of streamResearchAgent({
-    thesis: { ...params.thesis, currentPrice: valuation.currentPrice, valuation },
-    ...evidence,
-    externalSources,
-    sourceText: params.sourceText,
-    byok: params.byok,
-    abortSignal: signal,
-    onUsage: (usage) => {
-      meter.usage = usage;
+  for await (const event of streamResearchAgent(
+    {
+      thesis: params.thesis,
+      secSnapshot: params.secSnapshot ?? null,
+      sourceText: params.sourceText,
+      byok: params.byok,
+      abortSignal: signal,
+      onUsage: (usage) => {
+        meter.usage = usage;
+      },
     },
-  })) {
+    async () => {
+      const [evidence, externalSources] = await Promise.all([
+        loadAgentEvidence(params),
+        loadExternalSources(params.withDb, params.userId),
+      ]);
+      return { ...evidence, externalSources };
+    },
+  )) {
     if (signal.aborted) break;
     if (event.type === "briefing_ready") {
-      const briefing = { ...event.briefing, priceBasis: valuation.currentPrice };
+      const { briefing } = event;
       meter.engine = briefing.engine;
       const saved = await params.withDb(async (tx) => {
         return saveAgentRun(tx, {

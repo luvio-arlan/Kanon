@@ -76,37 +76,53 @@ function useAgentRunner(params: AgentRunnerParams) {
   return { runAgent, stopAgent, runError };
 }
 
+type ApplyParams = {
+  proposalIds: readonly string[];
+  ctrl: ReturnType<typeof useResearchCanvas>;
+  onBeforeApply: () => Promise<boolean>;
+  onPromoteExitRule: (rule: string) => void;
+};
+function showAppliedProposals(
+  params: ApplyParams,
+  res: NonNullable<Awaited<ReturnType<typeof apiApplyAgentProposals>>>,
+) {
+  if (res.thesis) {
+    params.ctrl.applyMutation({ thesis: res.thesis, revisions: res.revisions });
+    const drafts = res.promotedExitRules?.length ?? 0;
+    const applied = params.proposalIds.length - drafts;
+    toast.success(
+      [applied ? `已采纳 ${applied} 项修订` : "", drafts ? `${drafts} 项离场条件已放入草稿` : ""]
+        .filter(Boolean)
+        .join("，"),
+    );
+  }
+  if (res.promotedExitRules && res.promotedExitRules.length > 0) {
+    params.onPromoteExitRule(res.promotedExitRules.join("\n"));
+  }
+}
+
 function useAgentProposalApplier(
   runId: string | null,
+  currentSnapshot: () => AgentRunSnapshot,
   setAppliedIds: React.Dispatch<React.SetStateAction<string[]>>,
   setRunsHistory: React.Dispatch<React.SetStateAction<SavedAgentRun[]>>,
 ) {
   return useCallback(
-    async (params: {
-      proposalIds: readonly string[];
-      ctrl: ReturnType<typeof useResearchCanvas>;
-      onBeforeApply?: () => Promise<void>;
-      onPromoteExitRule: (rule: string) => void;
-    }) => {
-      if (!runId || params.proposalIds.length === 0) return;
-      await params.onBeforeApply?.();
+    async (params: ApplyParams) => {
+      if (!runId || params.proposalIds.length === 0) return false;
+      if (!(await params.onBeforeApply()) || currentSnapshot().runId !== runId) return false;
       const res = await apiApplyAgentProposals(runId, params.proposalIds);
-      if (!res) return;
-      setAppliedIds(res.appliedProposalIds);
+      if (!res) return false;
+      if (currentSnapshot().runId === runId) setAppliedIds(res.appliedProposalIds);
       setRunsHistory((prev) =>
         prev.map((r) =>
           r.id === runId ? { ...r, appliedProposalIds: res.appliedProposalIds } : r,
         ),
       );
-      if (res.thesis) {
-        params.ctrl.applyMutation({ thesis: res.thesis, revisions: res.revisions });
-        toast.success(`已人机共审采纳 ${params.proposalIds.length} 项修订提案`);
-      }
-      if (res.promotedExitRules && res.promotedExitRules.length > 0) {
-        params.onPromoteExitRule(res.promotedExitRules.join("\n"));
-      }
+      showAppliedProposals(params, res);
+      return true;
     },
-    [runId, setAppliedIds, setRunsHistory],
+    [runId, currentSnapshot, setAppliedIds, setRunsHistory],
   );
 }
 
@@ -200,6 +216,6 @@ export function useResearchAgent(thesisId: string, initialRun: SavedAgentRun | n
     loadHistory,
     selectRun,
     deleteRun,
-    applyProposals: useAgentProposalApplier(runId, setAppliedIds, setRunsHistory),
+    applyProposals: useAgentProposalApplier(runId, currentSnapshot, setAppliedIds, setRunsHistory),
   };
 }

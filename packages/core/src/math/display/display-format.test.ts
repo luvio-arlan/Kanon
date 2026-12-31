@@ -52,6 +52,17 @@ describe("describeMissingOdds", () => {
     bull: { targetPrice: bull },
   });
 
+  it("distinguishes unavailable odds from a measured ratio in compact views", () => {
+    const summary = { ...at(100, 80, 150, 200), riskRewardRatio: 2.5 };
+    const explain = { explainMissing: true };
+    expect(formatSummaryOdds(summary, explain)).toBe("2.50×");
+    expect(formatSummaryOdds({ ...summary, modelPrice: 350 }, explain)).toBe("— 待重估");
+    expect(formatSummaryOdds({ ...summary, riskRewardRatio: null }, explain)).toBe("— 数据不足");
+    const flat = { ...summary, currentPrice: 150 };
+    expect(formatSummaryOdds(flat, explain)).toBe("— 中性无上行");
+    expect(describeMissingOdds(flat)).toBe("现价等于中性目标");
+  });
+
   it("explains why odds are missing", () => {
     expect(describeMissingOdds(at(100, 100, 100, 100))).toBe("尚未设定三情景");
     expect(isUntouchedScenarioSet(at(100, 100, 100, 100))).toBe(true);

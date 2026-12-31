@@ -1,6 +1,6 @@
 "use client";
 
-import type { PublicUser, ThesisDetail, ThesisSummary } from "@kanon/core";
+import type { MarketQuoteSnapshot, PublicUser, ThesisDetail, ThesisSummary } from "@kanon/core";
 import { AgentStaves, Button, SidebarSearchTrigger, SidebarTopRow } from "@kanon/ui";
 import { SidebarAccountBar } from "@/features/auth/public-account-menu";
 import { BackToCockpit } from "@/shared/components/back-to-cockpit";
@@ -31,7 +31,7 @@ export function buildMobileChrome(thesis: ThesisDetail, onOpenAgent: () => void)
 export interface ResearchSidebarProps {
   currentUser: PublicUser;
   thesis: ThesisDetail;
-  livePrice?: number;
+  quote?: MarketQuoteSnapshot | null;
   allTheses: readonly ThesisSummary[];
   activeStep: StepId;
   openFindings?: Partial<Record<StepId, number>>;
@@ -71,7 +71,7 @@ export function ResearchSidebar(props: ResearchSidebarProps) {
           <StepRail
             activeStep={props.activeStep}
             thesis={props.thesis}
-            livePrice={props.livePrice}
+            quote={props.quote}
             collapsed={props.collapsed}
             openFindings={props.openFindings}
             layoutId={props.isMobile ? "research-step-tab-mobile" : "research-step-tab"}

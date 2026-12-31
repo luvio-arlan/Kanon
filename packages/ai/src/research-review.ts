@@ -7,7 +7,7 @@ import {
   type ThesisDetail,
 } from "@kanon/core";
 
-export function financialSource(sec: SecSnapshot | null) {
+export function financialSource(sec: Pick<SecSnapshot, "source"> | null) {
   if (!sec) return "未提供财报";
   if (sec.source === "manual-verified") return "手工录入";
   if (sec.source === "cached-seed") return "样例快照";

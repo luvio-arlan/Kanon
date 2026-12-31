@@ -1,8 +1,14 @@
 import { RESEARCH_TOOL_CATALOG } from "@kanon/ai";
-import { TickerSymbolSchema } from "@kanon/core";
+import {
+  hasLocalOnlyMarker,
+  priceResearchThesis,
+  restrictedFinancials,
+  TickerSymbolSchema,
+} from "@kanon/core";
 import { getThesisByTicker, type KanonDb } from "@kanon/core/db";
 import { z } from "zod";
 import { loadAgentEvidence } from "../_lib/research/agent-evidence";
+import { LOCAL_FINANCIAL_MESSAGE } from "./_mcp-evidence";
 
 const PREFIX = "ic_";
 
@@ -54,10 +60,16 @@ export async function executeMcpResearchTool(params: {
     thesis,
     userId: params.userId,
   });
-  const result = await spec.execute({ thesis, ...evidence }, input.data);
+  if (restrictedFinancials(evidence.secSnapshot))
+    return { isError: true, payload: { error: LOCAL_FINANCIAL_MESSAGE } };
+  const priced = priceResearchThesis(thesis, evidence.marketQuote);
+  const result = await spec.execute({ thesis: priced.thesis, ...evidence }, input.data);
+  if (hasLocalOnlyMarker(result))
+    return { isError: true, payload: { error: "此资料仅限本地使用。" } };
   return {
     payload: {
       tool: spec.name,
+      priceEvidence: priced.priceEvidence,
       ticker: thesis.ticker,
       factual: result.factual ?? true,
       finding: result.finding,

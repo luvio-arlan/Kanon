@@ -1,6 +1,11 @@
 "use client";
 
-import type { GlossaryTerm, InboundCrossCheck, ThesisSummary } from "@kanon/core";
+import type {
+  GlossaryTerm,
+  InboundCrossCheck,
+  MarketQuoteSnapshot,
+  ThesisSummary,
+} from "@kanon/core";
 import dynamic from "next/dynamic";
 import { StepBusinessFilter } from "@/features/research-steps";
 import type { AutoSaveSyncListener } from "@/shared/hooks/use-thesis-step-draft";
@@ -40,6 +45,7 @@ interface EarlyStepsProps {
   restatements?: readonly RestatementRef[];
   onSyncChange: SyncCallback;
   onPromoteRule: (rule: string) => void;
+  onAsk: (question: string) => void;
   onSelectStep: (step: StepId) => void;
 }
 
@@ -51,6 +57,7 @@ function StepThreeView({
   restatements,
   onSyncChange,
   onPromoteRule,
+  onAsk,
 }: {
   ctrl: CanvasController;
   allTheses: readonly ThesisSummary[];
@@ -59,6 +66,7 @@ function StepThreeView({
   restatements?: readonly RestatementRef[];
   onSyncChange: SyncCallback;
   onPromoteRule: (rule: string) => void;
+  onAsk: (question: string) => void;
 }) {
   return (
     <StepFirstPrinciples
@@ -80,6 +88,7 @@ function StepThreeView({
       onSaveCrossChecks={(crossChecks) =>
         ctrl.patchStep({ step: "cross_checks", crossChecks }, undefined, { silent: true })
       }
+      onAsk={onAsk}
       onPromoteExitRule={onPromoteRule}
     />
   );
@@ -133,7 +142,7 @@ function EarlySteps(p: EarlyStepsProps) {
 interface LateStepsProps {
   step: 4 | 5;
   ctrl: CanvasController;
-  livePrice?: number | null;
+  quote?: MarketQuoteSnapshot | null;
   promotedRule: string | null;
   onSyncChange: SyncCallback;
   onClearPromoted: () => void;
@@ -141,16 +150,14 @@ interface LateStepsProps {
 }
 
 function LateSteps(p: LateStepsProps) {
-  const { step, ctrl, livePrice, promotedRule, onSyncChange, onClearPromoted } = p;
+  const { step, ctrl, quote, promotedRule, onSyncChange, onClearPromoted } = p;
   if (step === 4) {
     return (
       <ValuationWorkbench
         key={ctrl.thesis.id}
         thesis={ctrl.thesis}
-        secAnnuals={ctrl.secSnapshot?.annuals}
-        secReportingCurrency={ctrl.secSnapshot?.reportingCurrency}
-        latestSecEps={ctrl.secSnapshot?.annuals.at(-1)?.dilutedEps ?? null}
-        livePrice={livePrice}
+        secSnapshot={ctrl.secSnapshot}
+        quote={quote}
         onSyncChange={onSyncChange}
         onGoToSec={() => p.onSelectStep(3)}
         onSave={({ modelMode, driverInputs, ...valuationInput }) =>
@@ -166,7 +173,7 @@ function LateSteps(p: LateStepsProps) {
   return (
     <DisciplineJournal
       thesis={ctrl.thesis}
-      livePrice={livePrice}
+      livePrice={quote?.effectivePrice}
       revisions={ctrl.revisions}
       reviews={ctrl.reviews}
       submitting={ctrl.saving}
@@ -186,7 +193,7 @@ function LateSteps(p: LateStepsProps) {
 export function CanvasStepRenderer(props: {
   step: StepId;
   ctrl: CanvasController;
-  livePrice?: number | null;
+  quote?: MarketQuoteSnapshot | null;
   allTheses: readonly ThesisSummary[];
   inboundCrossChecks: readonly InboundCrossCheck[];
   glossary: readonly GlossaryTerm[];
@@ -195,6 +202,7 @@ export function CanvasStepRenderer(props: {
   onSyncChange: SyncCallback;
   onClearPromoted: () => void;
   onPromoteRule: (rule: string) => void;
+  onAsk: (question: string) => void;
   onSelectStep: (step: StepId) => void;
 }) {
   if (props.step <= 3) {

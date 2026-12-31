@@ -3,7 +3,7 @@ import { formatFixedOrMissing, formatPct, formatSummaryOdds } from "../math/disp
 import { isoPricePrefix } from "../math/display/price-prefix";
 import { describeUnsetScenarios } from "../math/display/scenario-report";
 import { calculateImpliedExpectations, describeMissingMargin } from "../math/implied-expectations";
-import { analyzeSecQuality } from "../math/sec-analytics";
+import { valuationEps } from "../math/sec-analytics";
 import { analyzeSecForensics } from "../math/sec-forensics";
 import { hasInvalidValuationInput } from "../math/valuation-scenarios";
 import type { ThesisDetail } from "../schemas/research";
@@ -78,10 +78,9 @@ function buildExpectationsHtml(
   if (hasInvalidValuationInput(thesis)) {
     return "<p><strong>估值状态：</strong>估值输入待完善（请先补齐三情景 EPS 与 PE 假设）</p>";
   }
-  const quality = analyzeSecQuality(extras?.secSnapshot?.annuals ?? []);
   const exp = calculateImpliedExpectations({
     summary: thesis.valuation,
-    trailingEps: quality?.latestEps,
+    trailingEps: valuationEps(thesis.ticker, extras?.secSnapshot).value,
   });
   const impliedLine =
     exp.impliedEpsCagrPct !== null

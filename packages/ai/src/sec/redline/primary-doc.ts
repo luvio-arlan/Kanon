@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { fetchSecWithRetry } from "../sec-http";
+import { SecIssuerIdSchema } from "../xbrl-period-utils";
 
 const SubmissionsSliceSchema = z.object({
   accessionNumber: z.array(z.string()).optional(),
@@ -7,6 +8,7 @@ const SubmissionsSliceSchema = z.object({
 });
 
 const SubmissionsJsonSchema = z.object({
+  cik: SecIssuerIdSchema,
   filings: z
     .object({
       recent: SubmissionsSliceSchema.optional(),
@@ -43,7 +45,7 @@ async function searchPaginatedFiles(
   fetchImpl: typeof fetch = fetch,
 ): Promise<string | null> {
   for (const file of files.slice(0, 4)) {
-    if (!file.name) continue;
+    if (!file.name?.startsWith(`CIK${digits}-`) || !/^[\w-]+\.json$/.test(file.name)) continue;
     const pageRes = await fetchSecWithRetry(
       `https://data.sec.gov/submissions/${file.name}`,
       { timeoutMs: 10_000, maxRetries: 1, signal },
@@ -63,16 +65,17 @@ export async function resolvePrimaryDocUrl(
   signal?: AbortSignal,
   fetchImpl: typeof fetch = fetch,
 ): Promise<string | null> {
-  const digits = cik.replace(/\D/g, "");
-  if (!digits) return null;
+  const issuer = SecIssuerIdSchema.safeParse(cik);
+  if (!issuer.success) return null;
+  const digits = issuer.data;
   const res = await fetchSecWithRetry(
-    `https://data.sec.gov/submissions/CIK${digits.padStart(10, "0")}.json`,
+    `https://data.sec.gov/submissions/CIK${digits}.json`,
     { timeoutMs: 10_000, maxRetries: 1, signal },
     fetchImpl,
   );
   if (!res.ok) return null;
   const parsed = SubmissionsJsonSchema.safeParse(await res.json());
-  if (!parsed.success) return null;
+  if (!parsed.success || parsed.data.cik !== digits) return null;
   const recentDoc = findPrimaryDocInSlice(parsed.data.filings?.recent, accession);
   if (recentDoc) return buildArchiveDocUrl(digits, accession, recentDoc);
   return searchPaginatedFiles(

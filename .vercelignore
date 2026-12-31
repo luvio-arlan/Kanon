@@ -12,10 +12,13 @@ coverage/
 .DS_Store
 
 # Local secrets & database
-.env
-.env.local
-.env.*.local
+.env*
+**/.env*
 .data/
+**/.data/
+.claude/
+**/.claude/
+packages/ai/evals/agentic/runs/
 
 # Non-app repo directories
 marketing/*

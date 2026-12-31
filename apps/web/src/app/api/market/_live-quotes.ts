@@ -1,5 +1,5 @@
 import { fetchMarketQuotes, type MarketAdapterCredentials } from "@kanon/ai";
-import type { MarketQuoteSnapshot } from "@kanon/core";
+import { type MarketQuoteSnapshot, resolveUsableQuote } from "@kanon/core";
 import {
   buildMarketQuoteCacheKey,
   getCachedMarketQuotes,
@@ -19,7 +19,7 @@ function mergeQuoteLookup(params: {
   const persistEntries: Array<{ cacheKey: string; quote: MarketQuoteSnapshot }> = [];
 
   for (const ticker of params.tickers) {
-    const hit = params.cachedMap.get(ticker);
+    const hit = resolveUsableQuote(ticker, params.cachedMap.get(ticker));
     if (hit) {
       quotes[ticker] = hit;
       continue;
@@ -57,7 +57,7 @@ export async function resolveLiveQuotes(params: {
       )
     : new Map<string, MarketQuoteSnapshot>();
 
-  const toFetch = params.tickers.filter((t) => !cachedMap.has(t));
+  const toFetch = params.tickers.filter((t) => !resolveUsableQuote(t, cachedMap.get(t)));
   const freshMap =
     toFetch.length > 0
       ? await fetchMarketQuotes(toFetch, { creds: params.creds, bypassCache: params.bypassCache })

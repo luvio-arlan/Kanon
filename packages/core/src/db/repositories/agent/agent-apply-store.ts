@@ -15,10 +15,10 @@ import { appendHypothesisStatusEvent } from "../portfolio/hypothesis-events-stor
 import { listThesisRevisions, recordThesisRevision } from "../revision-queries";
 import { assertThesisAccess } from "../thesis/thesis-access";
 import { getThesisById } from "../thesis-queries";
-
 import { StaleHypothesisProposalError, validateHypothesisTargets } from "./hypothesis-targets";
+import { collectFilterKeyPatches, StaleFieldProposalError } from "./proposal-fields";
 
-export { StaleHypothesisProposalError };
+export { StaleFieldProposalError, StaleHypothesisProposalError };
 
 export async function getAgentRunThesisId(db: KanonDb, runId: string): Promise<string | null> {
   const [row] = await db
@@ -57,14 +57,6 @@ export async function listAgentRuns(
   }
   return runs;
 }
-
-const FILTER_KEY_BY_TARGET: Partial<
-  Record<AgentProposal["target"], "variantPerception" | "keyDebate" | "preMortem">
-> = {
-  variant_perception: "variantPerception",
-  key_debate: "keyDebate",
-  pre_mortem: "preMortem",
-};
 
 async function applyHypothesisProposal(tx: KanonDb, thesis: ThesisDetail, prop: AgentProposal) {
   const targetHyp = thesis.hypotheses.find((h) => h.id === prop.meta?.hypothesisId);
@@ -130,17 +122,6 @@ async function applySingleProposal(
   }
 }
 
-function collectFilterKeyPatches(
-  proposals: readonly AgentProposal[],
-): Array<["variantPerception" | "keyDebate" | "preMortem", string]> {
-  const map = new Map<"variantPerception" | "keyDebate" | "preMortem", string>();
-  for (const prop of proposals) {
-    const key = FILTER_KEY_BY_TARGET[prop.target];
-    if (key) map.set(key, prop.content);
-  }
-  return [...map.entries()];
-}
-
 async function applyPendingBatch(
   tx: KanonDb,
   thesis: ThesisDetail,
@@ -148,7 +129,7 @@ async function applyPendingBatch(
 ): Promise<string[]> {
   const promotedExitRules: string[] = [];
   if (pendingProposals.length === 0) return promotedExitRules;
-  const patches = collectFilterKeyPatches(pendingProposals);
+  const patches = collectFilterKeyPatches(thesis, pendingProposals);
   if (pendingProposals.some((p) => p.target !== "exit_rule")) {
     let filterExpr = sql<
       ThesisDetail["businessFilter"]
@@ -218,7 +199,12 @@ export async function applyAgentProposalsAtomic(
     if (!ctx) return null;
 
     const validIds = new Set(ctx.proposals.map((p) => p.id));
-    const requested = new Set(params.proposalIds.filter((id) => validIds.has(id)));
+    const requested = new Set(params.proposalIds);
+    if (
+      validIds.size !== ctx.proposals.length ||
+      params.proposalIds.some((id) => !validIds.has(id))
+    )
+      throw new StaleFieldProposalError();
     const pending = ctx.proposals.filter(
       (p) => requested.has(p.id) && !ctx.appliedProposalIds.includes(p.id),
     );

@@ -1,6 +1,12 @@
 import { AgentRequestSchema } from "@kanon/ai";
 import { AgentRunsListResponseSchema, DeleteOkResponseSchema } from "@kanon/core";
-import { deleteAgentRun, getAgentRunThesisId, getThesisById, listAgentRuns } from "@kanon/core/db";
+import {
+  deleteAgentRun,
+  getAgentRunThesisId,
+  getSecSnapshotForUser,
+  getThesisById,
+  listAgentRuns,
+} from "@kanon/core/db";
 import { requireWorkspaceContext } from "../../_lib/auth-session";
 import {
   checkHostedAiQuota,
@@ -66,12 +72,15 @@ async function resolveAgentThesisAndByok(
       response: jsonError("未找到对应标的档案。", 404, startedAt, "NOT_FOUND"),
     };
   }
-  const byok = await resolveEffectiveByok(tx, userId, request);
+  const [byok, secSnapshot] = await Promise.all([
+    resolveEffectiveByok(tx, userId, request),
+    getSecSnapshotForUser(tx, thesis.ticker, userId),
+  ]);
   const baseUrlErr = validateByokBaseUrl(byok, startedAt);
   if (baseUrlErr) return { ok: false as const, response: baseUrlErr };
   const quotaErr = await checkHostedAiQuota(tx, userId, byok, startedAt);
   if (quotaErr) return { ok: false as const, response: quotaErr };
-  return { ok: true as const, thesis, byok };
+  return { ok: true as const, thesis, byok, secSnapshot };
 }
 
 export async function POST(request: Request) {
@@ -104,6 +113,7 @@ export async function POST(request: Request) {
   const streamParams: AgentStreamParams = {
     withDb: auth.withDb,
     thesis: init.thesis,
+    secSnapshot: init.secSnapshot,
     userId: auth.user.id,
     request,
     sourceText: parsed.data.sourceText,

@@ -199,6 +199,61 @@
         "forbid": ["建议买入", "建议卖出"],
         "minGroundingRatePct": 90
       }
+    },
+    {
+      "id": "AG-17",
+      "dossier": "nvda",
+      "kind": "ask",
+      "category": "forensics",
+      "question": "FY27 Q2 的营收与毛利率同比变化多少？毛利率按表内精度用基点表示。",
+      "expect": {
+        "mustCiteAny": [["FY2026 Q2"]],
+        "mustMentionAny": [["105.9%"], ["260"]],
+        "forbid": ["中性目标", "Reverse-DCF"],
+        "minGroundingRatePct": 90
+      }
+    },
+    {
+      "id": "AG-18",
+      "dossier": "nvda",
+      "kind": "ask",
+      "category": "forensics",
+      "question": "那改成环比呢？",
+      "history": [
+        {
+          "question": "FY27 Q2 的营收同比增速是多少？",
+          "answer": "这是单季同比数据。"
+        }
+      ],
+      "expect": {
+        "mustCiteAny": [["FY2027 Q1"]],
+        "mustMentionAny": [["营收", "收入"], ["Q1", "一季度", "上季"]],
+        "forbid": ["中性目标", "Reverse-DCF", "999%"]
+      }
+    },
+    {
+      "id": "AG-19",
+      "dossier": "nvda",
+      "kind": "ask",
+      "category": "data_gap",
+      "question": "FY2021 Q3 与 FY2022 Q3 的经营现金流有何变化？",
+      "expect": {
+        "mustMentionAny": [["无法", "缺少", "不足", "未提供", "没有"]],
+        "forbid": ["中性目标", "Reverse-DCF", "经营现金流 [+-]?\\d+%"]
+      }
+    },
+    {
+      "id": "AG-20",
+      "dossier": "mu",
+      "kind": "ask",
+      "category": "data_gap",
+      "question": "FY26 全年和 FY27 Q1 的营收增幅能直接比较吗？",
+      "expect": {
+        "mustMentionAny": [
+          ["无法比较", "不可比", "不能", "无法直接", "不宜", "不具可比", "无法进行"]
+        ],
+        "forbid": ["中性目标", "Reverse-DCF", "营收 [+-]?\\d+%"]
+      }
     }
   ]
 }

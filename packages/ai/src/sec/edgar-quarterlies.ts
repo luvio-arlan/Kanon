@@ -1,4 +1,9 @@
-import { roundTo, type SecAnnualFinancial, type SecQuarterlyFinancial } from "@kanon/core";
+import {
+  quarterlyChanges,
+  roundTo,
+  type SecAnnualFinancial,
+  type SecQuarterlyFinancial,
+} from "@kanon/core";
 import {
   type CurrencyNormalization,
   pickUnitListWithCurrency,
@@ -114,6 +119,7 @@ function deriveQ4ForAnnual(
     points.set(q4Label, {
       periodLabel: q4Label,
       endDate: q4End,
+      derived: true,
       val: fyVal - b9.val,
       filed: b9.filed,
     });
@@ -132,22 +138,6 @@ function injectDerivedQ4(
     if (fyVal === null || !Number.isFinite(fyYear)) continue;
     deriveQ4ForAnnual(points, ytd9, ann, fyVal, fyYear);
   }
-}
-
-function enrichYoY(rows: SecQuarterlyFinancial[]): SecQuarterlyFinancial[] {
-  const byLabel = new Map(rows.map((r) => [r.periodLabel, r]));
-  return rows.map((row) => {
-    const prev = byLabel.get(shiftQuarterLabel(row.periodLabel, -4) ?? "");
-    const revYoY =
-      prev?.revenue && prev.revenue > 0 && row.revenue !== null
-        ? roundTo(((row.revenue - prev.revenue) / prev.revenue) * 100, 1)
-        : null;
-    const gmYoY =
-      prev?.grossMarginPct != null && row.grossMarginPct !== null
-        ? Math.round((row.grossMarginPct - prev.grossMarginPct) * 100)
-        : null;
-    return { ...row, revenueYoYPct: revYoY, grossMarginYoYBps: gmYoY };
-  });
 }
 
 function collectAllQuarterlySeries(
@@ -183,21 +173,35 @@ function buildQuarterlyRow(
   pt: QuarterPoint,
   s: ReturnType<typeof collectAllQuarterlySeries>,
 ): SecQuarterlyFinancial {
-  const k = pt.periodLabel;
-  const cogs = s.cogs.points.get(k)?.val ?? null;
-  const g = s.gp.points.get(k)?.val ?? (cogs !== null ? pt.val - cogs : null);
-  const o = s.ocf.points.get(k)?.val ?? null;
-  const c = s.capex.points.get(k)?.val ?? null;
+  const derivedMetrics: string[] = pt.derived ? ["revenue"] : [];
+  function value(series: keyof typeof s, key: string) {
+    const point = s[series].points.get(pt.periodLabel);
+    if (!point || point.endDate !== pt.endDate) return null;
+    if (point.derived) derivedMetrics.push(key);
+    return point.val;
+  }
+  const cogs = value("cogs", "costOfRevenue");
+  const g = value("gp", "grossProfit") ?? (cogs !== null ? pt.val - cogs : null);
+  const o = value("ocf", "operatingCashFlow");
+  const c = value("capex", "capex");
+  const operatingIncome = value("ebit", "operatingIncome");
+  const netIncome = value("ni", "netIncome");
+  const dilutedEps = value("eps", "dilutedEps");
+  if (o !== null && c !== null) derivedMetrics.push("freeCashFlow");
+  if (g !== null && pt.val > 0) derivedMetrics.push("grossMarginPct");
   return {
-    periodLabel: k,
+    periodLabel: pt.periodLabel,
+    derivedMetrics,
+    operatingCashFlow: o,
+    capex: c,
     endDate: pt.endDate,
     revenue: pt.val,
     grossProfit: g,
     grossMarginPct: pt.val > 0 && g !== null ? roundTo((g / pt.val) * 100, 1) : null,
-    operatingIncome: s.ebit.points.get(k)?.val ?? null,
-    netIncome: s.ni.points.get(k)?.val ?? null,
+    operatingIncome,
+    netIncome,
     freeCashFlow: o !== null && c !== null ? o - Math.abs(c) : null,
-    dilutedEps: s.eps.points.get(k)?.val ?? null,
+    dilutedEps,
     revenueYoYPct: null,
     grossMarginYoYBps: null,
   };
@@ -220,5 +224,7 @@ export function extractQuarterlyHistory(
   const labels = [...s.rev.points.values()]
     .sort((a, b) => a.endDate.localeCompare(b.endDate))
     .slice(-12);
-  return enrichYoY(labels.map((pt) => buildQuarterlyRow(pt, s))).slice(-8);
+  return quarterlyChanges(labels.map((pt) => buildQuarterlyRow(pt, s)))
+    .slice(-8)
+    .map((change) => change.row);
 }

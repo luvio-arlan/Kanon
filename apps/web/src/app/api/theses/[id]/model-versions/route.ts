@@ -3,6 +3,7 @@ import {
   type LiveModelDriverInputs,
   LiveModelDriverInputsSchema,
   type LiveModelReadyResult,
+  referencePriceDate,
   resolveThesisCurrency,
 } from "@kanon/core";
 import {
@@ -159,7 +160,7 @@ async function saveRecomputedLiveVersion(params: {
   if (!thesis) return jsonError("未找到该研究标的。", 404, startedAt, "NOT_FOUND");
   const secSnapshot = await getSecSnapshotForUser(tx, thesis.ticker, userId);
   const priceAsOf =
-    drivers.priceAsOf === "unavailable" ? thesis.updatedAt.slice(0, 10) : drivers.priceAsOf;
+    drivers.priceAsOf === "unavailable" ? referencePriceDate(thesis) : drivers.priceAsOf;
   const model = computeLiveModel({
     ticker: thesis.ticker,
     companyName: thesis.companyName,

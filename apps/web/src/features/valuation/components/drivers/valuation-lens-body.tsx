@@ -1,6 +1,6 @@
 "use client";
 
-import { checkScenarioMonotonicity, type SecAnnualFinancial } from "@kanon/core";
+import { checkScenarioMonotonicity, type SecAnnualFinancial, type valuationEps } from "@kanon/core";
 import {
   formatMoney,
   formatTargetPrice,
@@ -29,7 +29,7 @@ export interface ValuationLensBodyProps {
   lens: ValuationLens;
   epsRange: { min: number; max: number; step: number };
   secAnnuals: readonly SecAnnualFinancial[];
-  latestSecEps: number | null;
+  earnings: ReturnType<typeof valuationEps>;
   d: ReturnType<typeof useValuationDraft>;
   onExpandCeiling: (eps: number) => void;
   onSwitchToScenarios: () => void;
@@ -138,14 +138,14 @@ function renderModelOrBenchmarks(p: ValuationLensBodyProps) {
 }
 
 function renderLensPanel(p: ValuationLensBodyProps) {
-  const { ticker, currency, lens, epsRange, secAnnuals, latestSecEps, d } = p;
+  const { ticker, currency, lens, epsRange, secAnnuals, earnings, d } = p;
   if (lens === "benchmarks" || lens === "models") return renderModelOrBenchmarks(p);
   if (lens === "reverse") {
     return (
       <ValuationReverseDcfPanel
         summary={d.summary}
         annuals={secAnnuals}
-        trailingEps={latestSecEps}
+        earnings={earnings}
         currency={currency}
       />
     );

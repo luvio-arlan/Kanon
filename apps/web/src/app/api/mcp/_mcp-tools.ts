@@ -11,9 +11,11 @@ import {
   reportScenarioValuation,
   reportThesisScenarios,
   resolveThesisCurrency,
+  restrictedFinancials,
   summarizeScenarioTargets,
   type ThesisDetail,
   TickerSymbolSchema,
+  valuationEps,
 } from "@kanon/core";
 import {
   buildServerThesisSnapshot,
@@ -28,6 +30,7 @@ import {
 } from "@kanon/core/db";
 import { z } from "zod";
 import { buildCalibrationPayload, loadCalibrationInputs } from "../portfolio/_calibration";
+import { LOCAL_FINANCIAL_MESSAGE, shareableFacts } from "./_mcp-evidence";
 import { type LiveQuotes, priceTheses, priceThesis } from "./_mcp-pricing";
 import { handleDiffThesisVersions, handleReadDossierAsOf } from "./_mcp-v3-tools";
 import { executeMcpWriteToolCall, isMcpWriteTool } from "./_mcp-write-tools";
@@ -57,11 +60,7 @@ async function handleThesisDossier(
     listInboundCrossChecks(db, match.id, userId),
     buildServerThesisSnapshot(db, match.id),
   ]);
-  const secQuality = analyzeSecQuality(secSnapshot?.annuals ?? []);
-  const secForensics = analyzeSecForensics(
-    secSnapshot?.annuals ?? [],
-    secSnapshot?.quarterlies ?? [],
-  );
+  const facts = shareableFacts(secSnapshot, latestAgentRun);
   const live = priceThesis(match, quotes);
   return {
     payload: {
@@ -72,13 +71,11 @@ async function handleThesisDossier(
       readiness: calculateResearchReadiness(match),
       expectations: calculateImpliedExpectations({
         summary: live.valuation,
-        trailingEps: secQuality?.latestEps,
+        trailingEps: facts.secQuality ? valuationEps(match.ticker, secSnapshot).value : null,
       }),
-      secQuality,
-      secForensics,
+      ...facts,
       inboundCrossChecks,
       quarterlyReviews: reviews.map(reportReviewScenarios),
-      latestAgentBriefing: latestAgentRun?.briefing ?? null,
     },
   };
 }
@@ -128,6 +125,8 @@ async function handleSecForensics(
 ): Promise<{ isError?: boolean; payload: unknown }> {
   const ticker = tickerRaw.trim().toUpperCase();
   const snap = await getSecSnapshotForUser(db, ticker, userId);
+  if (restrictedFinancials(snap))
+    return { isError: true, payload: { error: LOCAL_FINANCIAL_MESSAGE } };
   if (!snap) return { isError: true, payload: { error: `未找到 ${ticker} 的 SEC 财报缓存。` } };
   return {
     payload: {

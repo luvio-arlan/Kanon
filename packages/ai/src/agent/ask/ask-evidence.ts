@@ -1,7 +1,12 @@
 import {
+  type AgentPriceEvidence,
+  ASK_EXCERPT_LIMIT,
   type AskTurn,
+  type FilingChangePair,
   INTAKE_LOCAL_ONLY_MARKER,
+  type MarketQuoteSnapshot,
   type ResearchNote,
+  SecArchiveUrlSchema,
   type SecFilingReaderResponse,
   type SecSnapshot,
   type ThesisDetail,
@@ -18,6 +23,10 @@ export interface AskInput {
   thesis: ThesisDetail;
   secSnapshot: SecSnapshot | null;
   question: string;
+  redline?: FilingChangePair | null;
+  marketQuote?: MarketQuoteSnapshot | null;
+  priceEvidence?: AgentPriceEvidence;
+  localOnly?: boolean;
   history?: readonly AskTurn[];
   cachedFilings?: readonly SecFilingReaderResponse[];
   warehouseChunks?: readonly SearchableFilingChunk[];
@@ -31,7 +40,11 @@ export interface AskInput {
 export function collectEvidence(p: AskInput) {
   const query = contextualAskQuery(p.question, p.history);
   const warehouse = hybridSearchChunks({ query, chunks: p.warehouseChunks ?? [], topK: 6 }).map(
-    ({ chunk }) => ({ citation: ftsCitation(chunk), text: chunk.text }),
+    ({ chunk, deepLinkUrl }) => ({
+      citation: ftsCitation(chunk),
+      text: chunk.text,
+      url: deepLinkUrl,
+    }),
   );
   const extra = searchFilingExcerpts({
     query,
@@ -43,8 +56,18 @@ export function collectEvidence(p: AskInput) {
   return budgetEvidence(Array.from({ length: 6 }, (_, i) => [warehouse[i], extra[i]]).flat());
 }
 
-function budgetEvidence(hits: ({ citation: string; text: string } | undefined)[]) {
+function uniqueLabel(evidence: Map<string, string>, citation: string) {
+  let label = citation;
+  let n = 1;
+  while (evidence.has(label)) label = `${citation} (${++n})`;
+  return label;
+}
+
+function budgetEvidence(
+  hits: ({ citation: string; text: string; url?: string | null } | undefined)[],
+) {
   const evidence = new Map<string, string>();
+  const links = new Map<string, string>();
   let remaining = 4000;
   for (const hit of hits) {
     if (!hit || remaining < 120 || evidence.size === 6) continue;
@@ -53,15 +76,18 @@ function budgetEvidence(hits: ({ citation: string; text: string } | undefined)[]
       hit.citation.includes(INTAKE_LOCAL_ONLY_MARKER)
     )
       continue;
-    const snippet = hit.text.replace(/\s+/g, " ").trim().slice(0, Math.min(700, remaining));
+    const snippet = hit.text
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, Math.min(ASK_EXCERPT_LIMIT, remaining));
     if (!snippet || [...evidence.values()].includes(snippet)) continue;
-    let label = hit.citation;
-    let n = 1;
-    while (evidence.has(label)) label = `${hit.citation} (${++n})`;
+    const label = uniqueLabel(evidence, hit.citation);
     evidence.set(label, snippet);
+    const url = SecArchiveUrlSchema.safeParse(hit.url);
+    if (url.success) links.set(label, url.data);
     remaining -= label.length + snippet.length + 4;
   }
-  return evidence;
+  return { excerpts: evidence, links };
 }
 
 export function questionFacts(p: AskInput) {

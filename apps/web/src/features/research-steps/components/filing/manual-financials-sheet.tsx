@@ -1,24 +1,16 @@
 "use client";
 
-import {
-  inferFiscalYearEndMonth,
-  type ReportingCurrency,
-  type SecAnnualFinancial,
-  type SecSnapshot,
-} from "@kanon/core";
+import { inferFiscalYearEndMonth, type ReportingCurrency, type SecSnapshot } from "@kanon/core";
 import { Button, Sheet } from "@kanon/ui";
 import { IconCheck, IconPlus } from "@tabler/icons-react";
 import { useState } from "react";
-import { numberFieldValue } from "@/shared/lib/input-values";
 import { apiSaveManualSecSnapshot } from "../../lib/notes-api";
 import {
-  CURRENCY_FX,
-  createDefaultManualRows,
-  createEmptyManualRow,
-  type ManualRowDraft,
-  parseManualRowToNativeAnnual,
-  toManualRowDraft,
-} from "./manual-financials-helpers";
+  createFinancialDraft,
+  selectReportingCurrency,
+  validateFinancialDraft,
+} from "./manual-financials-editor";
+import { createEmptyManualRow, type ManualRowDraft } from "./manual-financials-helpers";
 import { CurrencyControlsRow, ManualRowsSection } from "./manual-financials-rows";
 
 interface ManualSheetProps {
@@ -30,53 +22,27 @@ interface ManualSheetProps {
   onSaved: (next: SecSnapshot) => void;
 }
 
-async function persistManualRows(params: {
-  ticker: string;
-  companyName: string;
-  currency: ReportingCurrency;
-  fxToUsd: string;
-  adrRatio: string;
-  rows: readonly ManualRowDraft[];
-}) {
-  const fx = numberFieldValue(params.fxToUsd);
-  const adr = numberFieldValue(params.adrRatio);
-  const annuals = params.rows
-    .map(parseManualRowToNativeAnnual)
-    .filter((r): r is SecAnnualFinancial => r !== null);
-  if (annuals.length === 0) return null;
-  return apiSaveManualSecSnapshot(params.ticker, {
-    entityName: params.companyName,
-    reportingCurrency: params.currency,
-    valueBasis: "native",
-    fxToUsd: fx,
-    adrRatio: adr,
-    annuals,
-  });
-}
-
 function useManualSheetState(props: ManualSheetProps) {
-  const [currency, setCurrency] = useState<ReportingCurrency>(
-    (props.snapshot?.reportingCurrency as ReportingCurrency) || "USD",
-  );
-  const [fxToUsd, setFxToUsd] = useState(String(props.snapshot?.fxToUsd ?? 1));
-  const [adrRatio, setAdrRatio] = useState(String(props.snapshot?.adrRatio ?? 1));
   const fyEndMonth = inferFiscalYearEndMonth(props.snapshot?.annuals ?? []);
-  const [rows, setRows] = useState<ManualRowDraft[]>(() =>
-    props.snapshot?.annuals.length
-      ? props.snapshot.annuals.map((row, i) => toManualRowDraft(row, i, currency))
-      : createDefaultManualRows(fyEndMonth),
+  const [editor, setEditor] = useState(() => createFinancialDraft(props.snapshot, fyEndMonth));
+  const [expectedSnapshot] = useState(() =>
+    props.snapshot ? { source: props.snapshot.source, fetchedAt: props.snapshot.fetchedAt } : null,
   );
   const [saving, setSaving] = useState(false);
-
+  const { active } = editor;
+  const validation = validateFinancialDraft(active, props.companyName);
+  function setRows(update: (rows: ManualRowDraft[]) => ManualRowDraft[]) {
+    setEditor((e) => ({ ...e, active: { ...e.active, rows: update(e.active.rows) } }));
+  }
+  function updateField(patch: Partial<Pick<typeof active, "fxToUsd" | "adrRatio">>) {
+    setEditor((e) => ({ ...e, active: { ...e.active, ...patch } }));
+  }
   const submit = async () => {
+    if (!validation.input || saving) return;
     setSaving(true);
-    const saved = await persistManualRows({
-      ticker: props.ticker,
-      companyName: props.companyName,
-      currency,
-      fxToUsd,
-      adrRatio,
-      rows,
+    const saved = await apiSaveManualSecSnapshot(props.ticker, {
+      ...validation.input,
+      expectedSnapshot,
     }).finally(() => setSaving(false));
     if (!saved) return;
     props.onSaved(saved);
@@ -84,34 +50,34 @@ function useManualSheetState(props: ManualSheetProps) {
   };
   const addRow = () => setRows((p) => [...p, createEmptyManualRow(p, fyEndMonth)]);
   return {
-    currency,
-    setCurrency,
-    fxToUsd,
-    setFxToUsd,
-    adrRatio,
-    setAdrRatio,
-    rows,
+    ...active,
+    setCurrency: (c: ReportingCurrency) => setEditor((e) => selectReportingCurrency(e, c)),
+    setFxToUsd: (v: string) => updateField({ fxToUsd: v }),
+    setAdrRatio: (v: string) => updateField({ adrRatio: v }),
     setRows,
     saving,
     submit,
     addRow,
+    error: validation.error,
   };
 }
 
 function ManualSheetFooter({
   saving,
   disabled,
+  canAdd,
   onAdd,
   onSubmit,
 }: {
   saving: boolean;
   disabled: boolean;
+  canAdd: boolean;
   onAdd: () => void;
   onSubmit: () => void;
 }) {
   return (
     <div className="flex items-center justify-between">
-      <Button variant="outline" size="xs" onClick={onAdd}>
+      <Button variant="outline" size="xs" disabled={!canAdd || saving} onClick={onAdd}>
         <IconPlus size={13} stroke={1.5} />
         <span>新增财年</span>
       </Button>
@@ -124,36 +90,7 @@ function ManualSheetFooter({
 }
 
 export function ManualFinancialsSheet(props: ManualSheetProps) {
-  return (
-    <ManualFinancialsForm
-      key={`${props.ticker}:${props.snapshot?.fetchedAt ?? "empty"}:${props.open ? "1" : "0"}`}
-      {...props}
-    />
-  );
-}
-
-function canSubmitManualDraft(s: ReturnType<typeof useManualSheetState>): boolean {
-  const fx = numberFieldValue(s.fxToUsd);
-  const adr = numberFieldValue(s.adrRatio);
-  if (!Number.isFinite(fx) || fx <= 0 || !Number.isFinite(adr) || adr <= 0) return false;
-  const parsed = s.rows.map((row) => ({ row, annual: parseManualRowToNativeAnnual(row) }));
-  const hasMonetary = (a: SecAnnualFinancial | null) =>
-    a !== null && [a.revenue, a.netIncome, a.freeCashFlow, a.dilutedEps].some((v) => v !== null);
-  if (parsed.some(({ row, annual }) => row.needsLegacyReview && !hasMonetary(annual))) return false;
-  if (
-    parsed.some(({ row, annual }) =>
-      [
-        [row.revenueB, annual?.revenue],
-        [row.eps, annual?.dilutedEps],
-        [row.grossMarginPct, annual?.grossMarginPct],
-        [row.netIncomeB, annual?.netIncome],
-        [row.fcfB, annual?.freeCashFlow],
-        [row.dilutedSharesM, annual?.dilutedShares],
-      ].some(([raw, value]) => typeof raw === "string" && raw.trim() && value == null),
-    )
-  )
-    return false;
-  return parsed.some(({ annual }) => annual !== null);
+  return <ManualFinancialsForm key={`${props.ticker}:${props.open ? "1" : "0"}`} {...props} />;
 }
 
 function ManualFinancialsForm(props: ManualSheetProps) {
@@ -161,30 +98,34 @@ function ManualFinancialsForm(props: ManualSheetProps) {
   return (
     <Sheet
       open={props.open}
-      onOpenChange={props.onOpenChange}
+      onOpenChange={(open) => {
+        if (!s.saving) props.onOpenChange(open);
+      }}
       title={`${props.ticker} · 全球财报录入`}
       size="lg"
       footer={
         <ManualSheetFooter
-          disabled={!canSubmitManualDraft(s)}
+          disabled={!!s.error || s.saving}
+          canAdd={s.rows.length < 10}
           saving={s.saving}
           onAdd={s.addRow}
           onSubmit={() => void s.submit()}
         />
       }
     >
-      <div className="space-y-5">
+      <fieldset disabled={s.saving} className="@container min-w-0 space-y-4">
         <CurrencyControlsRow
           currency={s.currency}
           fxToUsd={s.fxToUsd}
           adrRatio={s.adrRatio}
-          onCurrency={(c) => {
-            s.setCurrency(c);
-            s.setFxToUsd(String(CURRENCY_FX[c]));
-          }}
+          onCurrency={s.setCurrency}
           onFx={s.setFxToUsd}
           onAdr={s.setAdrRatio}
         />
+        <p className="text-xs leading-relaxed text-ink-muted">
+          每份 ADR 对应的普通股股数，普通股填 1。切换币种时分别保留草稿，保存后仅使用 {s.currency}{" "}
+          表内的财年。
+        </p>
         {s.rows.some((row) => row.needsLegacyReview) && (
           <p className="text-xs text-ink-muted">旧版记录仅含折算值，请核对原币数值后保存</p>
         )}
@@ -195,7 +136,10 @@ function ManualFinancialsForm(props: ManualSheetProps) {
           }
           onDelete={(id) => s.setRows((p) => p.filter((r) => r.id !== id))}
         />
-      </div>
+        <p role="status" className="text-xs text-ink-muted">
+          {s.error ?? `已核对输入格式 · ${s.currency} · 最多 10 个财年`}
+        </p>
+      </fieldset>
     </Sheet>
   );
 }

@@ -1,4 +1,4 @@
-import type { ResearchNote, ThesisDetail } from "@kanon/core";
+import { hasLocalOnlyMarker, type ResearchNote, type ThesisDetail } from "@kanon/core";
 
 export interface ComposerOption {
   id: string;
@@ -15,7 +15,12 @@ export interface ComposerTrigger {
 }
 
 const COMMANDS: readonly ComposerOption[] = [
-  { id: "audit", label: "审计", hint: "跑一轮完整的投委会审计", action: "audit" },
+  {
+    id: "compare",
+    label: "单季对比",
+    hint: "相邻单季对比并检查现金流",
+    insert: "最新单季的营收、毛利率和经营现金流环比如何？有哪些证据缺口？",
+  },
   {
     id: "refute",
     label: "反驳",
@@ -40,6 +45,7 @@ const COMMANDS: readonly ComposerOption[] = [
     hint: "按最近一期披露检查假设",
     insert: "按最近一期披露，哪些假设得到印证，哪些需要下调？",
   },
+  { id: "audit", label: "审计", hint: "跑一轮完整的投委会审计", action: "audit" },
   { id: "reset", label: "新话题", hint: "清空当前对话", action: "reset" },
 ];
 
@@ -54,28 +60,34 @@ export function buildReferenceOptions(
   thesis: ThesisDetail,
   notes: readonly ResearchNote[],
 ): ComposerOption[] {
-  const hypotheses = thesis.hypotheses.map((h, index) => ({
-    id: h.id,
-    label: `H${index + 1} ${h.title}`,
-    hint: h.threshold || "未写证伪阈值",
-    insert: quote(`H${index + 1} ${h.title}${h.threshold ? `（${h.threshold}）` : ""}`),
-  }));
+  const hypotheses = thesis.hypotheses
+    .map((h, index) => ({ h, index }))
+    .filter(({ h }) => !hasLocalOnlyMarker(h))
+    .map(({ h, index }) => ({
+      id: h.id,
+      label: `H${index + 1} ${h.title}`,
+      hint: h.threshold || "未写证伪阈值",
+      insert: quote(`H${index + 1} ${h.title}${h.threshold ? `（${h.threshold}）` : ""}`),
+    }));
   const catalysts = thesis.catalysts
-    .filter((c) => c.status === "upcoming")
+    .filter((c) => c.status === "upcoming" && !hasLocalOnlyMarker(c))
     .slice(0, 3)
     .map((c) => ({ id: c.id, label: c.title, hint: "催化剂", insert: quote(c.title) }));
-  const records = notes.slice(0, 6).map((n) => ({
-    id: n.id,
-    label: n.title,
-    hint: `笔记 ${n.periodLabel}`,
-    insert: quote(`${n.periodLabel} ${n.title}`),
-  }));
+  const records = notes
+    .filter((n) => !hasLocalOnlyMarker(n))
+    .slice(0, 6)
+    .map((n) => ({
+      id: n.id,
+      label: n.title,
+      hint: `笔记 ${n.periodLabel}`,
+      insert: quote(`${n.periodLabel} ${n.title}`),
+    }));
   return [
     ...hypotheses,
     { id: "valuation", label: "三情景估值", hint: "目标价与买点", insert: quote("三情景估值") },
     ...catalysts,
     ...records,
-  ];
+  ].filter((option) => !hasLocalOnlyMarker(option));
 }
 
 export function detectComposerTrigger(value: string, caret: number): ComposerTrigger | null {

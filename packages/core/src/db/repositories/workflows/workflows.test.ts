@@ -1,6 +1,11 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DEFAULT_WORKSPACE_USER_ID } from "../../../contracts/auth-contracts";
+import {
+  ForecastCreateRequestSchema,
+  todayIsoUtc,
+  utcDateInDays,
+} from "../../../contracts/workflow-contracts";
 import { createMemoryKanonDb, type KanonDb } from "../../client";
 import { forecastsTable, transactionsTable } from "../../schema";
 import { upsertAlertRule } from "./alert-evaluator-store";
@@ -24,6 +29,20 @@ import {
 describe("Research Inbox, Immutable Forecasts & Zero-Leverage Portfolio Ledger (Stages 4-6)", () => {
   let db: KanonDb;
   let close: () => Promise<void>;
+
+  it("rejects impossible or already due dates in both requests and direct store writes", async () => {
+    for (const resolveBy of ["2099-02-30", todayIsoUtc()]) {
+      const input = {
+        userId: DEFAULT_WORKSPACE_USER_ID,
+        thesisId: "thesis-nvda",
+        question: "Invalid calendar date",
+        probabilities: [0.5, 0.5],
+        resolveBy,
+      };
+      expect(ForecastCreateRequestSchema.safeParse(input).success).toBe(false);
+      await expect(createImmutableForecast(db, input)).rejects.toThrow(/到期日期/);
+    }
+  });
 
   beforeAll(async () => {
     const mem = await createMemoryKanonDb();
@@ -64,7 +83,7 @@ describe("Research Inbox, Immutable Forecasts & Zero-Leverage Portfolio Ledger (
       question: "NVDA FY26 数据中心毛利率是否维持 70% 以上？",
       forecastKind: "binary",
       probabilities: [0.75, 0.25],
-      resolveBy: "2027-02-28",
+      resolveBy: utcDateInDays(60),
     });
     expect(created.lockedHash).toHaveLength(64);
 
@@ -99,7 +118,7 @@ describe("Research Inbox, Immutable Forecasts & Zero-Leverage Portfolio Ledger (
         thesisId: "thesis-nvda",
         question: "Negative prob test",
         probabilities: [1.5, -0.5],
-        resolveBy: "2027-06-01",
+        resolveBy: utcDateInDays(60),
       }),
     ).rejects.toThrow(/0–1/);
 

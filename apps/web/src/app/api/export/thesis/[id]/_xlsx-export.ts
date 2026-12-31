@@ -4,6 +4,7 @@ import {
   deriveDefaultLiveDrivers,
   type LiveModelDriverInputs,
   LiveModelDriverInputsSchema,
+  referencePriceDate,
   resolveThesisCurrency,
   type SecAnnualFinancial,
 } from "@kanon/core";
@@ -145,7 +146,7 @@ export async function buildXlsxExportResponse(params: {
   const annuals = frozen?.base ? [frozenBaseToAnnual(frozen.base)] : (secSnapshot?.annuals ?? []);
   const currentPrice = frozen?.currentPrice ?? thesis.currentPrice;
   const horizonYears = frozen?.horizonYears ?? thesis.horizonYears;
-  const fallbackDate = frozen?.priceAsOf ?? thesis.updatedAt.slice(0, 10);
+  const fallbackDate = frozen?.priceAsOf ?? (frozen ? "unavailable" : referencePriceDate(thesis));
   const drivers = selected.drivers ?? {
     ...deriveDefaultLiveDrivers({ annuals, currentPrice, priceAsOf: fallbackDate }),
     scenarios: undefined,

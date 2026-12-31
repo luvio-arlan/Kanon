@@ -96,3 +96,30 @@ test("Chinese company names match pinyin initials, apart from ticker variants", 
   assert.equal(matchesQuery({ ...company, companyName: "中国银行" }, "zgyh"), true);
   assert.equal(matchesQuery(company, "tx"), false);
 });
+
+test("the buy-zone filter selects the exact 15% hurdle subset shown in the dashboard count", async () => {
+  const { matchesFilter, computeFilterCounts } = await import("./cockpit-collection");
+  const { getStaticSampleDossier, calculatePortfolioAnalytics } = await import("@kanon/core");
+  const sample = getStaticSampleDossier("nvda")?.thesis;
+  if (!sample) throw new Error("Missing sample");
+  const below = {
+    ...sample,
+    valuation: {
+      ...sample.valuation,
+      currentPrice: 135,
+      riskRewardRatio: 1,
+      convictionZone: "balanced" as const,
+    },
+  };
+  const above = { ...sample, valuation: { ...sample.valuation, currentPrice: 10000 } };
+  const all = [below, above, { ...below, status: "archived_veto" as const }];
+  const expected = calculatePortfolioAnalytics(all).inBuyZoneCount;
+  assert.equal(expected, 1);
+  assert.deepEqual(
+    all.filter((t) => matchesFilter(t, "hurdle", "")),
+    [below],
+  );
+  assert.equal(computeFilterCounts(all, "").hurdle, expected);
+  assert.equal(matchesFilter(below, "attractive", ""), false);
+  assert.equal(parseCockpitViewState({ filter: "hurdle" }).filter, "hurdle");
+});

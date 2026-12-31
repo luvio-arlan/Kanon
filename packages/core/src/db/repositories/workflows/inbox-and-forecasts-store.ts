@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
-import { todayIsoUtc } from "../../../contracts/workflow-contracts";
+import { IsoCalendarDateSchema, todayIsoUtc } from "../../../contracts/workflow-contracts";
 import type { KanonDb } from "../../bootstrap";
 import {
   type ForecastKind,
@@ -133,7 +133,10 @@ export async function createImmutableForecast(db: KanonDb, input: CreateForecast
       "预测单项概率须在 0–1 之间且之和等于 1.0（误差 ≤ 2%）。",
     );
   }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.resolveBy) || input.resolveBy <= todayIsoUtc()) {
+  if (
+    !IsoCalendarDateSchema.safeParse(input.resolveBy).success ||
+    input.resolveBy <= todayIsoUtc()
+  ) {
     throw new ForecastPolicyError("INVALID_FORECAST", "到期日期必须晚于今天，禁止事后补录预测。");
   }
   const id = `fc_${crypto.randomUUID()}`;

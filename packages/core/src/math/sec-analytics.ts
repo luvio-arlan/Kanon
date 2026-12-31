@@ -1,3 +1,4 @@
+import { resolveThesisCurrency } from "../contracts/intel/primitives";
 import type { SecAnnualFinancial } from "../schemas/research";
 import { roundTo } from "./valuation-scenarios";
 
@@ -146,4 +147,34 @@ export function analyzeSecQuality(
     qualityGrade: grade,
     qualityLabel: label,
   };
+}
+
+function missingValuationEps(currency: string, latest?: SecAnnualFinancial) {
+  if (currency !== "USD" && latest?.dilutedEps == null)
+    return `缺少与股价同币种的 ${currency} 原始每股收益`;
+  return latest ? "缺少正值的最近财年每股收益" : "暂缺正值每股收益";
+}
+
+export function valuationEps(
+  ticker: string,
+  snapshot?: { annuals: readonly SecAnnualFinancial[]; reportingCurrency?: string } | null,
+) {
+  const currency = resolveThesisCurrency({ ticker });
+  const source = snapshot?.annuals ?? [];
+  const native = snapshot?.reportingCurrency?.trim().toUpperCase() === currency;
+  const rows =
+    currency === "USD"
+      ? source
+      : source.map((row) => ({
+          ...row,
+          dilutedEps: native ? (row.nativeValues?.dilutedEps ?? null) : null,
+        }));
+  const latest = rows.at(-1);
+  const raw = latest?.dilutedEps;
+  const value = raw != null && Number.isFinite(raw) && raw > 0 ? raw : null;
+  const reason = value === null ? missingValuationEps(currency, latest) : null;
+  const epsCagrPct = annualGrowth(rows, "dilutedEps");
+  const fiscalYear = latest?.fiscalYear ?? null;
+  const epsPeriod = epsCagrPct === null ? null : `${rows[0]?.fiscalYear}–${fiscalYear}`;
+  return { currency, value, reason, fiscalYear, epsCagrPct, epsPeriod };
 }

@@ -1,5 +1,6 @@
 import { AgentPartialSynthesisSchema } from "@kanon/core";
 import { type LanguageModel, Output, streamText } from "ai";
+import { hasTradingInstruction, TRADE_OUTPUT_FALLBACK } from "../../verification";
 import {
   type AutonomousIcContext,
   buildFullDossierContext,
@@ -69,6 +70,23 @@ function localOutcome({ ctx, traces }: SynthesisInput, fallbackReason?: string):
   };
 }
 
+async function* streamPreviews(
+  stream: ReturnType<typeof startSynthesisStream>,
+  abortSignal?: AbortSignal,
+): AsyncGenerator<AgentStreamEvent, boolean> {
+  let blocked = false;
+  for await (const partial of stream.partialOutputStream) {
+    if (abortSignal?.aborted) break;
+    blocked ||= hasTradingInstruction(partial);
+    if (blocked) continue;
+    yield {
+      type: "synthesis_partial",
+      partial: AgentPartialSynthesisSchema.parse({ ...partial, engine: "vercel-ai-sdk" }),
+    };
+  }
+  return blocked;
+}
+
 export async function* streamLlmSynthesis(
   input: SynthesisInput,
 ): AsyncGenerator<AgentStreamEvent, SynthesisOutcome> {
@@ -85,20 +103,16 @@ export async function* streamLlmSynthesis(
       },
       abortSignal,
     );
-    for await (const partial of stream.partialOutputStream) {
-      if (abortSignal?.aborted) break;
-      yield {
-        type: "synthesis_partial",
-        partial: AgentPartialSynthesisSchema.parse({ ...partial, engine: "vercel-ai-sdk" }),
-      };
-    }
+    const blocked = yield* streamPreviews(stream, abortSignal);
     const baseUsage = await collectStreamUsage(stream.usage);
     if (baseUsage.promptTokens + baseUsage.completionTokens > 0) report(baseUsage);
     if (abortSignal?.aborted) return localOutcome(input);
+    const synth = await stream.output;
+    if (blocked || hasTradingInstruction(synth)) return localOutcome(input, TRADE_OUTPUT_FALLBACK);
     const sources = proposalSources(dossier, traces, rawFindingsByStep);
     const fixed = await repairSynthesisIfNeeded({
       model,
-      synth: await stream.output,
+      synth,
       prompt,
       sources,
       abortSignal,
@@ -106,6 +120,7 @@ export async function* streamLlmSynthesis(
     if (fixed.usage.promptTokens + fixed.usage.completionTokens > 0) {
       report(addTokenUsage(baseUsage, fixed.usage));
     }
+    if (hasTradingInstruction(fixed.synth)) return localOutcome(input, TRADE_OUTPUT_FALLBACK);
     return { engine: "vercel-ai-sdk", synth: fixed.synth, dossier, rawFindingsByStep };
   } catch (err) {
     return localOutcome(input, synthesisFallbackReason(failure ?? err));

@@ -259,8 +259,16 @@ describe("R4 · 28-Case Adversarial Golden Eval Suite (Offline Deterministic Gat
     const withChunks = cases.filter((c) => c.evidence.chunkIds.length > 0);
     const outcomes = withChunks.map((c) => {
       const fix = corpus.tickers[c.ticker];
-      return { lang: c.lang, matched: fix ? evaluateRetrievalCase(c, fix) : false };
+      return { id: c.id, lang: c.lang, matched: fix ? evaluateRetrievalCase(c, fix) : false };
     });
+    process.stdout.write(
+      `[golden-eval] ${outcomes.length} cases · missed ${
+        outcomes
+          .filter((o) => !o.matched)
+          .map((o) => o.id)
+          .join(",") || "none"
+      }\n`,
+    );
     const zh = outcomes.filter((o) => o.lang === "zh");
     expect(outcomes.filter((o) => o.matched).length / outcomes.length).toBeGreaterThanOrEqual(0.85);
     expect(zh.filter((o) => o.matched).length / zh.length).toBeGreaterThanOrEqual(0.8);

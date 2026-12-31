@@ -1,3 +1,4 @@
+import { AuthSessionResponseSchema } from "@kanon/core";
 import type { APIRequestContext, Browser, BrowserContext } from "@playwright/test";
 import { AuthUserResponseSchema, parseApiResponse } from "./contracts";
 import { readSignupInviteCode } from "./fixtures";
@@ -43,10 +44,29 @@ export async function apiRegisterOrLogin(
     data: { phone: actor.phone, password: actor.password },
   });
   if (loginRes.status() !== 200) {
-    throw new Error(`Actor login failed for ${actor.phone}: HTTP ${loginRes.status()}`);
+    throw new Error(`Actor login failed (HTTP ${loginRes.status()})`);
   }
   const body = await parseApiResponse(loginRes, AuthUserResponseSchema, "login");
   return { userId: body.user.id };
+}
+
+type ActorSession = {
+  baseURL: string;
+  userId: string;
+  cookies: Awaited<ReturnType<BrowserContext["cookies"]>>;
+};
+const sessions = new WeakMap<ActorCreds, ActorSession>();
+
+async function restoreActor(context: BrowserContext, session: ActorSession) {
+  await context.addCookies(session.cookies);
+  const response = await context.request.get("/api/auth/me");
+  const { user } = await parseApiResponse(response, AuthSessionResponseSchema, "session");
+  if (!user) {
+    await context.clearCookies();
+    return false;
+  }
+  if (user.id !== session.userId) throw new Error("Mismatched actor session");
+  return true;
 }
 
 export async function createAuthenticatedContext(
@@ -56,6 +76,16 @@ export async function createAuthenticatedContext(
   seedStarterWorkspace = false,
 ): Promise<{ context: BrowserContext; userId: string }> {
   const context = await browser.newContext({ baseURL });
-  const { userId } = await apiRegisterOrLogin(context.request, actor, seedStarterWorkspace);
-  return { context, userId };
+  try {
+    const saved = sessions.get(actor);
+    if (saved?.baseURL === baseURL && (await restoreActor(context, saved)))
+      return { context, userId: saved.userId };
+    const { userId } = await apiRegisterOrLogin(context.request, actor, seedStarterWorkspace);
+    const cookies = (await context.cookies(baseURL)).filter((c) => c.name === "kanon_session");
+    if (cookies.length) sessions.set(actor, { baseURL, userId, cookies });
+    return { context, userId };
+  } catch (error) {
+    await context.close();
+    throw error;
+  }
 }

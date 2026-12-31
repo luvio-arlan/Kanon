@@ -55,7 +55,8 @@ function ProvenanceFields({ m }: { m: Model }) {
         />
       </label>
       <span className="pb-2 font-figure text-ink-muted tabular-nums">
-        基准价日期 · {m.drivers.priceAsOf}
+        基准价日期 ·{" "}
+        {m.drivers.priceAsOf === "unavailable" ? "— 尚无日期记录" : m.drivers.priceAsOf}
       </span>
     </div>
   );

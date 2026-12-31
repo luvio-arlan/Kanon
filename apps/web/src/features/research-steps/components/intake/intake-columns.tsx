@@ -34,14 +34,13 @@ function ColumnFrame(p: { title: string; right?: ReactNode; children: ReactNode 
 }
 
 function SourceDocBody(p: { doc: IntakeDocument; cand: IntakeCandidate | null }) {
+  const allowed = p.doc.authorized && p.doc.llmOutboundAllowed;
   return (
-    <div className="flex-1 space-y-3 p-5">
+    <div className="flex-1 space-y-3 p-5" data-local-only={!allowed ? "" : undefined}>
       <div className="flex flex-wrap items-center gap-1.5">
         <Badge variant="mono">{p.doc.docVersion}</Badge>
         <Badge variant="mono">{p.doc.pageCount} 页</Badge>
-        <Badge variant={p.doc.authorized ? "pass" : "default"}>
-          {p.doc.authorized ? "已授权" : "仅本地"}
-        </Badge>
+        <Badge variant={allowed ? "pass" : "default"}>{allowed ? "允许模型处理" : "仅本地"}</Badge>
       </div>
       {p.cand ? (
         <div className="space-y-1.5 rounded-item border border-hairline bg-muted/60 p-3">

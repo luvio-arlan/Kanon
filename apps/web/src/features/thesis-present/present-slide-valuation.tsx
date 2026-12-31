@@ -7,7 +7,7 @@ import {
   type ThesisDetail,
   UNSET_SCENARIO_REASON,
 } from "@kanon/core";
-import { formatMoney } from "@kanon/ui";
+import { formatTargetPrice } from "@kanon/ui";
 import {
   fmtSignedPct,
   KpiStrip,
@@ -32,7 +32,7 @@ function ValuationCaseRow(p: {
         {formatPct(p.row.probability * 100, 0)}
       </td>
       <td className="px-2 py-3 text-right font-semibold text-ink-primary">
-        {formatMoney(p.row.targetPrice, p.currency)}
+        {formatTargetPrice(p.row.targetPrice, p.currency)}
       </td>
       <td className={`px-2 py-3 text-right ${toneClass(pctTone(p.row.returnPct, 0.1))}`}>
         {fmtSignedPct(p.row.returnPct)}
@@ -48,7 +48,7 @@ function buildValuationSummary(data: PresentSlideData): KpiStripItem[] {
   const { valuation } = data.thesis;
   const rr = comparableOdds(valuation) ?? null;
   return [
-    { label: "期望目标价", value: formatMoney(valuation.expectedTargetPrice, data.currency) },
+    { label: "期望目标价", value: formatTargetPrice(valuation.expectedTargetPrice, data.currency) },
     {
       label: "中性上行",
       value: fmtSignedPct(valuation.upsidePct),
@@ -61,7 +61,7 @@ function buildValuationSummary(data: PresentSlideData): KpiStripItem[] {
     },
     {
       label: "非对称赔率",
-      value: formatSummaryOdds(valuation),
+      value: formatSummaryOdds(valuation, { explainMissing: true }),
       tone: isOddsAtLeast(rr, 2) ? "pass" : undefined,
     },
   ];

@@ -40,6 +40,7 @@ export function WorkbenchSidebarFrame(p: { collapsed: boolean; children: ReactNo
   return (
     <RoomPart name="sidebar">
       <aside
+        data-room-part="sidebar"
         className={cn(
           "no-print hidden h-full shrink-0 lg:flex",
           p.collapsed ? "w-[68px]" : "w-[272px]",

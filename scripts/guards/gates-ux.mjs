@@ -155,6 +155,14 @@ const LINE_RULES = [
       "Client dates use localToday()/localDayOf() from @/shared/lib/input-values; toISOString().slice(0, 10) is the UTC day.",
   },
   {
+    id: "ux-consistent-quote-basis",
+    applies: (p) =>
+      /^apps\/web\/src\/(?:features|shared)\//.test(p) || p.startsWith("packages/ai/src/agent/"),
+    test: (text) => /\b(?:regular|preMarket|postMarket)ChangePct\b/.test(text),
+    message:
+      "Use effectiveQuoteBasis(quote).changePct so the price and comparison come from the same trading session.",
+  },
+  {
     id: "ux-single-pct-format",
     applies: (p) => p.startsWith("apps/web/src/"),
     test: (text) => ADHOC_PCT_RE.test(text),

@@ -62,8 +62,20 @@ it("answers a two-year cash quality question locally without unrelated valuation
   const sec = nvda.secSnapshot;
   if (!sec?.annuals[0]) throw new Error("Missing fixture");
   const annuals = [
-    { ...sec.annuals[0], fiscalYear: "FY2024", netIncome: 100, operatingCashFlow: 100 },
-    { ...sec.annuals[0], fiscalYear: "FY2025", netIncome: 120, operatingCashFlow: 80 },
+    {
+      ...sec.annuals[0],
+      fiscalYear: "FY2024",
+      periodEndDate: "2024-01-28",
+      netIncome: 100,
+      operatingCashFlow: 100,
+    },
+    {
+      ...sec.annuals[0],
+      fiscalYear: "FY2025",
+      periodEndDate: "2025-01-26",
+      netIncome: 120,
+      operatingCashFlow: 80,
+    },
   ];
   const input = { thesis: nvda.thesis, secSnapshot: { ...sec, annuals } };
   const result = await askResearchIc({
@@ -85,4 +97,23 @@ it("answers a two-year cash quality question locally without unrelated valuation
   const missing = await askResearchIc({ ...input, question: "对比 FY2021 和 FY2025 的经营现金流" });
   expect(missing.answer).toContain("缺少 FY2021");
   expect(missing.answer).not.toContain("方向相反");
+});
+it("documents the EBIT assumption while rejecting a made-up transmission amount", () => {
+  const evidence =
+    marginWhatIfFact("如果稳态毛利率比假设低 3 个百分点？", nvda.thesis, nvda.secSnapshot) ?? "";
+  for (const [shift, passed] of [
+    [3, true],
+    [5, false],
+  ] as const) {
+    const report = verifyGroundedClaims({
+      claims: [
+        {
+          text: `若假设 EBIT 利润率下移 ${shift} 个百分点并全额传导，按 FCFF 情景测算。`,
+          citations: ["a"],
+        },
+      ],
+      chunkMap: new Map([["a", evidence]]),
+    });
+    expect(report.verifiedClaims === 1).toBe(passed);
+  }
 });

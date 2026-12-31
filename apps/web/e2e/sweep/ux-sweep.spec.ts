@@ -24,7 +24,12 @@ const SHOTS_DIR = process.env.KANON_SWEEP_SHOTS
 async function captureCell(page: Page, cell: Omit<Cell, "findings">) {
   if (!SHOTS_DIR) return;
   const slug = `${cell.route.replace(/[^a-z0-9]+/gi, "_")}-${cell.viewport}-${cell.theme}.png`;
-  await page.screenshot({ path: path.join(SHOTS_DIR, slug), fullPage: true });
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await page.screenshot({
+    path: path.join(SHOTS_DIR, slug),
+    fullPage: true,
+    animations: "disabled",
+  });
 }
 
 interface Cell {
@@ -53,6 +58,17 @@ async function auditCell(page: Page, route: string): Promise<DomFinding[]> {
   await page
     .waitForSelector("[data-quotes-pending]", { state: "detached", timeout: 5_000 })
     .catch(() => {});
+  if (route === "/?view=table")
+    await page
+      .getByRole("button", { name: /选择对比/ })
+      .first()
+      .waitFor({ timeout: 8000 });
+  if (route === "/") {
+    await page.getByRole("region", { name: "跟踪标的列表" }).getByRole("link").first().waitFor();
+  }
+  if (route.endsWith("?step=3")) {
+    await page.getByRole("table", { name: "两期财务对比" }).waitFor();
+  }
   return page.evaluate<DomFinding[]>(AUDIT_SCRIPT);
 }
 
@@ -76,6 +92,60 @@ function renderReport(cells: Cell[]): string {
   return `# UX sweep — ${new Date().toISOString().slice(0, 10)}\n\n${cells.length} page states.\n\n${body.join("\n\n")}\n`;
 }
 
+async function auditManual(page: Page, record: (route: string) => Promise<void>) {
+  await page.getByRole("button", { name: "全球/手动录入" }).click();
+  const sheet = page.getByRole("dialog", { name: /全球财报录入/ });
+  await expect(sheet.getByLabel("对 USD 汇率")).toBeVisible();
+  await page.waitForFunction(() => !document.querySelector('[data-entering="true"]'));
+  await expect.poll(() => sheet.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await record("/research/manual");
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+}
+
+async function auditResearch(page: Page, viewport: string, theme: string, cells: Cell[]) {
+  const record = async (route: string) => {
+    const cell = {
+      route,
+      viewport,
+      theme,
+      findings: await page.evaluate<DomFinding[]>(AUDIT_SCRIPT),
+    };
+    await captureCell(page, cell);
+    cells.push(cell);
+  };
+  await auditManual(page, record);
+  const panel = page.getByRole("region", { name: "对比期间" });
+  const center = async () =>
+    panel.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await center();
+  await record("/research/annual");
+  await panel.getByRole("radio", { name: "单季同比" }).click();
+  await center();
+  await record("/research/yoy");
+  await panel.getByRole("radio", { name: "单季环比" }).click();
+  await panel.getByRole("button", { name: "追问这两期" }).click();
+  const input = page.getByLabel("投委会质询问题");
+  await expect(input).toHaveValue(/对比.*Q[1-4].*与.*Q[1-4]/);
+  await input.press("Enter");
+  const answer = page.getByRole("region", { name: "对话" });
+  await expect(answer.getByRole("table", { name: "两期财务对比" })).toBeVisible();
+  await expect(answer.getByText("本地测算", { exact: true })).toBeInViewport();
+  await expect
+    .poll(() =>
+      answer.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left + 28, r.top + 28);
+        return hit && el.contains(hit);
+      }),
+    )
+    .toBe(true);
+  await page.waitForFunction(
+    () => !document.querySelector('[data-entering="true"],[data-exiting="true"]'),
+  );
+  await record("/research/ask");
+}
+
 async function sweepDevice(
   browser: Browser,
   device: (typeof DEVICES)[number],
@@ -95,6 +165,7 @@ async function sweepDevice(
       const findings = await auditCell(page, route);
       await captureCell(page, { route, viewport: name, theme });
       cells.push({ route, viewport: name, theme, findings });
+      if (route.endsWith("?step=3")) await auditResearch(page, name, theme, cells);
     }
     await context.close();
   }

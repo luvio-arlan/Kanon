@@ -5,6 +5,7 @@ import {
   EarningsDeltaOpenOrUpdateSchema,
   EarningsDeltaSignSchema,
 } from "../../../contracts/earnings";
+import { utcDateInDays } from "../../../contracts/workflow-contracts";
 import { createMemoryKanonDb, type KanonDb } from "../../client";
 import {
   auditLogTable,
@@ -198,7 +199,7 @@ describe("Earnings Delta Change Order Store & Fail-Closed RLS", () => {
       thesisId: thesis.id,
       question: "FY26 Q2 云业务增速是否高于 30%？",
       probabilities: [0.65, 0.35],
-      resolveBy: "2027-08-01",
+      resolveBy: utcDateInDays(60),
     });
 
     const opened = await openOrUpdateEarningsDelta(db, {
@@ -1169,7 +1170,7 @@ describe("Earnings Delta Fail-Closed RLS Isolation (PGlite NOBYPASSRLS)", () => 
         thesisId: thesis.id,
         question: "OWNER_SECRET_PRIVATE_FORECAST_DO_NOT_LEAK",
         probabilities: [0.7, 0.3],
-        resolveBy: "2027-06-01",
+        resolveBy: utcDateInDays(60),
       });
       await tx.insert(guidanceCommitmentsTable).values({
         id: "gc_edpr_q4",

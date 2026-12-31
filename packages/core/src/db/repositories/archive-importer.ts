@@ -146,6 +146,7 @@ async function resolveTargetRow(
     companyName: source.companyName,
     sectorTag: source.sectorTag,
     currentPrice: source.currentPrice,
+    priceAsOf: source.referencePriceSetAt ? new Date(source.referencePriceSetAt) : null,
     horizonYears: source.horizonYears,
     portfolioRole: source.portfolioRole,
     currentWeightPct: source.currentWeightPct,

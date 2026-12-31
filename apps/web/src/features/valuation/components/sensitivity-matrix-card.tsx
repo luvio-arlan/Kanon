@@ -19,7 +19,7 @@ const ZONE_TONE = { margin: "pass", balanced: "neutral", risk: "fail" } as const
 const cellKey = (cell: SensitivityCell) => `${cell.eps}-${cell.pe}`;
 
 function toGridCell(cell: SensitivityCell, metric: MatrixMetric, currency: string): HeatGridCell {
-  const price = formatMoney(cell.targetPrice, currency, { maximumFractionDigits: 0 });
+  const price = formatTargetPrice(cell.targetPrice, currency);
   return {
     key: cellKey(cell),
     tone: ZONE_TONE[cell.zone],

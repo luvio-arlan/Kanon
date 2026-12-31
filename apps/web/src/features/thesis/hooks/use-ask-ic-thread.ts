@@ -12,19 +12,34 @@ export interface AskIcThread {
   focusToken: number;
   onDraftChange: (next: string) => void;
   onStage: (question: string) => void;
+  onRestore?: () => void;
   onAsk: (question: string) => Promise<void>;
   onCancel: () => void;
   onReset: () => void;
 }
 
 function useAskDraft() {
-  const [draft, setDraft] = useState("");
+  const [{ draft, backup }, change] = useState({ draft: "", backup: "", staged: false });
   const [focusToken, setFocusToken] = useState(0);
+  const setDraft = useCallback((next: string) => {
+    change((prev) => ({ ...prev, draft: next, staged: false }));
+  }, []);
   const onStage = useCallback((question: string) => {
-    setDraft(question);
+    change((prev) => {
+      const save = !prev.staged && prev.draft.trim() && prev.draft !== question;
+      return { backup: save ? prev.draft : prev.backup, draft: question, staged: true };
+    });
     setFocusToken((n) => n + 1);
   }, []);
-  return { draft, focusToken, setDraft, onStage };
+  const restore = useCallback(() => {
+    change((prev) => ({
+      draft: prev.backup,
+      backup: prev.staged ? "" : prev.draft,
+      staged: false,
+    }));
+    setFocusToken((n) => n + 1);
+  }, []);
+  return { draft, focusToken, setDraft, onStage, onRestore: backup ? restore : undefined };
 }
 
 function useExchangeLog() {
@@ -61,20 +76,20 @@ function useExchangeLog() {
 
 export function useAskIcThread(thesisId: string): AskIcThread {
   const { exchanges, pending, open, settle, onCancel, onReset } = useExchangeLog();
-  const { draft, focusToken, setDraft, onStage } = useAskDraft();
+  const { draft, focusToken, setDraft, onStage, onRestore } = useAskDraft();
   const onAsk = useCallback(
     async (raw: string) => {
       const question = raw.trim();
       if (question.length < MIN_QUESTION_LENGTH || pending.current) return;
       const { id, ctrl } = open(question);
-      setDraft("");
+      if (draft.trim() === question) setDraft("");
       const history = buildAskHistory(exchanges);
       const res = await apiAskResearchIc(thesisId, question, history, ctrl.signal);
       if (ctrl.signal.aborted) return;
       if (res.ok) settle(id, { status: "answered", response: res.data });
       else settle(id, { status: "failed", error: res.error });
     },
-    [exchanges, open, pending, setDraft, settle, thesisId],
+    [draft, exchanges, open, pending, setDraft, settle, thesisId],
   );
   return {
     exchanges,
@@ -82,6 +97,7 @@ export function useAskIcThread(thesisId: string): AskIcThread {
     draft,
     focusToken,
     onDraftChange: setDraft,
+    onRestore,
     onStage,
     onAsk,
     onCancel,

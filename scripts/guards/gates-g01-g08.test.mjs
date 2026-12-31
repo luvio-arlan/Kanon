@@ -150,6 +150,16 @@ expectCaught(
   "G6-no-invented-financial-fallbacks",
   "G6 circular price*shares FCF synthesis",
 );
+expectCaught(
+  (e) =>
+    checkG6FinancialHonestyAst(
+      "packages/core/src/db/repositories/thesis/thesis-starters.ts",
+      "const point = { label: '6M前', price: roundTo(currentPrice * 0.88, 2) };",
+      e,
+    ),
+  "G6-no-invented-financial-fallbacks",
+  "G6 synthetic history inferred from today's price",
+);
 
 expectCaught(
   (e) =>
@@ -221,5 +231,5 @@ expectCaught(
 );
 
 process.stdout.write(
-  "✓ gates-g01-g08.test.mjs: all 21 adversarial bypass fixtures caught by G1–G8 (incl. G7+).\n",
+  "✓ gates-g01-g08.test.mjs: all adversarial bypass fixtures caught by G1–G8 (incl. G7+).\n",
 );

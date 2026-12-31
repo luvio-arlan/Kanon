@@ -3,16 +3,19 @@
 import { Modal } from "@heroui/react";
 import { IconCornerDownLeft, IconSearch } from "@tabler/icons-react";
 import { Command } from "cmdk";
-import { motion } from "framer-motion";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { cn } from "../../lib/cn";
-import { KANON_TAB_TRANSITION } from "../../lib/motion";
 import { usePressOrigin } from "../../lib/press-origin";
 import { useOpenFocus } from "../../lib/use-open-focus";
 import { Kbd } from "../primitives/kbd";
 import type { CommandEmptyAction } from "./command-menu-parts";
-import { CommandEmptyState, CommandFooterBar, commandFilter } from "./command-menu-parts";
+import {
+  CommandEmptyState,
+  CommandFooterBar,
+  commandFilter,
+  ScopeSwitcher,
+} from "./command-menu-parts";
 
 export interface CommandActionItem {
   id: string;
@@ -34,8 +37,10 @@ export interface CommandMenuProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   groups: CommandActionGroup[];
+  onChosen?: (id: string) => void;
   placeholder?: string;
   emptyAction?: CommandEmptyAction;
+  onHelp?: () => void;
 }
 
 function CommandRow({
@@ -83,46 +88,6 @@ function CommandRow({
   );
 }
 
-function ScopeSwitcher({
-  scope,
-  onScope,
-}: {
-  scope: "main" | "glossary";
-  onScope: (next: "main" | "glossary") => void;
-}) {
-  const tabs: ReadonlyArray<{ id: "main" | "glossary"; label: string }> = [
-    { id: "main", label: "指令" },
-    { id: "glossary", label: "术语" },
-  ];
-  return (
-    <div className="flex shrink-0 items-center gap-0.5 rounded-control border border-hairline bg-muted/75 p-0.5 shadow-input">
-      {tabs.map((tab) => {
-        const active = scope === tab.id;
-        return (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => onScope(tab.id)}
-            className={cn(
-              "relative h-7 cursor-pointer rounded-badge px-2.5 text-xs font-medium transition-colors duration-150 ease-[var(--ease-kanon)]",
-              active ? "text-ink-primary" : "text-ink-muted hover:text-ink-primary",
-            )}
-          >
-            {active ? (
-              <motion.span
-                layoutId="command-scope-pill"
-                transition={KANON_TAB_TRANSITION}
-                className="pointer-events-none absolute inset-0 rounded-badge border border-hairline bg-surface shadow-pill-active"
-              />
-            ) : null}
-            <span className="relative z-10">{tab.label}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 function CommandSearchBar(p: {
   query: string;
   placeholder: string;
@@ -160,10 +125,17 @@ interface CommandPaletteBodyProps {
   groups: CommandActionGroup[];
   placeholder: string;
   emptyAction?: CommandEmptyAction;
+  onHelp?: () => void;
   onRun: (item: CommandActionItem) => void;
 }
 
-function CommandPaletteBody({ groups, placeholder, emptyAction, onRun }: CommandPaletteBodyProps) {
+function CommandPaletteBody({
+  groups,
+  placeholder,
+  emptyAction,
+  onRun,
+  onHelp,
+}: CommandPaletteBodyProps) {
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<"main" | "glossary">("main");
   const hasSecondary = groups.some((g) => g.secondary && g.items.length > 0);
@@ -197,7 +169,7 @@ function CommandPaletteBody({ groups, placeholder, emptyAction, onRun }: Command
           </Command.Group>
         ))}
       </Command.List>
-      <CommandFooterBar />
+      <CommandFooterBar onHelp={onHelp} />
     </Command>
   );
 }
@@ -208,10 +180,13 @@ export function CommandMenu({
   groups,
   placeholder = "搜索标的、术语或快捷操作...",
   emptyAction,
+  onChosen,
+  onHelp,
 }: CommandMenuProps) {
   const origin = usePressOrigin(open);
   function handleRun(item: CommandActionItem) {
     onOpenChange(false);
+    onChosen?.(item.id);
     item.onSelect();
   }
 
@@ -240,6 +215,7 @@ export function CommandMenu({
               }
             }
             onRun={handleRun}
+            onHelp={onHelp}
           />
         </Modal.Dialog>
       </Modal.Container>

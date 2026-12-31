@@ -7,7 +7,7 @@ import {
 import { tickerPricePrefix } from "../math/display/price-prefix";
 import { describeUnsetScenarios } from "../math/display/scenario-report";
 import { calculateImpliedExpectations, describeMissingMargin } from "../math/implied-expectations";
-import { analyzeSecQuality } from "../math/sec-analytics";
+import { analyzeSecQuality, valuationEps } from "../math/sec-analytics";
 import { hasInvalidValuationInput } from "../math/valuation-scenarios";
 import type { ThesisDetail } from "../schemas/research";
 import type { ValuationCaseResult } from "../schemas/thesis";
@@ -46,7 +46,7 @@ export function formatExpectationsSection(
   const quality = analyzeSecQuality(extras?.secSnapshot?.annuals ?? []);
   const exp = calculateImpliedExpectations({
     summary: thesis.valuation,
-    trailingEps: quality?.latestEps,
+    trailingEps: valuationEps(thesis.ticker, extras?.secSnapshot).value,
   });
   const cur = tickerPricePrefix(thesis.ticker);
   const lines = [

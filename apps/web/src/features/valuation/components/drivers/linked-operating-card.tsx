@@ -8,7 +8,7 @@ import {
   type OperatingCaseDrivers,
   type SecAnnualFinancial,
 } from "@kanon/core";
-import { Badge, Button, Card, DisciplineSwitch, formatMoney } from "@kanon/ui";
+import { Badge, Button, Card, DisciplineSwitch, formatMoney, formatTargetPrice } from "@kanon/ui";
 import { IconArrowDownRight, IconTableOptions } from "@tabler/icons-react";
 import { useState } from "react";
 import { DriverNumInput } from "../ev-owner-fcf-card";
@@ -47,7 +47,7 @@ function CaseDriverRow(p: {
       <div className="col-span-2 flex items-center justify-between @3xl:col-span-3 @5xl:col-span-1 @5xl:block">
         <span className="text-xs font-semibold text-ink-primary">{p.label}</span>
         <div className="font-figure text-xs text-ink-secondary tabular-nums">
-          {formatMoney(p.targetPrice, p.currency, { maximumFractionDigits: 1 })} · EPS{" "}
+          {formatTargetPrice(p.targetPrice, p.currency)} · EPS{" "}
           {formatMoney(p.eps, p.currency, { maximumFractionDigits: 1 })}
         </div>
         <div className="font-figure text-xs text-ink-muted tabular-nums">

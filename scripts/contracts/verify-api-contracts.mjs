@@ -512,6 +512,8 @@ async function verifyAiExportImportAndMcp(createdId, nvdaId, cookieA, cookieB) {
     .map((raw) => JSON.parse(raw))
     .find((evt) => evt.type === "briefing_ready");
   assert.ok(readyLine?.runId && readyLine.briefing.traces.length >= 6);
+  assert.equal(readyLine.briefing.priceEvidence.currentPrice, readyLine.briefing.priceBasis);
+  assert.ok(readyLine.briefing.priceEvidence.source);
   assert.ok(typeof readyLine.briefing.bearRebuttal === "string");
 
   assert.ok(
@@ -545,6 +547,12 @@ async function verifyAiExportImportAndMcp(createdId, nvdaId, cookieA, cookieB) {
   );
   assert.equal(askIc.status, 200);
   assert.ok(askIc.data.answer.length > 10);
+  assert.ok(askIc.data.priceEvidence.currentPrice > 0);
+  assert.equal(askIc.data.priceEvidence.currency, readyLine.briefing.priceEvidence.currency);
+  assert.equal(
+    askIc.data.priceEvidence.referencePrice,
+    readyLine.briefing.priceEvidence.referencePrice,
+  );
   assert.ok(askIc.data.citations.includes(`手工录入 ${PRIVATE_FISCAL_YEAR} 财务法证`));
 
   const askFollowUp = await fetchJson(
@@ -1002,6 +1010,13 @@ async function main() {
     assert.equal(thesisUnauthRes.status, 307);
     assert.ok(thesisUnauthRes.headers.get("location")?.includes("/login?next=%2Fthesis%2Fdemo-id"));
     assert.equal(sampleRes.status, 200, "U2-3: /sample/nvda must return 200 without auth");
+    const sample = await sampleRes.text();
+    assert.ok(sample.includes('id="sample-comparison"'), "Missing sample comparison section");
+    assert.ok(
+      sample.includes('aria-label="两期财务对比"'),
+      "Missing server-rendered comparison table",
+    );
+    assert.ok(!sample.includes("追问这两期"), "Anonymous samples cannot invoke an account's Agent");
     assert.equal(loginRes.status, 200);
     assert.equal(loginRes.headers.get("x-content-type-options"), "nosniff");
     assert.equal(loginRes.headers.get("x-frame-options"), "DENY");

@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import { DiagnosisDimensionCell } from "@/shared/components/diagnosis-dimension-cell";
 import type { StepId } from "../step-rail";
 import { FindingRow } from "./finding-row";
+import { type DiagnosisPrice, ValuationPriceRow } from "./valuation-price-row";
 
 function resolveSummary(stepCount: number, total: number): string {
   if (total === 0) return "未发现冲突";
@@ -16,6 +17,7 @@ function resolveSummary(stepCount: number, total: number): string {
 
 function FindingList(p: {
   findings: readonly DiagnosisFinding[];
+  price: DiagnosisPrice;
   ticker: string;
   activeStep: StepId;
   detailed: boolean;
@@ -24,17 +26,22 @@ function FindingList(p: {
 }) {
   return (
     <ul className="divide-y divide-hairline">
-      {p.findings.map((finding) => (
-        <FindingRow
-          key={finding.id}
-          finding={finding}
-          ticker={p.ticker}
-          severityLabel={DIAGNOSIS_SEVERITY_LABEL[finding.severity]}
-          detailed={p.detailed}
-          onAsk={() => p.onAsk(finding.question)}
-          onJump={finding.step === p.activeStep ? undefined : () => p.onSelectStep(finding.step)}
-        />
-      ))}
+      {p.findings.length === 0 ? <ValuationPriceRow {...p} /> : null}
+      {p.findings.map((finding) =>
+        !p.detailed && p.activeStep === 4 && finding.id.startsWith("price-") ? (
+          <ValuationPriceRow {...p} key={finding.id} finding={finding} />
+        ) : (
+          <FindingRow
+            key={finding.id}
+            finding={finding}
+            ticker={p.ticker}
+            severityLabel={DIAGNOSIS_SEVERITY_LABEL[finding.severity]}
+            detailed={p.detailed}
+            onAsk={() => p.onAsk(finding.question)}
+            onJump={finding.step === p.activeStep ? undefined : () => p.onSelectStep(finding.step)}
+          />
+        ),
+      )}
     </ul>
   );
 }
@@ -70,6 +77,7 @@ function DiagnosisToggle(p: {
 
 export function StepDiagnosis(p: {
   diagnosis: ThesisDiagnosis;
+  price: DiagnosisPrice;
   ticker: string;
   activeStep: StepId;
   expanded: boolean;
@@ -94,7 +102,7 @@ export function StepDiagnosis(p: {
           onToggle={p.onToggle}
         />
       </div>
-      {visible.length > 0 ? (
+      {visible.length > 0 || p.activeStep === 4 ? (
         <motion.div
           key={expanded ? "all" : `step-${p.activeStep}`}
           initial={{ opacity: 0 }}

@@ -3,10 +3,13 @@
 import {
   extractHonestSecBase,
   isFinancialOrReitSector,
+  type MarketQuoteSnapshot,
+  referencePriceDate,
   resolveThesisCurrency,
-  type SecAnnualFinancial,
+  type SecSnapshot,
   type ThesisDetail,
   type ValuationModelMode,
+  valuationEps,
 } from "@kanon/core";
 import { SegmentedTabs, segmentedPanelProps } from "@kanon/ui";
 import { IconAlertTriangle } from "@tabler/icons-react";
@@ -28,11 +31,8 @@ import { ValuationControlsBar } from "./valuation-controls-bar";
 
 export interface ValuationWorkbenchProps {
   thesis: ThesisDetail;
-  secAnnuals?: readonly SecAnnualFinancial[];
-  secReportingCurrency?: string | null;
-  latestSecEps?: number | null;
-  livePrice?: number | null;
-  liveQuoteCurrency?: string | null;
+  secSnapshot?: SecSnapshot | null;
+  quote?: MarketQuoteSnapshot | null;
   onSyncChange?: (status: AutoSaveStatus, flush: (() => Promise<void>) | null) => void;
   onSave: (payload: ValuationSavePayload) => Promise<SaveOutcome>;
   onGoToSec?: () => void;
@@ -125,14 +125,16 @@ function ValuationIssuesNotice({ issues }: { issues: ReadonlyArray<{ message: st
 }
 
 function useWorkbench(props: ValuationWorkbenchProps) {
-  const { thesis, secAnnuals = [], latestSecEps = null, onSyncChange, onSave } = props;
+  const { thesis, secSnapshot, onSyncChange, onSave } = props;
+  const secAnnuals = secSnapshot?.annuals ?? [];
+  const earnings = valuationEps(thesis.ticker, secSnapshot);
   const d = useValuationDraft({ thesis, onSyncChange, onSave });
   const inapplicableSector = isFinancialOrReitSector(thesis.sectorTag);
   const hasCompleteSecBase = Boolean(extractHonestSecBase(secAnnuals)?.balanceSheetComplete);
   const [lens, setLens] = useState<ValuationLens>("scenarios");
   const { epsRange, expandCeiling } = useStableEpsBounds(
     d.cases,
-    latestSecEps,
+    earnings.value,
     thesis.currentPrice,
   );
   const handleModelMode = (mode: ValuationModelMode) => {
@@ -143,8 +145,8 @@ function useWorkbench(props: ValuationWorkbenchProps) {
     d.validationIssues.length > 0 ? d.validationIssues : (thesis.valuationInputIssues ?? []);
   const currency = resolveThesisCurrency({
     ticker: thesis.ticker,
-    liveQuoteCurrency: props.liveQuoteCurrency,
-    secReportingCurrency: props.secReportingCurrency,
+    liveQuoteCurrency: props.quote?.currency,
+    secReportingCurrency: secSnapshot?.reportingCurrency,
   });
   const setPrice = (currentPrice: number) =>
     d.store.setDraft((prev) => ({ ...prev, currentPrice }));
@@ -155,7 +157,7 @@ function useWorkbench(props: ValuationWorkbenchProps) {
     d,
     currency,
     secAnnuals,
-    latestSecEps,
+    earnings,
     inapplicableSector,
     hasCompleteSecBase,
     lens,
@@ -171,17 +173,17 @@ function useWorkbench(props: ValuationWorkbenchProps) {
 
 function WorkbenchControls({
   wb,
-  livePrice,
+  quote,
 }: {
   wb: ReturnType<typeof useWorkbench>;
-  livePrice?: number | null;
+  quote?: MarketQuoteSnapshot | null;
 }) {
   return (
     <ValuationControlsBar
       currency={wb.currency}
-      latestSecEps={wb.latestSecEps}
+      latestSecEps={wb.earnings.value}
       currentPrice={wb.d.currentPrice}
-      livePrice={livePrice}
+      quote={quote}
       horizonYears={wb.d.horizonYears}
       activePreset={wb.d.activePreset}
       modelMode={wb.d.modelMode}
@@ -199,7 +201,7 @@ function WorkbenchControls({
 
 export function ValuationWorkbench(props: ValuationWorkbenchProps) {
   const wb = useWorkbench(props);
-  const { thesis, d, currency, secAnnuals, latestSecEps, lens, setLens } = wb;
+  const { thesis, d, currency, secAnnuals, lens, setLens } = wb;
   const bodyRef = useRef<HTMLDivElement>(null);
   const selectLens = (next: ValuationLens) => {
     setLens(next);
@@ -219,20 +221,21 @@ export function ValuationWorkbench(props: ValuationWorkbenchProps) {
       <LiveOddsBanner
         thesisId={thesis.id}
         summary={d.summary}
-        trailingEps={latestSecEps}
+        trailingEps={wb.earnings.value}
         currency={currency}
       />
-      <WorkbenchControls wb={wb} livePrice={props.livePrice} />
+      <WorkbenchControls wb={wb} quote={props.quote} />
       <div
         {...segmentedPanelProps("valuation-lens-tabs", lens)}
         ref={bodyRef}
         className="scroll-mt-24"
       >
         <ValuationLensBody
-          {...{ lens, secAnnuals, latestSecEps, d, currency }}
+          {...{ lens, secAnnuals, d, currency }}
+          earnings={wb.earnings}
           epsRange={wb.epsRange}
           sectorTag={thesis.sectorTag}
-          priceAsOf={thesis.updatedAt.slice(0, 10)}
+          priceAsOf={referencePriceDate(thesis, d.currentPrice)}
           thesisId={thesis.id}
           ticker={thesis.ticker}
           onExpandCeiling={wb.expandCeiling}

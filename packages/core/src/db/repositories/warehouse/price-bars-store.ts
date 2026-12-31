@@ -2,12 +2,7 @@ import { and, asc, desc, eq, gte, lte, sql } from "drizzle-orm";
 import { roundTo } from "../../../math/valuation-scenarios";
 import type { KanonDb } from "../../bootstrap";
 import { runInTransaction } from "../../client";
-import {
-  type CorporateActionKind,
-  corporateActionsTable,
-  priceBarsDailyTable,
-  thesesTable,
-} from "../../schema";
+import { type CorporateActionKind, corporateActionsTable, priceBarsDailyTable } from "../../schema";
 import type { DailyPriceBar } from "./valuation-bands-store";
 
 export type { DailyPriceBar };
@@ -150,21 +145,6 @@ export function computeTotalReturnPct(bars: readonly DailyPriceBar[]): number | 
   const last = bars[bars.length - 1]?.adjClose;
   if (!first || !last || first <= 0 || last <= 0) return null;
   return roundTo(((last - first) / first) * 100, 2);
-}
-
-export async function updateThesisPriceByTicker(
-  db: KanonDb,
-  ticker: string,
-  currentPrice: number,
-): Promise<void> {
-  if (!Number.isFinite(currentPrice) || currentPrice <= 0) return;
-  // @kanon-tenant-checked: background market-data sync updates global quote anchor by ticker
-  await db
-    .update(thesesTable)
-    .set({ currentPrice, priceAsOf: new Date() })
-    .where(
-      and(eq(thesesTable.ticker, ticker.trim().toUpperCase()), eq(thesesTable.status, "active")),
-    );
 }
 
 export {

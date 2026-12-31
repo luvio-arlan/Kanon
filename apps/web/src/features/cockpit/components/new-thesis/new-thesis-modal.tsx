@@ -14,6 +14,7 @@ export interface NewThesisModalProps {
   onOpenChange: (open: boolean) => void;
   onCreated: (thesis: ThesisDetail) => void;
   tracked?: readonly TrackedTickerRef[];
+  requested?: NewThesisDraft | null;
 }
 
 function CompanyMetaFields({
@@ -121,7 +122,7 @@ function IdentifyNoteRow(p: { duplicate?: TrackedTickerRef; note: string | null 
           {p.duplicate.ticker} 已在跟踪，打开原档案 →
         </Link>
       ) : (
-        (p.note ?? "识别后自动匹配公司名、SEC 编号与最近收盘价")
+        (p.note ?? "自动匹配公司、财报与报价。可手填或修改参考价。")
       )}
     </div>
   );
@@ -164,8 +165,9 @@ export function NewThesisModal({
   onOpenChange,
   onCreated,
   tracked = [],
+  requested,
 }: NewThesisModalProps) {
-  const s = useNewThesisDraft(onOpenChange, onCreated);
+  const s = useNewThesisDraft(onOpenChange, onCreated, requested);
   const duplicate = tracked.find(
     (t) => t.ticker.toUpperCase() === s.draft.ticker.trim().toUpperCase(),
   );

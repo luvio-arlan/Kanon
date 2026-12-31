@@ -1,10 +1,12 @@
 import { type MarketSessionState, roundTo, type SparklinePoint } from "@kanon/core";
 import { z } from "zod";
+import { monthlyCloses } from "./bars/chart-series";
 import {
   computePriceDelta,
   computeRangePositionPct,
   type MarketDataAdapter,
   type MarketSnapshotResult,
+  quoteTiming,
   resolveEffectivePrice,
 } from "./types";
 
@@ -72,16 +74,24 @@ function resolveYahooSession(
 }
 
 function findWindowPrice(
+  nowSec: number,
   timestamps: readonly number[],
   closes: readonly (number | null)[],
   window: { start: number; end: number } | undefined,
-): number | null {
+) {
   if (!window) return null;
   for (let i = timestamps.length - 1; i >= 0; i -= 1) {
     const ts = timestamps[i];
     const p = closes[i];
-    if (typeof ts === "number" && ts >= window.start && ts <= window.end && p && p > 0) {
-      return roundTo(p, 2);
+    if (
+      typeof ts === "number" &&
+      ts >= window.start &&
+      ts < window.end &&
+      ts <= nowSec &&
+      p &&
+      p > 0
+    ) {
+      return { price: roundTo(p, 2), ts };
     }
   }
   return null;
@@ -95,8 +105,10 @@ function buildExtendedMetrics(
   nowSec: number,
 ) {
   const sessionState = resolveYahooSession(meta.currentTradingPeriod, nowSec);
-  const preMarketPrice = findWindowPrice(timestamps, closes, meta.currentTradingPeriod?.pre);
-  const postMarketPrice = findWindowPrice(timestamps, closes, meta.currentTradingPeriod?.post);
+  const pre = findWindowPrice(nowSec, timestamps, closes, meta.currentTradingPeriod?.pre);
+  const preMarketPrice = pre?.price ?? null;
+  const post = findWindowPrice(nowSec, timestamps, closes, meta.currentTradingPeriod?.post);
+  const postMarketPrice = post?.price ?? null;
   const preDelta = computePriceDelta(preMarketPrice, regularPrice);
   const postDelta = computePriceDelta(postMarketPrice, regularPrice);
   const effectivePrice = resolveEffectivePrice({
@@ -105,7 +117,10 @@ function buildExtendedMetrics(
     preMarketPrice,
     postMarketPrice,
   });
+  const point = sessionState === "PRE" ? pre : sessionState === "POST" ? post : null;
+  const ts = point?.ts ?? meta.regularMarketTime;
   return {
+    ...quoteTiming(ts ? ts * 1000 : undefined, nowSec * 1000),
     sessionState,
     preMarketPrice,
     preMarketChange: preDelta.change,
@@ -160,7 +175,6 @@ function buildYahooSnapshot(params: {
       volume: meta.regularMarketVolume ?? null,
       source: "yahoo",
       tier: "free",
-      asOf: new Date((meta.regularMarketTime ?? nowSec) * 1000).toISOString(),
       latencyMs,
     },
   };
@@ -206,11 +220,6 @@ export const yahooFinanceAdapter: MarketDataAdapter = {
   },
 };
 
-function formatMonthLabel(tsSec: number): string {
-  const d = new Date(tsSec * 1000);
-  return `${String(d.getUTCFullYear()).slice(-2)}/${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
-}
-
 export async function fetchYahooSparkline(
   rawTicker: string,
   fetchImpl: typeof fetch = fetch,
@@ -227,15 +236,7 @@ export async function fetchYahooSparkline(
     const entry = parsed.success ? parsed.data.chart?.result?.[0] : undefined;
     const timestamps = entry?.timestamp ?? [];
     const closes = entry?.indicators?.quote?.[0]?.close ?? [];
-    const points: SparklinePoint[] = [];
-    for (let i = 0; i < timestamps.length; i += 1) {
-      const ts = timestamps[i];
-      const close = closes[i];
-      if (typeof ts === "number" && typeof close === "number" && close > 0) {
-        points.push({ label: formatMonthLabel(ts), price: roundTo(close, 2) });
-      }
-    }
-    return points.slice(-6);
+    return monthlyCloses(timestamps, closes);
   } catch (err) {
     void err;
     return [];

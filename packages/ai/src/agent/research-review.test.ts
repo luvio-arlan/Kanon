@@ -133,8 +133,15 @@ it("compares implied EPS growth only with EPS on the reported window", () => {
     dilutedEps: 4,
   };
   const last = { ...first, fiscalYear: "FY2024", revenue: 144, dilutedEps: 1 };
-  expect(computeIcExpectations(thesis, [first, last]).rdcf?.historicalCagrPct).toBe(-50);
+  const hk = computeIcExpectations({ ...thesis, ticker: "9988.HK" }, { annuals: [first, last] });
+  expect(hk.rdcf).toBeNull();
+  expect(hk.rdcfGap).toContain("HKD");
+  expect(hk.exp.impliedEpsCagrPct).toBeNull();
+  expect(computeIcExpectations(thesis, { annuals: [first, last] }).rdcf?.historicalCagrPct).toBe(
+    -50,
+  );
   expect(
-    computeIcExpectations(thesis, [{ ...first, dilutedEps: -1 }, last]).rdcf?.historicalCagrPct,
+    computeIcExpectations(thesis, { annuals: [{ ...first, dilutedEps: -1 }, last] }).rdcf
+      ?.historicalCagrPct,
   ).toBeNull();
 });

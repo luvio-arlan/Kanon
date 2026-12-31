@@ -27,17 +27,7 @@ export interface MarketDataAdapter {
   ) => Promise<MarketSnapshotResult>;
 }
 
-export function computePriceDelta(
-  current: number | null,
-  reference: number | null,
-): { change: number | null; changePct: number | null } {
-  if (current === null || reference === null || reference <= 0) {
-    return { change: null, changePct: null };
-  }
-  const change = roundTo(current - reference, 2);
-  const changePct = roundTo(((current - reference) / reference) * 100, 2);
-  return { change, changePct };
-}
+export { computePriceDelta } from "@kanon/core";
 
 export function computeRangePositionPct(
   price: number,
@@ -62,4 +52,14 @@ export function resolveEffectivePrice(params: {
     return params.postMarketPrice;
   }
   return params.regularPrice;
+}
+
+export function quoteTiming(timeMs: number | undefined, now = Date.now()) {
+  const valid = typeof timeMs === "number" && timeMs > 0 && timeMs <= now;
+  const timeBasis: "market" | "retrieved" = valid ? "market" : "retrieved";
+  return {
+    asOf: new Date(valid ? timeMs : now).toISOString(),
+    timeBasis,
+    retrievedAt: new Date(now).toISOString(),
+  };
 }

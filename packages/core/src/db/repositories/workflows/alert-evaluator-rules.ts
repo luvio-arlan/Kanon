@@ -13,7 +13,7 @@ import { createInboxItem } from "./inbox-and-forecasts-store";
 
 export interface EvalTickCache {
   securityByTicker: Map<string, SecurityRecord | null>;
-  priceByTicker: Map<string, number>;
+  barsByTicker: Map<string, Awaited<ReturnType<typeof getLatestPriceBar>>>;
   bandByTicker: Map<string, ValuationBand | null>;
   thesisById: Map<string, typeof thesesTable.$inferSelect | null>;
   discipline: DisciplineTickCache;
@@ -47,15 +47,17 @@ async function resolveLatestPrice(
   db: KanonDb,
   thesis: { ticker: string; currentPrice: number },
   cache: EvalTickCache,
-): Promise<number> {
+) {
   const key = thesis.ticker.trim().toUpperCase();
-  const cached = cache.priceByTicker.get(key);
-  if (cached !== undefined) return cached;
-  const sec = await resolveSecurityCached(db, key, cache);
-  const latestBar = sec ? await getLatestPriceBar(db, sec.id) : null;
-  const resolved = latestBar && latestBar.close > 0 ? latestBar.close : thesis.currentPrice;
-  cache.priceByTicker.set(key, resolved);
-  return resolved;
+  if (!cache.barsByTicker.has(key)) {
+    const sec = await resolveSecurityCached(db, key, cache);
+    cache.barsByTicker.set(key, sec ? await getLatestPriceBar(db, sec.id) : null);
+  }
+  const bar = cache.barsByTicker.get(key);
+  if (bar && bar.close > 0) {
+    return { price: bar.close, basis: `${bar.barDate} 收盘价（${bar.source}）` };
+  }
+  return { price: thesis.currentPrice, basis: "暂无可用日线，档案参考价" };
 }
 
 async function evalPriceHurdleRule(
@@ -70,7 +72,7 @@ async function evalPriceHurdleRule(
   if (!Number.isFinite(target) || target <= 0) return false;
   const direction = rule.configJson.direction === "above" ? "above" : "below";
   const cur = tickerPricePrefix(thesis.ticker);
-  const price = await resolveLatestPrice(db, thesis, cache);
+  const { price, basis } = await resolveLatestPrice(db, thesis, cache);
   const hit = direction === "above" ? price >= target : price <= target;
   if (!hit) {
     if (rule.lastState !== "inside") await updateRuleState(db, rule.id, rule.userId, "inside");
@@ -83,7 +85,7 @@ async function evalPriceHurdleRule(
     kind: "price_hurdle",
     severity: "warn",
     title: `${thesis.ticker} 触发价格阈值 (${cur}${price.toFixed(2)})`,
-    body: `最新价已${direction === "above" ? "高于" : "触及/低于"}预设阈值 ${cur}${target.toFixed(2)}。`,
+    body: `${basis}已${direction === "above" ? "高于" : "触及/低于"}预设阈值 ${cur}${target.toFixed(2)}。`,
     sourceUrl: `alert:${rule.id}:${day}`,
   });
   await updateRuleState(db, rule.id, rule.userId, "breach", now);
@@ -97,9 +99,9 @@ async function loadPeBandCached(
   fallbackPrice: number | null,
   cache: EvalTickCache,
 ) {
-  const key = ticker.trim().toUpperCase();
+  const key = `${ticker.trim().toUpperCase()}:${fallbackPrice ?? "none"}`;
   if (cache.bandByTicker.has(key)) return cache.bandByTicker.get(key) ?? null;
-  const sec = await resolveSecurityCached(db, key, cache);
+  const sec = await resolveSecurityCached(db, ticker, cache);
   const band = sec ? await loadPeBandForSecurity(db, sec.id, day, fallbackPrice) : null;
   cache.bandByTicker.set(key, band);
   return band;
@@ -186,7 +188,7 @@ export async function evaluateSingleRule(
   if (isDisciplineRuleKind(rule.kind)) {
     return evalDisciplineRule(db, rule, day, now, {
       cache: cache.discipline,
-      resolvePrice: (thesis) => resolveLatestPrice(db, thesis, cache),
+      resolvePrice: async (thesis) => (await resolveLatestPrice(db, thesis, cache)).price,
     });
   }
   if (!rule.thesisId) return false;

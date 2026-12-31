@@ -88,6 +88,19 @@ function computeSectorExposures(active: readonly ThesisDetail[]): SectorExposure
     .sort((a, b) => b.weightPct - a.weightPct);
 }
 
+function hasComparableValuation(t: ThesisDetail) {
+  return (
+    t.status === "active" && !hasInvalidValuationInput(t) && !isUntouchedScenarioSet(t.valuation)
+  );
+}
+
+export function isInBuyZone(t: ThesisDetail) {
+  return (
+    hasComparableValuation(t) &&
+    calculateImpliedExpectations({ summary: t.valuation }).isBelowHurdle15
+  );
+}
+
 function computePositionMetrics(active: readonly ThesisDetail[], valued: readonly ThesisDetail[]) {
   const totalWeightPct = roundTo(
     active.reduce((sum, item) => sum + Math.max(0, item.currentWeightPct), 0),
@@ -107,9 +120,7 @@ function computePositionMetrics(active: readonly ThesisDetail[], valued: readonl
   const overCapTickers = active
     .filter((item) => isOverCap(item.currentWeightPct, item.targetMaxWeightPct))
     .map((item) => item.ticker);
-  const inBuyZoneCount = valued.filter(
-    (item) => calculateImpliedExpectations({ summary: item.valuation }).isBelowHurdle15,
-  ).length;
+  const inBuyZoneCount = valued.filter(isInBuyZone).length;
   const warningThesisCount = active.filter((item) =>
     item.hypotheses.some((h) => h.status === "warning"),
   ).length;
@@ -128,9 +139,7 @@ function computePositionMetrics(active: readonly ThesisDetail[], valued: readonl
 
 export function calculatePortfolioAnalytics(theses: readonly ThesisDetail[]): PortfolioAnalytics {
   const active = theses.filter((t) => t.status === "active");
-  const validVal = active.filter(
-    (t) => !hasInvalidValuationInput(t) && !isUntouchedScenarioSet(t.valuation),
-  );
+  const validVal = active.filter(hasComparableValuation);
   const hyp = tallyHypotheses(active);
   const readinessScores = active.map((t) => calculateResearchReadiness(t).scorePct);
   const margins = validVal

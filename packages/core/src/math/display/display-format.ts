@@ -61,7 +61,7 @@ export type MissingOddsKind = "untouched" | "stale" | "no_upside" | "no_downside
 export const MISSING_ODDS_LABEL: Record<MissingOddsKind, string> = {
   untouched: "未设情景",
   stale: "待重估",
-  no_upside: "高于中性",
+  no_upside: "中性无上行",
   no_downside: "下行未定义",
 };
 
@@ -82,7 +82,11 @@ export function describeMissingOdds(summary: OddsInputs): string | null {
   const kind = classifyMissingOdds(summary);
   if (kind === "untouched") return "尚未设定三情景";
   if (kind === "stale") return describeStaleModel(summary);
-  if (kind === "no_upside") return "现价已高于中性目标";
+  if (kind === "no_upside") {
+    return summary.currentPrice === summary.base.targetPrice
+      ? "现价等于中性目标"
+      : "现价已高于中性目标";
+  }
   if (kind === "no_downside") return "悲观目标不低于现价，下行未定义";
   return null;
 }
@@ -111,10 +115,12 @@ export function isAttractiveOdds(summary: OddsInputs & { convictionZone: string 
 
 export function formatSummaryOdds(
   summary: OddsInputs & { riskRewardRatio: number | null },
+  options?: { explainMissing: boolean },
 ): string {
-  return describeMissingOdds(summary) === null
-    ? formatOdds(summary.riskRewardRatio)
-    : MISSING_VALUE;
+  const kind = classifyMissingOdds(summary);
+  const text = kind ? MISSING_VALUE : formatOdds(summary.riskRewardRatio);
+  if (text !== MISSING_VALUE || !options?.explainMissing) return text;
+  return `${text} ${kind ? MISSING_ODDS_LABEL[kind] : "数据不足"}`;
 }
 
 export function formatSampleRate(rate: number | null | undefined, sampleSize: number): string {

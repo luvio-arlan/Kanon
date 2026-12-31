@@ -61,5 +61,5 @@ export async function saveManualSecOverride(
     quarterlies: existing?.quarterlies ?? [],
     insiderSummary: existing?.insiderSummary ?? null,
   });
-  return upsertUserSecOverride(tx, userId, snapshot);
+  return upsertUserSecOverride(tx, userId, snapshot, data.expectedSnapshot);
 }

@@ -47,6 +47,7 @@ export interface StepFirstPrinciplesProps {
   digestLoading: boolean;
   digest: EarningsDigest | null;
   onSyncChange?: (status: AutoSaveStatus, flush: (() => Promise<void>) | null) => void;
+  onAsk?: (question: string) => void;
   onSyncSec: () => Promise<void>;
   onSecSnapshotSaved?: (next: SecSnapshot) => void;
   onResearchNotesChange?: (next: ResearchNote[]) => void;

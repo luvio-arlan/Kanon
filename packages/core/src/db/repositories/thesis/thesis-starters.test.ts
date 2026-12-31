@@ -31,6 +31,15 @@ describe("new-thesis starters never masquerade as finished research", () => {
     expect(v.basePe).toBe(20);
   });
 
+  it("stores only observed prices and keeps their original labels", () => {
+    expect(buildStarterValuation("t", 260).priceHistory).toEqual([]);
+    const observed = [
+      { label: "2026-03", price: 235 },
+      { label: "2026-04", price: 248 },
+    ];
+    expect(buildStarterValuation("t", 260, undefined, observed).priceHistory).toEqual(observed);
+  });
+
   it("leaves evidence notes blank so step 2 stays open", () => {
     expect(buildStarterHypotheses("t", "Acme").every((h) => h.note === "")).toBe(true);
   });

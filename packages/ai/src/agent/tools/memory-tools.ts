@@ -1,5 +1,5 @@
 import type { SavedAgentRun } from "@kanon/core";
-import { tickerPricePrefix } from "@kanon/core";
+import { hasLocalOnlyMarker, tickerPricePrefix } from "@kanon/core";
 import { z } from "zod";
 import { defineResearchTool, type ResearchContext, type ResearchToolResult } from "./research-tool";
 
@@ -27,6 +27,12 @@ function proposalLine(run: SavedAgentRun): string {
 
 export function priorReviewFinding(ctx: ResearchContext): ResearchToolResult {
   const run = ctx.priorRun;
+  if (run?.briefing.localOnly || hasLocalOnlyMarker(run?.briefing))
+    return {
+      finding: "上次审计包含仅限本地使用的材料，已略过其结论与提案。",
+      citation: "KANON 审阅记录",
+      factual: true,
+    };
   if (!run) {
     return {
       finding: `${ctx.thesis.ticker} 尚无已保存的投委会审阅，本次为首次审阅。`,

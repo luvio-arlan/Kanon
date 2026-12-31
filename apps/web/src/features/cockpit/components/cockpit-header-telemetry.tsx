@@ -1,26 +1,70 @@
 "use client";
 
-import type { PortfolioAnalytics } from "@kanon/core";
+import type { PortfolioAnalytics, ThesisDetail } from "@kanon/core";
 import { formatPct } from "@kanon/core";
 import { cn, Tooltip } from "@kanon/ui";
 import {
   IconAlertTriangle,
   IconChartPie,
   IconChecklist,
+  IconRefresh,
   IconTargetArrow,
 } from "@tabler/icons-react";
 import { describeQuoteFreshness, type QuoteFreshnessInput } from "@/shared/lib/fetch-market-quotes";
 
-export type QuoteFreshness = QuoteFreshnessInput;
+import type { LiveMarketQuotesState } from "../lib/use-live-market-quotes";
+
+export type QuoteFreshness = QuoteFreshnessInput & {
+  loading: boolean;
+  refresh: () => void;
+  hasTickers: boolean;
+};
+
+export function headerQuotes(
+  market: LiveMarketQuotesState,
+  theses: readonly ThesisDetail[],
+): QuoteFreshness {
+  const active = theses.filter((t) => t.status === "active");
+  return {
+    hasTickers: active.length > 0,
+    missingCount: active.filter((t) => !market.quotes[t.ticker]).length,
+    loading: market.loading,
+    settled: market.settled,
+    fetchedAt: market.fetchedAt,
+    error: market.error,
+    unavailable: !active.some((t) => market.quotes[t.ticker]),
+    refresh: () => void market.refresh(true),
+  };
+}
 
 export function QuoteStamp({ quotes }: { quotes: QuoteFreshness }) {
+  if (!quotes.hasTickers) return null;
   const stamp = describeQuoteFreshness(quotes);
   return (
     <p
-      className={cn("min-h-5 font-figure text-sm text-ink-muted tabular-nums", stamp?.tone)}
-      aria-live="polite"
+      className={cn(
+        "flex min-h-6 items-center gap-1 font-figure text-xs text-ink-muted tabular-nums",
+        stamp?.tone,
+      )}
     >
-      {stamp?.text}
+      <span aria-live="polite">
+        {quotes.loading && quotes.settled ? "正在刷新行情…" : stamp?.text}
+      </span>
+      <Tooltip content="刷新行情，不改写档案参考价">
+        <button
+          type="button"
+          aria-label="刷新行情"
+          aria-disabled={quotes.loading}
+          onClick={quotes.loading ? undefined : quotes.refresh}
+          className="inline-flex cursor-pointer items-center justify-center rounded-control text-ink-muted hover:bg-muted hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-coral/60 aria-disabled:cursor-wait"
+        >
+          <IconRefresh
+            size={14}
+            stroke={1.5}
+            className={quotes.loading ? "motion-safe:animate-spin" : undefined}
+          />
+        </button>
+      </Tooltip>
     </p>
   );
 }

@@ -7,6 +7,7 @@ import { type SetStateAction, useCallback, useEffect, useMemo, useRef, useState 
 import { readByokConfig } from "@/shared/lib/client-provider-storage";
 import type { CockpitFilter, CockpitSortBy, CockpitViewMode } from "../components/cockpit-header";
 import { buildCockpitCommandGroups } from "../data/command-actions";
+import type { NewThesisDraft } from "./cockpit-api";
 import { type CockpitViewState, DEFAULT_COCKPIT_VIEW } from "./cockpit-view-params";
 import {
   computeFilterCounts,
@@ -14,6 +15,11 @@ import {
   sortTheses,
   stepSelectedId,
 } from "./sorting/cockpit-collection";
+import {
+  type ComparisonSortDir,
+  type ComparisonSortKey,
+  compareForComparisonTable,
+} from "./sorting/comparison-sort";
 import { useCockpitShortcuts } from "./use-cockpit-shortcuts";
 import { useCockpitUrlSync } from "./use-cockpit-url-sync";
 import { usePricedTheses } from "./use-priced-theses";
@@ -85,6 +91,24 @@ function useCockpitCollection(initialTheses: ThesisDetail[], initialView: Cockpi
   };
 }
 
+function useMatrixOrder(theses: readonly ThesisDetail[], table: boolean) {
+  const [sortKey, setKey] = useState<ComparisonSortKey>("odds");
+  const [sortDir, setDir] = useState<ComparisonSortDir>("desc");
+  const onSort = (next: ComparisonSortKey) => {
+    if (next === sortKey) return setDir((d) => (d === "asc" ? "desc" : "asc"));
+    setKey(next);
+    setDir("desc");
+  };
+  const ordered = useMemo(
+    () =>
+      table
+        ? [...theses].sort((a, b) => compareForComparisonTable(a, b, sortKey, sortDir))
+        : theses,
+    [theses, table, sortKey, sortDir],
+  );
+  return { ordered, sort: { sortKey, sortDir, onSort } };
+}
+
 function useCardSelection(
   visibleTheses: readonly ThesisDetail[],
   resetKey: string,
@@ -147,6 +171,22 @@ function useByokPresence() {
   return { hasByok, setHasByok };
 }
 
+function useWorkspaceDialogs() {
+  const [modals, setModals] = useState({ cmd: false, create: false, ai: false });
+
+  const setModal = useCallback(
+    (key: "cmd" | "create" | "ai", open: boolean) => setModals((p) => ({ ...p, [key]: open })),
+    [],
+  );
+
+  const [manualPreset, setPreset] = useState<NewThesisDraft | null>(null);
+  const requestPrice = (preset: NewThesisDraft) => {
+    setPreset(preset);
+    setModal("create", true);
+  };
+  return { modals, setModal, requestPrice, manualPreset };
+}
+
 export function useCockpitState(
   initialTheses: ThesisDetail[],
   glossary: readonly GlossaryTerm[],
@@ -157,16 +197,14 @@ export function useCockpitState(
   const searchInputRef = useRef<HTMLInputElement>(null);
   const externalOverlayOpenRef = useRef(false);
   const collection = useCockpitCollection(initialTheses, initialView);
-  const [modals, setModals] = useState({ cmd: false, create: false, ai: false });
   const byok = useByokPresence();
-  const setModal = useCallback(
-    (key: "cmd" | "create" | "ai", open: boolean) => setModals((p) => ({ ...p, [key]: open })),
-    [],
-  );
+  const dialogs = useWorkspaceDialogs();
+  const { modals, setModal } = dialogs;
   const openThesis = useCallback((id: string) => router.push(`/thesis/${id}`), [router]);
   const resetKey = `${collection.filter}:${collection.query}`;
-  const selection = useCardSelection(collection.visibleTheses, resetKey, openThesis);
-  const inScore = collection.viewMode === "score";
+  const matrix = useMatrixOrder(collection.visibleTheses, collection.viewMode === "table");
+  const selection = useCardSelection(matrix.ordered, resetKey, openThesis);
+  const navigable = collection.viewMode === "score" || collection.viewMode === "table";
   useCockpitShortcuts({
     disabled: modals.cmd || modals.create || modals.ai || collection.previewThesis !== null,
     pausedRef: externalOverlayOpenRef,
@@ -174,26 +212,20 @@ export function useCockpitState(
     onToggleView: () => collection.setViewMode((v) => (v === "score" ? "table" : "score")),
     onToggleTheme: toggleTheme,
     onFocusSearch: () => searchInputRef.current?.focus(),
-    onMoveSelection: inScore ? selection.moveSelection : undefined,
-    onOpenSelected: inScore ? selection.openSelected : undefined,
+    onMoveSelection: navigable ? selection.moveSelection : undefined,
+    onOpenSelected: navigable ? selection.openSelected : undefined,
   });
-  const commandGroups = useCockpitCommandGroups({
-    theses: collection.theses,
-    glossary,
-    theme,
-    setModal,
-    toggleTheme,
-    openThesis,
-  });
+  const actions = { glossary, theme, setModal, toggleTheme, openThesis };
+  const commandGroups = useCockpitCommandGroups({ ...actions, theses: collection.theses });
   return {
     ...collection,
     ...byok,
     router,
     searchInputRef,
     externalOverlayOpenRef,
-    modals,
-    setModal,
+    ...dialogs,
     selectedIndex: selection.selectedIndex,
+    matrix,
     commandGroups,
   };
 }

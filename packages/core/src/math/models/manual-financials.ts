@@ -18,11 +18,27 @@ function nativeValuesOf(row: SecAnnualFinancial) {
   };
 }
 
-export function extractManualNativeRow(row: SecAnnualFinancial, reportingCurrency: string) {
-  const values = row.nativeValues ?? (reportingCurrency === "USD" ? nativeValuesOf(row) : null);
-  return values
-    ? { status: "exact" as const, values }
-    : { status: "legacy_converted_review_required" as const, values: null };
+const nativeFields = [
+  "revenue",
+  "netIncome",
+  "freeCashFlow",
+  "dilutedEps",
+  "dilutedShares",
+] as const;
+
+export function extractManualNativeRow(
+  row: SecAnnualFinancial,
+  reportingCurrency: string,
+  adr = 1,
+) {
+  const sameUnits = reportingCurrency === "USD" && adr === 1;
+  const values = row.nativeValues ?? (sameUnits ? nativeValuesOf(row) : null);
+  const incomplete = nativeFields.some((key) => row[key] != null && values?.[key] == null);
+  return {
+    status:
+      !values || incomplete ? ("legacy_converted_review_required" as const) : ("exact" as const),
+    values,
+  };
 }
 
 export function manualGrossProfit(revenue: number | null | undefined, margin: number | null) {

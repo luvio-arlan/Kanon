@@ -235,6 +235,22 @@ function inspectG6Fallback(node, sf, lines, rel, errors) {
 }
 
 function inspectG6Multiply(node, sf, lines, rel, errors) {
+  if (rel.startsWith("packages/core/src/db/repositories/")) {
+    const tokens = [node.left, node.right];
+    const usesPrice = tokens.some((value) =>
+      /(?:^|\.)(?:price|currentPrice)$/i.test(value.getText(sf)),
+    );
+    if (
+      usesPrice &&
+      tokens.some(isNumericLit) &&
+      ts.findAncestor(node, (n) => ts.isPropertyAssignment(n) && n.name.getText(sf) === "price")
+    ) {
+      errors.push(
+        `${rel}:${getLine(sf, node.getStart(sf))} [G6-no-invented-financial-fallbacks] Do not infer historical prices from today's price.`,
+      );
+    }
+    return;
+  }
   if (!rel.startsWith("apps/web/src/features/valuation/")) return;
   const combined = `${node.left.getText(sf)} ${node.right.getText(sf)}`;
   const hasPrice = /\b(?:price|currentPrice)\b/i.test(combined);
@@ -260,11 +276,15 @@ export function checkG6FinancialHonestyAst(rel, content, errors) {
   const inModelUi =
     rel.startsWith("apps/web/src/features/valuation/") ||
     rel.startsWith("apps/web/src/features/journal/");
-  if (!inModelUi) return;
+  if (!inModelUi && !rel.startsWith("packages/core/src/db/repositories/thesis")) return;
   const sf = parseTs(rel, content);
   const lines = content.split("\n");
   const visit = (node) => {
-    if (ts.isBinaryExpression(node)) inspectG6Binary(node, sf, lines, rel, errors);
+    if (ts.isBinaryExpression(node)) {
+      if (inModelUi) inspectG6Binary(node, sf, lines, rel, errors);
+      else if (node.operatorToken.kind === ts.SyntaxKind.AsteriskToken)
+        inspectG6Multiply(node, sf, lines, rel, errors);
+    }
     ts.forEachChild(node, visit);
   };
   visit(sf);
@@ -548,6 +568,8 @@ export function checkGatesG01G08(root, errors) {
   walkTsFiles(path.join(root, "packages/core/src/db/repositories"), repoFiles);
   for (const full of repoFiles) {
     const rel = path.relative(root, full).split(path.sep).join("/");
-    checkRepoAst(rel, fs.readFileSync(full, "utf8"), tenantTables, errors);
+    const content = fs.readFileSync(full, "utf8");
+    checkRepoAst(rel, content, tenantTables, errors);
+    checkG6FinancialHonestyAst(rel, content, errors);
   }
 }

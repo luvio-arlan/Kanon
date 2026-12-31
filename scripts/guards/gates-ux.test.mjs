@@ -10,12 +10,28 @@ const run = (files) => {
 assert.equal(
   run({
     "apps/web/src/a.tsx": `const t = formatOdds(v.riskRewardRatio);\nexport const A = () => <Input aria-label="代码" placeholder="代码" />;\nconst W = () => <div className="kanon-scroll-thin kanon-scroll-x overflow-x-auto" />;\nconst S = () => <Sheet title="账本" />;`,
+    "apps/web/src/features/thesis/quote.tsx": "const { changePct } = effectiveQuoteBasis(q);",
     "packages/core/src/math/x.ts": `const p = n === 0 ? null : 1;\nconst q = (capex ?? 100) <= 20;`,
   }).length,
   0,
 );
 
 for (const [file, bad, rule] of [
+  [
+    "packages/ai/src/agent/legacy.ts",
+    "const pct = q.preMarketChangePct ?? 0;",
+    "ux-consistent-quote-basis",
+  ],
+  [
+    "apps/web/src/features/thesis/quote.tsx",
+    "const summary = [q.effectivePrice, q.regularChangePct];",
+    "ux-consistent-quote-basis",
+  ],
+  [
+    "apps/web/src/shared/components/quotes.tsx",
+    "const { postMarketChangePct } = quote;",
+    "ux-consistent-quote-basis",
+  ],
   [
     "apps/web/src/b.tsx",
     ["const t = r.riskRewardRatio !== null ? `$", "{r.riskRewardRatio.toFixed(1)}×` : x;"].join(""),

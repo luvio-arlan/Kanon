@@ -1,6 +1,11 @@
 import { roundTo, usEquitySession } from "@kanon/core";
 import { z } from "zod";
-import { computePriceDelta, type MarketDataAdapter, type MarketSnapshotResult } from "./types";
+import {
+  computePriceDelta,
+  type MarketDataAdapter,
+  type MarketSnapshotResult,
+  quoteTiming,
+} from "./types";
 
 const FinnhubQuoteSchema = z.object({
   c: z.number().finite().positive().optional(),
@@ -48,7 +53,7 @@ function buildFinnhubSnapshot(
       volume: null,
       source: "finnhub",
       tier: "paid",
-      asOf: new Date(data.t ? data.t * 1000 : Date.now()).toISOString(),
+      ...quoteTiming(data.t ? data.t * 1000 : undefined),
       latencyMs,
     },
   };

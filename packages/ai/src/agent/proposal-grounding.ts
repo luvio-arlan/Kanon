@@ -36,7 +36,10 @@ export function isProposalGrounded(draft: LlmProposalDraft, evidenceCorpus: stri
   const evidence = extractNormalizedNumbers(evidenceCorpus, true);
   return figures.every((claim) =>
     evidence.some(
-      (source) => matchesFigure(claim, source) && periodsCompatible(claim.period, source.period),
+      (source) =>
+        (!claim.concept || claim.concept === source.concept) &&
+        matchesFigure(claim, source) &&
+        periodsCompatible(claim.period, source.period),
     ),
   );
 }
@@ -90,7 +93,14 @@ export function verifyBriefingGrounding(params: {
   ]
     .filter(Boolean)
     .join("\n");
-  const claims = splitAnswerIntoClaims(text, allIds, chunkMap);
+  const claims = splitAnswerIntoClaims(text, allIds, chunkMap).map((claim) => {
+    const refs = [
+      ...new Set(
+        claim.text.match(/(?<![a-z0-9])(?:D0|T\d{1,4})(?![a-z0-9])/gi)?.map((s) => s.toUpperCase()),
+      ),
+    ];
+    return refs.length ? { ...claim, citations: refs } : claim;
+  });
   return verifyGroundedClaims({ claims, chunkMap });
 }
 
@@ -101,6 +111,7 @@ function pickGroundedLlmProposals(
   const accepted: AgentProposal[] = [];
   const usedTargets = new Set<string>();
   for (const draft of llmDrafts) {
+    if (usedTargets.has(draft.target)) continue;
     const source = sources.get(draft.citation.trim());
     if (!source || !isProposalGrounded(draft, source.finding)) continue;
     const cleanId = draft.id.replace(/[^a-z0-9_-]/gi, "").slice(0, 24) || String(accepted.length);

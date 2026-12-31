@@ -26,7 +26,8 @@
 
 - **总谱**：所有公司的悲观、中性、乐观目标画在同一根轴上，零点是现价。待复核清单只列最需要重看的判断。
 - **五种颜色**：每个步骤固定一种颜色，步骤号、诊断和当前页签一致。147 家公司有自己的图标，其余用代码字母。
-- **投研 Agent**：`⌘J` 停靠在画布旁，先替多头和空头各说一遍，再核对财报。修订逐条对照，你按 `⌘↵` 才写回。提案里的数字必须与所引档案或工具结果一致；数字一致不等于因果成立。没有模型密钥时运行本地规则分析，界面会标明。
+- **两期对比** 支持单季同比、环比和年度对照。核对财报来源、期间与缺口后，可复制表格或带着选定的两期追问。
+- **投研 Agent** 通过 `⌘J` 停靠在画布旁。按编号或关键词核对审计依据，展开待核验语句查看原因。修订逐条或批量确认后写回，目标字段过期时阻止整批覆盖。未配置模型时显示本地规则结果。
 - **接入你自己账号的 MCP**：例如 Notion、Daloopa、Morningstar，支持账号授权或访问令牌。只读工具默认打开，其余逐个授权。查到的内容标为第三方资料，不当作财报。
 - **让别的应用读 KANON**：Claude、Cursor 等可凭访问令牌读取你的档案，令牌默认只读，可随时撤销。
 - **总账**：成交、出入金和股息按复式记账写入，借贷两边由数据库校验相等。更正只追加冲正分录，不改旧账。
@@ -85,12 +86,13 @@ marketing       kanon.hk
 
 从[代码地图](docs/CODEBASE_MAP.md)定位入口，从[工程约定](AGENTS.md)了解边界。想顺着一条请求读代码，从[诊断规则](packages/core/src/math/diagnosis/diagnose-thesis.ts)和[画布交互](apps/web/src/features/thesis/hooks/agent-sse-stream.ts)开始，到[请求与持久化](apps/web/src/app/api/ai/agent/route.ts)、[证据校验](packages/ai/src/agent/proposal-grounding.ts)，最后看[回归测试](packages/ai/src/agent/autonomous-ic.test.ts)。
 
-| 命令                      | 验证范围                                                                             |
-| ------------------------- | ------------------------------------------------------------------------------------ |
-| `pnpm check`              | 格式、类型、依赖方向、架构与设计约束、未使用代码                                     |
-| `pnpm test` · `pnpm eval` | 财务数学、数据库隔离、数据适配与离线 AI 评测                                         |
-| `pnpm verify`             | 以上检查，加生产构建、API 契约及浏览器端到端测试。需 Chrome 或 Playwright Chromium。 |
-| `pnpm eval:live`          | 单独调用已配置的真实模型，会产生外部请求与费用                                       |
-| `pnpm perf`               | 本地生产构建的页面加载与操作流畅度测量，参见[性能基线](docs/PERF_BASELINE.md)        |
+| 命令                      | 验证范围                                                                                |
+| ------------------------- | --------------------------------------------------------------------------------------- |
+| `pnpm check`              | 格式、类型、依赖方向、架构与设计约束、未使用代码                                        |
+| `pnpm test` · `pnpm eval` | 财务数学、数据库隔离、数据适配与离线 AI 评测                                            |
+| `pnpm verify`             | 以上检查，加生产构建、API 契约及浏览器端到端测试。需 Chrome 或 Playwright Chromium。    |
+| `pnpm eval:live`          | 单独调用已配置的真实模型，会产生外部请求与费用                                          |
+| `pnpm ux:sweep`           | 生产构建后巡检 375 与 1440 宽度的明暗主题、财务编辑、期间对比与 Agent 面板              |
+| `pnpm perf`               | 本地生产构建的加载、操作流畅度与首条可见证据耗时，参见[性能基线](docs/PERF_BASELINE.md) |
 
-[产品规格](docs/PRD.md) · [路线图](docs/ROADMAP.md) · [案例与测试依据](docs/demo/CASES.md) · [配置项](.env.example) · [部署与迁移](deploy/README.md) · [视觉规范](.rules/editorial-craft.md) · [回归记录](.rules/postmortems.md)
+[产品规格](docs/PRD.md) · [路线图](docs/ROADMAP.md) · [研究质量与在线评测](docs/RESEARCH_QUALITY.md) · [案例与测试依据](docs/demo/CASES.md) · [配置项](.env.example) · [部署与迁移](deploy/README.md) · [视觉规范](.rules/editorial-craft.md) · [回归记录](.rules/postmortems.md)

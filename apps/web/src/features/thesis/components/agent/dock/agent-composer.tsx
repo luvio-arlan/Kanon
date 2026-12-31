@@ -3,7 +3,7 @@
 import { ASK_QUESTION_MAX_LENGTH } from "@kanon/core";
 import { Button, Kbd } from "@kanon/ui";
 import { IconArrowUp, IconPlayerStop } from "@tabler/icons-react";
-import { type KeyboardEvent, useEffect, useId, useRef } from "react";
+import { type KeyboardEvent, useEffect, useId } from "react";
 import type { AskIcThread } from "../../../hooks/use-ask-ic-thread";
 import { MIN_QUESTION_LENGTH } from "../../../lib/ask-history";
 import type { ComposerOption } from "../../../lib/composer-options";
@@ -34,19 +34,57 @@ function ComposerSubmit({ ask, ready }: { ask: AskIcThread; ready: boolean }) {
   );
 }
 
-function ComposerHints({ length }: { length: number }) {
-  if (length > ASK_QUESTION_MAX_LENGTH * 0.8) {
+type Menu = ReturnType<typeof useComposerMenu>;
+
+function ComposerHints({ ask, menu }: { ask: AskIcThread; menu: Menu }) {
+  const length = ask.draft.length;
+  if (length > ASK_QUESTION_MAX_LENGTH * 0.8)
     return (
       <span className="font-figure text-xs text-ink-muted tabular-nums">
         {length}/{ASK_QUESTION_MAX_LENGTH}
       </span>
     );
-  }
+  const toggle = (kind: "command" | "reference") => {
+    if (menu.open && menu.trigger?.kind === kind) menu.closePicker();
+    else menu.openPicker(kind);
+  };
+  const cls =
+    "kanon-hit-area inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-badge px-1.5 text-xs text-ink-secondary hover:bg-muted aria-expanded:bg-muted pointer-coarse:min-h-10";
   return (
-    <span aria-hidden="true" className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
-      <Kbd>/</Kbd> 命令
-      <Kbd className="ml-1.5">@</Kbd> 引用
-    </span>
+    <div className="flex shrink-0 items-center gap-0.5">
+      <button
+        type="button"
+        aria-label="打开质询命令"
+        onMouseDown={(e) => e.preventDefault()}
+        aria-expanded={menu.open && menu.trigger?.kind === "command"}
+        onClick={() => toggle("command")}
+        className={cls}
+      >
+        <Kbd>/</Kbd>命令
+      </button>
+      <button
+        type="button"
+        aria-label="引用档案内容"
+        onMouseDown={(e) => e.preventDefault()}
+        aria-expanded={menu.open && menu.trigger?.kind === "reference"}
+        onClick={() => toggle("reference")}
+        className={cls}
+      >
+        <Kbd>@</Kbd>引用
+      </button>
+    </div>
+  );
+}
+
+function ComposerActions({ ask, menu, ready }: { ask: AskIcThread; menu: Menu; ready: boolean }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-1 px-2.5 pb-2.5">
+      <div className="flex min-w-0 items-center gap-0.5">
+        <ComposerHints ask={ask} menu={menu} />
+        <AgentSources />
+      </div>
+      <ComposerSubmit ask={ask} ready={ready} />
+    </div>
   );
 }
 
@@ -57,12 +95,19 @@ function ComposerField(p: {
   onSubmit: () => void;
 }) {
   const { ask, menu, menuId } = p;
-  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const { inputRef } = menu;
   useEffect(() => {
-    if (ask.focusToken > 0) inputRef.current?.focus();
-  }, [ask.focusToken]);
+    const input = inputRef.current;
+    if (ask.focusToken <= 0 || !input) return;
+    input.focus({ preventScroll: true });
+    input.setSelectionRange(input.value.length, input.value.length);
+  }, [ask.focusToken, inputRef]);
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.nativeEvent.isComposing || menu.handleKey(event)) return;
+    if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) {
+      event.stopPropagation();
+      return;
+    }
+    if (menu.handleKey(event)) return;
     if (event.key !== "Enter" || event.shiftKey) return;
     event.preventDefault();
     p.onSubmit();
@@ -83,11 +128,23 @@ function ComposerField(p: {
       onChange={(event) => {
         ask.onDraftChange(event.target.value);
         menu.setCaret(event.target.selectionStart);
+        menu.setActiveIndex(0);
       }}
       onSelect={(event) => menu.setCaret(event.currentTarget.selectionStart)}
       onKeyDown={onKeyDown}
       className="kanon-scroll-thin block max-h-40 min-h-14 w-full resize-none bg-transparent px-4.5 pb-1 pt-4 text-reading leading-relaxed text-ink-primary [field-sizing:content] placeholder:text-ink-muted focus-visible:outline-none"
     />
+  );
+}
+
+function RestoreDraft({ restore }: { restore: () => void }) {
+  return (
+    <div className="flex items-center justify-between gap-2 border-b border-hairline px-3 py-1.5 text-xs text-ink-muted">
+      <span>已保留之前的问题</span>
+      <Button variant="ghost" size="xs" onClick={restore}>
+        恢复草稿
+      </Button>
+    </div>
   );
 }
 
@@ -97,15 +154,20 @@ export function AgentComposer({ ask, references, onAudit }: AgentComposerProps) 
     value: ask.draft,
     references,
     onChange: ask.onDraftChange,
+    onStage: ask.onStage,
+    canAudit: Boolean(onAudit),
     onAction: (action) => (action === "audit" ? onAudit?.() : ask.onReset()),
   });
-  const ready = !ask.asking && ask.draft.trim().length >= MIN_QUESTION_LENGTH;
+  const ready = !menu.open && !ask.asking && ask.draft.trim().length >= MIN_QUESTION_LENGTH;
   const submit = () => {
     if (ready) void ask.onAsk(ask.draft);
   };
   return (
     <form
       className="relative"
+      onBlur={(e) => {
+        if (menu.open && !e.currentTarget.contains(e.relatedTarget)) menu.closePicker();
+      }}
       onSubmit={(event) => {
         if (event.target !== event.currentTarget) return;
         event.preventDefault();
@@ -123,14 +185,9 @@ export function AgentComposer({ ask, references, onAudit }: AgentComposerProps) 
         />
       ) : null}
       <div data-active={ask.asking} className="kanon-halo rounded-card shadow-pill-active">
+        {ask.onRestore ? <RestoreDraft restore={ask.onRestore} /> : null}
         <ComposerField ask={ask} menu={menu} menuId={menuId} onSubmit={submit} />
-        <div className="flex items-center justify-between gap-3 px-3 pb-3 pl-4.5">
-          <div className="flex min-w-0 items-center gap-2">
-            <ComposerHints length={ask.draft.length} />
-            <AgentSources />
-          </div>
-          <ComposerSubmit ask={ask} ready={ready} />
-        </div>
+        <ComposerActions ask={ask} menu={menu} ready={ready} />
       </div>
     </form>
   );

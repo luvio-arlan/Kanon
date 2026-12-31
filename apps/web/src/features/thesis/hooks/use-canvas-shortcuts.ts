@@ -1,8 +1,24 @@
 "use client";
 
 import { useEffect } from "react";
-import { ignoreKey, ignorePlainShortcut, matchesCommand } from "@/shared/lib/shortcuts";
+import {
+  ignoreKey,
+  ignorePlainShortcut,
+  matchesCommand,
+  overlayVisible,
+} from "@/shared/lib/shortcuts";
 import type { StepId } from "../components/canvas-chrome";
+
+function canToggleAgent() {
+  return (
+    !overlayVisible() ||
+    Boolean(document.querySelector('[role="dialog"] [aria-label="投委会质询问题"]'))
+  );
+}
+
+function isAgentKey(event: KeyboardEvent) {
+  return matchesCommand(event, "j") && canToggleAgent();
+}
 
 function shouldIgnoreShortcut(event: KeyboardEvent, disabled: boolean): boolean {
   return disabled || ignorePlainShortcut(event);
@@ -43,18 +59,12 @@ export function useCanvasShortcuts(params: {
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (ignoreKey(event)) return;
-      if (matchesCommand(event, "j")) {
+      if (isAgentKey(event)) {
         event.preventDefault();
         onToggleAgent();
         return;
       }
-      if (
-        shouldIgnoreShortcut(event, disabled) ||
-        document.querySelector(
-          '[role="dialog"]:not([aria-hidden="true"]),[role="menu"],[role="listbox"],[data-slot="popover"]',
-        )
-      )
-        return;
+      if (shouldIgnoreShortcut(event, disabled) || overlayVisible()) return;
       dispatchShortcut(event.key.toLowerCase(), event, {
         onSelectStep,
         onToggleFocus,

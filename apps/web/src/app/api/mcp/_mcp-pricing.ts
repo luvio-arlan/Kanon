@@ -3,6 +3,7 @@ import {
   type PriceBasis,
   repriceValuationSummary,
   resolvePriceBasis,
+  resolveUsableQuote,
   type ThesisDetail,
   type ValuationScenarioSummary,
 } from "@kanon/core";
@@ -38,7 +39,7 @@ export function priceThesis(
   thesis: ThesisDetail,
   quotes: LiveQuotes,
 ): { valuation: ValuationScenarioSummary; price: PriceBasis } {
-  const quote = quotes[thesis.ticker];
+  const quote = resolveUsableQuote(thesis.ticker, quotes[thesis.ticker]);
   return {
     valuation: repriceValuationSummary(thesis.valuation, quote?.effectivePrice),
     price: resolvePriceBasis(thesis.currentPrice, quote),

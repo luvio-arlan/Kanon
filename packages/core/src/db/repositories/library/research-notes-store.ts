@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, type SQL, sql } from "drizzle-orm";
+import { INTAKE_LOCAL_ONLY_MARKER } from "../../../contracts/intel";
 import {
   type CreateResearchNoteInput,
   CreateResearchNoteSchema,
@@ -76,11 +77,18 @@ export async function updateResearchNote(
 ): Promise<ResearchNote | null> {
   const parsed = UpdateResearchNoteSchema.parse(params.input);
   const { noteId, ...rawFields } = parsed;
-  const patch: Partial<typeof researchNotesTable.$inferInsert> = { updatedAt: new Date() };
+  const patch: Partial<Omit<NoteRow, "content">> & { content?: string | SQL } = {
+    updatedAt: new Date(),
+  };
   if (rawFields.kind !== undefined) patch.kind = rawFields.kind;
   if (rawFields.periodLabel !== undefined) patch.periodLabel = rawFields.periodLabel;
   if (rawFields.title !== undefined) patch.title = rawFields.title;
-  if (rawFields.content !== undefined) patch.content = rawFields.content;
+  if (rawFields.content !== undefined) {
+    const text = rawFields.content;
+    patch.content = text.includes(INTAKE_LOCAL_ONLY_MARKER)
+      ? text
+      : sql`CASE WHEN strpos(${researchNotesTable.content}, ${INTAKE_LOCAL_ONLY_MARKER})>0 THEN ${`${INTAKE_LOCAL_ONLY_MARKER}\n${text}`}::text ELSE ${text}::text END`;
+  }
   if (rawFields.guidanceMetric !== undefined) patch.guidanceMetric = rawFields.guidanceMetric;
   if (rawFields.guidancePromised !== undefined) patch.guidancePromised = rawFields.guidancePromised;
   if (rawFields.guidanceDelivered !== undefined) {
@@ -94,6 +102,9 @@ export async function updateResearchNote(
         eq(researchNotesTable.id, noteId),
         eq(researchNotesTable.thesisId, params.thesisId),
         eq(researchNotesTable.userId, params.userId),
+        patch.content && typeof patch.content !== "string"
+          ? sql`length(${patch.content})<=20000`
+          : undefined,
       ),
     )
     .returning();

@@ -1,8 +1,8 @@
 "use client";
 
-import type { MarketQuoteSnapshot, ThesisDetail } from "@kanon/core";
+import type { MarketQuoteSnapshot, PriceChoice, ThesisDetail } from "@kanon/core";
 import { useMemo, useState } from "react";
-import { apiRefreshClosingPrices } from "./cockpit-api";
+import { apiCalibratePrices } from "./cockpit-api";
 import type { useCockpitState } from "./cockpit-state";
 
 function toggleCompareList(prev: string[], id: string): string[] {
@@ -15,26 +15,35 @@ function usePriceRefreshAction(
   onMergeQuotes?: (next: Record<string, MarketQuoteSnapshot>) => void,
 ) {
   const [refreshingPrices, setRefreshingPrices] = useState(false);
-  const refreshPrices = async () => {
+  const [priceOpen, setPriceOpen] = useState(false);
+  const applyPrices = async (selection: PriceChoice[]) => {
+    if (!selection.length || refreshingPrices) return;
     setRefreshingPrices(true);
     try {
-      const result = await apiRefreshClosingPrices("extended");
+      const result = await apiCalibratePrices(selection);
       if (result) {
-        setTheses(result.theses);
+        const received = new Map(result.theses.map((row) => [row.id, row]));
+        setTheses((current) =>
+          current.map((row) => {
+            const next = received.get(row.id);
+            return next && next.updatedAt >= row.updatedAt ? next : row;
+          }),
+        );
+        setPriceOpen(false);
         if (result.quotes) onMergeQuotes?.(result.quotes);
       }
     } finally {
       setRefreshingPrices(false);
     }
   };
-  return { refreshingPrices, refreshPrices };
+  return { refreshingPrices, priceOpen, setPriceOpen, applyPrices };
 }
 
 export function usePortfolioOverlayState(
   ui: ReturnType<typeof useCockpitState>,
   onMergeQuotes?: (next: Record<string, MarketQuoteSnapshot>) => void,
 ) {
-  const { refreshingPrices, refreshPrices } = usePriceRefreshAction(ui.setTheses, onMergeQuotes);
+  const calibration = usePriceRefreshAction(ui.setTheses, onMergeQuotes);
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -58,7 +67,7 @@ export function usePortfolioOverlayState(
       mode === "overwrite" ? p.map((t) => (t.id === imp.id ? imp : t)) : [...p, imp],
     );
   return {
-    refreshingPrices,
+    ...calibration,
     compareIds,
     compareOpen,
     setCompareOpen,
@@ -71,7 +80,6 @@ export function usePortfolioOverlayState(
     setStressOpen,
     calibrationOpen,
     setCalibrationOpen,
-    refreshPrices,
     onCreated,
     onImported,
   };

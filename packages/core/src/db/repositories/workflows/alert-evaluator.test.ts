@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { DEFAULT_WORKSPACE_USER_ID } from "../../../contracts/auth-contracts";
 import { createMemoryKanonDb, type KanonDb } from "../../client";
 import { alertRulesTable, thesesTable } from "../../schema";
@@ -21,6 +21,7 @@ describe("Alert rule evaluator (Wave K3)", () => {
   });
 
   afterAll(async () => {
+    vi.useRealTimers();
     await close();
   });
 
@@ -74,6 +75,8 @@ describe("Alert rule evaluator (Wave K3)", () => {
     );
     await db.update(thesesTable).set({ currentPrice: 90 }).where(eq(thesesTable.id, thesis.id));
 
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-15T12:00:00Z"));
     await createImmutableForecast(db, {
       userId: DEFAULT_WORKSPACE_USER_ID,
       thesisId: thesis.id,

@@ -7,7 +7,7 @@ import {
 } from "../display/display-format";
 import { calculateImpliedExpectations, UNSET_SCENARIO_REASON } from "../implied-expectations";
 import { detectScenarioBreach } from "../scenario-signals";
-import { analyzeSecQuality } from "../sec-analytics";
+import { valuationEps } from "../sec-analytics";
 import { checkScenarioMonotonicity, roundTo } from "../valuation-scenarios";
 import type {
   DiagnosisFinding,
@@ -123,7 +123,7 @@ function growthFinding(
   eps: number,
   input: DiagnosisInput,
 ): DiagnosisFinding | DiagnosisSkipped | null {
-  const history = analyzeSecQuality(input.secSnapshot?.annuals ?? [])?.epsCagrPct ?? null;
+  const history = valuationEps(input.thesis.ticker, input.secSnapshot).epsCagrPct;
   const assumed = calculateImpliedExpectations({ summary: v, trailingEps: eps }).baseEpsCagrPct;
   if (history === null || assumed === null)
     return { check: "增速假设对照", reason: "历史每股收益不足以计算增速" };
@@ -145,12 +145,12 @@ function growthFinding(
 function trailingFindings(input: DiagnosisInput): DiagnosisRuleOutput {
   if (input.secSnapshot === undefined) return { findings: [], checked: 0, skipped: [] };
   const v = input.thesis.valuation;
-  const eps = input.secSnapshot?.annuals.at(-1)?.dilutedEps ?? null;
+  const { value: eps, reason } = valuationEps(input.thesis.ticker, input.secSnapshot);
   if (eps === null || eps <= 0)
     return {
       findings: [],
       checked: 0,
-      skipped: [{ check: "倍数与增速拆解", reason: "缺少正值的最近财年每股收益" }],
+      skipped: [{ check: "倍数与增速拆解", reason: reason ?? "缺少正值的最近财年每股收益" }],
     };
   const blocked = isUntouchedScenarioSet(v)
     ? UNSET_SCENARIO_REASON

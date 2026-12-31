@@ -100,6 +100,14 @@ describe("U0-12 / G27 · Production PGlite GIN FTS Recall@6 Gate", () => {
       outcomes.push({ id: c.id, lang: c.lang, matched });
     }
     const allRate = outcomes.filter((o) => o.matched).length / outcomes.length;
+    process.stdout.write(
+      `[fts-recall] ${outcomes.length} cases · missed ${
+        outcomes
+          .filter((o) => !o.matched)
+          .map((o) => o.id)
+          .join(",") || "none"
+      }\n`,
+    );
     const zh = outcomes.filter((o) => o.lang === "zh");
     const zhRate = zh.filter((o) => o.matched).length / zh.length;
     expect(allRate).toBeGreaterThanOrEqual(baseline.thresholds.recallAt6All ?? 0.85);

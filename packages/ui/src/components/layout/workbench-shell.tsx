@@ -172,7 +172,9 @@ export function WorkbenchShell(p: WorkbenchShellProps) {
         )}
         <WorkbenchStage bare={hide}>
           <RoomPart name="sheet">
-            <main className={WORKBENCH_SCROLL_SHEET}>{p.children}</main>
+            <main data-room-part="sheet" className={WORKBENCH_SCROLL_SHEET}>
+              {p.children}
+            </main>
           </RoomPart>
           {p.aside}
         </WorkbenchStage>

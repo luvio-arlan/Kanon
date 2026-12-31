@@ -4,10 +4,17 @@ import {
   type LocalMarketConfig,
   LocalMarketConfigSchema,
 } from "@kanon/core";
+import { z } from "zod";
 import { parseValidatedJson, type SafeParseSchema } from "./kanon-stream";
 
 export const BYOK_STORAGE_KEY = "kanon-byok-config";
 export const MARKET_STORAGE_KEY = "kanon-market-provider-config";
+const StoredMarketConfig = LocalMarketConfigSchema.extend({
+  revision: z
+    .string()
+    .regex(/^[0-9-]{1,43}$/)
+    .optional(),
+});
 
 export type KeyPersistence = "local" | "session";
 
@@ -131,16 +138,18 @@ export function writeMarketConfig(
   }
   return writeSecret(
     MARKET_STORAGE_KEY,
-    { provider: config.provider, apiKey: config.apiKey.trim() },
+    {
+      provider: config.provider,
+      apiKey: config.apiKey.trim(),
+      revision: crypto.getRandomValues(new Uint32Array(4)).join("-"),
+    },
     persistence,
   );
 }
 
 export function marketConfigFingerprint(): string {
-  const cfg = readMarketConfig();
-  if (!cfg) return "default";
-  const key = cfg.apiKey.trim();
-  return `${cfg.provider}:${key.length}:${key.slice(-4)}`;
+  const cfg = readSecret(MARKET_STORAGE_KEY, StoredMarketConfig)?.value;
+  return cfg ? `${cfg.provider}:${cfg.revision ?? "legacy"}` : "default";
 }
 
 export function buildMarketHeaders(): Record<string, string> {

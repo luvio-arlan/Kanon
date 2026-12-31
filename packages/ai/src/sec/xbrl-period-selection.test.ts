@@ -8,9 +8,13 @@ const first = { ...annual, form: "10-Q", end: "2025-03-31", val: 10 };
 const half = { ...first, end: "2025-06-30", val: 30 };
 const nine = { ...first, end: "2025-09-30", val: 60 };
 
-function fetchSnapshot(payload: unknown) {
+function fetchSnapshot(payload: Record<string, unknown>) {
   return fetchSecEdgarWithPitFacts("AAPL", async (url) =>
-    Response.json(String(url).includes("companyfacts") ? payload : { name: "Example" }),
+    Response.json(
+      String(url).includes("companyfacts")
+        ? { cik: 320193, ...payload }
+        : { cik: "0000320193", name: "Example" },
+    ),
   );
 }
 
@@ -66,4 +70,26 @@ describe("SEC period selection", () => {
       errorKind: "transient",
     });
   });
+});
+
+it("preserves stand-alone cash flow, prevents cross-date joins and flags differences from YTD", () => {
+  const facts = {
+    "us-gaap": {
+      Revenues: { units: { USD: [first, half] } },
+      NetCashProvidedByUsedInOperatingActivities: { units: { USD: [first, { ...half, val: 60 }] } },
+      PaymentsToAcquirePropertyPlantAndEquipment: {
+        units: {
+          USD: [
+            { ...first, val: 3 },
+            { ...half, val: 8 },
+          ],
+        },
+      },
+      NetIncomeLoss: { units: { USD: [{ ...first, end: "2025-03-02", val: 999 }] } },
+    },
+  };
+  const [q1, q2] = extractQuarterlyHistory(facts);
+  expect(q1).toMatchObject({ netIncome: null, operatingCashFlow: 10, capex: 3, freeCashFlow: 7 });
+  expect(q2).toMatchObject({ operatingCashFlow: 50, capex: 5, freeCashFlow: 45 });
+  expect(q2?.derivedMetrics).toContain("operatingCashFlow");
 });

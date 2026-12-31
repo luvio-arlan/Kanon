@@ -8,6 +8,7 @@
   ],
   "exports": {
     ".": "./src/index.ts",
+    "./format-money": "./src/lib/format-money.ts",
     "./theme": "./src/theme.ts",
     "./charts": "./src/charts/sec-financial-chart.tsx",
     "./command-menu": "./src/components/overlays/command-menu.tsx",

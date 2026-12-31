@@ -8,7 +8,7 @@ import { analyzeSecForensics } from "../../../math/sec-forensics";
 import { createMemoryKanonDb, type KanonDb } from "../../client";
 import { filingsTable, fxRatesDailyTable, securitiesTable } from "../../schema";
 import { registerUser } from "../auth-store";
-import { listResearchNotes } from "../library/research-notes-store";
+import { listResearchNotes, updateResearchNote } from "../library/research-notes-store";
 import { getSecSnapshotForUser, upsertUserSecOverride } from "../sec/user-sec-overrides-store";
 import { withSystemContext, withTenantContext } from "../security/tenant-context";
 import { createThesis } from "../thesis-mutations";
@@ -153,6 +153,16 @@ it("claims exactly once and tags local-only content", async () => {
   const notes = await tenant((tx) => listResearchNotes(tx, thesisId));
   expect(notes).toHaveLength(1);
   expect(notes[0]?.content.startsWith(`${INTAKE_LOCAL_ONLY_MARKER}\n`)).toBe(true);
+  const edited = await tenant((tx) =>
+    updateResearchNote(tx, {
+      thesisId,
+      userId,
+      input: { noteId: notes[0]?.id ?? "", content: "Only this workspace can read this note." },
+    }),
+  );
+  expect(edited?.content).toBe(
+    `${INTAKE_LOCAL_ONLY_MARKER}\nOnly this workspace can read this note.`,
+  );
 });
 
 it.each([
@@ -218,6 +228,15 @@ it("converts verified currency, retains native values, and derives facts from th
   expect(snap?.reportingCurrency).toBe("CNY");
   expect(snap?.annuals.map((r) => r.fiscalYear)).toEqual(["FY2024", "FY2025"]);
   const latest = snap?.annuals.at(-1);
+  expect(latest?.localOnly).toBe(true);
+  if (!snap) throw new Error("snapshot");
+  const rewritten = await tenant((tx) =>
+    upsertUserSecOverride(tx, userId, {
+      ...snap,
+      annuals: snap.annuals.map(({ localOnly: _, ...data }) => data),
+    }),
+  );
+  expect(rewritten.annuals.at(-1)?.localOnly).toBe(true);
   expect(latest?.revenue).toBeCloseTo(14);
   expect(latest?.grossProfit).toBeCloseTo(2.8);
   expect(latest).toMatchObject({
@@ -277,6 +296,8 @@ it("selects the latest filed redline/2 even after older filings are recomputed",
         securityId,
         cik: "1",
         accession: `r${year}`,
+        fiscalYear: year,
+        fiscalPeriod: "FY",
         filedAt: `${year}-04-01`,
         form: "10-K",
         primaryDocUrl: "https://example.com",
@@ -297,7 +318,23 @@ it("selects the latest filed redline/2 even after older filings are recomputed",
       });
     expect(await getLatestFilingRedline(tx, securityId)).toMatchObject({
       currentAccession: "r2024",
+      current: {
+        accession: "r2024",
+        filedAt: "2024-04-01",
+        form: "10-K",
+        documentUrl: "https://example.com",
+      },
+      previous: { accession: "r2023", filedAt: "2023-04-01" },
       algoVersion: "redline/2",
     });
+    expect(
+      await getLatestFilingRedline(tx, securityId, { sectionCode: "risk_factors" }),
+    ).toBeNull();
+    expect(
+      await getLatestFilingRedline(tx, securityId, { sectionCode: "mda", forms: ["10-Q"] }),
+    ).toBeNull();
+    expect(
+      await getLatestFilingRedline(tx, securityId, { sectionCode: "mda", fiscalYear: 2023 }),
+    ).toMatchObject({ currentAccession: "r2023" });
   });
 });

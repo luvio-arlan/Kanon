@@ -232,6 +232,7 @@ a:focus:not(:focus-visible),
 }
 
 .kanon-dialog-panel {
+  color: var(--ink-primary);
   background-color: var(--bg-surface-elevated);
   opacity: 1;
 }

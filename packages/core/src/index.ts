@@ -67,6 +67,7 @@ export * from "./math/calibration";
 export * from "./math/dcf";
 export * from "./math/diagnosis";
 export * from "./math/display/display-format";
+export * from "./math/display/price-calibration";
 export * from "./math/display/price-prefix";
 export * from "./math/display/scenario-report";
 export * from "./math/forensics";
@@ -96,8 +97,10 @@ export * from "./math/institutional";
 export * from "./math/market-calendar";
 export * from "./math/models";
 export * from "./math/performance";
+export * from "./math/periods";
 export {
   calculatePortfolioAnalytics,
+  isInBuyZone,
   type PortfolioAnalytics,
   type SectorExposure,
 } from "./math/portfolio-analytics";
@@ -115,15 +118,12 @@ export {
   type ResearchReadiness,
   type ResearchStepId,
   type ResearchStepMeta,
+  STARTER_CONVICTION_PREFIX,
   type StepReadinessItem,
 } from "./math/research-readiness";
 export * from "./math/risk";
 export * from "./math/scenario-signals";
-export {
-  analyzeSecQuality,
-  type SecQualityGrade,
-  type SecQualitySummary,
-} from "./math/sec-analytics";
+export * from "./math/sec-analytics";
 export {
   analyzeSecForensics,
   type CapitalAllocationProfile,

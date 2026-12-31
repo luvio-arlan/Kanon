@@ -69,7 +69,7 @@ function ActiveStep(p: StageProps) {
       <CanvasStepRenderer
         step={ui.nav.step}
         ctrl={ctrl}
-        livePrice={live.quote?.effectivePrice}
+        quote={live.quote}
         allTheses={p.props.allTheses}
         inboundCrossChecks={p.props.inboundCrossChecks}
         glossary={p.props.glossary}
@@ -77,6 +77,7 @@ function ActiveStep(p: StageProps) {
         promotedRule={promotedRule}
         onSyncChange={ctrl.canWrite ? ui.setSyncState : () => undefined}
         onClearPromoted={() => setPromotedRule(null)}
+        onAsk={p.b.askAgent}
         onPromoteRule={promoteRule}
         onSelectStep={ui.jumpToStep}
       />
@@ -90,6 +91,11 @@ export function CanvasStageSection(p: StageProps) {
   const diagnosis = ui.focusMode ? null : (
     <StepDiagnosis
       diagnosis={p.b.diagnosis}
+      price={{
+        quote: p.b.live.quote,
+        settled: p.b.live.settled,
+        reference: p.b.ctrl.thesis.currentPrice,
+      }}
       ticker={p.b.ctrl.thesis.ticker}
       activeStep={ui.nav.step}
       expanded={diagnosisExpanded}
